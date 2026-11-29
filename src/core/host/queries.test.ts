@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { TaskActivityService, type TaskActivityStore } from '@core/activity'
@@ -320,19 +320,21 @@ describe('buildCoreQueryHandlers', () => {
   })
 
   describe('CheckTaskFileExists', () => {
-    it('checks output file existence through taskManager', async () => {
+    it('distinguishes a moved output from an unavailable check and detects its return', async () => {
       const root = await mkdtemp(path.join(tmpdir(), 'motrix-check-file-test-'))
-      const existingFile = path.join(root, 'exists.txt')
-      await writeFile(existingFile, 'hello')
-      const missingFile = path.join(root, 'missing.txt')
+      const finalPath = path.join(root, 'output.txt')
+      const movedPath = path.join(root, 'moved.txt')
 
       const taskManager = {
         getById: vi.fn((id: string) => {
-          if (id === 't-exists') {
-            return makeDownloadTask({ id: 't-exists', finalPath: existingFile })
+          if (id === 'output') {
+            return makeDownloadTask({ id, finalPath, diskPath: movedPath })
           }
-          if (id === 't-missing') {
-            return makeDownloadTask({ id: 't-missing', finalPath: missingFile })
+          if (id === 'invalid') {
+            return makeDownloadTask({ id, finalPath: 'output.txt' })
+          }
+          if (id === 'directory') {
+            return makeDownloadTask({ id, finalPath: '', diskPath: root })
           }
           return undefined
         }),
@@ -342,20 +344,27 @@ describe('buildCoreQueryHandlers', () => {
         taskManager,
       } as unknown as CoreQueryContext)
 
-      await expect(
-        handlers[Queries.CheckTaskFileExists]?.({ taskId: 't-exists' })
-      ).resolves.toEqual({ exists: true })
-      await expect(
-        handlers[Queries.CheckTaskFileExists]?.({ taskId: 't-missing' })
-      ).resolves.toEqual({ exists: false })
-      await expect(
-        handlers[Queries.CheckTaskFileExists]?.({ taskId: 't-unknown' })
-      ).resolves.toEqual({ exists: false })
-      await expect(
-        handlers[Queries.CheckTaskFileExists]?.({ taskId: '' })
-      ).rejects.toThrow()
+      const check = (taskId: string) =>
+        handlers[Queries.CheckTaskFileExists]?.({ taskId })
 
-      await rm(root, { recursive: true, force: true })
+      try {
+        await writeFile(finalPath, 'hello')
+        await expect(check('output')).resolves.toEqual({ exists: true })
+        await rename(finalPath, movedPath)
+        await expect(check('output')).resolves.toEqual({ exists: false })
+        await rename(movedPath, finalPath)
+        await expect(check('output')).resolves.toEqual({ exists: true })
+        await expect(check('directory')).resolves.toEqual({ exists: true })
+        for (const taskId of ['invalid', 'unknown']) {
+          await expect(check(taskId)).resolves.toEqual({
+            exists: false,
+            unavailable: true,
+          })
+        }
+        await expect(check('')).rejects.toThrow()
+      } finally {
+        await rm(root, { recursive: true, force: true })
+      }
     })
   })
 })

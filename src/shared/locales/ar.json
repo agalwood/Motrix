@@ -1178,6 +1178,7 @@
       },
       "status": {
         "completed": "مكتملة",
+        "outputMissing": "الملف غير موجود",
         "downloading": "جارٍ التنزيل",
         "error": "خطأ",
         "fetchingMetadata": "جارٍ الجلب",

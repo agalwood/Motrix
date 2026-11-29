@@ -1138,6 +1138,7 @@
       },
       "status": {
         "completed": "Завършено",
+        "outputMissing": "Файлът липсва",
         "downloading": "Изтегляне",
         "error": "Грешка",
         "fetchingMetadata": "Получаване",

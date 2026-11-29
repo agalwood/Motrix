@@ -1138,6 +1138,7 @@
       },
       "status": {
         "completed": "Fullført",
+        "outputMissing": "Filen mangler",
         "downloading": "Laster ned",
         "error": "Feil",
         "fetchingMetadata": "Henter",

@@ -1148,6 +1148,7 @@
       },
       "status": {
         "completed": "Completada",
+        "outputMissing": "No s’ha trobat el fitxer",
         "downloading": "Baixant",
         "error": "Error",
         "fetchingMetadata": "Obtenint",

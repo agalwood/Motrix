@@ -553,6 +553,7 @@
         "seeding": "Seeding",
         "paused": "Paused",
         "completed": "Completed",
+        "outputMissing": "File missing",
         "error": "Error"
       },
       "column": {

@@ -15,7 +15,9 @@ vi.mock('@renderer/components/ui/toast', () => ({
 }))
 
 import '@renderer/lib/i18n'
+import { transport } from '@renderer/lib/transport'
 import { DownloadErrorCode } from '@shared/errors'
+import { Queries } from '@shared/protocol/queries'
 import type { DownloadTask } from '@shared/types/task'
 import {
   makeDefaultBtExtension,
@@ -24,7 +26,7 @@ import {
   TaskType,
 } from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { formatTaskTimestamp } from './format-task-timestamp'
 import { TaskRow } from './task-row'
@@ -67,6 +69,72 @@ function getEtaCell(container: HTMLElement): Element {
 }
 
 describe('TaskRow', () => {
+  it('updates the completed row as its output disappears and returns', async () => {
+    vi.useFakeTimers()
+    try {
+      const invoke = vi.mocked(transport.invoke)
+      invoke.mockResolvedValueOnce({ exists: true })
+      const task = fake({ status: TaskStatus.Completed, progress: 1 })
+      await act(async () => {
+        render(<TaskRow task={task} rowProps={rowProps} />)
+      })
+      expect(invoke).toHaveBeenCalledWith(Queries.CheckTaskFileExists, {
+        taskId: task.id,
+      })
+      const status = screen.getByTestId('task-status-pill')
+      expect(status).toHaveTextContent('Completed')
+
+      invoke.mockResolvedValueOnce({ exists: false })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000)
+      })
+      expect(status).toHaveTextContent('File missing')
+      expect(screen.getByRole('row', { name: task.name })).toHaveAttribute(
+        'aria-description',
+        'File missing'
+      )
+
+      invoke.mockResolvedValueOnce({ exists: true })
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      expect(status).toHaveTextContent('Completed')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the missing label visible when the status column is hidden', async () => {
+    vi.mocked(transport.invoke).mockResolvedValueOnce({ exists: false })
+    render(
+      <TaskRow
+        task={fake({ status: TaskStatus.Completed })}
+        rowProps={rowProps}
+        columns={[{ id: 'name', width: 240, visible: true }]}
+      />
+    )
+
+    expect(await screen.findByText('File missing')).toBeInTheDocument()
+  })
+
+  it('does not mark a completed task missing when its output cannot be checked', async () => {
+    vi.mocked(transport.invoke).mockResolvedValueOnce({
+      exists: false,
+      unavailable: true,
+    })
+    await act(async () => {
+      render(
+        <TaskRow
+          task={fake({ status: TaskStatus.Completed })}
+          rowProps={rowProps}
+        />
+      )
+    })
+    expect(screen.getByTestId('task-status-pill')).toHaveTextContent(
+      'Completed'
+    )
+  })
+
   it('advances the bar within the same rounded display percentage', () => {
     const task = fake({ progress: 0.350625 })
     const { rerender } = render(<TaskRow task={task} rowProps={rowProps} />)

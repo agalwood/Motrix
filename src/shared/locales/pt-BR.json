@@ -556,6 +556,7 @@
         "seeding": "Semeando",
         "paused": "Pausado",
         "completed": "Concluído",
+        "outputMissing": "Arquivo não encontrado",
         "error": "Erro"
       },
       "column": {

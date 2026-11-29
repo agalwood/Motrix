@@ -1138,6 +1138,7 @@
       },
       "status": {
         "completed": "تکمیل‌شده",
+        "outputMissing": "فایل وجود ندارد",
         "downloading": "در حال دانلود",
         "error": "خطا",
         "fetchingMetadata": "در حال دریافت",

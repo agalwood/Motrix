@@ -1142,6 +1142,7 @@
       },
       "status": {
         "completed": "Terminé",
+        "outputMissing": "Fichier introuvable",
         "downloading": "Téléchargement",
         "error": "Erreur",
         "fetchingMetadata": "Récupération",

@@ -553,6 +553,7 @@
         "seeding": "Visszaosztás",
         "paused": "Szüneteltetve",
         "completed": "Befejezve",
+        "outputMissing": "A fájl hiányzik",
         "error": "Hiba"
       },
       "column": {

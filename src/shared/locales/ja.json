@@ -550,6 +550,7 @@
         "seeding": "シード中",
         "paused": "一時停止中",
         "completed": "完了",
+        "outputMissing": "ファイルが見つかりません",
         "error": "エラー"
       },
       "column": {

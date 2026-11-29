@@ -550,6 +550,7 @@
         "seeding": "시딩 중",
         "paused": "일시 정지됨",
         "completed": "완료됨",
+        "outputMissing": "파일이 없습니다",
         "error": "오류"
       },
       "column": {

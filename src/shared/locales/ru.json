@@ -559,6 +559,7 @@
         "seeding": "Раздача",
         "paused": "Приостановлено",
         "completed": "Завершено",
+        "outputMissing": "Файл отсутствует",
         "error": "Ошибка"
       },
       "column": {

@@ -550,6 +550,7 @@
         "seeding": "做種中",
         "paused": "已暫停",
         "completed": "已完成",
+        "outputMissing": "檔案不存在",
         "error": "錯誤"
       },
       "column": {

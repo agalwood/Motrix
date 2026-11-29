@@ -1138,6 +1138,7 @@
       },
       "status": {
         "completed": "Voltooid",
+        "outputMissing": "Bestand ontbreekt",
         "downloading": "Downloaden",
         "error": "Fout",
         "fetchingMetadata": "Ophalen",

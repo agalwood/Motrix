@@ -1128,6 +1128,7 @@
       },
       "status": {
         "completed": "เสร็จสิ้น",
+        "outputMissing": "ไม่พบไฟล์",
         "downloading": "กำลังดาวน์โหลด",
         "error": "ข้อผิดพลาด",
         "fetchingMetadata": "กำลังดึงข้อมูล",

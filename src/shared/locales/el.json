@@ -1138,6 +1138,7 @@
       },
       "status": {
         "completed": "Ολοκληρωμένη",
+        "outputMissing": "Το αρχείο λείπει",
         "downloading": "Λήψη",
         "error": "Σφάλμα",
         "fetchingMetadata": "Ανάκτηση",

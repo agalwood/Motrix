@@ -550,6 +550,7 @@
         "seeding": "Seeding",
         "paused": "Dijeda",
         "completed": "Selesai",
+        "outputMissing": "Berkas tidak ditemukan",
         "error": "Kesalahan"
       },
       "column": {

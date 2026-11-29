@@ -1,10 +1,10 @@
+import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import type { TaskActivityService } from '@core/activity'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { createGetEngineTaskOptionsHandler } from '@core/engine/get-engine-task-options'
 import { getTuningRecommendation } from '@core/engine/get-tuning-recommendation'
-import { pathExists } from '@core/fs/path-exists'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createGetGeoIPStatusHandler } from '@core/geoip/get-geo-ip-status'
 import type { FfmpegDetectionResult } from '@core/plugin/capabilities/ffmpeg-detect'
@@ -42,7 +42,10 @@ import type { TrackerManager } from '@core/tracker'
 import type { SupportedLocale } from '@shared/constants/locales'
 import type { QueryHandlerMap } from '@shared/protocol/handler-types'
 import { Queries } from '@shared/protocol/queries'
-import { checkTaskFileExistsPayloadSchema } from '@shared/schemas/check-task-file'
+import {
+  type CheckTaskFileExistsResult,
+  checkTaskFileExistsPayloadSchema,
+} from '@shared/schemas/check-task-file'
 import { PluginLogRequestSchema } from '@shared/schemas/plugin-logs'
 import { taskTrackerRequestSchema } from '@shared/schemas/task-tracker'
 import type { GetTransferStatsParams } from '@shared/types/stats'
@@ -259,14 +262,42 @@ export function buildCoreQueryHandlers(ctx: CoreQueryContext): QueryHandlerMap {
         params.hook
       ),
 
-    [Queries.CheckTaskFileExists]: async (payload: unknown) => {
+    [Queries.CheckTaskFileExists]: async (
+      payload: unknown
+    ): Promise<CheckTaskFileExistsResult> => {
       const { taskId } = checkTaskFileExistsPayloadSchema.parse(payload)
       const task = taskManager.getById(taskId)
-      if (!task) return { exists: false }
-      const outputPath = task.finalPath || task.diskPath
-      if (!outputPath || typeof outputPath !== 'string')
-        return { exists: false }
-      return { exists: await pathExists(outputPath) }
+      if (!task) return { exists: false, unavailable: true }
+
+      const rawPath = task.finalPath || task.diskPath
+      const pathApi = process.platform === 'win32' ? path.win32 : path.posix
+      if (
+        typeof rawPath !== 'string' ||
+        rawPath.trim() === '' ||
+        rawPath.includes('\0') ||
+        !pathApi.isAbsolute(rawPath)
+      ) {
+        return { exists: false, unavailable: true }
+      }
+      const normalized =
+        process.platform === 'win32' ? path.win32.normalize(rawPath) : rawPath
+      const slashPath = normalized.replaceAll('\\', '/')
+      if (
+        ['//?/', '//./', '/??/', '//??/'].some((prefix) =>
+          slashPath.startsWith(prefix)
+        )
+      ) {
+        return { exists: false, unavailable: true }
+      }
+
+      try {
+        await stat(normalized)
+        return { exists: true }
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === 'ENOENT' || code === 'ENOTDIR') return { exists: false }
+        return { exists: false, unavailable: true }
+      }
     },
   }
 }

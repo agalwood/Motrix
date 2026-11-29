@@ -31,24 +31,34 @@ export function StatusPill({
   actionable = false,
   compact = false,
   task,
+  outputMissing = false,
   className,
 }: {
   status: TaskStatus
   task?: DownloadTask
   actionable?: boolean
   compact?: boolean
+  outputMissing?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
   const tone = getStatusTone(
-    task && isMediaProcessing(task) ? TaskStatus.Finalizing : status
+    outputMissing
+      ? TaskStatus.Paused
+      : task && isMediaProcessing(task)
+        ? TaskStatus.Finalizing
+        : status
   )
   const phase = task && mediaSelectionPhase(task)
-  const label =
-    (task && (mediaSelectionLabel(task) || getMediaPhaseLabel(task))) ||
-    LABEL_KEY[status]
+  const label = outputMissing
+    ? 'panel.downloads.status.outputMissing'
+    : (task && (mediaSelectionLabel(task) || getMediaPhaseLabel(task))) ||
+      LABEL_KEY[status]
   const clickable =
-    actionable && task && (phase === 'ready' || phase === 'failed')
+    !outputMissing &&
+    actionable &&
+    task &&
+    (phase === 'ready' || phase === 'failed')
   const Tag = clickable ? 'button' : 'span'
   return (
     <Tag
