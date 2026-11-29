@@ -613,6 +613,7 @@
         "seeding": "Paylaşılıyor",
         "paused": "Duraklatıldı",
         "completed": "Tamamlandı",
+        "outputMissing": "Dosya bulunamadı",
         "error": "Hata"
       },
       "column": {

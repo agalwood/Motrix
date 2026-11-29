@@ -1261,6 +1261,7 @@
       },
       "status": {
         "completed": "Finalizat",
+        "outputMissing": "Fișierul lipsește",
         "downloading": "Se descarcă",
         "error": "Eroare",
         "fetchingMetadata": "Se preia",

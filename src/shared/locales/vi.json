@@ -610,6 +610,7 @@
         "seeding": "Đang chia sẻ",
         "paused": "Đã tạm dừng",
         "completed": "Đã hoàn tất",
+        "outputMissing": "Không tìm thấy tệp",
         "error": "Lỗi"
       },
       "column": {

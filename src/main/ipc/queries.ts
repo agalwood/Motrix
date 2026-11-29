@@ -1,10 +1,10 @@
+import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import type { TaskActivityService } from '@core/activity'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { getTuningRecommendation } from '@core/engine/get-tuning-recommendation'
 import { getFfmpegInstallStatus } from '@core/ffmpeg/verified-install'
-import { pathExists } from '@core/fs/path-exists'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createGetGeoIPStatusHandler } from '@core/geoip/get-geo-ip-status'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
@@ -47,7 +47,10 @@ import {
 } from '@shared/protocol/errors'
 import type { QueryHandlerMap } from '@shared/protocol/handler-types'
 import { Queries } from '@shared/protocol/queries'
-import { checkTaskFileExistsPayloadSchema } from '@shared/schemas/check-task-file'
+import {
+  type CheckTaskFileExistsResult,
+  checkTaskFileExistsPayloadSchema,
+} from '@shared/schemas/check-task-file'
 import { PluginLogRequestSchema } from '@shared/schemas/plugin-logs'
 import { parseTaskInspectorActivitySnapshot } from '@shared/schemas/task-inspector-activity'
 import { taskTrackerRequestSchema } from '@shared/schemas/task-tracker'
@@ -62,6 +65,7 @@ import { getLinuxDefaultAssociations } from '../platform/linux-default-apps'
 import { getSystemAccentColor } from '../platform/system-accent-color'
 import { getWindowsDefaultAssociations } from '../platform/windows-default-apps'
 import { makeElectronFfmpegDetect } from '../plugin/ffmpeg-detect-electron'
+import { normalizeTaskOutputPath } from './commands/task-output-path'
 import { createGetEngineTaskOptionsHandler } from './queries/get-engine-task-options'
 import { createGetTaskBtTrackerHandler } from './queries/get-task-bt-tracker'
 import { createGetTaskFilesHandler } from './queries/get-task-files'
@@ -356,14 +360,25 @@ export function buildQueryHandlers(ctx: QueryContext): QueryHandlerMap {
         params.hook
       ),
 
-    [Queries.CheckTaskFileExists]: async (payload: unknown) => {
+    [Queries.CheckTaskFileExists]: async (
+      payload: unknown
+    ): Promise<CheckTaskFileExistsResult> => {
       const { taskId } = checkTaskFileExistsPayloadSchema.parse(payload)
       const task = taskManager.getById(taskId)
-      if (!task) return { exists: false }
-      const outputPath = task.finalPath || task.diskPath
-      if (!outputPath || typeof outputPath !== 'string')
-        return { exists: false }
-      return { exists: await pathExists(outputPath) }
+      if (!task) return { exists: false, unavailable: true }
+
+      try {
+        const outputPath = normalizeTaskOutputPath(
+          task.finalPath || task.diskPath,
+          process.platform
+        )
+        await stat(outputPath)
+        return { exists: true }
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === 'ENOENT' || code === 'ENOTDIR') return { exists: false }
+        return { exists: false, unavailable: true }
+      }
     },
   }
 }

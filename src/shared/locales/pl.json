@@ -619,6 +619,7 @@
         "seeding": "Udostępnianie",
         "paused": "Wstrzymane",
         "completed": "Ukończone",
+        "outputMissing": "Brak pliku",
         "error": "Błąd"
       },
       "column": {

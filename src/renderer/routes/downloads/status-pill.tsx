@@ -24,18 +24,26 @@ export function StatusPill({
   status,
   compact = false,
   task,
+  outputMissing = false,
   className,
 }: {
   status: TaskStatus
   task?: DownloadTask
   compact?: boolean
+  outputMissing?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
   const tone = getStatusTone(
-    task && isMediaProcessing(task) ? TaskStatus.Finalizing : status
+    outputMissing
+      ? TaskStatus.Paused
+      : task && isMediaProcessing(task)
+        ? TaskStatus.Finalizing
+        : status
   )
-  const label = (task && getMediaPhaseLabel(task)) || LABEL_KEY[status]
+  const label = outputMissing
+    ? 'panel.downloads.status.outputMissing'
+    : (task && getMediaPhaseLabel(task)) || LABEL_KEY[status]
   return (
     <span
       data-testid="task-status-pill"

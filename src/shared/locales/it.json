@@ -616,6 +616,7 @@
         "seeding": "Seeding",
         "paused": "In pausa",
         "completed": "Completato",
+        "outputMissing": "File mancante",
         "error": "Errore"
       },
       "column": {

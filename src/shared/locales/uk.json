@@ -1273,6 +1273,7 @@
       },
       "status": {
         "completed": "Завершено",
+        "outputMissing": "Файл відсутній",
         "downloading": "Завантаження",
         "error": "Помилка",
         "fetchingMetadata": "Отримання",
