@@ -41,9 +41,9 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'scripts/verify-engine-artifact.mjs':
     'b19e1de3c247cfb6f41d57fbea32bf2c05dc84420808c5858daeb854fcc41ded',
   'scripts/engine.lock.json':
-    '89b72ce8b05bbcf4b1142f2d0630b679a1e77384d09b757c453354caa3ed4809',
+    'd979bb4afe7863fc9d5e31bbce88ddb19bd218ae709a2f0e34fe68689da2efb0',
   'scripts/taiji-source.lock.json':
-    '80f35f14619e6bd4d5d1f5ff3896deacd6265191c71bf67218ba36e79f7a3195',
+    '985a00c403e12d9b6dafc5fe13b6d02b913dd888c254106027c34c839f14312e',
 
   'signing-build-resources/Motrix.icon/icon.json':
     'd50dd058b74140104544837c4da56e501f6a4c3b948cd99e4f33f8d9ca95e095',
