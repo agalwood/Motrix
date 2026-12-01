@@ -529,6 +529,11 @@ export async function verifyFlatpakPackaging(root = REPO_ROOT) {
   const builtinSources = objectSources(motrix).filter(
     (source) => source.dest === 'flatpak-builtins'
   )
+  invariant(
+    builtinSources.length ===
+      Object.keys(record(builtinLock.plugins, 'plugins')).length * 2,
+    'builtin sources must contain only the locked artifacts and signatures'
+  )
   for (const plugin of Object.values(record(builtinLock.plugins, 'plugins'))) {
     const entry = record(plugin, 'builtin plugin')
     const artifact = builtinSources.find((source) =>

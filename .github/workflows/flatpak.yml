@@ -181,7 +181,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ inputs.release-version }}
         run: |
-          args=(--ref "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT")
+          args=(--ref "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT" --github-release-cache-key "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
           if [[ -n "$RELEASE_VERSION" ]]; then
             args+=(--version "$RELEASE_VERSION")
           fi
