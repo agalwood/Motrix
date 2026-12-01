@@ -435,7 +435,7 @@ export class NativeFinalizeArtifactOperations
       }
       if (expected.kind === 'rename-file') {
         // The native regular-file handle still excludes writes here. Only the
-        // ctime changed by this successful rename can be accepted without reading bytes.
+        // ctime and tunneled creation time may change across this rename.
         const installed = await readRenameFileIdentity(targetPath)
         if (!renameFileIdentityMatches(installed, expected))
           throw new ArtifactIdentityError(

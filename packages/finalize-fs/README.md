@@ -277,6 +277,25 @@ application records a new finalize journal. The application flushes file data
 before publication. Ordinary file FLUSH failures, access failures, full disks,
 and network disconnections remain errors.
 
+Ordinary Windows suffix renames can use metadata identities while a synced
+native guard excludes writes. File ID, size and last-write time must agree
+across the rename. Change time and creation time may change: NTFS tunneling
+can restore a recently deleted destination's creation time to the renamed
+file. The host checkpoints the actual installed stamp while the guard is
+held. Reopening or recovering that checkpoint still compares both timestamps
+exactly; the rename comparison must never substitute for an exact stamp.
+
+An older build may have successfully renamed the file but quarantined its
+journal before saving the installed stamp. Startup preserves that target.
+Retry asks for the publisher's SHA-256 through the existing task inspector.
+Only an ordinary suffix-rename journal with no installed checkpoint is
+eligible. The original temporary name must be absent; a synced native guard,
+the original file ID, size and last-write time, and the supplied content digest
+must all verify. The session persistence lane then rechecks the file and
+upgrades the journal to a durable content-verified target before committing
+the task. Conflicts, replacement files, incorrect digests and deleted tasks
+remain untouched. This recovery does not rename or delete the surviving file.
+
 Some SMB servers reject directory FLUSH with `ERROR_INVALID_FUNCTION` or
 `ERROR_NOT_SUPPORTED`. For those two errors only, the sidecar checks the held
 directory's `FileRemoteProtocolInfo`. If it confirms SMB 2 or newer, directory
