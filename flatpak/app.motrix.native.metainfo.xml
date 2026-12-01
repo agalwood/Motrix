@@ -68,7 +68,7 @@
   </screenshots>
 
   <releases>
-    <release version="2.5.0" date="2026-12-01">
+    <release version="2.5.0" date="2026-12-02">
       <description>
         <p>Adds video-page previews, quality and subtitle selection with optional yt-dlp integration on Desktop and Server. Improves Synology task-file removal and Windows NTFS finalization recovery, and updates core dependencies.</p>
       </description>

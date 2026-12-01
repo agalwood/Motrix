@@ -47,6 +47,9 @@ jobs:
           MOTRIX_FINALIZE_FS_TEST_BIN: packages/finalize-fs/target/x86_64-unknown-linux-musl/debug/motrix-finalize-fs
         run: |
           set -euo pipefail
+          # The security mirror repeatedly returns 503 for shared pool files.
+          # The official archive also carries noble-security with the same signed indexes.
+          sudo sed -i 's|https\?://security.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y nfs-kernel-server nfs-common
           export_root=$(mktemp -d /tmp/motrix-nfs-export-XXXXXX)
