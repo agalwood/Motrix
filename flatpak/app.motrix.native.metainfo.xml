@@ -68,6 +68,11 @@
   </screenshots>
 
   <releases>
+    <release version="2.5.1" date="2026-12-02">
+      <description>
+        <p>Updates runtime glob matching to fix excessive compilation time, retained pattern-cache memory and literal escaping issues. Includes the video-page download, Synology cleanup and NTFS recovery improvements from 2.5.0.</p>
+      </description>
+    </release>
     <release version="2.5.0" date="2026-12-02">
       <description>
         <p>Adds video-page previews, quality and subtitle selection with optional yt-dlp integration on Desktop and Server. Improves Synology task-file removal and Windows NTFS finalization recovery, and updates core dependencies.</p>
