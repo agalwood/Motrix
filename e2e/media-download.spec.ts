@@ -29,10 +29,9 @@ import {
  *     e2e/media-download.spec.ts --headed
  *
  * The desktop Add-Task path resolves media through the shell yt-dlp resolver
- * and, for an adaptive pair, muxes it with FFmpeg. The per-task quality
- * selector belongs to the browser extension's grab overlay, so the desktop
- * format lever is the global `media.ytdlpFormat` setting — each test seeds a
- * different selector before launch and downloads a real video end to end.
+ * and, for an adaptive pair, muxes it with FFmpeg. Each test seeds a default
+ * `media.ytdlpFormat` selector before launch and submits the desktop New Task
+ * flow without overriding that choice.
  */
 
 const execFileAsync = promisify(execFile)
@@ -170,7 +169,7 @@ async function launchMediaApp(
     path.join(options.userDataDir, 'settings.json'),
     JSON.stringify({
       version: CURRENT_SETTINGS_VERSION,
-      app: { autofillClipboardLinks: false },
+      app: { autofillClipboardLinks: false, language: 'en-US' },
       tracker: { autoSync: false },
       onboarding: { disclaimerAccepted: true },
       media: {
@@ -203,6 +202,9 @@ async function searchYouTube(query: string, limit: number): Promise<string[]> {
   const { stdout } = await execFileAsync(
     ytdlpBinary,
     [
+      '--ignore-config',
+      '--no-plugin-dirs',
+      '--no-cache-dir',
       '--no-warnings',
       '--flat-playlist',
       '--print',

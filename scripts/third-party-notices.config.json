@@ -17,7 +17,8 @@
     "NOASSERTION",
     "OFL-1.1",
     "Python-2.0",
-    "PSF-2.0"
+    "PSF-2.0",
+    "MIT AND ISC AND BSD-3-Clause"
   ],
   "reviewedRepositoryLicenseFiles": {
     "THIRD_PARTY_LICENSES/react-compiler-runtime-LICENSE-MIT": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
@@ -50,24 +51,6 @@
     "react-remove-scroll-bar@2.3.8": {
       "fallbackLicenseFiles": ["THIRD_PARTY_LICENSES/rust-common-LICENSE-MIT"],
       "attribution": "Copyright (c) 2017 Anton Korzunov"
-    },
-    "victory-vendor@37.3.6": {
-      "packageLicenseFiles": [
-        "lib-vendor/d3-array/LICENSE",
-        "lib-vendor/d3-color/LICENSE",
-        "lib-vendor/d3-ease/LICENSE",
-        "lib-vendor/d3-format/LICENSE",
-        "lib-vendor/d3-interpolate/LICENSE",
-        "lib-vendor/d3-path/LICENSE",
-        "lib-vendor/d3-scale/LICENSE",
-        "lib-vendor/d3-shape/LICENSE",
-        "lib-vendor/d3-time-format/LICENSE",
-        "lib-vendor/d3-time/LICENSE",
-        "lib-vendor/d3-timer/LICENSE",
-        "lib-vendor/d3-voronoi/LICENSE",
-        "lib-vendor/internmap/LICENSE"
-      ],
-      "attribution": "Vendored D3 modules; individual notices are preserved from the package."
     },
     "@trimjs/web-app@0.7.0": {
       "licenseConcluded": "MIT",
