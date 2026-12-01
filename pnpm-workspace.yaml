@@ -30,6 +30,8 @@ allowBuilds:
 overrides:
   '@xmldom/xmldom@': 0.8.15 # GHSA-6gmq-8vp8-gcm6
   'qs@': 6.16.0
+  'cross-spawn@': 7.1.2 # GHSA-ghv9-86vm-4v8m; compatible 7.x consumers only
+  'glob@': 14.0.6 # GHSA-qxr8-q827-836c; compatible 14.x consumers only
 
 minimumReleaseAgeExclude:
   - '@noble/curves@2.4.0'
