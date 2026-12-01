@@ -40,7 +40,11 @@ export type ArtifactIdentity =
   | DirectoryArtifactIdentity
   | RenameFileArtifactIdentity
 
-/** Only a held, write-excluded rename may account for a changed ctime. */
+/**
+ * Only a held, write-excluded rename may account for changed timestamps.
+ * Windows tunneling can restore a deleted destination's creation time.
+ * This comparison is not authority for reopening a file after a restart.
+ */
 export function renameFileIdentityMatches(
   left: RenameFileArtifactIdentity,
   right: RenameFileArtifactIdentity
@@ -48,8 +52,7 @@ export function renameFileIdentityMatches(
   return (
     left.size === right.size &&
     left.platformFileId === right.platformFileId &&
-    left.mtimeNs === right.mtimeNs &&
-    left.birthtimeNs === right.birthtimeNs
+    left.mtimeNs === right.mtimeNs
   )
 }
 
@@ -395,7 +398,9 @@ export function artifactIdentityEquals(
   if (left.kind !== right.kind) return false
   if (left.kind === 'rename-file' && right.kind === 'rename-file')
     return (
-      renameFileIdentityMatches(left, right) && left.ctimeNs === right.ctimeNs
+      renameFileIdentityMatches(left, right) &&
+      left.ctimeNs === right.ctimeNs &&
+      left.birthtimeNs === right.birthtimeNs
     )
   if (left.kind === 'file' && right.kind === 'file') {
     return (

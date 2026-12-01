@@ -3,6 +3,8 @@ import { ArtifactIdentityError } from './artifact-identity'
 import { FinalizeFsError } from './filesystem-adapter'
 
 export const RENAMED_SOURCE_CHANGED = 'renamed source stamp changed'
+export const RENAMED_TARGET_UNCHECKPOINTED =
+  'renamed target has no matching durable stamp'
 
 export class FinalizeSourceVerificationError extends Error {}
 

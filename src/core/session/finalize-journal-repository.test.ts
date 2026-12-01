@@ -66,7 +66,7 @@ describe('SqliteFinalizeJournalRepository', () => {
     )
   })
 
-  it('round-trips metadata-only identities and the changed stamp after rename', async () => {
+  it('round-trips tunneled creation times on publication and rollback', async () => {
     const repository = new SqliteFinalizeJournalRepository(db, {
       commitTerminalBoundary: vi.fn(),
     })
@@ -76,11 +76,12 @@ describe('SqliteFinalizeJournalRepository', () => {
     const installed = {
       ...(record.plan.sourceIdentity as RenameFileArtifactIdentity),
       ctimeNs: '300',
+      birthtimeNs: '40',
     }
     await repository.advance(record.journalId, 'target_installed', {
       targetIdentity: installed,
     })
-    const restored = { ...installed, ctimeNs: '400' }
+    const restored = { ...installed, ctimeNs: '400', birthtimeNs: '50' }
     await repository.checkpoint(record.journalId, {
       restoredSourceIdentity: restored,
     })
@@ -126,7 +127,7 @@ describe('SqliteFinalizeJournalRepository', () => {
     }
   )
 
-  it.each(['size', 'platformFileId', 'mtimeNs', 'birthtimeNs'] as const)(
+  it.each(['size', 'platformFileId', 'mtimeNs'] as const)(
     'rejects a metadata target checkpoint that changes %s',
     async (field) => {
       const repository = new SqliteFinalizeJournalRepository(db, {

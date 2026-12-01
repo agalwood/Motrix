@@ -179,7 +179,11 @@ describe('DurableFinalizeRuntime', () => {
     roots.push(root)
     const targetPath = path.join(root, 'archive.zip')
     const sourcePath = `${targetPath}.motrix`
-    const installedIdentity = { ...renameIdentity, ctimeNs: '300' }
+    const installedIdentity = {
+      ...renameIdentity,
+      ctimeNs: '300',
+      birthtimeNs: '40',
+    }
     const artifacts = new Map<string, ArtifactIdentity>([
       [sourcePath, renameIdentity],
     ])

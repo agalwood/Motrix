@@ -1,5 +1,8 @@
 import path from 'node:path'
-import { artifactIdentityEquals } from '@core/plugin/finalize/artifact-identity'
+import {
+  artifactIdentityEquals,
+  type FileArtifactIdentity,
+} from '@core/plugin/finalize/artifact-identity'
 import type {
   FinalizeJournalPhase,
   FinalizeJournalRecord,
@@ -10,7 +13,10 @@ import {
   finalizePathsEquivalent,
 } from '@core/plugin/finalize/finalize-committer'
 import { isRetryableMoveQuarantine } from '@core/plugin/finalize/finalize-recovery'
-import { RENAMED_SOURCE_CHANGED } from '@core/plugin/finalize/finalize-recovery-errors'
+import {
+  RENAMED_SOURCE_CHANGED,
+  RENAMED_TARGET_UNCHECKPOINTED,
+} from '@core/plugin/finalize/finalize-recovery-errors'
 import {
   assertValidHookPlan,
   isOrdinarySuffixRemoval,
@@ -292,11 +298,26 @@ export class SqliteFinalizeJournalRepository
 
   /** This legacy row still owns the task until prepare atomically replaces it. */
   quarantinedSource(taskId: string): FinalizeJournalRecord | null {
+    return this.quarantinedUncheckpointedRename(taskId, RENAMED_SOURCE_CHANGED)
+  }
+
+  /** Missing post-rename stamps require explicit content verification on retry. */
+  quarantinedTarget(taskId: string): FinalizeJournalRecord | null {
+    return this.quarantinedUncheckpointedRename(
+      taskId,
+      RENAMED_TARGET_UNCHECKPOINTED
+    )
+  }
+
+  private quarantinedUncheckpointedRename(
+    taskId: string,
+    reason: string
+  ): FinalizeJournalRecord | null {
     const raw = this.db
       .prepare(
         "SELECT * FROM plugin_finalize_journals WHERE task_id=? AND phase='quarantined' AND quarantine_reason=?"
       )
-      .get(taskId, RENAMED_SOURCE_CHANGED) as RawFinalizeJournal | undefined
+      .get(taskId, reason) as RawFinalizeJournal | undefined
     if (!raw) return null
     const record = parseRecord({ ...raw, phase: 'prepared' })
     if (
@@ -307,6 +328,48 @@ export class SqliteFinalizeJournalRepository
     )
       throw new Error('source quarantine has a conflicting target checkpoint')
     return record
+  }
+
+  /** Preserve the old journal until a verified installed target is durable. */
+  async adoptVerifiedTarget(
+    expected: FinalizeJournalRecord,
+    identity: FileArtifactIdentity
+  ): Promise<FinalizeJournalRecord> {
+    return this.durableTransaction(() => {
+      const current = this.quarantinedTarget(expected.plan.taskId)
+      if (
+        !current ||
+        JSON.stringify(current) !== JSON.stringify(expected) ||
+        current.plan.sourceIdentity.kind !== 'rename-file' ||
+        identity.platformFileId !==
+          current.plan.sourceIdentity.platformFileId ||
+        identity.size !== current.plan.sourceIdentity.size
+      )
+        throw new Error('quarantined target changed before verification commit')
+      fileIdentitySchema.parse(identity)
+      const record: FinalizeJournalRecord = {
+        ...current,
+        phase: 'target_installed',
+        plan: { ...current.plan, sourceIdentity: identity },
+        targetIdentity: identity,
+      }
+      assertValidHookPlan(record.plan)
+      validateIntents(record)
+      this.db
+        .prepare(
+          `UPDATE plugin_finalize_journals SET phase='target_installed',
+           plan_json=?, source_identity_json=?, target_identity_json=?,
+           quarantine_reason=NULL, updated_at=? WHERE plan_id=?`
+        )
+        .run(
+          serializeRecord(record),
+          JSON.stringify(identity),
+          JSON.stringify(identity),
+          Math.max(1, this.now()),
+          record.journalId
+        )
+      return record
+    })
   }
 
   async resumeQuarantined(record: FinalizeJournalRecord): Promise<void> {

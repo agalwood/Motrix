@@ -6,6 +6,7 @@ import {
   ArtifactIdentityError,
   artifactContentEquals,
   artifactIdentityEquals,
+  renameFileIdentityMatches,
 } from '@core/plugin/finalize/artifact-identity'
 import { ArtifactMutationLeaseCoordinator } from '@core/plugin/finalize/artifact-mutation-lease'
 import type {
@@ -120,20 +121,22 @@ export class DurableFinalizeRuntime {
     const lease = await this.leases.acquire(input.task.id)
     let held: PreparedFileRename | null | undefined
     try {
-      // A supplied digest authorizes only the old source quarantine. Avoid
+      // A supplied digest authorizes only a matching rename quarantine. Avoid
       // replaying an unrelated journal before proving this retry applies.
       if (!input.recoverySha256)
         await this.createRecovery().recoverTask(input.task.id, lease)
       await input.verifySource?.()
       const journals = this.createRepository()
       const quarantined = journals.quarantinedSource(input.task.id)
-      if (input.recoverySha256 && !quarantined)
+      const targetQuarantine = journals.quarantinedTarget(input.task.id)
+      const quarantine = quarantined ?? targetQuarantine
+      if (input.recoverySha256 && !quarantine)
         throw new Error('no quarantined source is awaiting verification')
       if (
-        quarantined &&
-        (quarantined.plan.sourcePath !== input.sourcePath ||
-          quarantined.plan.targetPath !== targetPath ||
-          quarantined.plan.saveDir !== input.task.saveDir ||
+        quarantine &&
+        (quarantine.plan.sourcePath !== input.sourcePath ||
+          quarantine.plan.targetPath !== targetPath ||
+          quarantine.plan.saveDir !== input.task.saveDir ||
           input.replacement ||
           input.contributors.length ||
           input.metadataOps.length)
@@ -165,10 +168,17 @@ export class DurableFinalizeRuntime {
         path.dirname(input.sourcePath) === path.dirname(targetPath)
       ) {
         held = await this.options.fs.prepareFileRename?.(
-          input.sourcePath,
-          targetPath
+          targetQuarantine ? targetPath : input.sourcePath,
+          targetQuarantine ? input.sourcePath : targetPath
         )
       }
+      const verifiedTarget = targetQuarantine
+        ? await this.verifyQuarantinedTarget(
+            targetQuarantine,
+            input.recoverySha256,
+            held
+          )
+        : undefined
       const verifiedSource = quarantined
         ? await this.verifyQuarantinedSource(quarantined, input.recoverySha256)
         : undefined
@@ -179,6 +189,7 @@ export class DurableFinalizeRuntime {
         held = null
       }
       const sourceIdentity =
+        verifiedTarget ??
         verifiedSource ??
         pending?.plan.sourceIdentity ??
         held?.sourceIdentity ??
@@ -238,6 +249,35 @@ export class DurableFinalizeRuntime {
               },
             }
           )
+          if (targetQuarantine && verifiedTarget) {
+            input.beforeCommit?.()
+            if (
+              !artifactIdentityEquals(
+                await this.captureIdentity(targetPath),
+                verifiedTarget
+              ) ||
+              (await this.options.fs.identity(input.sourcePath))
+            )
+              throw new Error('verified target changed before task commit')
+            const record = await repository.adoptVerifiedTarget(
+              targetQuarantine,
+              verifiedTarget
+            )
+            await repository.commitTerminal(record)
+            let cleanupPending = false
+            try {
+              await repository.advance(record.journalId, 'cleaned')
+            } catch {
+              cleanupPending = true
+            }
+            input.onCommitted?.()
+            return {
+              journalId: record.journalId,
+              targetPath,
+              targetIdentity: verifiedTarget,
+              ...(cleanupPending ? { cleanupPending: true } : {}),
+            }
+          }
           if (pending) {
             input.beforeCommit?.()
             try {
@@ -300,6 +340,42 @@ export class DurableFinalizeRuntime {
         await lease.release()
       }
     }
+  }
+
+  private async verifyQuarantinedTarget(
+    record: FinalizeJournalRecord,
+    sha256: string | undefined,
+    held: PreparedFileRename | null | undefined
+  ) {
+    const { sourceIdentity: original, sourcePath, targetPath } = record.plan
+    if (!sha256)
+      throw new FinalizeSourceVerificationError(
+        'published file preserved; verify against the publisher’s SHA-256 before retrying'
+      )
+    if (
+      original.kind !== 'rename-file' ||
+      !held ||
+      !renameFileIdentityMatches(held.sourceIdentity, original) ||
+      (await this.options.fs.identity(sourcePath))
+    )
+      throw new Error('cannot verify an ambiguous or replaced published file')
+    const verified = await this.captureIdentity(targetPath)
+    if (
+      verified.kind !== 'file' ||
+      verified.platformFileId !== original.platformFileId ||
+      verified.size !== original.size ||
+      verified.sha256 !== sha256
+    )
+      throw new FinalizeSourceVerificationError(
+        'SHA-256 or file identity mismatch; published file preserved'
+      )
+    const current = await this.options.fs.identity(
+      targetPath,
+      held.sourceIdentity
+    )
+    if (!current || !artifactIdentityEquals(current, held.sourceIdentity))
+      throw new Error('published file changed during verification')
+    return verified
   }
 
   private async verifyQuarantinedSource(
