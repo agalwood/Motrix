@@ -28,6 +28,24 @@ function context(overrides: Partial<MdxpSessionContext> = {}) {
 }
 
 describe('media/formats admission', () => {
+  it('declines store YouTube format lookups before invoking the extractor', async () => {
+    const list = vi.fn(async () => result)
+    const ctx = context({
+      identity: {
+        kind: 'extension',
+        browser: 'chromium',
+        extensionId: 'lggbokfckofcgjndaboioakcmincinpo',
+      },
+    }).ctx
+    await expect(
+      createMediaFormatsHandler(list)({ url: 'https://youtu.be/fixture' }, ctx)
+    ).resolves.toMatchObject({ available: false, reason: 'store-unsupported' })
+    expect(list).not.toHaveBeenCalled()
+    await expect(
+      createMediaFormatsHandler(list)({ url: 'https://vimeo.com/123' }, ctx)
+    ).resolves.toEqual(result)
+  })
+
   it.each([
     { isAuthorized: () => false },
     { isReady: () => false },

@@ -1,6 +1,8 @@
-import type { MediaSettings } from '@shared/types/settings'
 import { z } from 'zod'
 import { settingsInputObject } from './settings-input'
+
+export const ytdlpMaxHeightSchema = z.literal([2160, 1080, 720]).nullable()
+export type YtdlpMaxHeight = z.infer<typeof ytdlpMaxHeightSchema>
 
 export const mediaSettingsSchema = z.object({
   ffmpegBinaryPath: z.string().catch(''),
@@ -10,19 +12,17 @@ export const mediaSettingsSchema = z.object({
   // stream URLs. Empty path means auto-detect from PATH / MOTRIX_YT_DLP_PATH.
   // Opt-in: disabled when the field is missing or invalid, so settings that
   // predate it never enable external extraction without an explicit choice.
+  selectBeforeDownload: z.boolean().catch(false),
+  autoDownloadAfterSelectionTimeout: z.boolean().catch(false),
   ytdlpEnabled: z.boolean().catch(false),
   ytdlpBinaryPath: z.string().catch(''),
   // yt-dlp `-f` selector. Empty means "best video + best audio", degrading to
   // a single progressive stream when no mux pipeline is available.
   ytdlpFormat: z.string().catch(''),
-  // Resolve every HTTP URL with yt-dlp, not just known media sites. Costs
-  // seconds of extractor probing on ordinary file downloads, so off by default.
-  ytdlpAllUrls: z.boolean().catch(false),
+  ytdlpMaxHeight: ytdlpMaxHeightSchema.catch(null),
 })
 
-export const DEFAULT_MEDIA_SETTINGS: MediaSettings = mediaSettingsSchema.parse(
-  {}
-)
+export const DEFAULT_MEDIA_SETTINGS = mediaSettingsSchema.parse({})
 
 export const mediaSettingsInputSchema = settingsInputObject(
   mediaSettingsSchema

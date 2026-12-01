@@ -590,18 +590,20 @@ operator 可用的管理选项包括：
 - `MOTRIX_SECRETS_SEED`：可选的 64 位十六进制 secret，应来自编排器 secret
   store；否则会生成并持久化 `/data/secrets.lockbox`。
 
+要在 Web 界面选择画质和字幕，请在服务的 PATH 中提供 yt-dlp，或在容器内设置 `MOTRIX_YT_DLP_PATH`，然后在**设置 → 集成**中启用。详见[在新建任务中选择画质和字幕](ytdlp-media-downloads.zh-CN.md#在新建任务中选择画质和字幕)。
+
 官方镜像不包含 FFmpeg。浏览器扩展的 HLS/DASH 下载、分离音视频合并，以及
 依赖 FFmpeg 的插件，都需要容器内可执行的 FFmpeg。在 **设置 → 集成 → 媒体工具**
-中点击 **下载 FFmpeg**，再点击 **下载并验证**。Server 会根据自身的操作系统和
-架构下载 Motrix 官方构建，校验签名和摘要后安装到
-`/data/binaries/ffmpeg-verified`。Web 界面会显示进度和错误，安装文件随 `/data`
-卷持久保存。安装需要该目录的写入权限，以及访问 GitHub Releases 的出站 HTTPS
-连接。校验失败时会保留此前已验证的安装。
+中点击 **安装 FFmpeg**，再点击 **安装**。Server 会下载 Motrix 为当前平台提供的版本，验证文件后安装到 `/data/binaries/ffmpeg-verified`。Web UI 会显示下载进度。下载过程中可以取消，失败后可以重试。若验证失败，会保留此前安装的版本。
+
+如需通过代理安装 FFmpeg，在 Web 界面的**设置 → 网络 → 代理**中启用代理，勾选**应用更新与工具安装**并保存。代理地址须能从容器内访问。
+
+安装需要数据目录写权限，并能通过 HTTPS 访问 GitHub Releases。安装的文件保存在 `/data` 卷中。Motrix 提供的 FFmpeg 可执行文件按 GPL-2.0-or-later 许可发布，发行包也包含所用组件的许可文件。[构建和许可说明](https://github.com/motrixapp/ffmpeg-static#ffmpeg-disclaimer)
 
 也可以基于官方镜像安装
 Alpine `ffmpeg` 包，并设置 `MOTRIX_FFMPEG_PATH=/usr/bin/ffmpeg`。也可以将
 兼容的可执行文件放在 `/data/binaries/ffmpeg`，或在 Web 界面配置自定义路径。
-在 **设置 → 集成 → 媒体工具** 中确认检测成功后，点击扩展中的 **重新扫描**。
+在 **设置 → 集成 → 媒体工具** 中确认 FFmpeg 版本，展开 **高级选项**可查看当前使用的来源和已检查的来源数，再点击扩展中的 **重新扫描**。
 Server 会刷新媒体能力，无需重启；仅在浏览器所在电脑安装 FFmpeg，不会使其
 在容器内可用。
 

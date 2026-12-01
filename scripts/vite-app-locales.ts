@@ -14,6 +14,31 @@ export function appLocaleProjection(
       if (!file?.startsWith(prefix) || !file.endsWith('.json')) return null
       const catalog = JSON.parse(source) as Record<string, unknown>
       delete catalog.operatorAdmin
+      // Setup instructions refer to the machine running the downloader.
+      const picker = catalog.mediaPicker as Record<string, unknown> | undefined
+      const integrationMedia = (
+        catalog.settings as
+          | { integration?: { media?: Record<string, unknown> } }
+          | undefined
+      )?.integration?.media
+      // Media settings save feedback describes a different host action in each UI.
+      if (host === 'renderer') {
+        delete integrationMedia?.restartHint
+        // Electron localizes the unavailable media pipeline at the IPC boundary.
+        delete integrationMedia?.pipelineUnavailable
+      }
+      if (host === 'renderer.web') delete integrationMedia?.desktopSavedHint
+      if (host === 'renderer') delete picker?.installServerTool
+      if (host === 'renderer.web') delete picker?.installTool
+      if (host === 'renderer') {
+        // The desktop shell sends the localized extraction failure over IPC.
+        const errors = catalog.errors as
+          | { task?: { create?: Record<string, unknown> } }
+          | undefined
+        delete errors?.task?.create?.mediaExtractionDisabled
+        delete errors?.task?.create?.mediaExtractionFailed
+        delete errors?.task?.create?.mediaTaskProxyUnsupported
+      }
       if (host === 'renderer')
         return { code: JSON.stringify(catalog), map: null }
       const settings = catalog.settings as Record<string, unknown> | undefined
@@ -21,10 +46,32 @@ export function appLocaleProjection(
         | Record<string, unknown>
         | undefined
       const media = integration?.media as Record<string, unknown> | undefined
-      // The yt-dlp controls are rendered only by the Electron settings dialog.
-      if (media) delete media.ytdlp
-      if (host === 'renderer.web')
+      if (host === 'renderer.web') {
+        const tool = media?.ytdlp as Record<string, unknown> | undefined
+        if (tool)
+          for (const key of [
+            'description',
+            'refresh',
+            'pendingPath',
+            'binaryPath',
+            'binaryPathDesc',
+            'binaryPathPlaceholder',
+            'manual',
+            'pythonUnavailable',
+          ])
+            delete tool[key]
         return { code: JSON.stringify(catalog), map: null }
+      }
+      // Tool controls are rendered in the UI; the host retains extraction errors.
+      if (media) delete media.ytdlp
+      const task = catalog.task as Record<string, unknown> | undefined
+      const add = task?.add as Record<string, unknown> | undefined
+      // Only the desktop New Task dialog can request page extraction for one task.
+      if (add) {
+        delete add.parseAsVideo
+        delete add.parseAsVideoDesc
+      }
+      delete catalog.mediaPicker
       // Password settings and their validation are rendered only in the Web UI.
       delete catalog.operatorToken
       const creator = catalog.createTorrent as
@@ -36,8 +83,6 @@ export function appLocaleProjection(
       // Extension settings and pairing prompts are rendered by the shared UI.
       // Native integration prompts and media errors still need their catalogs.
       if (integration) delete integration.browser
-      const task = catalog.task as Record<string, unknown> | undefined
-      const add = task?.add as Record<string, unknown> | undefined
       if (add) delete add.duplicate
       const storage = task?.storage as Record<string, unknown> | undefined
       if (task && storage) {

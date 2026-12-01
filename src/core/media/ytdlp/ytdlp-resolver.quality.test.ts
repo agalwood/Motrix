@@ -78,15 +78,82 @@ describe('buildQualityFormat', () => {
 })
 
 describe('createYtdlpMediaResolver quality hint', () => {
+  it('uses the task proxy instead of the global endpoint for extraction', async () => {
+    const seen: string[][] = []
+    const resolve = createYtdlpMediaResolver({
+      ...RESOLVER_DEPS,
+      spawnImpl: spawnCapture(seen),
+      readOptions: () => ({ enabled: true, proxy: 'http://global.example:80' }),
+    })
+    await resolve('https://youtu.be/example', undefined, {
+      taskProxy: 'http://task.example:8080/',
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0][seen[0].indexOf('--proxy') + 1]).toBe(
+      'http://task.example:8080/'
+    )
+  })
+
+  it.each([
+    { cap: 2160, mux: true },
+    { cap: 1080, mux: false },
+    { cap: 720, mux: true },
+  ] as const)(
+    'applies the saved $cap cap with mux=$mux ahead of the retained custom selector',
+    async ({ cap, mux }) => {
+      const seen: string[][] = []
+      const resolve = createYtdlpMediaResolver(
+        {
+          ...RESOLVER_DEPS,
+          readOptions: () => ({ enabled: true, maxHeight: cap, format: '22' }),
+          isMuxAvailable: () => mux,
+          spawnImpl: spawnCapture(seen),
+        },
+        () => true
+      )
+      await resolve('https://www.youtube.com/watch?v=fixture')
+      const args = seen[0] ?? []
+      expect(args[args.indexOf('--format') + 1]).toBe(
+        buildQualityFormat({ height: cap }, mux)
+      )
+      expect(args).toContain('--format-sort-force')
+    }
+  )
+
+  it('sends the unchanged legacy selector without forcing the preset ranking', async () => {
+    const seen: string[][] = []
+    const custom = 'bv*[height<=540]+ba/b'
+    const resolve = createYtdlpMediaResolver(
+      {
+        ...RESOLVER_DEPS,
+        readOptions: () => ({ enabled: true, maxHeight: null, format: custom }),
+        spawnImpl: spawnCapture(seen),
+      },
+      () => true
+    )
+    await resolve('https://www.youtube.com/watch?v=fixture')
+    const args = seen[0] ?? []
+    expect(args[args.indexOf('--format') + 1]).toBe(custom)
+    expect(args).not.toContain('--format-sort')
+  })
+
   it('passes the hint-derived selector to yt-dlp', async () => {
     const seen: string[][] = []
     const resolve = createYtdlpMediaResolver(
-      { ...RESOLVER_DEPS, spawnImpl: spawnCapture(seen) },
+      {
+        ...RESOLVER_DEPS,
+        readOptions: () => ({ enabled: true, maxHeight: 720 }),
+        spawnImpl: spawnCapture(seen),
+      },
       () => true
     )
-    const resolution = await resolve('https://x.example/watch?v=1', undefined, {
-      qualityHint: { height: 480 },
-    })
+    const resolution = await resolve(
+      'https://www.youtube.com/watch?v=fixture',
+      undefined,
+      {
+        qualityHint: { height: 480 },
+      }
+    )
     expect(resolution).not.toBeNull()
     expect(seen[0]?.join(' ')).toContain(
       "--format bv*[height<=480][protocol~='^https?$']+ba[protocol~='^https?$']"
@@ -99,12 +166,20 @@ describe('createYtdlpMediaResolver quality hint', () => {
   it('uses bestaudio for audioOnly and single-format resolutions stay direct', async () => {
     const seen: string[][] = []
     const resolve = createYtdlpMediaResolver(
-      { ...RESOLVER_DEPS, spawnImpl: spawnCapture(seen) },
+      {
+        ...RESOLVER_DEPS,
+        readOptions: () => ({ enabled: true, maxHeight: 720 }),
+        spawnImpl: spawnCapture(seen),
+      },
       () => true
     )
-    const resolution = await resolve('https://x.example/watch?v=1', undefined, {
-      qualityHint: { audioOnly: true },
-    })
+    const resolution = await resolve(
+      'https://www.youtube.com/watch?v=fixture',
+      undefined,
+      {
+        qualityHint: { audioOnly: true },
+      }
+    )
     expect(seen[0]?.join(' ')).toContain(
       "--format bestaudio[protocol~='^https?$']/best[acodec!=none][protocol~='^https?$']"
     )
@@ -149,7 +224,7 @@ describe('createYtdlpMediaResolver quality hint', () => {
       },
       () => true
     )
-    await resolve('https://x.example/watch?v=1', undefined)
+    await resolve('https://www.youtube.com/watch?v=fixture', undefined)
     expect(seen[0]?.join(' ')).toContain(
       "--format b[ext=mp4][protocol~='^https?$']/b[protocol~='^https?$']"
     )
@@ -187,25 +262,29 @@ describe.skipIf(!smokeBinary)('actual yt-dlp quality ranking', () => {
   ]
 
   it.each([
-    { height: 2160, mux: true, selected: '4k+audio' },
-    { height: 4320, mux: true, selected: '4k+audio' },
-    { height: 1080, mux: true, selected: 'hd-mp4+audio' },
-    { height: 1080, mux: false, selected: '720' },
-  ])(
-    'selects $selected for a $height cap with mux=$mux',
-    async ({ height, mux, selected }) => {
+    { cap: 2160, hint: undefined, mux: true, selected: '4k+audio' },
+    { cap: 720, hint: 4320, mux: true, selected: '4k+audio' },
+    { cap: 1080, hint: undefined, mux: true, selected: 'hd-mp4+audio' },
+    { cap: 1080, hint: undefined, mux: false, selected: '720' },
+    { cap: 720, hint: undefined, mux: true, selected: '720' },
+  ] as const)(
+    'selects $selected for stored cap $cap and hint $hint with mux=$mux',
+    async ({ cap, hint, mux, selected }) => {
       const seen: string[][] = []
       const resolve = createYtdlpMediaResolver(
         {
           ...RESOLVER_DEPS,
+          readOptions: () => ({ enabled: true, maxHeight: cap }),
           isMuxAvailable: () => mux,
           spawnImpl: spawnCapture(seen),
         },
         () => true
       )
-      await resolve('https://example.invalid/watch', undefined, {
-        qualityHint: { height },
-      })
+      await resolve(
+        'https://www.youtube.com/watch?v=fixture',
+        undefined,
+        hint === undefined ? undefined : { qualityHint: { height: hint } }
+      )
       const args = seen[0]!
       args.splice(args.indexOf('--batch-file'), 2, '--load-info-json', '-')
       const result = spawnSync(smokeBinary!, args, {

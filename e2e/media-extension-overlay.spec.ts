@@ -30,7 +30,9 @@ import {
  * browser-only path: no Add-Task window, everything driven from the page.
  *
  * Opt-in because it needs a built extension, a Chromium binary, and outbound
- * network access to YouTube (or a controlled MOTRIX_MEDIA_TEST_URL fixture):
+ * network access to YouTube. A custom MOTRIX_MEDIA_TEST_URL must be a media
+ * page permitted by the extension build and the desktop's media-site policy.
+ * Unknown hosts, including localhost, cannot be used for extension format queries.
  *
  *   MOTRIX_EXTENSION_BUILD=<repo>/dist/chromium \
  *   MOTRIX_CHROMIUM_EXECUTABLE=/path/to/chrome \
@@ -55,8 +57,9 @@ const liveNetwork = process.env.MOTRIX_LIVE_NETWORK_TESTS === '1'
 const execFileAsync = promisify(execFile)
 const requestedQuality = process.env.MOTRIX_MEDIA_QUALITY?.trim()
 const audioSelection = requestedQuality === 'mp3'
-const fixturePage = process.env.MOTRIX_MEDIA_TEST_URL?.trim()
-const mediaPage = fixturePage || 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
+const mediaPage =
+  process.env.MOTRIX_MEDIA_TEST_URL?.trim() ||
+  'https://www.youtube.com/watch?v=jNQXAC9IVRw'
 
 function chromiumExecutable(): string | undefined {
   const configured = process.env.MOTRIX_CHROMIUM_EXECUTABLE?.trim()
@@ -374,9 +377,6 @@ async function writeSettings(userDataDir: string): Promise<void> {
       tracker: { autoSync: false },
       media: {
         ytdlpEnabled: true,
-        // A caller-supplied fixture opts into generic extraction only in this
-        // temporary profile. Production defaults and host policies stay intact.
-        ytdlpAllUrls: Boolean(fixturePage),
         ffmpegBinaryPath: process.env.MOTRIX_FFMPEG_PATH?.trim() || '',
         ytdlpBinaryPath: process.env.MOTRIX_YT_DLP_PATH?.trim() || '',
       },

@@ -19,8 +19,11 @@ function makeFakeRpc() {
   let tellStatusImpl: (
     gid: string,
     keys?: string[]
-  ) => Promise<{ completedLength?: string; totalLength?: string }> = () =>
-    Promise.resolve({ completedLength: '0', totalLength: '0' })
+  ) => Promise<{
+    completedLength?: string
+    totalLength?: string
+    downloadSpeed?: string
+  }> = () => Promise.resolve({ completedLength: '0', totalLength: '0' })
 
   return {
     rpc: {
@@ -55,7 +58,11 @@ function makeFakeRpc() {
       impl: (
         gid: string,
         keys?: string[]
-      ) => Promise<{ completedLength?: string; totalLength?: string }>
+      ) => Promise<{
+        completedLength?: string
+        totalLength?: string
+        downloadSpeed?: string
+      }>
     ) => {
       tellStatusImpl = impl
     },
@@ -164,6 +171,23 @@ describe('Aria2SegmentClient', () => {
     expect(client.isSegmentGid('gid-1')).toBe(false)
   })
 
+  it('overrides inherited endpoint, bypass and credentials for an explicit media task proxy', async () => {
+    const { rpc, addUriCalls } = makeFakeRpc()
+    const client = new Aria2SegmentClient(rpc, rpc)
+    await client.addUri(['https://cdn.example/part'], {
+      dir: '/tmp',
+      out: 'part',
+      taskProxy: 'http://proxy.example:8080',
+    })
+    expect(addUriCalls[0].options).toMatchObject({
+      'http-proxy': 'http://proxy.example:8080/',
+      'https-proxy': 'http://proxy.example:8080/',
+      'no-proxy': '',
+      'https-proxy-user': '',
+      'all-proxy-passwd': '',
+    })
+  })
+
   it('keeps a completed gid owned until its durable result is purged', async () => {
     const { rpc, fireComplete } = makeFakeRpc()
     const client = new Aria2SegmentClient(rpc, rpc)
@@ -193,15 +217,23 @@ describe('Aria2SegmentClient', () => {
     setTellStatus(async () => ({
       completedLength: '1024',
       totalLength: '4096',
+      downloadSpeed: '2048',
     }))
     const client = new Aria2SegmentClient(rpc, rpc)
 
     const result = await client.tellStatus('gid-7')
 
-    expect(result).toEqual({ completedLength: 1024, totalLength: 4096 })
-    // Only the two fields we need are requested (keeps the RPC payload small).
+    expect(result).toEqual({
+      completedLength: 1024,
+      totalLength: 4096,
+      downloadSpeed: 2048,
+    })
+    // Request only transfer counters.
     expect(tellStatusCalls).toEqual([
-      { gid: 'gid-7', keys: ['completedLength', 'totalLength'] },
+      {
+        gid: 'gid-7',
+        keys: ['completedLength', 'totalLength', 'downloadSpeed'],
+      },
     ])
   })
 

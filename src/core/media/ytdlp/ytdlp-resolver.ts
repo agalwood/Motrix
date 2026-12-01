@@ -1,4 +1,6 @@
 import { spawn as nodeSpawn } from 'node:child_process'
+import { classifyMediaUrl, isMediaSiteUrl } from '@shared/lib/media-url'
+import type { YtdlpMaxHeight } from '@shared/schemas/media-settings'
 import type {
   DirectResolution,
   MediaQualityHint,
@@ -6,7 +8,6 @@ import type {
   MediaResolveOptions,
   MuxResolution,
 } from './media-resolver'
-import { isYouTubeVideoPage } from './media-site-allowlist'
 import {
   canonicalPublicMediaUrl,
   isPublicMediaUrl,
@@ -38,7 +39,7 @@ const RESOLVE_TIMEOUT_MS = 60_000
 
 export type YtdlpResolveOutcome =
   | { status: 'resolved'; resolution: MediaResolution }
-  | { status: 'unsupported' | 'failed'; reason: string; mediaIdentified?: true }
+  | { status: 'unsupported' | 'failed'; reason: string }
 
 export interface YtdlpResolveOptions {
   binaryPath: string
@@ -234,14 +235,8 @@ export async function resolveWithYtdlp(
     )
     throwIfYtdlpAborted(options.signal)
     if (result.code !== 0) {
-      // A named site extractor claimed this input. An unsupported URL from
-      // the generic extractor still belongs to Motrix’s normal HTTP path.
-      const extractor = /^ERROR: \[([\w.:-]+)\]/im.exec(result.stderr)?.[1]
       const reason = unsupportedReason(result.stderr)
       return {
-        ...(extractor && extractor.toLowerCase() !== 'generic'
-          ? { mediaIdentified: true }
-          : {}),
         status: reason ? 'unsupported' : 'failed',
         reason: reason ?? 'extraction-failed',
       }
@@ -253,7 +248,6 @@ export async function resolveWithYtdlp(
       : {
           status: 'unsupported',
           reason: 'no-direct-stream',
-          mediaIdentified: true,
         }
   } catch (error) {
     if (isYtdlpAbort(error)) throw error
@@ -273,10 +267,10 @@ export interface YtdlpResolverDeps {
   readOptions?: () => {
     enabled: boolean
     configuredBinaryPath?: string
+    maxHeight?: YtdlpMaxHeight
     format?: string
     proxy?: string
     proxyUnsupportedReason?: 'proxy-bypass-unsupported'
-    allUrls?: boolean
   }
   /**
    * Whether the FFmpeg mux pipeline can accept a two-stream resolution.
@@ -319,12 +313,12 @@ export function buildQualityFormat(
 /**
  * Build a `MediaResolver` backed by yt-dlp.
  *
- * Disabled and unmatched links fall through to ordinary HTTP. For an
- * identified media page, return a safe failure reason instead of its HTML.
+ * Decline unmatched links or automatic requests when extraction is disabled.
+ * The caller decides how to handle an unclaimed page for its submission source.
  */
 export function createYtdlpMediaResolver(
   deps: YtdlpResolverDeps,
-  isMediaSite: (url: string) => boolean
+  isMediaSite: (url: string) => boolean = isMediaSiteUrl
 ) {
   return async (
     url: string,
@@ -338,18 +332,30 @@ export function createYtdlpMediaResolver(
     // Site-specific plugins may use credentials before this fallback is reached.
     // The generic extractor cannot preserve browser Cookie scope, so decline.
     const targetUrl = canonicalPublicMediaUrl(url)
-    if (!targetUrl) return null
-    const siteMatch = isMediaSite(targetUrl)
-    const optionsForSite = () => {
-      const options = deps.readOptions?.()
-      return options?.enabled && (options.allUrls || siteMatch) ? options : null
+    const forced = resolverOptions?.forcePageExtraction === true
+    const unavailable = (reason: string) => ({
+      kind: 'unavailable' as const,
+      reason,
+    })
+    if (!targetUrl) return forced ? unavailable('not-allowed') : null
+    const kind = classifyMediaUrl(targetUrl)
+    if (kind === 'direct-file') return null
+    // Extension choices retain the browser format lookup's site allowlist.
+    // Only the desktop's per-task intent admits an otherwise unknown page.
+    if (
+      resolverOptions?.qualityHint
+        ? !isMediaSite(targetUrl)
+        : !forced && kind !== 'video-page'
+    )
+      return null
+    const readOptions = () => {
+      const global = deps.readOptions?.()
+      if (!global || !resolverOptions?.taskProxy) return global
+      return { ...global, proxy: resolverOptions.taskProxy }
     }
-    const initialOptions = optionsForSite()
-    if (!initialOptions) return null
+    const initialOptions = readOptions()
+    if (!initialOptions?.enabled) return forced ? unavailable('disabled') : null
 
-    const knownPage = isYouTubeVideoPage(targetUrl)
-    const unavailable = (reason: string, identified = knownPage) =>
-      identified ? { kind: 'unavailable' as const, reason } : null
     if (cookieHeader) return unavailable('credentials-unsupported')
     const proxyFailure = (options: typeof initialOptions) =>
       options.proxyUnsupportedReason ??
@@ -358,8 +364,8 @@ export function createYtdlpMediaResolver(
     if (initialFailure) return unavailable(initialFailure)
 
     const permittedOptions = () => {
-      const options = optionsForSite()
-      return options &&
+      const options = readOptions()
+      return options?.enabled &&
         options.configuredBinaryPath === initialOptions.configuredBinaryPath &&
         !proxyFailure(options)
         ? options
@@ -373,11 +379,19 @@ export function createYtdlpMediaResolver(
     throwIfYtdlpAborted(signal)
     const options = permittedOptions()
     if (!options) return unavailable('settings-changed')
-    const hint = resolverOptions?.qualityHint
-    const format = hint
-      ? buildQualityFormat(hint, muxAvailable)
-      : options.format?.trim() ||
-        (muxAvailable ? DEFAULT_YTDLP_FORMAT : PROGRESSIVE_FORMAT)
+    const hint =
+      resolverOptions?.qualityHint ??
+      (options.maxHeight ? { height: options.maxHeight } : undefined)
+    const exact = resolverOptions?.exactHeight
+    const exactFilter = `[height=${exact}]${DIRECT_FORMAT_FILTER}`
+    const format = exact
+      ? muxAvailable
+        ? `bv*${exactFilter}+ba${DIRECT_FORMAT_FILTER}/b${exactFilter}`
+        : `b${exactFilter}`
+      : hint
+        ? buildQualityFormat(hint, muxAvailable)
+        : options.format?.trim() ||
+          (muxAvailable ? DEFAULT_YTDLP_FORMAT : PROGRESSIVE_FORMAT)
     const outcome = await resolveWithYtdlp(targetUrl, {
       binaryPath,
       format,
@@ -389,6 +403,6 @@ export function createYtdlpMediaResolver(
     throwIfYtdlpAborted(signal)
     if (!permittedOptions()) return unavailable('settings-changed')
     if (outcome.status === 'resolved') return outcome.resolution
-    return unavailable(outcome.reason, knownPage || outcome.mediaIdentified)
+    return unavailable(outcome.reason)
   }
 }

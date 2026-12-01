@@ -523,6 +523,63 @@ describe('BridgeReceiver', () => {
       },
     } as never
 
+    it('enforces store identity before submission and preserves ordinary file downloads', async () => {
+      const deps = fakeDeps()
+      const receiver = new BridgeReceiver(deps as never)
+      const store = {
+        identity: {
+          kind: 'extension',
+          browser: 'chromium',
+          extensionId: 'lggbokfckofcgjndaboioakcmincinpo',
+        },
+      } as never
+      for (const qualityLabel of ['page-auto', 'auto', '1080p', 'mp3']) {
+        await expect(
+          receiver.handle(
+            { ...directParams, meta: { ...directParams.meta, qualityLabel } },
+            store
+          )
+        ).rejects.toMatchObject({ code: ErrorCodes.CapabilityNotSupported })
+      }
+      expect(deps.createTask).not.toHaveBeenCalled()
+      await receiver.handle(
+        {
+          ...directParams,
+          meta: { ...directParams.meta, qualityLabel: 'file' },
+          selection: {
+            kind: 'direct',
+            primary: {
+              ...directParams.selection.primary,
+              url: 'https://example.org/file.zip',
+            },
+          },
+        },
+        store
+      )
+      expect(deps.createTask).toHaveBeenCalledOnce()
+    })
+
+    it('does not enqueue page HTML for an explicit automatic video request', async () => {
+      const resolveMedia = vi.fn(async () => null)
+      const deps = fakeDeps({ resolveMedia })
+      const receiver = new BridgeReceiver(deps as never)
+      await expect(
+        receiver.handle(
+          {
+            ...directParams,
+            meta: { ...directParams.meta, qualityLabel: 'page-auto' },
+          },
+          extCtx
+        )
+      ).rejects.toThrow('unavailable')
+      expect(resolveMedia).toHaveBeenCalledWith(
+        directParams.source.pageUrl,
+        undefined,
+        { pageIntent: true }
+      )
+      expect(deps.createTask).not.toHaveBeenCalled()
+    })
+
     it('resolveMedia returning a mux pair routes direct submit to MuxPipeline (not DirectPipeline)', async () => {
       // Set up resolveMedia to return a mux pair
       const resolveMedia = vi.fn(async (_url: string) => ({
@@ -648,7 +705,13 @@ describe('BridgeReceiver', () => {
       })
       const r = new BridgeReceiver(deps as never)
 
-      const result = await r.handle(directParams, extCtx)
+      const result = await r.handle(
+        {
+          ...directParams,
+          meta: { ...directParams.meta, qualityLabel: 'file' },
+        },
+        extCtx
+      )
 
       // resolveMedia returned null → direct pipeline; createTask was called
       expect(result.taskId).toBeDefined()
@@ -667,7 +730,13 @@ describe('BridgeReceiver', () => {
       const deps = fakeDeps()
       const r = new BridgeReceiver(deps as never)
 
-      const result = await r.handle(directParams, extCtx)
+      const result = await r.handle(
+        {
+          ...directParams,
+          meta: { ...directParams.meta, qualityLabel: 'file' },
+        },
+        extCtx
+      )
 
       expect(result.taskId).toBeDefined()
       expect(deps.createTask).toHaveBeenCalledTimes(1)

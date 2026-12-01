@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isLikelyMediaSite } from './media-site-allowlist'
 import type { SpawnLike } from './ytdlp-locator'
 import {
   containerForFormats,
@@ -371,13 +370,10 @@ describe('createYtdlpMediaResolver', () => {
   })
 
   it('reports a missing extractor for enabled media pages', async () => {
-    const resolver = createYtdlpMediaResolver(
-      {
-        resolveBinaryPath: async () => null,
-        readOptions: () => ({ enabled: true }),
-      },
-      isLikelyMediaSite
-    )
+    const resolver = createYtdlpMediaResolver({
+      resolveBinaryPath: async () => null,
+      readOptions: () => ({ enabled: true }),
+    })
     expect(await resolver('https://youtu.be/clip')).toEqual({
       kind: 'unavailable',
       reason: 'binary-missing',
@@ -389,27 +385,79 @@ describe('createYtdlpMediaResolver', () => {
     expect(await resolver('https://youtube.com/assets/file.zip')).toBeNull()
   })
 
-  it.each([
-    ['https://example.com/file.zip', 'ERROR: [generic] Unsupported URL', null],
-    [
-      'https://www.vimeo.com/123',
-      'ERROR: [vimeo] Requested format is not available',
-      { kind: 'unavailable', reason: 'format-unavailable' },
-    ],
-  ])(
-    'distinguishes claimed videos from ordinary URLs with try-every-link enabled: %s',
-    async (url, stderr, expected) => {
-      const resolver = createYtdlpMediaResolver(
-        {
-          resolveBinaryPath: async () => 'yt-dlp',
-          readOptions: () => ({ enabled: true, allUrls: true }),
-          spawnImpl: spawnWith(fakeChild({ stderr: String(stderr) }, 1)),
-        },
-        () => false
-      )
-      expect(await resolver(String(url))).toEqual(expected)
-    }
-  )
+  it('only starts an unknown page when the user explicitly requests extraction for this task', async () => {
+    const probe = vi.fn(async () => '/fixture/yt-dlp')
+    const spawn = spawnWith(
+      fakeChild({ stderr: 'ERROR: [generic] Unsupported URL' }, 1)
+    )
+    // Persisted settings from an earlier version can still contain the removed flag.
+    const oldOptions = { enabled: true, allUrls: true }
+    const resolve = createYtdlpMediaResolver({
+      resolveBinaryPath: probe,
+      readOptions: () => oldOptions,
+      spawnImpl: spawn,
+    })
+    const url = 'https://media.example/article'
+    expect(await resolve(url)).toBeNull()
+    expect(await resolve('https://www.youtube.com/')).toBeNull()
+    expect(
+      await resolve('https://www.youtube.com/assets/video.mp4', undefined, {
+        forcePageExtraction: true,
+      })
+    ).toBeNull()
+    expect(probe).not.toHaveBeenCalled()
+    expect(
+      await resolve(url, undefined, { forcePageExtraction: true })
+    ).toMatchObject({ kind: 'unavailable' })
+    expect(probe).toHaveBeenCalledOnce()
+    expect(await resolve(url)).toBeNull()
+    expect(probe).toHaveBeenCalledOnce()
+  })
+
+  it('makes disabled and missing tools explicit for user-requested page extraction', async () => {
+    let enabled = false
+    const resolve = createYtdlpMediaResolver({
+      resolveBinaryPath: async () => null,
+      readOptions: () => ({ enabled }),
+    })
+    const url = 'https://example.com/show'
+    const intent = { forcePageExtraction: true }
+    expect(await resolve(url, undefined, intent)).toEqual({
+      kind: 'unavailable',
+      reason: 'disabled',
+    })
+    enabled = true
+    expect(await resolve(url, undefined, intent)).toEqual({
+      kind: 'unavailable',
+      reason: 'binary-missing',
+    })
+    expect(await resolve('https://www.vimeo.com/123')).toEqual({
+      kind: 'unavailable',
+      reason: 'binary-missing',
+    })
+  })
+
+  it('fails a forced parse when the setting is disabled while the binary is being located', async () => {
+    let enabled = true
+    const spawnImpl = vi.fn() as unknown as SpawnLike
+    const resolve = createYtdlpMediaResolver({
+      readOptions: () => ({ enabled }),
+      resolveBinaryPath: async () => {
+        enabled = false
+        return '/fixture/yt-dlp'
+      },
+      spawnImpl,
+    })
+    expect(
+      await resolve('https://example.com/show', undefined, {
+        forcePageExtraction: true,
+      })
+    ).toEqual({
+      kind: 'unavailable',
+      reason: 'settings-changed',
+    })
+    expect(spawnImpl).not.toHaveBeenCalled()
+  })
 
   it('stops an identified watch page with only unsupported streams', async () => {
     const resolver = createYtdlpMediaResolver(

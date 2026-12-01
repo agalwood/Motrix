@@ -316,7 +316,7 @@ it.skipIf(!smokeBinary)(
   { timeout: 20_000 },
   async () => {
     const { createYtdlpFormatLister } = await import('./ytdlp-formats')
-    const { isLikelyMediaSite } = await import('./media-site-allowlist')
+    const { isMediaSiteUrl } = await import('@shared/lib/media-url')
     let forbiddenHits = 0
     const authorities: string[] = []
     const forbidden = createServer((_request, response) => {
@@ -354,13 +354,12 @@ it.skipIf(!smokeBinary)(
         resolveBinaryPath: async () => smokeBinary ?? null,
         readOptions: () => ({
           enabled: true,
-          allUrls: false,
           proxy: `http://127.0.0.1:${proxyAddress.port}`,
         }),
-        isMediaSite: isLikelyMediaSite,
+        isMediaSite: isMediaSiteUrl,
       })
       const url = `http://youtube.com\\@127.0.0.1:${forbiddenAddress.port}/clip.mp4`
-      expect(isLikelyMediaSite(url)).toBe(true)
+      expect(isMediaSiteUrl(url)).toBe(true)
       const result = await lister({ url, audioExtractAvailable: false })
       expect(result.available).toBe(false)
       expect(forbiddenHits).toBe(0)

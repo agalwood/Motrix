@@ -177,7 +177,6 @@ async function launchMediaApp(
         ytdlpEnabled: true,
         ytdlpBinaryPath: ytdlpBinary,
         ytdlpFormat: options.ytdlpFormat,
-        ytdlpAllUrls: false,
       },
     }),
     { encoding: 'utf8', flag: 'wx' }

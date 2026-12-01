@@ -31,3 +31,22 @@ export function stripHopByHopHeaders(
   }
   return out
 }
+
+/** Only public negotiation headers can follow a page URL to a different origin.
+ * Unknown user-supplied headers may carry site-specific API keys. */
+export function mediaRequestHeaders(
+  pageUrl: string,
+  streamUrl: string,
+  supplied: Record<string, string>,
+  resolved?: Record<string, string>
+): Record<string, string> {
+  const sameOrigin = new URL(pageUrl).origin === new URL(streamUrl).origin
+  const fromPage = sameOrigin
+    ? supplied
+    : Object.fromEntries(
+        Object.entries(supplied).filter(([key]) =>
+          /^(accept|accept-language|user-agent)$/i.test(key)
+        )
+      )
+  return { ...stripHopByHopHeaders(resolved ?? {}), ...fromPage }
+}

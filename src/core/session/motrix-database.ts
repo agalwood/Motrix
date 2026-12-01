@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { getLogger } from '@core/logger'
+import { listSubtitleFiles } from '@core/media/subtitle-files'
 import { ensureMetadataSchema } from '@core/plugin/capabilities/metadata'
 import type { StagedMetadataOp } from '@core/plugin/hooks/staged-effects'
 import {
@@ -572,6 +573,10 @@ export class MotrixDatabase {
       throw new Error('Reserved task already exists')
     this.writeRow(payload)
     this.lastPersistedSig.delete(payload.task.motrixId)
+  }
+
+  listSubtitleFiles(taskId: string) {
+    return listSubtitleFiles(this.db, taskId)
   }
 
   saveTaskWithInstances(payload: TaskWithInstances): void {

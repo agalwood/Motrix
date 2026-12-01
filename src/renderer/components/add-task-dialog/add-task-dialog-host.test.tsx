@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import '@renderer/lib/i18n'
 import { transport } from '@renderer/lib/transport'
@@ -187,7 +187,16 @@ describe('AddTaskDialogHost', () => {
     expect(screen.queryByTestId('downloads-route')).toBeNull()
   })
 
+  afterEach(() => vi.unstubAllGlobals())
+
   beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
     useAddTaskDialogStore.setState({ open: false, prefill: undefined })
     vi.mocked(transport.on).mockClear()
     vi.mocked(transport.off).mockClear()

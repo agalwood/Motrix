@@ -1,21 +1,20 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import type { BridgeEventBus } from '@core/bridge/bridge-event-bus'
 import { IdempotencyCache } from '@core/bridge/idempotency-cache'
 import type { MdxpSessionContext } from '@core/bridge/mdxp-session-context'
+import {
+  isStoreExcludedSubmission,
+  isStoreExtension,
+} from '@core/bridge/store-media-policy'
 import type { SegmentAria2 } from '@core/download/segment-downloader'
-import { SegmentDownloader } from '@core/download/segment-downloader'
-import { FfmpegService } from '@core/ffmpeg/ffmpeg-service'
 import { newTaskId } from '@core/lib/ids'
 import { fetchManifest } from '@core/media/manifest-fetcher'
-import { assembleSegments } from '@core/media/segment-assembler'
-import { SegmentDecryptor } from '@core/media/segment-decryptor'
+import { createPageTransfers } from '@core/media/page-transfers'
 import type {
   DirectResolution,
   MediaResolver,
 } from '@core/media/ytdlp/media-resolver'
 import { parseQualityHint } from '@core/media/ytdlp/quality-hint'
-import { MediaTaskCoordinator } from '@core/task/media-task-coordinator'
+import type { MediaTaskCoordinator } from '@core/task/media-task-coordinator'
 import { admitHttpSource } from '@core/task/source-admission'
 import type { TaskManager } from '@core/task/task-manager'
 import {
@@ -23,13 +22,14 @@ import {
   ErrorCodes,
   makeMdxpError,
 } from '@motrix/mdxp'
+import { classifyMediaUrl, isYouTubeUrl } from '@shared/lib/media-url'
 import { clientKey } from '@shared/protocol/bridge'
 import { Events } from '@shared/protocol/events'
 import type { DownloadTask } from '@shared/types/task'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import type { BridgeErrorCode } from './errors'
 import { BridgeReceiverError } from './errors'
-import { stripHopByHopHeaders } from './header-replay'
+import { mediaRequestHeaders, stripHopByHopHeaders } from './header-replay'
 import { DirectPipeline } from './pipelines/direct-pipeline'
 import { HlsDashPipeline } from './pipelines/hls-dash-pipeline'
 import { MagnetPipeline } from './pipelines/magnet-pipeline'
@@ -74,10 +74,23 @@ function rewriteDirectAdapted(
   const desired = resolved.filename
     ? sanitizeFilename(resolved.filename).trim()
     : ''
+  const crossOrigin =
+    new URL(adapted.primaryUrl).origin !== new URL(resolvedUrl).origin
   return {
     ...adapted,
     primaryUrl: resolvedUrl,
-    sanitizedHeaders: { ...resolvedHeaders, ...adapted.sanitizedHeaders },
+    // The direct pipeline uses pageUrl as the fallback Referer. Keep only the
+    // origin when extraction handed the task to a different host.
+    ...(crossOrigin && URL.canParse(adapted.pageUrl)
+      ? { pageUrl: `${new URL(adapted.pageUrl).origin}/` }
+      : {}),
+    sanitizedHeaders: mediaRequestHeaders(
+      adapted.primaryUrl,
+      resolvedUrl,
+      adapted.sanitizedHeaders,
+      resolvedHeaders
+    ),
+    ...(crossOrigin ? { cookies: [] } : {}),
     ...(desired ? { finalName: desired, discoverFilename: undefined } : {}),
   }
 }
@@ -94,6 +107,7 @@ export function serializeCookieHeader(
 }
 
 export interface BridgeReceiverDeps {
+  sharedMedia?: import('@core/media/page-transfers').PageTransfers
   mediaMetaStore: ConstructorParameters<
     typeof MediaTaskCoordinator
   >[0]['mediaMetaStore']
@@ -264,35 +278,26 @@ export class BridgeReceiver {
         emit(event: string, payload: unknown): void
       }
       const tmpRoot = deps.tmpRoot
-      const coordinator = new MediaTaskCoordinator({
-        mediaMetaStore: deps.mediaMetaStore,
-        taskManager: deps.taskManager,
-        activityRecorder: deps.activityRecorder,
-        eventBus: eventBusWithEmit,
-        publishTaskUpdate: deps.publishTaskUpdate,
-        publishTaskUpdateNow: deps.publishTaskUpdateNow,
-        resolveFfmpegBinaryPath,
-        pickName: deps.pickName,
-        persist: deps.persistTask,
-        persistTaskWithOccurrence: deps.persistTaskWithOccurrence,
-        occurrenceDispatcher: deps.occurrenceDispatcher,
-        parentTaskCreated: deps.parentTaskCreated,
-        recordTransition: deps.recordTransition,
-        runTaskMutation: deps.runTaskMutation,
-        makeDownloader: (tmpDir: string) =>
-          new SegmentDownloader({ aria2: deps.segmentAria2, tmpDir }),
-        decryptor: new SegmentDecryptor(),
-        assemble: assembleSegments,
-        makeFfmpeg: () => new FfmpegService(),
-        mkdtemp: async () => {
-          // mkdtemp requires its PARENT to exist. tmpRoot (app temp/motrix-media)
-          // is not created anywhere else, so ensure it first — otherwise the
-          // first mux/hls/dash task fails with ENOENT on mkdtemp.
-          await fs.promises.mkdir(tmpRoot, { recursive: true })
-          const base = path.join(tmpRoot, 'motrix-media-')
-          return fs.promises.mkdtemp(base)
-        },
-      })
+      const coordinator =
+        deps.sharedMedia?.coordinator ??
+        createPageTransfers({
+          mediaMetaStore: deps.mediaMetaStore,
+          taskManager: deps.taskManager,
+          activityRecorder: deps.activityRecorder,
+          eventBus: eventBusWithEmit,
+          publishTaskUpdate: deps.publishTaskUpdate,
+          publishTaskUpdateNow: deps.publishTaskUpdateNow,
+          resolveFfmpegBinaryPath,
+          pickName: deps.pickName,
+          persist: deps.persistTask,
+          persistTaskWithOccurrence: deps.persistTaskWithOccurrence,
+          occurrenceDispatcher: deps.occurrenceDispatcher,
+          parentTaskCreated: deps.parentTaskCreated,
+          recordTransition: deps.recordTransition,
+          runTaskMutation: deps.runTaskMutation,
+          segmentAria2: deps.segmentAria2,
+          tmpRoot,
+        }).coordinator
       this.coordinator = coordinator
       const resolvedFetchManifest = deps.fetchManifest ?? fetchManifest
       this.hlsDash = new HlsDashPipeline({
@@ -346,6 +351,12 @@ export class BridgeReceiver {
       )
     }
     const identity = ctx.identity
+    if (isStoreExtension(identity) && isStoreExcludedSubmission(params)) {
+      throw makeMdxpError(
+        ErrorCodes.CapabilityNotSupported,
+        'Store extension does not support YouTube media'
+      )
+    }
     const sessionKey = ctx.sessionKey ?? clientKey(identity)
     const key = params.idempotencyKey
     if (!key) return this.dispatchSubmit(params, identity, sessionKey)
@@ -414,7 +425,15 @@ export class BridgeReceiver {
       adapted.kind === 'direct'
         ? parseQualityHint(params.meta.qualityLabel)
         : undefined
-    if (qualityHint && !this.deps.resolveMedia) {
+    // Older grabbers used auto for page selections as well as captured resources.
+    const pageIntent =
+      adapted.kind === 'direct' &&
+      (params.meta.qualityLabel === 'page-auto' ||
+        (params.meta.qualityLabel === 'auto' &&
+          isYouTubeUrl(adapted.primaryUrl) &&
+          adapted.primaryUrl === params.source.pageUrl &&
+          classifyMediaUrl(adapted.primaryUrl) === 'video-page'))
+    if ((qualityHint || pageIntent) && !this.deps.resolveMedia) {
       throw new BridgeReceiverError(
         'unsupported-kind',
         'quality selection requires the media resolver'
@@ -430,7 +449,11 @@ export class BridgeReceiver {
       const resolved = await this.deps.resolveMedia(
         adapted.primaryUrl,
         cookieHeader,
-        qualityHint ? { qualityHint } : undefined
+        qualityHint
+          ? { qualityHint }
+          : pageIntent
+            ? { pageIntent: true }
+            : undefined
       )
       if (resolved?.kind === 'unavailable') {
         // Extensions recognize this rejection as occurring before task creation.
@@ -442,7 +465,7 @@ export class BridgeReceiver {
           }
         )
       }
-      if (!resolved && qualityHint) {
+      if (!resolved && (qualityHint || pageIntent)) {
         throw new BridgeReceiverError(
           'unsupported-kind',
           'requested quality is unavailable for this url'
@@ -473,6 +496,7 @@ export class BridgeReceiver {
               ensureMediaExtension(titleBase, m.container)
             )
           : adapted.finalName
+        const durationSec = m.durationSec ?? adapted.sourceMeta.durationSec
         const muxAdapted: AdaptedMux = {
           kind: 'mux',
           taskId: adapted.taskId,
@@ -482,12 +506,18 @@ export class BridgeReceiver {
           audioUrl: admitHttpSource(m.audioUrl),
           sanitizedHeaders: m.headers
             ? stripHopByHopHeaders(m.headers)
-            : adapted.sanitizedHeaders,
+            : mediaRequestHeaders(
+                adapted.primaryUrl,
+                m.audioUrl,
+                mediaRequestHeaders(
+                  adapted.primaryUrl,
+                  m.videoUrl,
+                  adapted.sanitizedHeaders
+                )
+              ),
           container: m.container,
           sourceMeta: adapted.sourceMeta,
-          ...(adapted.sourceMeta.durationSec != null
-            ? { durationSec: adapted.sourceMeta.durationSec }
-            : {}),
+          ...(durationSec != null ? { durationSec } : {}),
         }
         return this.mux.dispatch(muxAdapted)
       }
@@ -605,7 +635,7 @@ export class BridgeReceiver {
    */
   async stopAndDrain(): Promise<void> {
     this.stop()
-    await this.coordinator?.stopAndDrain()
+    if (!this.deps.sharedMedia) await this.coordinator?.stopAndDrain()
   }
 
   /** Extension-initiated cancel. `taskId` is the MDXP public id

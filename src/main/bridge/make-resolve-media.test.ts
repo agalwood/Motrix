@@ -45,6 +45,65 @@ const BILI = 'https://www.bilibili.com/video/BV1xx411c7mD'
 const YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 
 describe('makeResolveMedia — generalized multi-resolver routing', () => {
+  it('reserves automatic YouTube fallback for desktop paste, while preserving explicit extension quality', async () => {
+    const registry = fakeRegistry(
+      plugin({ id: 'community.yt', hostPermissions: ['*://*.youtube.com/*'] })
+    )
+    const pluginHost = {
+      activate: vi.fn(),
+      invokeCommand: vi.fn().mockResolvedValue(null),
+    }
+    const fallback = vi.fn().mockResolvedValue(null)
+    const browser = makeResolveMedia(
+      registry,
+      pluginHost as never,
+      fallback,
+      'extension'
+    )
+    const desktop = makeResolveMedia(registry, pluginHost as never, fallback)
+    await browser(YT)
+    expect(pluginHost.invokeCommand).toHaveBeenCalledOnce()
+    expect(fallback).not.toHaveBeenCalled()
+    await browser(YT, undefined, { qualityHint: { height: 720 } })
+    expect(fallback).toHaveBeenLastCalledWith(YT, undefined, {
+      qualityHint: { height: 720 },
+    })
+    await browser(YT, undefined, { pageIntent: true })
+    expect(fallback).toHaveBeenLastCalledWith(YT, undefined, {
+      pageIntent: true,
+    })
+    await desktop(YT)
+    expect(fallback).toHaveBeenLastCalledWith(YT, undefined, undefined)
+  })
+
+  it('keeps plain files and unrequested unknown pages out of pre-resolution', async () => {
+    const host = { activate: vi.fn(), invokeCommand: vi.fn() }
+    const registry = fakeRegistry(
+      plugin({ id: 'community.site', hostPermissions: ['*://*.example.com/*'] })
+    )
+    const fallback = vi.fn().mockResolvedValue(null)
+    const desktop = makeResolveMedia(registry, host as never, fallback)
+    const browser = makeResolveMedia(
+      registry,
+      host as never,
+      fallback,
+      'extension'
+    )
+    const page = 'https://www.example.com/page'
+    await desktop('https://www.example.com/clip.mp4', undefined, {
+      forcePageExtraction: true,
+    })
+    await desktop(page)
+    await browser(page, undefined, { forcePageExtraction: true })
+    await browser(page, undefined, { qualityHint: { height: 720 } })
+    expect(host.activate).not.toHaveBeenCalled()
+    expect(fallback).not.toHaveBeenCalled()
+    await desktop(page, undefined, { forcePageExtraction: true })
+    expect(fallback).toHaveBeenCalledWith(page, undefined, {
+      forcePageExtraction: true,
+    })
+  })
+
   it.each([{ height: 720 }, { audioOnly: true }])(
     'keeps explicit quality %s on the extractor that listed it',
     async (qualityHint) => {
@@ -237,18 +296,18 @@ describe('makeResolveMedia — generalized multi-resolver routing', () => {
       fakeRegistry(
         plugin({
           id: 'community.b-resolver',
-          hostPermissions: ['*://*.site.com/*'],
+          hostPermissions: ['*://*.bilibili.com/*'],
           origin: 'community',
         }),
         plugin({
           id: 'motrix.a-resolver',
-          hostPermissions: ['*://*.site.com/*'],
+          hostPermissions: ['*://*.bilibili.com/*'],
           origin: 'builtin',
         })
       ),
       pluginHost
     )
-    expect(await resolve('https://www.site.com/x')).toEqual({
+    expect(await resolve(BILI)).toEqual({
       kind: 'mux',
       videoUrl: 'https://c/v',
       audioUrl: 'https://c/a',
@@ -279,18 +338,18 @@ describe('makeResolveMedia — generalized multi-resolver routing', () => {
       fakeRegistry(
         plugin({
           id: 'community.b-resolver',
-          hostPermissions: ['*://*.site.com/*'],
+          hostPermissions: ['*://*.bilibili.com/*'],
           origin: 'community',
         }),
         plugin({
           id: 'motrix.a-resolver',
-          hostPermissions: ['*://*.site.com/*'],
+          hostPermissions: ['*://*.bilibili.com/*'],
           origin: 'builtin',
         })
       ),
       pluginHost
     )
-    expect(await resolve('https://www.site.com/x')).toEqual({
+    expect(await resolve(BILI)).toEqual({
       kind: 'mux',
       videoUrl: 'https://c/v',
       audioUrl: 'https://c/a',

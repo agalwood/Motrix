@@ -107,6 +107,7 @@ export interface ServerBridgeOptions {
   motrixVersion: string
   /** Recheck the same live resolver used by the receiver on each handshake. */
   ffmpegAvailable?: () => Promise<boolean>
+  listMediaFormats?: MethodHandlers['listMediaFormats']
   /** The process-lifetime core EventBus (for the SSE firehose + re-emitting
    *  bridge approval events so the web broadcaster forwards them). */
   eventBus: {
@@ -479,6 +480,7 @@ export async function bootstrapBridgeForServer(
     // connect-only bridge.
     if (extensionReceiver != null) {
       server.setHandlers({
+        listMediaFormats: opts.listMediaFormats,
         submitDownload: (params, ctx) => extensionReceiver.handle(params, ctx),
         cancelDownload: ({ taskId }) => extensionReceiver.cancel(taskId),
       })

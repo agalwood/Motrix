@@ -47,6 +47,7 @@ class MockMutationObserver {
 }
 
 function mountContentElement(initialScrollHeight: number): {
+  el: HTMLElement
   setScrollHeight: (n: number) => void
   cleanup: () => void
 } {
@@ -59,6 +60,7 @@ function mountContentElement(initialScrollHeight: number): {
     get: () => h,
   })
   return {
+    el,
     setScrollHeight: (n) => {
       h = n
     },
@@ -207,6 +209,32 @@ describe('useAdaptiveWindowHeight', () => {
       height: 360,
     })
     cleanup()
+  })
+
+  it('keeps the window stationary while a portaled listbox opens and closes', async () => {
+    const { transport } = await import('@renderer/lib/transport')
+    const content = mountContentElement(380)
+    renderHook(() =>
+      useAdaptiveWindowHeight({
+        width: 520,
+        minHeight: 360,
+        maxHeight: 760,
+        chromeHeight: 40,
+      })
+    )
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'listbox')
+    menu.style.height = '280px'
+    document.body.append(menu)
+    act(() => MockMutationObserver.instances[0].trigger())
+    menu.remove()
+    act(() => MockMutationObserver.instances[0].trigger())
+    expect(transport.invoke).toHaveBeenCalledTimes(1)
+    expect(transport.invoke).toHaveBeenCalledWith(Commands.ResizeWindow, {
+      width: 520,
+      height: 420,
+    })
+    content.cleanup()
   })
 
   it('skips sub-2px deltas to avoid feedback loops', async () => {

@@ -14,6 +14,8 @@ export const Events = {
   RendererHealthProbe: 'event:rendererHealthProbe',
   LegacyImportNavigationChanged: 'event:legacyImportNavigationChanged',
   CompletionShutdownChanged: 'event:completionShutdownChanged',
+  MediaToolsChanged: 'event:mediaToolsChanged',
+  MediaSelectionChanged: 'event:mediaSelectionChanged',
   TaskUpdated: 'event:taskUpdated',
   TaskFilesUpdated: 'event:taskFilesUpdated',
   BtStorageProgress: 'event:btStorageProgress',
@@ -92,6 +94,7 @@ export const Events = {
   // GeoIP database lifecycle
   GeoIPUpdateProgress: 'event:geoipUpdateProgress',
   GeoIPStatusChanged: 'event:geoipStatusChanged',
+  YtdlpInstallStatusChanged: 'event:ytdlpInstallStatusChanged',
   FfmpegInstallStatusChanged: 'event:ffmpegInstallStatusChanged',
   // Plugin config
   PluginConfigChanged: 'event:pluginConfigChanged',

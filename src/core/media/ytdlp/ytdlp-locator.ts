@@ -69,6 +69,7 @@ export const YTDLP_PATH_COMMANDS: readonly string[] =
     : ['yt-dlp', 'youtube-dl']
 
 export interface YtdlpCandidateOptions {
+  managedPath?: string
   configuredPath?: string
   env?: Record<string, string | undefined>
   platform?: NodeJS.Platform
@@ -134,6 +135,8 @@ export function ytdlpCandidatesInOrder(input: YtdlpCandidateOptions): string[] {
   if (configured) candidates.push(configured)
   const fromEnv = input.env?.[YTDLP_ENV_VAR]?.trim()
   if (fromEnv && !candidates.includes(fromEnv)) candidates.push(fromEnv)
+  if (input.managedPath && !candidates.includes(input.managedPath))
+    candidates.push(input.managedPath)
   for (const command of YTDLP_PATH_COMMANDS) {
     if (!candidates.includes(command)) candidates.push(command)
   }
@@ -193,6 +196,8 @@ export async function locateYtdlp(
     configuredPath?: string
     env?: Record<string, string | undefined>
     signal?: AbortSignal
+    managedPath?: string
+    isReservedPath?: (file: string) => boolean
   },
   probe: (candidate: string, signal?: AbortSignal) => Promise<YtdlpProbe> = (
     candidate,
@@ -201,6 +206,8 @@ export async function locateYtdlp(
 ): Promise<YtdlpLocation> {
   for (const candidate of ytdlpCandidatesInOrder(input)) {
     throwIfYtdlpAborted(input.signal)
+    if (input.isReservedPath?.(candidate) && candidate !== input.managedPath)
+      continue
     const result = await probe(candidate, input.signal)
     throwIfYtdlpAborted(input.signal)
     if (result.available) {

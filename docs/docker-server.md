@@ -701,22 +701,28 @@ Operator-managed options are:
 - `MOTRIX_SECRETS_SEED`: optional 64-hex secret from an orchestrator secret
   store. Otherwise `/data/secrets.lockbox` is generated and persisted.
 
+To choose video quality and subtitles in the Web UI, provide yt-dlp on the service’s PATH or set `MOTRIX_YT_DLP_PATH` inside the container, then enable it in **Settings → Integration**. See [Quality and subtitles in New Task](ytdlp-media-downloads.md#quality-and-subtitles-in-new-task).
+
 The official image does not include FFmpeg. Browser Extension HLS/DASH downloads,
 separate audio/video merging, and plugins that require FFmpeg need an executable
 inside the container. In **Settings → Integration → Media Tools**, click
-**Download FFmpeg**, then **Download and verify**. The Server downloads the
-official Motrix build for its own OS and architecture, verifies its signature
-and checksums, and installs it under `/data/binaries/ffmpeg-verified`. Progress
-and errors appear in the Web UI; the installed files persist with the `/data`
-volume. Installation requires write access to that directory and outbound
-HTTPS access to GitHub releases. Failed verification leaves the previous
-verified installation intact.
+**Install FFmpeg**, then **Install**. The server downloads the Motrix build for
+its platform, verifies the files, and installs them under
+`/data/binaries/ffmpeg-verified`. The Web UI shows download progress. You can
+cancel the download or retry if it fails. A failed check leaves the previous
+installation intact.
+
+To download FFmpeg through a proxy, enable the proxy in **Settings → Network → Proxy**, select **App updates and tool installation**, and save. The proxy must be reachable from the container.
+
+Installation requires write access to the data directory and outbound HTTPS
+access to GitHub releases. The files persist with the `/data` volume. Motrix’s
+FFmpeg executables are distributed under GPL-2.0-or-later. The release archive
+includes the licenses of the bundled components. [Build and license details](https://github.com/motrixapp/ffmpeg-static#ffmpeg-disclaimer)
 
 Alternatively, use a derived image with Alpine's `ffmpeg`
 package and `MOTRIX_FFMPEG_PATH=/usr/bin/ffmpeg`. A compatible executable in
 `/data/binaries/ffmpeg` or a custom path configured in the Web UI also works.
-Confirm detection in **Settings → Integration → Media Tools**, then click
-**Rescan** in the Extension. The Server refreshes its media capabilities without
+Open **Settings → Integration → Media Tools** and check the FFmpeg version. Under **Advanced options**, you can see which source is active and how many sources Motrix checked. Then click **Rescan** in the Extension. The Server refreshes its media capabilities without
 requiring a restart; installing FFmpeg only on the browser's computer does not
 make it available inside the container.
 

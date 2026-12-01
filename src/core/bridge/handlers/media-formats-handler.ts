@@ -6,6 +6,10 @@ import {
   makeMdxpError,
 } from '@motrix/mdxp'
 import type { MdxpSessionContext } from '../mdxp-session-context'
+import {
+  isStoreExcludedMediaUrl,
+  isStoreExtension,
+} from '../store-media-policy'
 
 export type MediaFormatsHandler = (
   params: MediaFormatsParams,
@@ -38,6 +42,9 @@ export function createMediaFormatsHandler(
     checkSession()
     // yt-dlp cannot enforce the contract's host-only Cookie isolation. Refuse
     // credentials before shell probes, binary resolution, or process creation.
+    if (isStoreExtension(ctx.identity) && isStoreExcludedMediaUrl(params.url)) {
+      return { available: false, reason: 'store-unsupported', entries: [] }
+    }
     if (params.cookies?.length) {
       return {
         available: false,

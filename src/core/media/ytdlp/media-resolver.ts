@@ -52,6 +52,11 @@ export interface MediaQualityHint {
 }
 
 export interface MediaResolveOptions {
+  /** The desktop user explicitly requested extraction for this single page. */
+  forcePageExtraction?: boolean
+  exactHeight?: number
+  taskProxy?: string
+  pageIntent?: boolean
   qualityHint?: MediaQualityHint
   signal?: AbortSignal
 }

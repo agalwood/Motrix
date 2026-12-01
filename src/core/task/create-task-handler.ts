@@ -1,5 +1,8 @@
 import path from 'node:path'
-import { stripHopByHopHeaders } from '@core/bridge-receiver/header-replay'
+import {
+  mediaRequestHeaders,
+  stripHopByHopHeaders,
+} from '@core/bridge-receiver/header-replay'
 import { ensureMediaExtension } from '@core/bridge-receiver/pipelines/media-final-name'
 import {
   type AdaptedMux,
@@ -33,11 +36,13 @@ import type { SettingsManager } from '@core/settings/settings-manager'
 import { INCOMPLETE_SUFFIX } from '@shared/constants/incomplete'
 import { AppError, ErrorCode } from '@shared/errors'
 import { formatFileSelection } from '@shared/lib/file-selection-ranges'
+import { classifyMediaUrl } from '@shared/lib/media-url'
 import type {
   TaskCreateRequest,
   TaskCreateSuccessResult,
 } from '@shared/schemas/add-task'
 import { taskCreateRequestSchema } from '@shared/schemas/add-task'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import type { BeforeCreateHttpContextDTO } from '@shared/types/plugin-hooks'
 import type {
   DownloadTask,
@@ -208,6 +213,8 @@ export interface CreateTaskDeps {
    * passes no cookies — only the extension submit path forwards them).
    */
   resolveMedia?: MediaResolver
+  /** Only the local desktop CreateTask entry point accepts a manual page intent. */
+  allowManualPageExtraction?: boolean
   /** Dispatch an AdaptedMux to the shared MuxPipeline. Paired with a mux
    *  resolution; a mux result without it is surfaced as an engine error
    *  rather than a doomed HTTP attempt. */
@@ -224,6 +231,8 @@ export interface CreateTaskDeps {
 }
 
 export interface CreateTaskOptions {
+  /** Set only by the host selection queue when promoting a durable parent. */
+  selectionTaskId?: string
   /** Internal paired-bridge reservation. Only the host can supply this callback. */
   handoff?: {
     taskId: string
@@ -424,7 +433,18 @@ async function handleCreateTaskUnderAdmission(
     (deps.prepareSaveDir
       ? await deps.prepareSaveDir(requestedSaveDir)
       : requestedSaveDir)
-  const taskId = opts.handoff?.taskId ?? newTaskId()
+  const waiting = opts.selectionTaskId
+    ? deps.taskManager.getById(opts.selectionTaskId)
+    : undefined
+  if (
+    opts.selectionTaskId &&
+    (req.type !== 'http' ||
+      req.requestId !== opts.selectionTaskId ||
+      !waiting ||
+      mediaSelectionPhase(waiting) !== 'starting')
+  )
+    throw new Error('Media selection task no longer pending')
+  const taskId = waiting?.id ?? opts.handoff?.taskId ?? newTaskId()
 
   log.info(
     {
@@ -772,6 +792,8 @@ async function handleCreateTaskUnderAdmission(
     let currentHttpDesiredName = desiredName
     // A resolver-derived name takes precedence over a CDN URL or response name.
     let mediaNameResolved = false
+    let resolvedMediaUrl: string | undefined
+    let hookHeaders = req.headers
     const pickHttpName = async (nextDesiredName: string): Promise<void> => {
       if (nextDesiredName === currentHttpDesiredName) return
       finalName = await pickHttpFinalName(nextDesiredName)
@@ -781,18 +803,47 @@ async function handleCreateTaskUnderAdmission(
       params.filename = `${finalName}${INCOMPLETE_SUFFIX}`
     }
 
-    // 3.4. Mux pre-resolve seam (desktop Add-Task path).
-    // When both resolveMedia and dispatchMux are wired (bridge enabled +
-    // youtube/bilibili URL), call the resolver BEFORE beforeCreate fires.
-    // On a non-null mux pair, build an AdaptedMux reusing the already-computed
-    // taskId/saveDir/finalName, then delegate to MuxPipeline and return — the
-    // entire HTTP/beforeCreate/engine path is bypassed for this URL.
-    // On null (non-resolver URL, bridge disabled, plugin not enabled) → fall
-    // through to the unchanged HTTP path. An identified page cannot serve as a file.
-    if (deps.resolveMedia) {
-      const uri = params.uris[0]
-      if (uri) {
-        const resolution = await deps.resolveMedia(uri)
+    // Resolve desktop playback pages before the HTTP hooks. A direct media
+    // stream continues through those hooks; a mux pair goes to the coordinator.
+    // All mirrors must identify the same bytes. Resolving just the first
+    // would mix a media stream with the other, unmodified mirror URLs.
+    const uri = params.uris.length === 1 ? params.uris[0] : undefined
+    // Browser submissions already passed through the bridge’s origin-specific resolver.
+    if (uri && deps.resolveMedia && opts.source !== 'bridge') {
+      const kind = classifyMediaUrl(uri)
+      const forcePageExtraction =
+        kind === 'unknown' &&
+        deps.allowManualPageExtraction === true &&
+        req.parseAsVideo === true &&
+        (opts.source ?? 'user') === 'user'
+      if (kind === 'video-page' || forcePageExtraction) {
+        let taskProxy: string | undefined
+        if (req.proxy?.trim()) {
+          // aria2 speaks plain HTTP to task proxies, and yt-dlp cannot safely
+          // accept credentials on its command line or mirror aria2 bypass rules.
+          const endpoint = normalizeProxyUrl(req.proxy.trim())
+          if (
+            endpoint?.protocol !== 'http:' ||
+            endpoint.username ||
+            endpoint.password ||
+            !appliedProxySnapshot ||
+            appliedProxySnapshot.noProxy
+          ) {
+            throw new AppError(
+              ErrorCode.TaskCreateFailed,
+              'errors.task.create.mediaTaskProxyUnsupported'
+            )
+          }
+          taskProxy = endpoint.href
+        }
+        const resolution =
+          forcePageExtraction || taskProxy || req.mediaHeight
+            ? await deps.resolveMedia(uri, undefined, {
+                ...(forcePageExtraction ? { forcePageExtraction: true } : {}),
+                ...(req.mediaHeight ? { exactHeight: req.mediaHeight } : {}),
+                ...(taskProxy ? { taskProxy } : {}),
+              })
+            : await deps.resolveMedia(uri)
         if (resolution?.kind === 'unavailable') {
           throw new AppError(ErrorCode.TaskCreateFailed, resolution.message)
         }
@@ -813,8 +864,23 @@ async function handleCreateTaskUnderAdmission(
             },
             'direct media resolve result'
           )
+          resolvedMediaUrl = resolvedUrl
           params.uris = [resolvedUrl, ...params.uris.slice(1)]
-          params.headers = { ...resolvedHeaders, ...(params.headers ?? {}) }
+          params.headers = mediaRequestHeaders(
+            uri,
+            resolvedUrl,
+            params.headers ?? {},
+            resolvedHeaders
+          )
+          hookHeaders = Object.entries(params.headers).map(([name, value]) => ({
+            name,
+            value,
+          }))
+          if (
+            params.cookies &&
+            new URL(uri).origin !== new URL(resolvedUrl).origin
+          )
+            params.cookies = []
           const directBase = resolution.filename ?? resolution.title
           if (directBase && !req.filename?.trim()) {
             const desired = sanitizeFilename(directBase).trim()
@@ -845,6 +911,7 @@ async function handleCreateTaskUnderAdmission(
               audioHost: safeHost(muxResult.audioUrl),
               sameUrl: muxResult.videoUrl === muxResult.audioUrl,
               container: muxResult.container,
+              ...(taskProxy ? { taskProxy } : {}),
               rawHeaderKeys: Object.keys(muxResult.headers ?? {}),
               hasReferer: 'Referer' in sanitizedHeaders,
               hasUserAgent: 'User-Agent' in sanitizedHeaders,
@@ -854,24 +921,30 @@ async function handleCreateTaskUnderAdmission(
           // Prefer the resolver's human title over the URL-derived name (the
           // bvid BV1xxx is meaningless). Sanitize, append the container
           // extension, THEN dedup — the pick must run on the on-disk name.
-          const titleBase = muxResult.title
-            ? sanitizeFilename(muxResult.title).trim()
-            : ''
-          const muxFinalName = titleBase
-            ? await deps.finalNamePicker.pick(
-                effectiveSaveDir,
-                ensureMediaExtension(titleBase, muxResult.container)
-              )
-            : finalName
+          const titleBase = req.filename?.trim()
+            ? desiredName
+            : sanitizeFilename(muxResult.title ?? '').trim()
+          await pickHttpName(
+            ensureMediaExtension(
+              titleBase || desiredName,
+              muxResult.container,
+              true
+            )
+          )
           const adaptedMux: AdaptedMux = {
             kind: 'mux',
             taskId,
+            ...(waiting ? { createdAt: waiting.createdAt } : {}),
             saveDir: effectiveSaveDir,
-            finalName: muxFinalName,
+            finalName,
             videoUrl: admitHttpSource(muxResult.videoUrl),
             audioUrl: admitHttpSource(muxResult.audioUrl),
             sanitizedHeaders,
             container: muxResult.container,
+            ...(taskProxy ? { taskProxy } : {}),
+            ...(muxResult.durationSec !== undefined
+              ? { durationSec: muxResult.durationSec }
+              : {}),
             // Desktop path: no extension session context; sourceMeta is null.
             // MediaTaskCoordinator accepts SourceMeta (= BridgeSourceMeta | null).
             sourceMeta: null,
@@ -914,7 +987,7 @@ async function handleCreateTaskUnderAdmission(
         saveDir: effectiveSaveDir,
         filename: desiredName,
         connections: req.connections,
-        headers: req.headers.map((h) => ({ name: h.name, value: h.value })),
+        headers: hookHeaders,
         proxy: req.proxy,
         createdBy: 'user',
         requestedAt: now,
@@ -968,7 +1041,23 @@ async function handleCreateTaskUnderAdmission(
           result.final.headers.map((h) => [h.name, h.value])
         )
       }
-      if (result.final.proxy) {
+      if (resolvedMediaUrl) {
+        // A second origin change (or a cross-origin mirror) also invalidates
+        // headers authorized only for the first resolved stream.
+        const streamOrigin = new URL(resolvedMediaUrl).origin
+        const otherOrigin = params.uris.find(
+          (target) => new URL(target).origin !== streamOrigin
+        )
+        if (otherOrigin) {
+          params.headers = mediaRequestHeaders(
+            resolvedMediaUrl,
+            otherOrigin,
+            params.headers ?? {}
+          )
+          if (params.cookies) params.cookies = []
+        }
+      }
+      if (result.final.proxy && !(resolvedMediaUrl && req.proxy?.trim())) {
         params.proxy = result.final.proxy
       }
       // Always emit chain.commit on a successful chain — a chain that
@@ -1239,7 +1328,7 @@ async function handleCreateTaskUnderAdmission(
     kind: taskKind,
     type: taskType,
     saveDir: effectiveSaveDir,
-    createdAt: now,
+    createdAt: waiting?.createdAt ?? now,
     updatedAt: now,
     uris: canonicalUris,
     dlLimit: req.type === 'bt' ? (req.dlLimit ?? 0) : 0,
@@ -1310,9 +1399,14 @@ async function handleCreateTaskUnderAdmission(
     )
     const rollbackDurableIntent = async (): Promise<boolean> => {
       if (!hasDurableIntent) return true
-      if (!deps.rollbackTaskCreation) return false
+      if (!deps.rollbackTaskCreation && !waiting) return false
       try {
-        await deps.rollbackTaskCreation(task.id)
+        if (waiting && deps.persistTask) {
+          await deps.persistTask(waiting)
+          deps.taskManager.set(waiting.id, waiting)
+        } else if (deps.rollbackTaskCreation)
+          await deps.rollbackTaskCreation(task.id)
+        else return false
         return true
       } catch (rollbackError) {
         log.error(

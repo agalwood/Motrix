@@ -1,0 +1,132 @@
+import { ChevronDownIcon } from '@renderer/components/icons'
+import { Button } from '@renderer/components/ui/button'
+
+import {
+  defaultMediaChoice,
+  type useMediaDrafts,
+} from '@renderer/hooks/use-media-drafts'
+import type { useVideoToolStatus } from '@renderer/hooks/use-video-tool-status'
+import { usePlatformServices } from '@renderer/platform/services'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { MediaCard, MediaOptions } from './media-options'
+
+export function MediaDraftPanel({
+  drafts,
+  tool,
+  ask,
+  onOpenSettings,
+}: {
+  drafts: ReturnType<typeof useMediaDrafts>
+  tool: ReturnType<typeof useVideoToolStatus>
+  ask: boolean
+  onOpenSettings?: () => void
+}) {
+  const { t } = useTranslation()
+  const platform = usePlatformServices()
+  const [expanded, setExpanded] = useState(false)
+  const { rows, current, draft } = drafts
+  if (!current) return null
+  if (tool.status === 'missing' || tool.status === 'disabled')
+    return (
+      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span>
+          {t(
+            tool.status === 'disabled'
+              ? 'mediaPicker.enableTool'
+              : platform.kind === 'web'
+                ? 'mediaPicker.installServerTool'
+                : 'mediaPicker.installTool'
+          )}
+        </span>
+        <Button size="sm" variant="outline" onClick={onOpenSettings}>
+          {t('settings.integration.media.title')}
+        </Button>
+      </div>
+    )
+  const open =
+    ask ||
+    expanded ||
+    draft?.catalog?.defaultAvailable === false ||
+    draft?.choice.height != null ||
+    !!draft?.choice.subtitles.length
+  const items = rows.map((row, index) => ({
+    value: row.key,
+    label: `${index + 1}. ${drafts.get(row.key)?.catalog?.title || row.url}`,
+  }))
+  return (
+    <section
+      aria-label={t('mediaPicker.choose')}
+      className="min-w-0 space-y-2.5"
+    >
+      <MediaCard
+        catalog={draft?.catalog}
+        loadingCover={
+          tool.status !== 'failed' &&
+          draft?.status !== 'failed' &&
+          draft?.coverState !== 'settled'
+        }
+        url={current.url}
+        batch={
+          rows.length > 1
+            ? { items, value: current.key, select: drafts.select }
+            : undefined
+        }
+      >
+        {draft?.status === 'ready' && !open && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="-ms-1 h-6 px-1 text-xs text-muted-foreground"
+            aria-label={t('mediaPicker.choose')}
+            title={t('mediaPicker.choose')}
+            aria-expanded={false}
+            onClick={() => setExpanded(true)}
+          >
+            <span>
+              {t('mediaPicker.default')}
+              {draft.catalog?.defaultHeight
+                ? ` (${draft.catalog.defaultHeight}p)`
+                : ''}
+            </span>
+            <span>{t('mediaPicker.noSelection')}</span>
+            <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
+          </Button>
+        )}
+        {tool.status === 'failed' || draft?.status === 'failed' ? (
+          <div className="text-end text-xs text-muted-foreground" role="alert">
+            {t('mediaPicker.failed')}{' '}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={
+                tool.status === 'failed'
+                  ? () => void tool.refresh()
+                  : drafts.retry
+              }
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        ) : (
+          !draft?.catalog && (
+            <span
+              role="status"
+              className="shrink-0 text-xs text-muted-foreground"
+            >
+              {t('common.loading')}
+            </span>
+          )
+        )}
+        {open && draft?.catalog && (
+          <MediaOptions
+            key={current.key}
+            catalog={draft.catalog}
+            choice={draft.choice ?? defaultMediaChoice}
+            edit={drafts.edit}
+          />
+        )}
+      </MediaCard>
+    </section>
+  )
+}

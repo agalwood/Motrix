@@ -8,45 +8,52 @@ separate video and audio streams are muxed into a single file automatically.
 ## Requirements
 
 - A Motrix build that includes this feature.
-- The yt-dlp binary, either on your `PATH` or at a path you set in Settings.
-- FFmpeg is optional but recommended: without it, Motrix falls back to the best
-  single progressive stream instead of muxing the top video and audio streams.
+- A yt-dlp executable installed through Motrix, on your `PATH`, or at a path you select in Settings.
+- For full YouTube support, yt-dlp also needs a supported JavaScript runtime to run its player challenge scripts. Upstream recommends Deno. Install it separately and make it available on the `PATH` seen by Motrix. [yt-dlp’s JavaScript setup guide](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
+- FFmpeg is optional. Motrix uses it to merge separate tracks. Without it, **Automatic** selects a single media file offered by the site.
 
 ## Enable and configure
 
-Open **Settings → Integration → yt-dlp media extractor**:
+Open **Settings → Integration → Media tools**. If Motrix finds yt-dlp, its version appears next to the tool name. Open **Advanced options** to see the current path. Turn on **yt-dlp media extractor** to resolve video page links.
 
-- **Extract media links with yt-dlp** — the master switch. When a pasted link
-  points at a video site, Motrix asks yt-dlp for the stream URLs before
-  downloading. Other downloads are untouched.
-- **yt-dlp path** — leave empty to use yt-dlp from your `PATH`. On macOS you may
-  need the full path to Homebrew's binary, for example
-  `/opt/homebrew/bin/yt-dlp`.
-- **Format selector** — passed to yt-dlp as `-f`. Leave empty for the best
-  video plus the best audio.
-- **Try every link** — also runs the extractor on links that do not look like a
-  video page. Slower for ordinary downloads, so it is off by default. Turn it
-  on if a site's media links are not recognized.
-- **Re-detect yt-dlp** — re-runs detection and shows the detected version, for
-  example `yt-dlp 2026.08.19`.
+The desktop installer supports x64 and arm64 builds of Windows, Linux and macOS. The Mac App Store edition does not offer in-app installation. Where supported, choose **Install yt-dlp**, then **Install**. Motrix downloads the release chosen for your version of Motrix from yt-dlp’s official GitHub page, checks the file, and installs it in the Motrix tools folder. You can follow the progress or cancel while it downloads. When installation finishes, Motrix checks the installed version. If the installation fails, choose **Retry**. For a manual installation, **Download yt-dlp manually** opens the official releases page. The **yt-dlp manual** links to the upstream documentation.
 
-If the detection line stays empty, install yt-dlp from its
-[releases page](https://github.com/yt-dlp/yt-dlp/releases) or with your package
-manager, set the path, then click **Re-detect**.
+To install yt-dlp or FFmpeg through a proxy, enable the proxy in **Settings → Network → Proxy**, select **App updates and tool installation**, and save. Resolving video pages and downloading media use the separate download scope. A proxy entered for a video task applies to extraction and both media tracks. Use an HTTP task proxy without credentials or bypass rules.
+
+On macOS, Motrix installs the official Python package (`yt-dlp` zipapp). It needs an existing CPython 3.11 or later. If Motrix cannot find a compatible interpreter, install CPython and try again, or select a working yt-dlp executable under **Advanced options**. The Windows and Linux installers use standalone executables. [Upstream Python requirement](https://github.com/yt-dlp/yt-dlp/blob/2026.11.23/pyproject.toml#L16)
+
+Open **Advanced options** to configure the extractor.
+
+- **yt-dlp path** — browse for an executable or enter its path. Motrix checks this path first, followed by `MOTRIX_YT_DLP_PATH`, the copy installed by Motrix, your `PATH` and standard install locations. On macOS a Homebrew installation might be at `/opt/homebrew/bin/yt-dlp`.
+- **Download format** controls which tracks Motrix downloads from a pasted video page.
+
+  - **Automatic** (default) selects tracks based on the available streams and whether FFmpeg is available.
+  - **Up to 4K (2160p)**, **Up to 1080p** and **Up to 720p** set the maximum video height. Motrix selects the best available video at or below that height. Without FFmpeg, only single files that need no merging are eligible.
+  - **Best single file** downloads the best single media file the site provides, without merging tracks.
+  - **Audio only** requires a separate audio track and saves it in its original format. For example, an Opus track stays Opus.
+  - **Custom expression** accepts a yt-dlp `-f` expression.
+
+Click **Save** to apply your changes. After a manual installation, choose **Re-detect yt-dlp**. If you changed the executable path, save it first.
+
+## Quality and subtitles in New Task
+
+Paste a video page in **New Task → Links**. After a brief pause Motrix reads its title, duration, available formats and subtitles. When the site provides artwork, a thumbnail appears beside the title. Editing or removing a URL cancels its previous preview. Previews are local to the form and do not create a download or start a timer.
+
+**Choose before downloading** opens the quality and subtitle controls by default. Otherwise, click the format and subtitle summary below the video title to edit this download. For an unrecognized web page, select **Parse as video**. Ordinary file links keep their usual download behavior. If yt-dlp needs setup, the link form opens **Media tools**. On Server, install yt-dlp on the server or in its container. FFmpeg is needed to combine separate video and audio tracks.
+
+For a batch, paste one link per line and use the video title to switch previews. **Download** submits the individual choices. The menu beside it can use defaults for the other videos. **Choose later** saves the videos as waiting tasks, preserves the selected settings and leaves ordinary file links in the form. Click a waiting task’s status to finish choosing. The optional 60-second timeout applies only to submitted tasks awaiting a choice. Choose later pauses it.
+
+Subtitle selection supports search and multiple languages. Subtitles are saved beside the video. A failed subtitle can be retried from the task details, and deleting the task with its files removes subtitles created by that download.
 
 ## What happens when you download
 
 1. You paste or drop a link into Motrix (or send one from the browser
    extension).
-2. If the link's host is a known media site, or **Try every link** is on,
-   Motrix runs yt-dlp to resolve the page into direct stream URLs.
-3. With FFmpeg configured, the best video and audio streams are downloaded in
-   parallel and muxed into one MP4/MKV task, shown as a merge task while it
-   runs. Without FFmpeg, Motrix downloads the best single stream directly.
+2. With yt-dlp enabled, Motrix automatically resolves recognized playback URLs, such as a YouTube watch page or a Bilibili video page. Direct file links use the regular downloader. For an unrecognized page, paste a single HTTP(S) URL into the **New Task** dialog and select **Parse as video**. The selection applies only to that URL in the current task.
+3. If the chosen format uses separate video and audio tracks, Motrix downloads both in parallel and merges them into an MP4 or MKV file with FFmpeg. A single file or an audio-only track downloads directly.
    If you enter a filename for a single-stream download, Motrix uses that name.
 
-Downloads that are not media links skip the extractor entirely, so ordinary
-downloads behave exactly as before.
+Other links use the regular download path by default.
 
 ## Grabbing videos from a web page (browser extension)
 
@@ -100,13 +107,9 @@ your routing rules, or silently connecting directly.
 
 - **A YouTube video page reports an extraction error** — check that Motrix detects yt-dlp,
   confirm the video plays publicly, and retry. The error is reported before a file is created.
-- **The link downloads as a tiny HTML file** — the site is not in the built-in
-  media-site list. Turn on **Try every link**, or use the browser extension's
-  grab overlay on the playing video.
-- **The task is a single stream instead of a merge** — FFmpeg was not detected.
-  Configure **Settings → Integration → Media Tools**, then re-download.
-- **yt-dlp version errors** — update yt-dlp regularly; video sites change
-  frequently and old extractor versions break.
+- **A YouTube link downloaded a webpage named `watch`.** Enable **yt-dlp** in **Settings → Integration**, save your changes, and submit the original link again in the desktop **New Task → Links** tab. Motrix automatically resolves recognized playback pages.
+- **I expected a merge task.** Check that **Download format** is set to **Automatic** and that Motrix detects FFmpeg under **Settings → Integration → Media tools**. A video that already includes audio downloads as a single file.
+- **yt-dlp version errors** — the in-app installer uses the version pinned by your Motrix release. If you need a newer extractor, download it from the official yt-dlp releases page and select its executable under **Advanced options**.
 - **The overlay shows no quality rows** — the desktop app could not list the
   page (yt-dlp disabled, missing, or the site is not allowed). The overlay then
   falls back to the sniffed items and the this-page row; check the yt-dlp

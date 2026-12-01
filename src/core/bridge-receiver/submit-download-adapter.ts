@@ -67,6 +67,8 @@ export interface AdaptedDash extends Omit<AdaptedHls, 'kind' | 'container'> {
 }
 
 export interface AdaptedMux {
+  createdAt?: number
+  taskProxy?: string
   receipt?: CreateRequestReceipt
   kind: 'mux'
   taskId: string

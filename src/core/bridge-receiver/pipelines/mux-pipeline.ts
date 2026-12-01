@@ -50,6 +50,10 @@ export class MuxPipeline {
     const job: MediaJob = {
       taskId: adapted.taskId,
       kind: 'mux',
+      ...(adapted.createdAt !== undefined
+        ? { createdAt: adapted.createdAt }
+        : {}),
+      ...(adapted.taskProxy ? { taskProxy: adapted.taskProxy } : {}),
       video: {
         container: 'single',
         segments: [{ url: adapted.videoUrl, index: 0 }],

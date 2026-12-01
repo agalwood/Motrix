@@ -201,6 +201,39 @@ describe('useExternalHydration', () => {
     expect(onSetMode).toHaveBeenCalledOnce()
   })
 
+  it('opens a waiting video without replacing the underlying Add Task draft', () => {
+    const openPicker = vi.fn(),
+      resetQueue = vi.fn()
+    const { result } = renderHook(() =>
+      useForm<AddTaskFormValues>({
+        defaultValues: { tab: 'links', urls: '', saveDir: '/downloads' },
+      })
+    )
+    renderHook(() =>
+      useExternalHydration(
+        result.current,
+        true,
+        undefined,
+        resetQueue,
+        undefined,
+        openPicker
+      )
+    )
+    const id = crypto.randomUUID()
+    act(() => {
+      result.current.setValue('urls', 'https://example.org/draft.zip', {
+        shouldDirty: true,
+      })
+      fire(Events.SetAddTaskMode, { tab: 'links', mediaSelectionId: id })
+    })
+    expect(openPicker).toHaveBeenCalledWith(id)
+    expect(resetQueue).not.toHaveBeenCalled()
+    expect(result.current.getValues('urls')).toBe(
+      'https://example.org/draft.zip'
+    )
+    expect(result.current.getFieldState('urls').isDirty).toBe(true)
+  })
+
   it('SetAddTaskMode replaces dirty URL content from external opens', () => {
     const { result } = renderHook(() =>
       useForm({

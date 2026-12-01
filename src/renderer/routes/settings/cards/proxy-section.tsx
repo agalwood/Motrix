@@ -70,13 +70,15 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
   // value. After that, the toggle stays under user control via
   // handleAuthToggle below.
   const seededRef = useRef(false)
-  const userValue = form.watch('proxy.user')
+  const hasCredentials = Boolean(
+    form.watch('proxy.user') || form.watch('proxy.password')
+  )
   useEffect(() => {
-    if (!seededRef.current && userValue.length > 0) {
+    if (!seededRef.current && hasCredentials) {
       setShowAuth(true)
       seededRef.current = true
     }
-  }, [userValue])
+  }, [hasCredentials])
 
   const proxyEnabled = form.watch('proxy.enabled')
 

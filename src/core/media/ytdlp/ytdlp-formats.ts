@@ -5,6 +5,7 @@ import {
   type MediaFormatsResult,
   MediaFormatsResultSchema,
 } from '@motrix/mdxp'
+import { classifyMediaUrl } from '@shared/lib/media-url'
 import {
   canonicalPublicMediaUrl,
   isPublicMediaUrl,
@@ -35,7 +36,6 @@ export interface YtdlpFormatListerDeps {
     enabled: boolean
     proxy?: string
     proxyUnsupportedReason?: 'proxy-bypass-unsupported'
-    allUrls?: boolean
   }
   isMediaSite: (url: string) => boolean
   spawnImpl?: SpawnLike
@@ -201,7 +201,7 @@ export function createYtdlpFormatLister(
       if (!options.enabled) return { failure: unavailable('disabled') }
       if (options.proxyUnsupportedReason)
         return { failure: unavailable(options.proxyUnsupportedReason) }
-      if (!options.allUrls && !deps.isMediaSite(url))
+      if (!deps.isMediaSite(url) || classifyMediaUrl(url) === 'direct-file')
         return { failure: unavailable('not-allowed') }
       const args = safeYtdlpArgs(options.proxy)
       return args

@@ -51,6 +51,11 @@ import {
 } from '@core/legacy-import/legacy-task-policy'
 import { newTaskId } from '@core/lib/ids'
 import { getLogger, initLogger } from '@core/logger'
+import { MediaSelectionQueue } from '@core/media/media-selection-queue'
+import { MediaSelectionRecords } from '@core/media/media-selection-records'
+import { makeResolveMedia } from '@core/media/page-resolver'
+import { createPageTransfers } from '@core/media/page-transfers'
+import { createShellYtdlpResolver } from '@core/media/ytdlp/host-resolver'
 import { registerEngineCompatibilitySubscriber } from '@core/notifications/engine-compatibility-subscriber'
 import { registerEngineFailureSubscriber } from '@core/notifications/engine-failure-subscriber'
 import { NotificationCenter } from '@core/notifications/notification-center'
@@ -182,6 +187,11 @@ import { fnosRuntime, listenFnos } from './platform/fnos/runtime'
 import { listenNasClientGateway } from './platform/nas/client-gateway'
 import { NasFileRemover } from './platform/nas/file-remover'
 import { registerNasFileRoutes } from './platform/nas/file-routes'
+import {
+  currentNasUser,
+  nasIdentitySchema,
+  runAsNasUser,
+} from './platform/nas/identity'
 import { NasRecoveryAccess } from './platform/nas/recovery-access'
 import { NasTaskAccess } from './platform/nas/task-access'
 import { createNodePlatformServices } from './platform/services'
@@ -412,6 +422,13 @@ async function main() {
       defaultSaveDir: configuredDefaultSaveDir,
       onChange: (old, updated) => {
         eventBus.emit(Events.SettingsChanged, { old, updated })
+        if (
+          old.media.ytdlpEnabled !== updated.media.ytdlpEnabled ||
+          old.media.ytdlpBinaryPath !== updated.media.ytdlpBinaryPath ||
+          old.media.selectBeforeDownload !== updated.media.selectBeforeDownload
+        ) {
+          eventBus.emit(Events.MediaToolsChanged)
+        }
         if (
           old.app.notifyInAppOnComplete !== updated.app.notifyInAppOnComplete ||
           old.app.notifyInAppOnError !== updated.app.notifyInAppOnError ||
@@ -1409,7 +1426,119 @@ async function main() {
     currentVersion: appVersion,
     channel: settingsManager.getApp().updateChannel,
   })
+  const pageTransfers = createPageTransfers({
+    mediaMetaStore,
+    taskManager,
+    eventBus,
+    publishTaskUpdate,
+    publishTaskUpdateNow,
+    activityRecorder: taskActivityService,
+    resolveFfmpegBinaryPath: mediaRuntime.resolveFfmpegBinaryPath,
+    pickName: (dir, name) => finalNamePicker.pick(dir, name),
+    persist: persistTask,
+    persistTaskWithOccurrence,
+    occurrenceDispatcher,
+    parentTaskCreated: createParent,
+    recordTransition: (input) =>
+      taskInspectorActivityRuntime.recordTransition(input),
+    runTaskMutation: (ids, fn) =>
+      taskInspectorActivityRuntime.runTaskMutation(ids, fn),
+    segmentAria2: mediaRuntime.segmentAria2,
+    tmpRoot: mediaRuntime.tmpRoot,
+  })
+  const pageResolver = createShellYtdlpResolver({
+    getMediaSettings: () => ({
+      ...settingsManager.getMedia(),
+      ytdlpBinaryPath: '',
+    }),
+    getProxySettings: () => settingsManager.getProxy(),
+    isMuxAvailable: mediaRuntime.ffmpegAvailable,
+    describeFailure: (reason) =>
+      reason === 'disabled'
+        ? 'errors.task.create.mediaExtractionDisabled'
+        : `errors.task.create.mediaExtractionFailed/${reason}`,
+  })
+  const nasAccounts =
+    dsmAccounts ??
+    (fnos?.accountSocketPath
+      ? new FnosAccountAuthority(fnos.accountSocketPath)
+      : undefined)
+  let createSelectedTask!: (
+    req: import('@shared/schemas/add-task').TaskCreateRequest
+  ) => Promise<TaskCreateCommandResult>
+  const selections = new MediaSelectionQueue({
+    records: new MediaSelectionRecords(
+      db,
+      taskManager,
+      publishTaskUpdate,
+      pluginCapHost.secrets
+    ),
+    events: eventBus,
+    userDataDir: platform.userDataDir,
+    tool: pageResolver,
+    owner: () => {
+      const u = currentNasUser()
+      return u
+        ? JSON.stringify([
+            u.platform,
+            u.userId,
+            u.username,
+            u.accountRevision ?? null,
+          ])
+        : ''
+    },
+    ...(nasAccounts
+      ? {
+          resumeOwner: async (
+            owner: string,
+            operation: () => Promise<void>
+          ) => {
+            const [platform, userId, username, revision] = JSON.parse(owner)
+            const expected = nasIdentitySchema.parse({
+              platform,
+              userId,
+              username,
+              administrator: false,
+              accountRevision: revision ?? undefined,
+            })
+            const current = await nasAccounts.resolve(
+              expected,
+              AbortSignal.timeout(5000)
+            )
+            if (
+              !current ||
+              current.platform !== expected.platform ||
+              current.userId !== expected.userId ||
+              current.username !== expected.username ||
+              current.accountRevision !== expected.accountRevision
+            )
+              throw new Error('Account unavailable')
+            return runAsNasUser(current, operation)
+          },
+        }
+      : {}),
+    validateRoute: (proxy) => {
+      if (
+        proxy?.trim() &&
+        appliedDownloadProxyPolicy.snapshot()?.noProxy !== ''
+      )
+        throw new Error('proxy')
+    },
+    settings: () => settingsManager.getMedia(),
+    task: (id) => taskManager.getById(id),
+    directory: (dir) => downloadPathPolicy.prepareSaveDir(dir),
+    create: (req) => createSelectedTask(req),
+    runTaskMutation: (ids, operation) =>
+      taskInspectorActivityRuntime.runTaskMutation(ids, operation),
+    changed: () => eventBus.emit(Events.MediaSelectionChanged),
+  })
   const commandHandlers = buildServerCommandHandlers({
+    bindMediaCreate: (fn) => {
+      createSelectedTask = fn
+    },
+    pageResolver,
+    pageTransfers,
+    mediaSelections: selections,
     updateService,
     userDataDir: platform.userDataDir,
     trackAsyncWork: (operation) => shellAsyncWork.run(operation),
@@ -1447,8 +1576,8 @@ async function main() {
     trackerManager,
     bridgeControl: bridgeManager,
     getMediaSegmentGids: (taskId) =>
-      bridgeManager.current?.getMediaSegmentGids(taskId) ?? [],
-    cancelMedia: (taskId) => bridgeManager.cancelMedia(taskId),
+      pageTransfers.coordinator.getActiveSegmentGids(taskId),
+    cancelMedia: (taskId) => pageTransfers.coordinator.cancel(taskId),
     aria2BinaryPath: platform.aria2BinaryPath,
     finalNamePicker,
     torrentMetaStore,
@@ -1506,11 +1635,17 @@ async function main() {
   })
   shutdownActions.drainMagnet = async () => {
     await Promise.all([
+      selections.stopAndDrain(),
+      pageTransfers.coordinator.stopAndDrain(),
       selectionTimeout.stopAndDrain(),
       magnetTracker.stopAndDrain(),
     ])
   }
   const queryHandlers = buildServerQueryHandlers({
+    detectYtdlp: () => {
+      pageResolver.invalidate()
+      return pageResolver.location()
+    },
     updateService,
     getResolvedLanguage: () => hostLanguage,
     mediaMetaStore,
@@ -1557,11 +1692,6 @@ async function main() {
   const remoteExtensionConfig = parseRemoteExtensionConfig(process.env, {
     requireWebOperator: nas !== undefined,
   })
-  const nasAccounts =
-    dsmAccounts ??
-    (fnos?.accountSocketPath
-      ? new FnosAccountAuthority(fnos.accountSocketPath)
-      : undefined)
   let nasClientGateway:
     | Awaited<ReturnType<typeof listenNasClientGateway>>
     | undefined
@@ -2016,6 +2146,7 @@ async function main() {
 
       pluginStartup.openProducers(() => {
         selectionTimeout.start()
+        selections.start()
         adapter.onBtDownloadComplete((engineTaskId) => {
           runShellAsyncWork('BT finalize', async () => {
             const task = taskManager.getByEngineTaskId(engineTaskId)
@@ -2196,6 +2327,7 @@ async function main() {
     bridgeRuntimeFactory = async (): Promise<ServerBridgeRuntime> => {
       let receiver: BridgeReceiver | null = null
       const removeTaskDeps = {
+        discardMediaSelection: (id: string) => selections.discardTask(id),
         authorizeTaskRemoval: nasTaskAccess?.authorizeRemoval,
         cancelMedia: async (taskId: string) => receiver?.cancelMedia(taskId),
         taskManager,
@@ -2352,6 +2484,14 @@ async function main() {
         fixedPort,
         motrixVersion: appVersion,
         ffmpegAvailable: mediaRuntime.ffmpegAvailable,
+        listMediaFormats: async (params, ctx) => {
+          const mux = await mediaRuntime.ffmpegAvailable()
+          ctx.requestSignal?.throwIfAborted()
+          return pageResolver.listFormats(
+            { url: params.url, audioExtractAvailable: mux, muxAvailable: mux },
+            ctx.requestSignal
+          )
+        },
         eventBus,
         bridgeDataDirLockRecoveryAuthority,
         bridgeDataDirLock: dataDirLock,
@@ -2359,6 +2499,12 @@ async function main() {
         trustedExtensionRegistry,
         createExtensionReceiver: ({ bridgeBus }) =>
           (receiver = new BridgeReceiver({
+            resolveMedia: makeResolveMedia(
+              pluginRegistry,
+              pluginHost,
+              pageResolver.resolve,
+              'extension'
+            ),
             mediaMetaStore,
             getDefaultSaveDir: () => settingsManager.getApp().defaultSaveDir,
             resolveSaveDir: downloadDirectories.resolveSelection,
@@ -2401,6 +2547,7 @@ async function main() {
             activityRecorder: taskActivityService,
             segmentAria2: mediaRuntime.segmentAria2,
             tmpRoot: mediaRuntime.tmpRoot,
+            sharedMedia: pageTransfers,
             persistTask,
             persistTaskWithOccurrence,
             occurrenceDispatcher,

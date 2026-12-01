@@ -1,7 +1,8 @@
 import { SelectFilesIcon } from '@renderer/components/icons'
 import { Button } from '@renderer/components/ui/button'
 import { toast } from '@renderer/components/ui/toast'
-import { openMagnetFileSelection } from '@renderer/lib/open-magnet-file-selection'
+import { openTaskSelection } from '@renderer/lib/open-task-selection'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import type { DownloadTask } from '@shared/types/task'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +17,7 @@ export function MagnetFileSelectionButton({ task }: { task: DownloadTask }) {
     pendingRef.current = true
     setPending(true)
     try {
-      await openMagnetFileSelection(task.id)
+      await openTaskSelection(task)
     } catch (error) {
       toast.add({
         title: t('panel.downloads.action.singleTaskFailed', {
@@ -44,7 +45,11 @@ export function MagnetFileSelectionButton({ task }: { task: DownloadTask }) {
     >
       <SelectFilesIcon />
       <span className="truncate">
-        {t('panel.downloads.action.selectFiles')}
+        {t(
+          mediaSelectionPhase(task)
+            ? 'mediaPicker.choose'
+            : 'panel.downloads.action.selectFiles'
+        )}
       </span>
     </Button>
   )

@@ -2523,7 +2523,7 @@ describe('handleCreateTask plugin-hook chain (Plan C / T15)', () => {
     await handleCreateTask(
       {
         type: 'http',
-        uris: ['https://origin.example/stable'],
+        uris: ['https://www.youtube.com/watch?v=fixture'],
         saveDir: '/d',
         headers: [],
       },
@@ -3192,6 +3192,107 @@ describe('handleCreateTask reserved-GID ownership', () => {
 })
 
 describe('handleCreateTask mux pre-resolve seam', () => {
+  it('carries an explicit proxy, name and duration from page resolution into a mux task', async () => {
+    const resolveMedia = vi.fn().mockResolvedValue({
+      kind: 'mux',
+      videoUrl: 'https://cdn.example/v',
+      audioUrl: 'https://cdn.example/a',
+      container: 'mkv',
+      title: 'Site title',
+      durationSec: 19,
+    })
+    const dispatchMux = vi.fn().mockResolvedValue({ taskId: 'mux' })
+    const uri = 'https://www.youtube.com/watch?v=fixture'
+    await handleCreateTask(
+      {
+        ...httpRequest(),
+        uris: [uri],
+        filename: 'My clip.mp4',
+        proxy: 'proxy.example:8080',
+      },
+      { ...makeDeps(), resolveMedia, dispatchMux }
+    )
+    expect(resolveMedia).toHaveBeenCalledWith(uri, undefined, {
+      taskProxy: 'http://proxy.example:8080/',
+    })
+    expect(dispatchMux).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finalName: 'My clip.mkv',
+        durationSec: 19,
+        taskProxy: 'http://proxy.example:8080/',
+      })
+    )
+  })
+
+  it.each([
+    'https://proxy.example',
+    'http://user:pw@proxy.example',
+    'socks5://proxy.example',
+  ])(
+    'rejects an unsupported media task proxy before resolution',
+    async (proxy) => {
+      const deps = makeDeps()
+      const resolveMedia = vi.fn()
+      await expect(
+        handleCreateTask(
+          { ...httpRequest(), uris: ['https://youtu.be/fixture'], proxy },
+          { ...deps, resolveMedia }
+        )
+      ).rejects.toThrow('mediaTaskProxyUnsupported')
+      expect(resolveMedia).not.toHaveBeenCalled()
+      expect(deps.addUri).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([true, false])(
+    'scopes page headers before HTTP hooks and dispatch (same origin %s)',
+    async (same) => {
+      const uri = 'https://www.youtube.com/watch?v=fixture'
+      const stream = same
+        ? 'https://www.youtube.com/file.mp4'
+        : 'https://cdn.example/file.mp4'
+      const deps = makeDeps()
+      const resolveMedia = vi.fn().mockResolvedValue({
+        kind: 'direct',
+        url: stream,
+        headers: { Referer: 'https://www.youtube.com/' },
+      })
+      const hook = vi.fn(async (ctx) => ({
+        aborted: false,
+        final: ctx,
+        contributors: { headers: [] },
+        staged: [],
+      }))
+      await handleCreateTask(
+        {
+          ...httpRequest(),
+          uris: [uri],
+          headers: [
+            { name: 'Cookie', value: 'fixture=1' },
+            { name: 'Authorization', value: 'fixture' },
+            { name: 'X-Api-Key', value: 'fixture' },
+            { name: 'Accept', value: 'video/*' },
+          ],
+        },
+        {
+          ...deps,
+          resolveMedia,
+          orchestrator: { runBeforeCreateHttp: hook } as never,
+        }
+      )
+      const outgoing = deps.addUri.mock.calls[0][1].header
+      expect(outgoing).toContain('Accept: video/*')
+      expect(outgoing).toContain('Referer: https://www.youtube.com/')
+      expect(outgoing.includes('Authorization: fixture')).toBe(same)
+      expect(outgoing.includes('Cookie: fixture=1')).toBe(same)
+      expect(
+        hook.mock.calls[0][0].headers.some(
+          (h: { name: string }) => h.name === 'X-Api-Key'
+        )
+      ).toBe(same)
+    }
+  )
+
   it('routes http to dispatchMux (not engine) when resolveMedia returns a mux pair', async () => {
     const muxPair = {
       kind: 'mux' as const,
@@ -3358,6 +3459,60 @@ describe('handleCreateTask mux pre-resolve seam', () => {
     expect(deps.addUri).toHaveBeenCalledOnce()
     expect(result.gid).toMatch(/^[0-9a-f]{16}$/)
   })
+
+  it.each([
+    {
+      name: 'ordinary unknown URL',
+      uris: ['https://example.com/page'],
+      checked: false,
+      localForm: true,
+    },
+    {
+      name: 'direct file',
+      uris: ['https://www.youtube.com/file.zip'],
+      checked: true,
+      localForm: true,
+    },
+    {
+      name: 'mirror group',
+      uris: ['https://youtu.be/first', 'https://example.com/mirror'],
+      checked: true,
+      localForm: true,
+    },
+    {
+      name: 'remote creator',
+      uris: ['https://example.com/page'],
+      checked: true,
+      localForm: false,
+    },
+    {
+      name: 'extension submission',
+      uris: ['https://example.com/page'],
+      checked: true,
+      localForm: true,
+      source: 'bridge' as const,
+    },
+    {
+      name: 'already-routed browser playback page',
+      uris: ['https://youtu.be/clip'],
+      checked: false,
+      localForm: false,
+      source: 'bridge' as const,
+    },
+  ])(
+    'keeps $name on the normal engine path',
+    async ({ uris, checked, localForm, source }) => {
+      const deps = makeDeps()
+      const resolveMedia = vi.fn()
+      await handleCreateTask(
+        { ...httpRequest(), uris, parseAsVideo: checked },
+        { ...deps, resolveMedia, allowManualPageExtraction: localForm },
+        source ? { source } : {}
+      )
+      expect(resolveMedia).not.toHaveBeenCalled()
+      expect(deps.addUri.mock.calls[0]?.[0]).toEqual(uris)
+    }
+  )
 
   it('rejects an unavailable media page before adding its HTML to the engine', async () => {
     const deps = makeDeps()

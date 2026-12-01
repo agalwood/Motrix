@@ -11,6 +11,7 @@ import { projectTaskWindow, type TaskView } from '@renderer/lib/task-views'
 import { cn } from '@renderer/lib/utils'
 import { useTaskActions } from '@renderer/routes/downloads/inspector/use-task-actions'
 import { StatusPill } from '@renderer/routes/downloads/status-pill'
+import { mediaSelectionLabel } from '@shared/types/media-selection-task'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus } from '@shared/types/task'
 import { canOfferRetry, canPause, canResume } from '@shared/types/task-actions'
@@ -188,7 +189,7 @@ function TaskRow({
   const { t, i18n } = useTranslation()
   const descriptionId = useId()
   const groupRef = useRef<HTMLDivElement | null>(null)
-  const phase = getMediaPhaseLabel(task)
+  const phase = mediaSelectionLabel(task) ?? getMediaPhaseLabel(task)
   const statusLabel = phase ? t(phase) : taskStatusLabel(task.status, t)
   let technicalDetail: string | null = null
   let presentation: RowPresentation

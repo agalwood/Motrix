@@ -50,6 +50,12 @@ import {
 } from '@core/legacy-import/legacy-task-policy'
 import { newTaskId } from '@core/lib/ids'
 import { getLogger } from '@core/logger'
+import { MediaSelectionQueue } from '@core/media/media-selection-queue'
+import { MediaSelectionRecords } from '@core/media/media-selection-records'
+import {
+  createPageTransfers,
+  type PageTransfers,
+} from '@core/media/page-transfers'
 import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
 import { registerEngineCompatibilitySubscriber } from '@core/notifications/engine-compatibility-subscriber'
 import { registerEngineFailureSubscriber } from '@core/notifications/engine-failure-subscriber'
@@ -213,6 +219,7 @@ import { LegacyImportNavigation } from './legacy-import/navigation-state'
 import { applyMainLocale, i18n } from './lib/i18n'
 import { setupLogger } from './logger'
 import { MainProcessWorkCoordinator } from './main-process-work-coordinator'
+import { createYtdlpInstallation } from './media/ytdlp-installation'
 import { createShellYtdlpResolver } from './media/ytdlp-media-resolver'
 import { installAllMenubarContributions } from './menu/contributions'
 import { suppressMacOSAutomaticFullscreenMenuItem } from './menu/macos-fullscreen-menu'
@@ -439,6 +446,13 @@ const settingsManager = new SettingsManager(settingsPath, {
     }
     eventBus.emit(Events.SettingsChanged, { old, updated })
     if (
+      old.media.ytdlpEnabled !== updated.media.ytdlpEnabled ||
+      old.media.ytdlpBinaryPath !== updated.media.ytdlpBinaryPath ||
+      old.media.selectBeforeDownload !== updated.media.selectBeforeDownload
+    ) {
+      eventBus.emit(Events.MediaToolsChanged)
+    }
+    if (
       old.app.notifyInAppOnComplete !== updated.app.notifyInAppOnComplete ||
       old.app.notifyInAppOnError !== updated.app.notifyInAppOnError ||
       old.app.notificationBadgeStyle !== updated.app.notificationBadgeStyle
@@ -614,6 +628,8 @@ let postDeliveryLoop: Promise<void> | null = null
 let devWatcherHandle: { close(): Promise<void> } | null = null
 let bridgeManager: BridgeManager | null = null
 let magnetTracker: MagnetTracker | null = null
+let pageTransfers: PageTransfers | undefined
+let mediaSelections: MediaSelectionQueue | undefined
 let segmentClient: Aria2SegmentClient | null = null
 let disposeIpcIngress: (() => void) | null = null
 let legacyImportService: LegacyImportService | null = null
@@ -711,6 +727,10 @@ function performCleanup(): Promise<void> {
           await host?.shutdown()
         }
       }),
+      safely('media-selections', () => mediaSelections?.stopAndDrain()),
+      safely('media-transfers', () =>
+        pageTransfers?.coordinator.stopAndDrain()
+      ),
       safely('magnet', () => magnetTracker?.stopAndDrain()),
       safely('speed-limit', () => speedLimitController?.stop()),
       safely('geoip', () => geoipManager?.stop()),
@@ -2825,14 +2845,57 @@ async function initializeMainProcess(): Promise<void> {
   // probe. `isMuxAvailable` reads the bridge lazily: a two-stream resolution
   // is only offered when the mux pipeline can run it, otherwise yt-dlp is
   // asked for a single progressive stream that needs no FFmpeg mux.
+  const ytdlpInstallation = createYtdlpInstallation(
+    platform.userDataDir,
+    (status) => {
+      eventBus.emit(Events.YtdlpInstallStatusChanged, status)
+      if (status.phase === 'installed') eventBus.emit(Events.MediaToolsChanged)
+    }
+  )
+  const ffmpegBinariesDir = path.join(platform.userDataDir, 'binaries')
+  // Resolve the configured/user-provided FFmpeg path without executing it.
+  // Running `ffmpeg -version` here would trigger Gatekeeper for quarantined
+  // user binaries during app startup, before any media task needs FFmpeg.
+  const resolveFfmpegLocation = () =>
+    locateFfmpeg(
+      {
+        manualPath: settingsManager.getMedia().ffmpegBinaryPath,
+        userDataBinariesDir: ffmpegBinariesDir,
+        platform: process.platform,
+        envPath: resolveElectronFfmpegEnvPath(),
+      },
+      (candidate) => resolveVerifiedFfmpeg(platform.userDataDir, candidate)
+    )
+  const segmentAria2Client = new Aria2SegmentClient(rpcClient, adapter)
+  segmentClient = segmentAria2Client
+  const transfers = createPageTransfers({
+    taskManager,
+    activityRecorder: activeTaskActivityService,
+    mediaMetaStore,
+    eventBus,
+    publishTaskUpdate,
+    publishTaskUpdateNow,
+    segmentAria2: segmentAria2Client,
+    tmpRoot: mediaTmpDir,
+    resolveFfmpegBinaryPath: async () =>
+      (await resolveFfmpegLocation()).binaryPath,
+    pickName: (dir, name) => finalNamePicker.pick(dir, name),
+    persist: persistTask,
+    persistTaskWithOccurrence,
+    occurrenceDispatcher,
+    parentTaskCreated: (task, persist) =>
+      activeTaskInspectorActivityRuntime.parentTaskCreated(task, persist),
+    recordTransition: (input) =>
+      activeTaskInspectorActivityRuntime.recordTransition(input),
+    runTaskMutation: (ids, fn) =>
+      activeTaskInspectorActivityRuntime.runTaskMutation(ids, fn),
+  })
+  pageTransfers = transfers
   const shellYtdlpResolver = createShellYtdlpResolver({
+    installation: ytdlpInstallation,
     getMediaSettings: () => settingsManager.getMedia(),
     getProxySettings: () => settingsManager.getProxy(),
-    isMuxAvailable: async () => {
-      const pipeline = bridgeManager?.current?.muxPipeline
-      if (!pipeline) return false
-      return pipeline.isAvailable()
-    },
+    isMuxAvailable: () => transfers.mux.isAvailable(),
   })
   const ytdlpResolveMedia: MediaResolver = (url, cookieHeader, options) =>
     shellYtdlpResolver.resolve(url, cookieHeader, options)
@@ -2912,6 +2975,7 @@ async function initializeMainProcess(): Promise<void> {
     // from the extension download/cancel closure below (which is always
     // deleteWithFiles:false). Shares the full RemoveTaskDeps bundle.
     const removeTaskDeps = {
+      discardMediaSelection: (id: string) => selections.discardTask(id),
       taskManager,
       adapter,
       log,
@@ -2927,8 +2991,7 @@ async function initializeMainProcess(): Promise<void> {
       // Media task removal must tear down the coordinator run (segment
       // downloaders + ffmpeg), or removing the row orphans them. Lazy over
       // bridgeManager.current — the coordinator lives in the bridge runtime.
-      cancelMedia: (taskId: string) =>
-        bridgeManager?.current?.cancelMedia(taskId) ?? Promise.resolve(),
+      cancelMedia: (taskId: string) => transfers.coordinator.cancel(taskId),
       deleteParentTasks: (
         taskIds: readonly string[],
         deleteParents: () => void | Promise<void>
@@ -2966,26 +3029,10 @@ async function initializeMainProcess(): Promise<void> {
       ) =>
         activeTaskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
       getMediaSegmentGids: (id: string) =>
-        bridgeManager?.current?.getMediaSegmentGids(id) ?? [],
+        transfers.coordinator.getActiveSegmentGids(id),
       publishTaskUpdate,
       publishTaskUpdateNow,
     }
-    const ffmpegBinariesDir = path.join(platform.userDataDir, 'binaries')
-    // Resolve the configured/user-provided FFmpeg path without executing it.
-    // Running `ffmpeg -version` here would trigger Gatekeeper for quarantined
-    // user binaries during app startup, before any media task needs FFmpeg.
-    const resolveFfmpegLocation = () =>
-      locateFfmpeg(
-        {
-          manualPath: settingsManager.getMedia().ffmpegBinaryPath,
-          userDataBinariesDir: ffmpegBinariesDir,
-          platform: process.platform,
-          envPath: resolveElectronFfmpegEnvPath(),
-        },
-        (candidate) => resolveVerifiedFfmpeg(platform.userDataDir, candidate)
-      )
-    const segmentAria2Client = new Aria2SegmentClient(rpcClient, adapter)
-    segmentClient = segmentAria2Client
     const revealInFolder = createRevealInFolderHandler({
       shell,
       getTask: (taskId) => taskManager.getById(taskId),
@@ -3078,6 +3125,7 @@ async function initializeMainProcess(): Promise<void> {
       taskManager,
       segmentAria2: segmentAria2Client,
       tmpRoot: mediaTmpDir,
+      sharedMedia: transfers,
       // Media completion durable-save (the coordinator's persist hook) —
       // media tasks bypass the poll loop's transition saves entirely.
       persistTask,
@@ -3184,7 +3232,42 @@ async function initializeMainProcess(): Promise<void> {
     trackAsyncWork: (operation) => mainProcessWork.run(operation),
   })
 
+  let createSelectedTask!: (
+    req: import('@shared/schemas/add-task').TaskCreateRequest
+  ) => Promise<import('@shared/schemas/add-task').TaskCreateCommandResult>
+  const selections = new MediaSelectionQueue({
+    records: new MediaSelectionRecords(
+      motrixDb,
+      taskManager,
+      publishTaskUpdate,
+      pluginCapHost.secrets
+    ),
+    events: eventBus,
+    userDataDir: platform.userDataDir,
+    tool: shellYtdlpResolver,
+    validateRoute: (proxy) => {
+      if (
+        proxy?.trim() &&
+        appliedDownloadProxyPolicy.snapshot()?.noProxy !== ''
+      )
+        throw new Error('proxy')
+    },
+    settings: () => settingsManager.getMedia(),
+    task: (id) => taskManager.getById(id),
+    directory: canonicalizeSaveDir,
+    create: (req) => createSelectedTask(req),
+    runTaskMutation: (ids, operation) =>
+      activeTaskInspectorActivityRuntime.runTaskMutation(ids, operation),
+    changed: () => eventBus.emit(Events.MediaSelectionChanged),
+  })
+  mediaSelections = selections
   const disposeCommandHandlers = registerCommandHandlers({
+    pageTransfers: transfers,
+    mediaSelections: selections,
+    bindMediaCreate: (fn) => {
+      createSelectedTask = fn
+    },
+    ytdlpInstaller: ytdlpInstallation.installer,
     btStorageRuntime: pluginRuntime.finalize,
     persistBtStorage: (task, source, target) =>
       sessionManager.persistBtStorage(task, source, target),
@@ -3271,6 +3354,11 @@ async function initializeMainProcess(): Promise<void> {
     overlayDir,
   })
   const disposeQueryHandlers = registerQueryHandlers({
+    ytdlpInstaller: ytdlpInstallation.installer,
+    detectYtdlp: () => {
+      shellYtdlpResolver.invalidate()
+      return shellYtdlpResolver.location()
+    },
     getResolvedLanguage: () => resolvedApplicationLocale,
     mediaMetaStore,
     cliToolService,
@@ -3337,6 +3425,7 @@ async function initializeMainProcess(): Promise<void> {
     disposeLegacyImportIpc()
     disposeDownloadProgress()
     disposeCompletionShutdown()
+    ytdlpInstallation.installer.cancel()
     disposeCommandHandlers()
     disposeQueryHandlers()
     disposeNotificationIpc()

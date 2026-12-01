@@ -88,6 +88,7 @@ export const Queries = {
   GetFfmpegDetection: 'query:getFfmpegDetection',
   /** Locate the yt-dlp binary and report the version Settings would use. */
   GetYtdlpDetection: 'query:getYtdlpDetection',
+  GetYtdlpInstallStatus: 'query:getYtdlpInstallStatus',
   GetFfmpegInstallStatus: 'query:getFfmpegInstallStatus',
   // Dashboard
   GetSpeedHistory: 'query:getSpeedHistory',

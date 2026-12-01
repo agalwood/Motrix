@@ -19,6 +19,10 @@ import {
   DownloadSourceError,
 } from '@core/task/source-admission'
 import { parseDirectReplayRecipe } from '@shared/schemas/direct-replay-recipe'
+import {
+  mediaSelectionPhase,
+  selectionInstancePhase,
+} from '@shared/types/media-selection-task'
 import type { DownloadTask } from '@shared/types/task'
 import {
   makeDefaultBtExtension,
@@ -486,7 +490,12 @@ export class SessionManager {
       // saveNow() does: a task deleted while this operation was queued must
       // not be resurrected from a stale snapshot.
       const task = this.taskManager.getById(taskId)
-      if (!task || task.status === TaskStatus.Removed) return
+      if (
+        !task ||
+        task.status === TaskStatus.Removed ||
+        mediaSelectionPhase(task)
+      )
+        return
       this.db.saveTaskWithInstances(
         await this.buildTaskPayload(task, Date.now())
       )
@@ -671,7 +680,10 @@ export class SessionManager {
 
     const payloads: TaskWithInstances[] = await Promise.all(
       tasks
-        .filter((task) => task.status !== TaskStatus.Removed)
+        .filter(
+          (task) =>
+            task.status !== TaskStatus.Removed && !mediaSelectionPhase(task)
+        )
         .map((task) => this.buildTaskPayload(task, now))
     )
 
@@ -682,56 +694,7 @@ export class SessionManager {
     task: DownloadTask,
     now: number
   ): Promise<TaskWithInstances> {
-    const taskRow: TaskRow = {
-      motrixId: task.id,
-      name: task.name,
-      kind: task.kind,
-      taskType: task.type,
-      category: task.category,
-      priority: task.priority,
-      tags: null,
-      createdAt: task.createdAt,
-      updatedAt: task.updatedAt,
-      saveDir: task.saveDir,
-      finalPath: task.finalPath,
-      finalName: task.finalName,
-      torrentMetaPath: task.torrentMetaPath,
-      infoHash: await deriveInfoHash(task),
-      totalBytes: task.totalBytes,
-      downloadedBytes: task.downloadedBytes,
-      sizeWhenDone: task.sizeWhenDone,
-      fileCount: task.fileCount,
-      isPrivate: task.bt?.isPrivate ?? false,
-      // .torrent-native announceList from polling
-      // (translateBtExtension reads tellStatus.bittorrent.announceList).
-      // We deliberately do NOT persist `bt-tracker` option content
-      // (effective trackers, ~200 rows of global trackers) — that's
-      // runtime state, reconstructible from settings.
-      trackers: task.bt?.announceList ?? [],
-      pieceLength: task.pieceLength,
-      aggStatus: task.status,
-      finishedAt: task.finishedAt,
-      errorMessage: task.errorMessage,
-      errorCode: task.errorCode,
-      errorDetailKey: task.errorDetailKey,
-      errorDetailParams: task.errorDetailParams,
-      diagnosisRevision: task.diagnosisRevision,
-      uploadedBytesBaseline: task.uploadedBytesBaseline,
-      source: task.source,
-      sourceMeta: task.sourceMeta,
-    }
-
-    const instances: TaskInstanceRow[] =
-      task.instances.length > 0
-        ? // Keep the instance's own updatedAt; do NOT re-stamp it to the
-          // save time. The field has no consumer (write-only) and the
-          // gratuitous per-save now-stamp made every persisted instance
-          // look changed, defeating the unchanged-row skip in
-          // saveTasksBatch.
-          task.instances.map((inst) => ({ ...inst, motrixId: task.id }))
-        : [synthesizePrimaryInstance(task, now)]
-
-    return { task: taskRow, instances }
+    return taskPersistenceGraph(task, now, await deriveInfoHash(task))
   }
 
   getCompletedDirectEngineTaskIds(): ReadonlySet<string> {
@@ -1261,6 +1224,13 @@ export class SessionManager {
       if (pair.instances.some((i) => i.gid && aria2GidSet.has(i.gid))) continue
 
       const primary = pair.instances[0]
+      if (selectionInstancePhase(primary)) {
+        this.taskManager.set(
+          pair.task.motrixId,
+          taskRowToDownloadTask(pair.task, pair.instances)
+        )
+        continue
+      }
       if (hasLegacyImport(pair)) {
         // A migrated task can be recovered only by its durable token/GID service.
         // Preserve its identity and originals when the engine loses its bound row.
@@ -2452,4 +2422,62 @@ function synthesizePrimaryInstance(
     createdAt: task.createdAt,
     updatedAt: now,
   }
+}
+
+/** Serialize an already-normalized domain snapshot without filesystem IO. */
+export function taskPersistenceGraph(
+  task: DownloadTask,
+  now: number,
+  infoHash: string | null
+): TaskWithInstances {
+  const taskRow: TaskRow = {
+    motrixId: task.id,
+    name: task.name,
+    kind: task.kind,
+    taskType: task.type,
+    category: task.category,
+    priority: task.priority,
+    tags: null,
+    createdAt: task.createdAt,
+    updatedAt: task.updatedAt,
+    saveDir: task.saveDir,
+    finalPath: task.finalPath,
+    finalName: task.finalName,
+    torrentMetaPath: task.torrentMetaPath,
+    infoHash: infoHash,
+    totalBytes: task.totalBytes,
+    downloadedBytes: task.downloadedBytes,
+    sizeWhenDone: task.sizeWhenDone,
+    fileCount: task.fileCount,
+    isPrivate: task.bt?.isPrivate ?? false,
+    // .torrent-native announceList from polling
+    // (translateBtExtension reads tellStatus.bittorrent.announceList).
+    // We deliberately do NOT persist `bt-tracker` option content
+    // (effective trackers, ~200 rows of global trackers) — that's
+    // runtime state, reconstructible from settings.
+    trackers: task.bt?.announceList ?? [],
+    pieceLength: task.pieceLength,
+    aggStatus: task.status,
+    finishedAt: task.finishedAt,
+    errorMessage: task.errorMessage,
+    errorCode: task.errorCode,
+    errorDetailKey: task.errorDetailKey,
+    errorDetailParams: task.errorDetailParams,
+    diagnosisRevision: task.diagnosisRevision,
+    uploadedBytesBaseline: task.uploadedBytesBaseline,
+    source: task.source,
+    sourceMeta: task.sourceMeta,
+  }
+
+  const instances: TaskInstanceRow[] =
+    task.instances.length > 0
+      ? // Keep the instance's own updatedAt; do NOT re-stamp it to the
+        // save time. The field has no consumer (write-only) and the
+        // gratuitous per-save now-stamp made every persisted instance
+        // look changed, defeating the unchanged-row skip in
+        // saveTasksBatch.
+        task.instances.map((inst) => ({ ...inst, motrixId: task.id }))
+      : [synthesizePrimaryInstance(task, now)]
+
+  return { task: taskRow, instances }
 }

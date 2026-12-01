@@ -78,14 +78,31 @@ describe('public format extraction', () => {
       (url: string) => new URL(url).hostname === 'youtube.com'
     )
     const lister = makeLister({ spawnImpl: child.spawn, isMediaSite })
-    const url = 'http://youtube.com\\@127.0.0.1:1234/clip.mp4'
-    await lister({ ...req, url })
+    await lister({ ...req, url: 'HTTPS://YouTube.COM:443/watch?v=fixture' })
     expect(isMediaSite).toHaveBeenCalledWith(
-      'http://youtube.com/@127.0.0.1:1234/clip.mp4'
+      'https://youtube.com/watch?v=fixture'
     )
-    expect(child.inputs).toEqual([
-      'http://youtube.com/@127.0.0.1:1234/clip.mp4\n',
-    ])
+    expect(child.inputs).toEqual(['https://youtube.com/watch?v=fixture\n'])
+  })
+
+  it('declines direct files and unknown sites even when an older client stored try-every-link', async () => {
+    const child = spawnResult(info)
+    const oldOptions = { enabled: true, allUrls: true }
+    const lister = makeLister({
+      spawnImpl: child.spawn,
+      isMediaSite: (url) => new URL(url).hostname === 'youtube.com',
+      readOptions: () => oldOptions,
+    })
+    for (const url of [
+      'https://youtube.com/media/a.mp4',
+      'https://other.example/page',
+    ]) {
+      expect(await lister({ ...req, url })).toMatchObject({
+        available: false,
+        reason: 'not-allowed',
+      })
+    }
+    expect(child.inputs).toEqual([])
   })
 
   it('disables ambient configuration and credentials and keeps URLs out of argv', async () => {

@@ -18,6 +18,7 @@ describe('desktop main locale projection', () => {
       const source = readFileSync(path.join(root, file), 'utf8')
       const original = JSON.parse(source)
       expect(original.operatorAdmin).toBeDefined()
+      expect(original.errors.task.create.mediaExtractionFailed).toBeTruthy()
       const result = JSON.parse(transform(source, path.join(root, file))!.code)
       expect(result.operatorAdmin).toBeUndefined()
       expect(result.operatorToken).toBeUndefined()
@@ -31,12 +32,15 @@ describe('desktop main locale projection', () => {
         errors: original.task.storage.errors,
       })
       delete original.operatorAdmin
+      delete original.mediaPicker
       delete original.operatorToken
       original.createTorrent = { menuLabel: original.createTorrent.menuLabel }
       delete original.settings.integration.browser
       delete original.settings.integration.media.ytdlp
       delete original.settings.downloads
       delete original.task.add.duplicate
+      delete original.task.add.parseAsVideo
+      delete original.task.add.parseAsVideoDesc
       original.task.storage = {
         incomplete: original.task.storage.incomplete,
         resumeFailed: original.task.storage.resumeFailed,
@@ -65,9 +69,35 @@ describe('desktop main locale projection', () => {
       const projected = JSON.parse(renderer(source, file)!.code)
       const original = JSON.parse(source)
       delete original.operatorAdmin
+      delete original.settings.integration.media[
+        host === 'renderer' ? 'restartHint' : 'desktopSavedHint'
+      ]
+      delete original.mediaPicker[
+        host === 'renderer' ? 'installServerTool' : 'installTool'
+      ]
+      if (host === 'renderer') {
+        delete original.settings.integration.media.pipelineUnavailable
+        delete original.errors.task.create.mediaExtractionDisabled
+        delete original.errors.task.create.mediaExtractionFailed
+        delete original.errors.task.create.mediaTaskProxyUnsupported
+      }
       expect(original.settings.integration.media.ytdlp.title).toBeTruthy()
-      if (host === 'renderer.web')
-        delete original.settings.integration.media.ytdlp
+      expect(original.task.add.parseAsVideo).toBeTruthy()
+      expect(original.task.add.parseAsVideoDesc).toBeTruthy()
+      if (host === 'renderer.web') {
+        const controls = original.settings.integration.media.ytdlp
+        for (const key of [
+          'description',
+          'refresh',
+          'pendingPath',
+          'binaryPath',
+          'binaryPathDesc',
+          'binaryPathPlaceholder',
+          'manual',
+          'pythonUnavailable',
+        ])
+          delete controls[key]
+      }
       expect(projected).toEqual(original)
       expect(projected.createTorrent.seedAfter).toBeTruthy()
       expect(projected.settings.downloads.openingView).toBeTruthy()

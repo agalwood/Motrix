@@ -74,6 +74,18 @@ export const proxySettingsInputSchema = settingsInputObject(proxySettingsSchema)
     scopes: settingsInputObject(proxyScopesSchema),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.enabled &&
+      value.protocol === 'socks5' &&
+      value.password &&
+      !value.user
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['user'],
+        params: { settingIssue: 'socksUsername' },
+      })
+    }
     if (value.enabled && !isProxyHost(value.host)) {
       ctx.addIssue({
         code: 'custom',

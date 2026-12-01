@@ -77,6 +77,25 @@ describe('SettingsManager', () => {
     manager = new SettingsManager(TEST_PATH, { onChange })
   })
 
+  it('loads legacy all-sites extraction preferences without carrying the flag into subsequent saves', async () => {
+    const media = {
+      ...manager.getMedia(),
+      ytdlpEnabled: true,
+      ytdlpFormat: '  bestaudio  ',
+    }
+    mockReadFile.mockResolvedValue(
+      JSON.stringify({
+        ...manager.get(),
+        media: { ...media, ytdlpAllUrls: true },
+      })
+    )
+    await manager.load()
+    expect(manager.getMedia()).toEqual(media)
+    await manager.update({ media: { ffmpegStagingMB: 8192 } })
+    const saved = JSON.parse(mockWriteFileAtomic.mock.lastCall![1] as string)
+    expect(saved.media).toEqual({ ...media, ffmpegStagingMB: 8192 })
+  })
+
   it('persists the migrated BT ports and keeps later explicit port choices on reload', async () => {
     mockReadFile.mockResolvedValue(
       JSON.stringify({

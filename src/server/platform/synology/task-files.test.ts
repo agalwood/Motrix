@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { readArtifactIdentity } from '@core/plugin/finalize/artifact-identity'
+import { v11 } from '@core/session/migrations/v11'
 import { TaskStatus } from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
 import Database from 'better-sqlite3'
@@ -29,6 +30,7 @@ beforeEach(async () => {
   database.exec(`CREATE TABLE tasks(motrix_id TEXT PRIMARY KEY);
     CREATE TABLE plugin_finalize_journals(plan_id TEXT, task_id TEXT, phase TEXT,
     plan_json TEXT,target_identity_json TEXT)`)
+  v11.up(database)
   guard = new SynologyTaskFiles(
     { database, getAllTasks: () => [] },
     await createServerDownloadPathPolicy({
