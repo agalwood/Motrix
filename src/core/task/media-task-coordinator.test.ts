@@ -25,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MediaCoordinatorDeps, MediaJob } from './media-task-coordinator'
 import { MediaTaskCoordinator } from './media-task-coordinator'
 import { getMediaMetaPath } from './media-task-files'
+import { MediaDownloadSpeed } from './media-task-progress'
 import { TaskManager } from './task-manager'
 
 // The shared directory helper uses fs/promises named imports. Forward these
@@ -1359,7 +1360,8 @@ describe('MediaTaskCoordinator.start', () => {
     })
     // Capture the emitted task-list snapshots (not just the event name).
     deps.eventBus.emit = vi.fn((e: string, payload: unknown) => {
-      if (e === Events.TaskUpdated) snapshots.push(payload as DownloadTask[])
+      if (e === Events.TaskUpdated)
+        snapshots.push(structuredClone(payload as DownloadTask[]))
     })
     const c = new MediaTaskCoordinator(deps)
 
@@ -1369,70 +1371,100 @@ describe('MediaTaskCoordinator.start', () => {
     // instance-status tweaks) are coalesced away by the constant-clock throttle;
     // status and media phase transitions are forced through the throttle.
     expect(snapshots.length).toBeGreaterThanOrEqual(2)
-    expect(snapshots.length).toBeLessThanOrEqual(6)
+    // The first measured mux percentage is published even for sub-window remuxes.
+    expect(
+      snapshots.some((tasks) =>
+        tasks.some(
+          (t) =>
+            t.mediaProgress?.phase === 'muxing' &&
+            t.mediaProgress.muxProgress !== null
+        )
+      )
+    ).toBe(true)
+    expect(snapshots.length).toBeLessThanOrEqual(7)
     // Terminal state was emitted despite the throttle.
     expect(snapshots.at(-1)?.[0]?.status).toBe(TaskStatus.Completed)
   })
 
-  // Bug A follow-up: the UI reads the aria2-task display fields (sizeWhenDone,
-  // downloadSpeed, connections). A coordinator task must populate them during
-  // download too, or the detail panel shows 0 B / 0 B/s / 0 connections.
-  it('reports transfer metrics without presenting input bytes as output size', async () => {
-    let clock = 0
-    const now = () => {
-      clock += 1000 // advance 1s per read so the speed sampler has a delta
-      return clock
-    }
-    let rejectRun: ((e: Error) => void) | null = null
+  it('measures both streams across empty polls and segment handoffs, and expires stalled rates', async () => {
+    let now = 0
+    const videoGids = ['video']
+    const audioGids = ['audio']
+    const video = makeDownloaderFake({ hang: true, activeGids: videoGids })
+    const audio = makeDownloaderFake({ hang: true, activeGids: audioGids })
     const { deps, taskManager } = makeDeps({
-      now,
-      makeDownloader: () =>
-        ({
-          run: vi.fn(
-            (
-              _p: unknown,
-              _h: unknown,
-              onProgress: (p: SegmentProgress) => void
-            ) => {
-              onProgress({
-                fraction: 0.25,
-                completedParts: 0,
-                totalParts: 1,
-                downloadedBytes: 1_000_000,
-                totalBytes: 4_000_000,
-              })
-              onProgress({
-                fraction: 0.5,
-                completedParts: 0,
-                totalParts: 1,
-                downloadedBytes: 2_000_000,
-                totalBytes: 4_000_000,
-              })
-              // Stay in the download phase so we can inspect live UI fields.
-              return new Promise((_res, rej) => {
-                rejectRun = rej
-              })
-            }
-          ),
-          cancel: vi.fn(async () => rejectRun?.(new Error('cancelled'))),
-          getActiveGids: () => ['g1', 'g2'],
-          getActiveGidCount: () => 2,
-        }) as unknown as import('@core/download/segment-downloader').SegmentDownloader,
-      mintTaskId: () => 'ui-live',
+      monotonicNow: () => now,
+      makeDownloader: (dir) =>
+        (dir.endsWith('audio') ? audio : video) as unknown as SegmentDownloader,
     })
-    const c = new MediaTaskCoordinator(deps)
+    const coordinator = new MediaTaskCoordinator(deps)
+    const job = baseJob()
+    const { taskId } = await coordinator.submit({ ...job, audio: job.video })
+    await vi.waitFor(() => expect(audio.run).toHaveBeenCalledOnce())
+    const task = () => taskManager.getById(taskId)!
+    const report = (stream: typeof video, downloadedBytes: number) => {
+      stream.run.mock.calls[0][2]({
+        downloadedBytes,
+        totalBytes: 20_000,
+        fraction: downloadedBytes / 20_000,
+        completedParts: Number(downloadedBytes === 20_000),
+        totalParts: 1,
+      })
+    }
 
-    const startPromise = c.start(baseJob()).catch(() => {})
-    await new Promise((r) => setTimeout(r, 10))
+    now = 1000
+    report(video, 2000)
+    report(audio, 1000)
+    expect(task()).toMatchObject({
+      downloadSpeed: 3000,
+      connections: 2,
+      downloadedBytes: 3000,
+      totalBytes: 40_000,
+      sizeWhenDone: 0,
+    })
+    now = 1700
+    report(audio, 1000)
+    expect(task().downloadSpeed).toBeGreaterThan(0)
+    videoGids.pop()
+    audioGids.pop()
+    now = 2400
+    report(video, 2000)
+    expect(task().connections).toBe(0)
+    expect(task().downloadSpeed).toBeGreaterThan(0)
+    now = 5200
+    report(audio, 1000)
+    expect(task().downloadSpeed).toBe(0)
+    expect(task().etaSeconds).toBe(0)
 
-    const task = taskManager.getById('ui-live')
-    expect(task?.sizeWhenDone).toBe(0)
-    expect(task?.totalBytes).toBe(4_000_000)
-    expect(task?.connections).toBe(2) // two segment gids in flight
-    expect(task?.downloadSpeed).toBeGreaterThan(0)
+    videoGids.push('next-video')
+    now = 5900
+    report(video, 4000)
+    expect(task().downloadSpeed).toBeGreaterThan(0)
+    expect(task().etaSeconds).toBeGreaterThan(0)
+    taskManager.set(taskId, { ...task(), status: TaskStatus.Paused })
+    report(video, 4000)
+    expect(task().downloadSpeed).toBe(0)
+    taskManager.set(taskId, { ...task(), status: TaskStatus.Downloading })
+    now = 6600
+    report(video, 4000)
+    expect(task().downloadSpeed).toBe(0)
+    report(video, 5000)
+    expect(task().downloadSpeed).toBeGreaterThan(0)
+    report(video, 20_000)
+    report(audio, 20_000)
+    expect(task().downloadSpeed).toBe(0)
+    await coordinator.stopAndDrain()
+  })
 
-    await c.cancel('ui-live')
-    await startPromise
+  it('reports slow piece writes between commits and resets after a sustained stall', () => {
+    const speed = new MediaDownloadSpeed(0)
+    expect(speed.sample(1000, 16384, 2048)).toBeGreaterThan(0)
+    expect(speed.sample(7000, 0, 2048)).toBe(2048)
+    expect(speed.sample(9200, 16384, 2048)).toBeGreaterThan(0)
+    expect(speed.sample(16000, 0, 0)).toBeGreaterThan(0)
+    expect(speed.sample(32000, 0, 0)).toBe(0)
+    speed.reset(33000)
+    expect(speed.sample(33500, 0, 0)).toBe(0)
   })
 
   it('derives progress from bytes while downloading (video-only stream)', async () => {

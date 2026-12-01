@@ -8,10 +8,14 @@ import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { ENGINE_READY_TIMEOUT_MS } from '@core/engine/engine-supervisor'
 import type { EventBus } from '@core/events/event-bus'
+import { cancelVerifiedFfmpegInstall } from '@core/ffmpeg/verified-install'
 import { canonicalizeSaveDir } from '@core/fs/canonicalize-save-dir'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createUpdateGeoIPDatabaseHandler } from '@core/geoip/update-geo-ip-database'
 import { getLogger } from '@core/logger'
+import { withMediaToolFetch } from '@core/media/media-tool-fetch'
+import type { ManagedYtdlp } from '@core/media/ytdlp/managed-ytdlp'
+import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
 import { publishEngineRestartRequired } from '@core/notifications/engine-restart-required'
 import type { NotificationCenter } from '@core/notifications/notification-center'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
@@ -114,6 +118,7 @@ import type { CommandHandlerMap } from '@shared/protocol/handler-types'
 import { OPERATION_CHANNELS } from '@shared/protocol/operation-channels'
 import {
   type TaskCreateCommandResult,
+  type TaskCreateRequest,
   taskCreateRequestSchema,
   torrentBatchCreateOptionsSchema,
 } from '@shared/schemas/add-task'
@@ -164,6 +169,7 @@ import { MenuContextPatchSchema } from '../commands/context-schema'
 import type { ContextStore } from '../commands/context-store'
 import type { AppUpdateService } from '../core/app-update-service'
 import { i18n } from '../lib/i18n'
+import { mediaExtractionFailure } from '../media/ytdlp-media-resolver'
 import {
   enableAppImageIntegrationFromSettings,
   reconcileAppImageIntegrationFromSettings,
@@ -192,6 +198,12 @@ const cliInstallRequestSchema = z
   .strict()
 
 export interface CommandContext {
+  pageTransfers?: import('@core/media/page-transfers').PageTransfers
+  mediaSelections?: import('@core/media/media-selection-queue').MediaSelectionQueue
+  bindMediaCreate?: (
+    fn: (req: TaskCreateRequest) => Promise<TaskCreateCommandResult>
+  ) => void
+  ytdlpInstaller: Pick<ManagedYtdlp, 'install' | 'cancel'>
   btStorageRuntime?: Pick<
     DurableFinalizeRuntime,
     'commit' | 'withArtifactLease' | 'hasPendingFinalization'
@@ -260,6 +272,12 @@ export interface CommandContext {
   hookAuditLog?: HookAuditLog
   hookOrchestrator?: HookOrchestrator
   bridgeManager: BridgeManager
+  /**
+   * yt-dlp backed media resolver, wired by the shell. Runs whenever the
+   * bridge's own resolver chain is unavailable (bridge disabled / not yet
+   * started), so desktop paste still extracts single-stream media sites.
+   */
+  ytdlpResolveMedia: MediaResolver
   magnetTracker: MagnetTracker
   activityRecorder: TaskActivityRecorder
   persistTask: NonNullable<TaskActionDeps['persistTask']>
@@ -356,6 +374,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     hookAuditLog,
     hookOrchestrator,
     bridgeManager,
+    ytdlpResolveMedia,
     activityRecorder,
     persistTask,
     persistTaskWithPluginMetadata,
@@ -405,16 +424,30 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     assertEngineReady: () => supervisor.assertReady(),
     // Lazy closures over bridgeManager.current so command-registration order
     // vs bridge bootstrap order never matters. When the bridge is disabled or
-    // not yet started, resolveToMux returns null → HTTP fallback; dispatchMux
-    // is only called when resolveToMux returns non-null (seam gates on both).
+    // not yet started, resolveMedia falls back to the yt-dlp resolver alone —
+    // enough for single-stream media sites, which need no media pipeline.
+    // The bridge's own resolver already composes yt-dlp last, so the fallback
+    // only ever runs when the bridge itself is unavailable.
     // By design the desktop path passes NO cookie header (2nd arg omitted):
-    // the app has no browser bilibili session, so desktop paste stays ≤480p.
-    // Bilibili HD comes via the extension submit path, which carries cookies.
-    resolveToMux: (url: string) =>
-      bridgeManager.current?.resolveToMux(url) ?? Promise.resolve(null),
+    // the app has no browser session, so desktop paste gets the site's
+    // public-quality streams.
+    resolveMedia: async (url, cookieHeader, options) => {
+      const resolve = bridgeManager.current?.resolveMedia ?? ytdlpResolveMedia
+      const result = await resolve(url, cookieHeader, options)
+      // The desktop handler calls this only for recognized or explicitly selected pages.
+      // If no resolver claims one, submitting it to aria2 would save the page HTML.
+      return (
+        result ??
+        mediaExtractionFailure(
+          settingsManager.getMedia().ytdlpEnabled
+            ? 'no-direct-stream'
+            : 'disabled'
+        )
+      )
+    },
     // Share the receiver's live FFmpeg check with desktop submissions.
     dispatchMux: async (adapted: AdaptedMux) => {
-      const mux = bridgeManager.current?.muxPipeline
+      const mux = ctx.pageTransfers?.mux ?? bridgeManager.current?.muxPipeline
       if (!mux) {
         throw new AppError(
           ErrorCode.EngineFeatureUnavailable,
@@ -438,13 +471,15 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     },
   }
 
-  // Lazy closure over bridgeManager.current, mirroring resolveToMux/dispatchMux:
+  // Lazy closure over bridgeManager.current, mirroring resolveMedia/dispatchMux:
   // a media task (Mux/Hls) has engineTaskId '' and no aria2 handle, so pause/
   // resume act on the coordinator's live segment gids instead. Returns [] when
   // the bridge/coordinator is absent — pause/resume then reports a clear
   // "can't be paused" error rather than crashing on an empty gid.
   const getMediaSegmentGids = (taskId: string): string[] =>
-    bridgeManager.current?.getMediaSegmentGids(taskId) ?? []
+    ctx.pageTransfers?.coordinator.getActiveSegmentGids(taskId) ??
+    bridgeManager.current?.getMediaSegmentGids(taskId) ??
+    []
 
   const log = getLogger('commands')
 
@@ -540,6 +575,9 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
   // Commands.ReAddTasks so the automatic and user-initiated paths match.
   bindTaskRetry?.((id) => reAddTask(id, reAddDeps))
   const removeDeps = {
+    discardMediaSelection: ctx.mediaSelections
+      ? (id: string) => ctx.mediaSelections?.discardTask(id)
+      : undefined,
     taskManager,
     adapter,
     log,
@@ -555,7 +593,9 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     // Tear down the coordinator run for a media task (engineTaskId '') so
     // removing it never orphans the segment downloaders + ffmpeg.
     cancelMedia: (id: string) =>
-      bridgeManager.current?.cancelMedia(id) ?? Promise.resolve(),
+      ctx.pageTransfers?.coordinator.cancel(id) ??
+      bridgeManager.current?.cancelMedia(id) ??
+      Promise.resolve(),
     deleteParentTasks,
     runTaskMutation,
   }
@@ -662,12 +702,23 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
    *   parent task_metadata row exists and the FK constraint passes.
    */
   async function createAndPersist(
-    request: Parameters<typeof handleCreateTask>[0]
+    request: Parameters<typeof handleCreateTask>[0],
+    deps = createDeps,
+    options?: Parameters<typeof handleCreateTask>[2]
   ): Promise<TaskCreateCommandResult> {
     let result: Awaited<ReturnType<typeof handleCreateTask>>
     try {
-      result = await handleCreateTask(request, createDeps)
+      result = await handleCreateTask(request, deps, options)
     } catch (error) {
+      if (
+        error instanceof AppError &&
+        error.message === 'errors.task.create.mediaTaskProxyUnsupported'
+      ) {
+        throw new AppError(
+          error.code,
+          i18n.t('errors.task.create.mediaTaskProxyUnsupported')
+        )
+      }
       const conflict =
         taskCreateSourceFailure(error) ?? taskCreateConflictResult(error)
       if (conflict) return conflict
@@ -725,6 +776,20 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     runWork: ctx.trackAsyncWork,
   })
 
+  ctx.bindMediaCreate?.(
+    directoryHistory.wrap(async (raw) => {
+      const req = taskCreateRequestSchema.parse(raw)
+      if (req.type !== 'http' || !req.requestId)
+        throw new Error('Missing selection parent')
+      await activatePluginsForTask('http', req.uris[0])
+      return createAndPersist(
+        req,
+        { ...createDeps, allowManualPageExtraction: true },
+        { selectionTaskId: req.requestId }
+      )
+    })
+  )
+
   return {
     ...(ctx.operationService
       ? desktopOperationHandlers(ctx.operationService)
@@ -779,11 +844,38 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
         cliInstallRequestSchema.parse(payload) as CliInstallRequest
       ),
 
+    ...(ctx.mediaSelections
+      ? {
+          [Commands.MediaPreview]: (raw: unknown) =>
+            ctx.mediaSelections!.preview(raw),
+          [Commands.MediaSelection]: (raw: unknown) =>
+            ctx.mediaSelections!.handle(raw),
+        }
+      : {}),
+    [Commands.InstallYtdlp]: async (payload: unknown) => {
+      z.undefined().parse(payload)
+      const install = () =>
+        withMediaToolFetch(settingsManager.getProxy(), (fetcher) =>
+          ctx.ytdlpInstaller.install(fetcher)
+        )
+      return ctx.trackAsyncWork ? ctx.trackAsyncWork(install) : install()
+    },
+    [Commands.CancelYtdlpInstall]: async (payload: unknown) => {
+      z.undefined().parse(payload)
+      ctx.ytdlpInstaller.cancel()
+    },
+    [Commands.CancelFfmpegInstall]: async (payload: unknown) => {
+      z.undefined().parse(payload)
+      cancelVerifiedFfmpegInstall(userDataDir)
+    },
     [Commands.InstallFfmpeg]: async (payload: unknown) => {
       z.undefined().parse(payload)
       const operation = () =>
-        installManagedFfmpeg(userDataDir, (status) =>
-          ctx.eventBus.emit(Events.FfmpegInstallStatusChanged, status)
+        installManagedFfmpeg(
+          userDataDir,
+          (status) =>
+            ctx.eventBus.emit(Events.FfmpegInstallStatusChanged, status),
+          settingsManager.getProxy()
         )
       return ctx.trackAsyncWork ? ctx.trackAsyncWork(operation) : operation()
     },
@@ -1115,7 +1207,10 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
           }
         }
       }
-      return createAndPersist(request as Parameters<typeof handleCreateTask>[0])
+      return createAndPersist(request, {
+        ...createDeps,
+        allowManualPageExtraction: true,
+      })
     }),
 
     [Commands.MutateDirectoryPreferences]: directoryPreferences.mutate,
@@ -1554,8 +1649,17 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       return { ok: true }
     },
 
-    [Commands.ShowMainWindow]: async () => {
+    [Commands.ShowMainWindow]: async (payload: unknown) => {
+      const options = z
+        .object({ section: z.literal('media-tools') })
+        .optional()
+        .parse(payload)
       windowManager.show('main')
+      if (options)
+        eventBus.emit(
+          Events.NavigateTo,
+          '/settings/integration#integration-media'
+        )
       return { ok: true }
     },
 
@@ -2052,7 +2156,10 @@ export function registerCommandHandlers(ctx: CommandContext): () => void {
   })
   if (ctx.waitForTasksReady) {
     void ctx.waitForTasksReady().then(
-      () => selectionTimeout.start(),
+      () => {
+        selectionTimeout.start()
+        ctx.mediaSelections?.start()
+      },
       (error: unknown) =>
         getLogger('magnet-selection-timeout').warn(
           { error },
@@ -2060,6 +2167,7 @@ export function registerCommandHandlers(ctx: CommandContext): () => void {
         )
     )
   } else {
+    ctx.mediaSelections?.start()
     selectionTimeout.start()
   }
 

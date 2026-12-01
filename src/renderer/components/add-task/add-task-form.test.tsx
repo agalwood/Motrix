@@ -10,6 +10,7 @@ import type { PlatformServices } from '@renderer/platform/services'
 import { PlatformServicesProvider } from '@renderer/platform/services'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
+import { Queries } from '@shared/protocol/queries'
 import { holdExitAnimation } from '@test-utils/hold-exit-animation'
 import { AddTaskForm } from './add-task-form'
 
@@ -71,6 +72,239 @@ function renderForm(props = {}, services: PlatformServices = mockServices) {
 }
 
 describe('AddTaskForm', () => {
+  describe('per-task video page extraction', () => {
+    const firstPage = 'https://first.example/watch'
+    const nextPage = 'https://next.example/watch'
+    const option = { name: 'Parse as video' }
+
+    function loadMediaSettings(enabled: boolean) {
+      invokeMock.mockImplementation(async (channel) =>
+        channel === Queries.GetSettings
+          ? {
+              media: { ytdlpEnabled: enabled },
+              app: { autofillClipboardLinks: false },
+            }
+          : { gid: 'test-gid' }
+      )
+    }
+
+    it.each([
+      ['electron', false, true, 'Enable yt-dlp'],
+      ['web', true, false, 'Install yt-dlp on the server'],
+    ] as const)(
+      'offers tool setup inline for a video URL on %s',
+      async (kind, enabled, available, message) => {
+        invokeMock.mockImplementation(async (channel) =>
+          channel === Queries.GetYtdlpDetection
+            ? { enabled, available }
+            : {
+                app: { autofillClipboardLinks: false },
+                media: { ytdlpEnabled: enabled },
+              }
+        )
+        const onOpenMediaSettings = vi.fn()
+        renderForm({ onOpenMediaSettings }, { ...mockServices, kind })
+        expect(screen.queryByRole('tab', { name: 'Video' })).toBeNull()
+        expect(invokeMock).not.toHaveBeenCalledWith(Queries.GetYtdlpDetection)
+        fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), {
+          target: { value: 'https://youtu.be/test' },
+        })
+        expect(await screen.findByText(new RegExp(message))).toBeVisible()
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Media tools' })
+        )
+        expect(onOpenMediaSettings).toHaveBeenCalledOnce()
+        expect(
+          invokeMock.mock.calls.some(([cmd]) => cmd === Commands.MediaSelection)
+        ).toBe(false)
+      }
+    )
+
+    it('cancels the old preview and creates only video waiters when deferring a mixed draft', async () => {
+      let finishOld!: (value: unknown) => void
+      const inspect = vi.fn(async (url: string) => {
+        if (url === 'https://youtu.be/old')
+          return new Promise((resolve) => {
+            finishOld = resolve
+          })
+        return {
+          title: 'Current video',
+          duration: 19,
+          heights: [360],
+          defaultHeight: 360,
+          subtitles: [],
+        }
+      })
+      invokeMock.mockImplementation(async (command, input) => {
+        if (command === Queries.GetYtdlpDetection)
+          return { enabled: true, available: true }
+        if (command === Queries.GetSettings)
+          return {
+            app: { autofillClipboardLinks: false },
+            media: { ytdlpEnabled: true, selectBeforeDownload: true },
+          }
+        if (command === Commands.MediaPreview && input.action === 'inspect')
+          return inspect(input.url)
+        if (command === Commands.MediaSelection) return []
+        return null
+      })
+      renderForm()
+      const field = screen.getByRole('textbox', { name: 'URLs' })
+      fireEvent.change(field, { target: { value: 'https://youtu.be/old' } })
+      await waitFor(
+        () => expect(inspect).toHaveBeenCalledWith('https://youtu.be/old'),
+        { timeout: 3000 }
+      )
+      const old = invokeMock.mock.calls.find(
+        ([cmd, input]) =>
+          cmd === Commands.MediaPreview && input.action === 'inspect'
+      )?.[1]
+      fireEvent.change(field, {
+        target: {
+          value: 'https://youtu.be/current\nhttps://example.org/file.zip',
+        },
+      })
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(Commands.MediaPreview, {
+          action: 'cancel',
+          id: old.id,
+        })
+      )
+      await act(async () =>
+        finishOld({
+          title: 'Obsolete video',
+          heights: [],
+          subtitles: [],
+          defaultHeight: null,
+        })
+      )
+      await screen.findByText('Current video', {}, { timeout: 3000 })
+      expect(screen.queryByText('Obsolete video')).toBeNull()
+      expect(
+        invokeMock.mock.calls.some(
+          ([cmd]) =>
+            cmd === Commands.CreateTask || cmd === Commands.MediaSelection
+        )
+      ).toBe(false)
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Choose later' })
+      )
+      await waitFor(() =>
+        expect(field).toHaveValue('https://example.org/file.zip')
+      )
+      const submitted = invokeMock.mock.calls.find(
+        ([cmd]) => cmd === Commands.MediaSelection
+      )?.[1]
+      expect(submitted.requests).toHaveLength(1)
+      expect(submitted.options[submitted.requests[0].requestId].mode).toBe(
+        'later'
+      )
+      expect(
+        invokeMock.mock.calls.some(([cmd]) => cmd === Commands.CreateTask)
+      ).toBe(false)
+    })
+
+    it('submits explicit extraction only after selecting the unchecked option', async () => {
+      loadMediaSettings(true)
+      renderForm({
+        defaultValues: { tab: 'links', urls: firstPage, saveDir: '/d' },
+      })
+      const checkbox = await screen.findByRole('checkbox', option)
+      expect(checkbox).not.toBeChecked()
+      await userEvent.click(checkbox)
+      await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.CreateTask,
+          expect.objectContaining({ uris: [firstPage], parseAsVideo: true })
+        )
+      )
+    })
+
+    it('clears consent on URL changes, keeps it scoped to each page, and resets the next draft', async () => {
+      loadMediaSettings(true)
+      const { transport } = await import('@renderer/lib/transport')
+      renderForm({
+        subscribeEvents: true,
+        defaultValues: { tab: 'links', urls: firstPage, saveDir: '/d' },
+      })
+      const urls = screen.getByRole('textbox')
+      const change = (value: string) =>
+        fireEvent.change(urls, { target: { value } })
+      await userEvent.click(await screen.findByRole('checkbox', option))
+      change(nextPage)
+      expect(screen.getByRole('checkbox', option)).not.toBeChecked()
+      change(firstPage)
+      expect(screen.getByRole('checkbox', option)).not.toBeChecked()
+
+      for (const input of [
+        'https://example.com/file.zip',
+        'https://www.youtube.com/watch?v=clip',
+      ]) {
+        await userEvent.click(screen.getByRole('checkbox', option))
+        change(input)
+        expect(screen.queryByRole('checkbox', option)).not.toBeInTheDocument()
+        change(firstPage)
+        expect(screen.getByRole('checkbox', option)).not.toBeChecked()
+      }
+
+      await userEvent.click(screen.getByRole('checkbox', option))
+      const open = vi
+        .mocked(transport.on)
+        .mock.calls.find(([channel]) => channel === Events.SetAddTaskMode)?.[1]
+      expect(open).toBeDefined()
+      await act(async () =>
+        open?.({ tab: 'links', urls: firstPage, saveDir: '/d' })
+      )
+      expect(await screen.findByRole('checkbox', option)).not.toBeChecked()
+      await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.CreateTask,
+          expect.objectContaining({ uris: [firstPage] })
+        )
+      )
+      expect(
+        invokeMock.mock.calls.find(
+          ([channel]) => channel === Commands.CreateTask
+        )?.[1]
+      ).not.toHaveProperty('parseAsVideo')
+    })
+
+    it.each([
+      { kind: 'electron', enabled: false },
+      { kind: 'web', enabled: true },
+    ] as const)(
+      'keeps an unknown page an ordinary HTTP task on $kind when enabled=$enabled',
+      async ({ kind, enabled }) => {
+        loadMediaSettings(enabled)
+        renderForm(
+          { defaultValues: { tab: 'links', urls: firstPage, saveDir: '/d' } },
+          { ...mockServices, kind }
+        )
+        await waitFor(() =>
+          expect(invokeMock).toHaveBeenCalledWith(Queries.GetSettings)
+        )
+        if (enabled)
+          expect(await screen.findByRole('checkbox', option)).not.toBeChecked()
+        else
+          expect(screen.queryByRole('checkbox', option)).not.toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+        await waitFor(() =>
+          expect(invokeMock).toHaveBeenCalledWith(
+            Commands.CreateTask,
+            expect.objectContaining({ uris: [firstPage] })
+          )
+        )
+        expect(
+          invokeMock.mock.calls.find(
+            ([channel]) => channel === Commands.CreateTask
+          )?.[1]
+        ).not.toHaveProperty('parseAsVideo')
+      }
+    )
+  })
+
   it('explains an unnamed header and allows removing it before submission', async () => {
     renderForm({
       defaultValues: {

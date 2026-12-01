@@ -1057,8 +1057,34 @@
       }
     }
   },
+  "mediaPicker": {
+    "enableTool": "Ative o yt-dlp nas ferramentas de mídia.",
+    "installTool": "Instale e ative o yt-dlp nas ferramentas de mídia. O FFmpeg só é necessário para unir áudio e vídeo.",
+    "installServerTool": "Instale o yt-dlp no servidor e ative-o nas ferramentas de mídia. O FFmpeg só é necessário para unir as faixas.",
+    "defaultUnavailable": "Formato padrão indisponível",
+    "noSelection": "Sem legendas",
+    "manual": "Manuais",
+    "noMatches": "Nenhuma legenda encontrada",
+    "choose": "Escolher qualidade e legendas",
+    "ask": "Escolher antes de baixar",
+    "timeout": "Usar o padrão após 60 segundos",
+    "quality": "Qualidade",
+    "subtitles": "Legendas",
+    "default": "Seguir configurações",
+    "noSubs": "Nenhuma legenda disponível",
+    "automatic": "Geradas automaticamente",
+    "search": "Buscar idioma",
+    "later": "Escolher depois",
+    "remaining": "Usar o padrão para os demais",
+    "waiting": "Aguardando seleção de mídia",
+    "failed": "Não foi possível preparar o vídeo. Verifique o extrator.",
+    "subtitleFailed": "Vídeo salvo. Tente baixar as legendas novamente.",
+    "countdown": "Download padrão sem legendas em {{seconds}} s."
+  },
   "task": {
     "add": {
+      "parseAsVideo": "Processar como vídeo",
+      "parseAsVideoDesc": "Use o yt-dlp para extrair a mídia da página apenas nesta tarefa.",
       "extraHeaders": "Cabeçalhos adicionais",
       "headerName": "Nome do cabeçalho",
       "headerValue": "Valor do cabeçalho",
@@ -1860,8 +1886,8 @@
         "scopesDesc": "Escolha quais tipos de tráfego passam pelo proxy.",
         "scopeDownload": "Downloads de arquivos",
         "scopeDownloadDesc": "No BT, apenas HTTP(S) usa o proxy. Pares, DHT e rastreadores UDP se conectam diretamente.",
-        "scopeUpdateApp": "Atualizações do aplicativo",
-        "scopeUpdateAppDesc": "Verifica atualizações do Motrix pelo proxy.",
+        "scopeUpdateApp": "Atualizações e instalação de ferramentas",
+        "scopeUpdateAppDesc": "Use o proxy para verificar atualizações do Motrix e baixar o yt-dlp e o FFmpeg.",
         "scopeUpdateTrackers": "Atualizações das listas de rastreadores",
         "scopeUpdateTrackersDesc": "Baixa listas de rastreadores pelo proxy; o tráfego BT não é afetado.",
         "importFromSystem": "Importar do sistema",
@@ -2131,51 +2157,49 @@
       },
       "media": {
         "title": "Ferramentas de mídia",
-        "desc": "Combine ou converta mídia com o FFmpeg.",
+        "desc": "Mescla ou converte arquivos de mídia.",
         "notDetected": "FFmpeg não detectado",
         "refresh": "Atualizar",
         "binaryPath": "Caminho personalizado do FFmpeg",
         "browse": "Procurar…",
         "download": {
-          "action": "Baixar FFmpeg",
-          "verifyInstall": "Baixar e verificar",
+          "action": "Instalar {{tool}}",
+          "verifyInstall": "Instalar",
+          "manualDownload": "Baixar o {{tool}} manualmente",
           "manual": "Manual do FFmpeg",
-          "installing": "Verificando…",
-          "installed": "Verificado e instalado.",
-          "failed": "O download ou a verificação falhou. A instalação anterior foi mantida.",
-          "disclosure": "A assinatura do projeto Motrix é verificada, não Authenticode. O Windows ainda pode exibir avisos.",
-          "projectDisclosure": "Compilação Motrix · GPL. Verificada e instalada na pasta de dados do Motrix.",
-          "macDisclosure": "Developer ID e notarização são verificados. As proteções do sistema permanecem ativadas.",
-          "progress": "Progresso do download do FFmpeg",
+          "installed": "{{tool}} está instalado.",
+          "failed": "Não foi possível instalar {{tool}}.",
+          "cancelled": "Instalação de {{tool}} cancelada.",
+          "cancelFailed": "Não foi possível cancelar a instalação de {{tool}}.",
+          "disclosure": "O Windows pode avisar que o fornecedor desta versão é desconhecido.",
+          "projectDisclosure": "Baixar e instalar {{tool}}?",
+          "progress": "Progresso do download do {{tool}}",
           "bytes": "{{received}} / {{total}} bytes",
           "directory": "Diretório de instalação: {{path}}",
           "detectionRefreshFailed": "Não foi possível atualizar a detecção do FFmpeg. Clique em Atualizar novamente.",
           "restartPluginHint": "Reinicie o Motrix para que os plugins ativos detectem a instalação.",
           "phases": {
-            "idle": "Pronto para baixar",
-            "metadata": "Verificando a versão oficial…",
-            "downloading": "Baixando FFmpeg…",
-            "verifying": "Verificando a assinatura da versão…",
+            "idle": "Preparando o download…",
+            "metadata": "Buscando a versão do FFmpeg…",
+            "downloading": "Baixando {{tool}}…",
+            "verifying": "Verificando os arquivos…",
             "extracting": "Verificando e extraindo arquivos…",
-            "systemTrust": "Verificando a assinatura e a notarização do macOS…",
-            "installing": "Instalando FFmpeg…",
+            "systemTrust": "Verificando com o macOS…",
+            "installing": "Instalando {{tool}}…",
             "installed": "Verificado e instalado.",
             "failed": "A instalação falhou."
           },
           "errors": {
-            "unavailable": "Ainda não há uma versão oficial completa e imutável disponível.",
+            "unavailable": "Ainda não há uma versão disponível para instalar. Tente novamente mais tarde.",
             "unsupported": "A instalação com um clique não é compatível com esta plataforma.",
-            "busy": "Outra instalação do FFmpeg já está em andamento.",
+            "busy": "Uma instalação já está em andamento.",
             "download": "O download falhou ou excedeu o tempo limite. Verifique a rede e tente novamente.",
-            "verification": "A verificação da assinatura, da estrutura do pacote ou da integridade dos arquivos falhou.",
+            "verification": "Os arquivos baixados não passaram na verificação. Baixe-os novamente.",
             "install": "Não foi possível instalar os arquivos. Verifique as permissões e o espaço livre no diretório de dados.",
-            "systemTrust": "O macOS rejeitou a identidade de assinatura ou a notarização. As verificações de segurança do sistema não foram contornadas."
+            "systemTrust": "O macOS não conseguiu verificar esta cópia do FFmpeg. A instalação foi interrompida."
           }
         },
         "detection": {
-          "readyTitle": "FFmpeg {{version}}",
-          "unavailableTitle": "FFmpeg indisponível",
-          "untrustedTitle": "O macOS bloqueou o FFmpeg",
           "usingSource": "Usando {{source}}",
           "unavailableDesc": "Defina um caminho personalizado, instale o FFmpeg ou adicione-o ao PATH e atualize.",
           "untrustedDesc": "O arquivo existe, mas não passou na verificação de segurança do macOS. Instale uma versão confiável ou autorize-a em Privacidade e Segurança e atualize.",
@@ -2190,7 +2214,15 @@
           "copyManagedPath": "Copiar caminho do FFmpeg do Motrix",
           "editCustomPath": "Editar caminho personalizado do FFmpeg",
           "finishEditingCustomPath": "Concluir edição do caminho personalizado do FFmpeg",
-          "notConfigured": "Não definido"
+          "notConfigured": "Não definido",
+          "status": {
+            "checking": "Verificando…",
+            "missing": "Não encontrado",
+            "failed": "Falha na detecção",
+            "blocked": "Bloqueado pelo sistema",
+            "pending": "Aguardando verificação"
+          },
+          "activePath": "Caminho atual"
         },
         "candidateKind": {
           "manual": "Caminho personalizado",
@@ -2208,9 +2240,9 @@
           "verificationUnavailable": "Verificação indisponível"
         },
         "stagingMB": "Limite de arquivos temporários (MB)",
-        "stagingMBDesc": "Espaço para arquivos intermediários, por plugin e tarefa.",
+        "stagingMBDesc": "Aplica-se a cada plugin e tarefa.",
         "opTimeoutSec": "Tempo limite do FFmpeg (segundos)",
-        "opTimeoutSecDesc": "Tempo máximo de uma operação de mídia, até 3.600 segundos.",
+        "opTimeoutSecDesc": "De 60 a 3.600 segundos por operação.",
         "cleanupStaging": "Limpar arquivos temporários",
         "cleanupConfirm": "Remover todos os diretórios temporários do FFmpeg?",
         "restartHint": "Salvo. Reinicie o Motrix para que os plugins ativos detectem as alterações.",
@@ -2218,11 +2250,41 @@
         "validation": {
           "fileMissing": "O arquivo não existe neste caminho."
         },
-        "applyHint": "Salve para usar este caminho em novos downloads de mídia. Faça uma nova varredura na extensão do navegador para atualizar os recursos disponíveis.",
+        "applyHint": "Depois de salvar, faça uma nova busca na extensão do navegador.",
         "savedTitle": "Configurações do FFmpeg salvas",
         "desktopSavedHint": "Novos downloads de mídia usam o caminho salvo. Reinicie o Motrix para que os plugins ativos detectem a alteração.",
         "pipelineUnavailable": "O suporte a downloads de mídia está indisponível.",
-        "ffmpegRequired": "Este download exige o FFmpeg. Configure-o em Configurações → Integração → Ferramentas de mídia, salve e tente novamente."
+        "ffmpegRequired": "Este download exige o FFmpeg. Configure-o em Configurações → Integração → Ferramentas de mídia, salve e tente novamente.",
+        "advanced": "Opções avançadas",
+        "ytdlp": {
+          "title": "yt-dlp media extractor",
+          "description": "Extrai áudio e vídeo de páginas de vídeo.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Salve para verificar o novo caminho.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Deixe em branco para que o Motrix encontre o yt-dlp automaticamente.",
+          "binaryPathPlaceholder": "Detectar automaticamente",
+          "format": "Formato de download",
+          "formatPresets": {
+            "auto": "Automático",
+            "max2160": "Até 4K (2160p)",
+            "max1080": "Até 1080p",
+            "max720": "Até 720p",
+            "single": "Melhor arquivo único",
+            "audio": "Somente áudio",
+            "custom": "Expressão personalizada"
+          },
+          "customFormat": "Expressão de formato do yt-dlp",
+          "formatHints": {
+            "auto": "Mescla as faixas com o FFmpeg, se disponível.",
+            "maxHeight": "Melhor vídeo até {{height}}p. Sem FFmpeg, apenas arquivos individuais.",
+            "single": "O site precisa oferecer um arquivo individual.",
+            "audio": "Salva uma faixa de áudio separada sem conversão.",
+            "custom": "Use a sintaxe de -f do yt-dlp."
+          },
+          "manual": "Manual do yt-dlp",
+          "pythonUnavailable": "Instale o CPython 3.11 ou posterior ou selecione um executável do yt-dlp nas opções avançadas."
+        }
       },
       "pairResolveFailed": "Não foi possível enviar sua decisão — tente novamente.",
       "appimage": {
@@ -2283,6 +2345,7 @@
       "itemCount": "Mantenha no máximo {{max}} endereços.",
       "text": "Remova quebras de linha ou caracteres de controle ocultos.",
       "directory": "Escolha uma pasta de download.",
+      "socksUsername": "Informe um nome de usuário ao usar uma senha SOCKS5.",
       "proxyHost": "Digite o nome de um servidor ou um endereço IP, sem http:// e sem porta.",
       "stunServer": "Use host:porta, como stun.example.com:3478. A porta deve estar entre 1 e 65535.",
       "httpsUrl": "Digite um endereço completo começando com https://.",
@@ -2354,6 +2417,9 @@
     "task": {
       "create": {
         "dedupExhausted": "Já existem arquivos demais com este nome (>9999).",
+        "mediaTaskProxyUnsupported": "Tarefas de vídeo aceitam proxies HTTP sem autenticação. Confira o endereço e as exceções do proxy.",
+        "mediaExtractionDisabled": "Para baixar este vídeo, ative o yt-dlp em Configurações → Integração, salve as alterações e envie o link novamente.",
+        "mediaExtractionFailed": "O yt-dlp não conseguiu extrair um fluxo para download ({{reason}}). Confira as configurações do yt-dlp e tente novamente.",
         "torrentMetaFailed": "Não foi possível salvar os metadados do torrent."
       }
     }

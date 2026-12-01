@@ -194,6 +194,9 @@
     "task": {
       "create": {
         "dedupExhausted": "يوجد بالفعل عدد كبير جدًا من الملفات بهذا الاسم (>9999).",
+        "mediaTaskProxyUnsupported": "تدعم مهام الفيديو وكيل HTTP بدون مصادقة. تحقق من عنوان الوكيل وقائمة التجاوز ثم أعد المحاولة.",
+        "mediaExtractionDisabled": "لتنزيل هذا الفيديو، فعّل yt-dlp في الإعدادات ← التكامل، واحفظ التغييرات ثم أرسل الرابط مرة أخرى.",
+        "mediaExtractionFailed": "تعذّر على yt-dlp استخراج بث قابل للتنزيل ({{reason}}). تحقّق من إعدادات yt-dlp ثم أعد المحاولة.",
         "torrentMetaFailed": "تعذّر حفظ بيانات التورنت الوصفية."
       }
     }
@@ -2623,7 +2626,7 @@
       },
       "description": "المتصفحات والتطبيقات الافتراضية والأدوات",
       "media": {
-        "applyHint": "احفظ لاستخدام هذا المسار لتنزيلات الوسائط الجديدة. أعد الفحص في امتداد المتصفح لتحديث الدعم.",
+        "applyHint": "بعد الحفظ، أعد الفحص في إضافة المتصفح.",
         "binaryPath": "مسار FFmpeg مخصص",
         "browse": "استعراض…",
         "candidateKind": {
@@ -2634,7 +2637,7 @@
         },
         "cleanupConfirm": "حذف جميع مجلدات FFmpeg المؤقتة؟",
         "cleanupStaging": "تنظيف الملفات المؤقتة",
-        "desc": "دمج الوسائط أو تحويلها باستخدام FFmpeg.",
+        "desc": "يدمج الصوت والفيديو أو يحوّل الصيغ.",
         "desktopSavedHint": "تستخدم تنزيلات الوسائط الجديدة المسار المحفوظ. أعد تشغيل Motrix لتكتشف الإضافات النشطة التغيير.",
         "detection": {
           "copyManagedPath": "نسخ مسار FFmpeg الخاص بـ Motrix",
@@ -2643,7 +2646,6 @@
           "hideDetails": "إخفاء تفاصيل الاكتشاف",
           "location": "الموقع المفحوص",
           "notConfigured": "غير معيّن",
-          "readyTitle": "FFmpeg {{version}}",
           "result": "النتيجة",
           "showDetails": "إظهار تفاصيل الاكتشاف",
           "source": "المصدر",
@@ -2654,58 +2656,65 @@
           "sourcesChecked_two": "المصادر المفحوصة: {{count}}",
           "sourcesChecked_zero": "المصادر المفحوصة: {{count}}",
           "unavailableDesc": "عيّن مسارًا مخصصًا، أو ثبّت FFmpeg، أو أضفه إلى PATH، ثم حدّث.",
-          "unavailableTitle": "FFmpeg غير متاح",
           "untrustedDesc": "الملف موجود لكنه لم يجتز فحص أمان macOS. ثبّت نسخة موثوقة أو اسمح بها في «الخصوصية والأمن»، ثم حدّث.",
-          "untrustedTitle": "حظر macOS برنامج FFmpeg",
-          "usingSource": "يُستخدم {{source}}"
+          "usingSource": "يُستخدم {{source}}",
+          "status": {
+            "checking": "جارٍ التحقق…",
+            "missing": "لم يُعثر عليه",
+            "failed": "تعذّر التحقق",
+            "blocked": "حظره النظام",
+            "pending": "بانتظار التحقق"
+          },
+          "activePath": "المسار الحالي"
         },
         "download": {
-          "action": "تنزيل FFmpeg",
-          "verifyInstall": "تنزيل والتحقق",
+          "action": "تثبيت {{tool}}",
+          "verifyInstall": "تثبيت",
+          "manualDownload": "تنزيل {{tool}} يدويًا",
           "manual": "دليل FFmpeg",
-          "installing": "جارٍ التحقق…",
-          "installed": "تم التحقق والتثبيت.",
-          "failed": "فشل التنزيل أو التحقق. تم الاحتفاظ بالتثبيت السابق.",
-          "disclosure": "يُتحقق بتوقيع مشروع Motrix، لا Authenticode. قد تبقى تحذيرات Windows.",
-          "projectDisclosure": "نسخة Motrix · GPL. تُثبّت في مجلد بيانات Motrix بعد التحقق.",
-          "macDisclosure": "يُتحقق من Developer ID والتوثيق لدى Apple. تبقى حماية النظام مفعّلة.",
-          "progress": "تقدم تنزيل FFmpeg",
+          "installed": "تم تثبيت {{tool}}.",
+          "failed": "تعذّر تثبيت {{tool}}.",
+          "cancelled": "أُلغي تثبيت {{tool}}.",
+          "cancelFailed": "تعذّر إلغاء تثبيت {{tool}}.",
+          "disclosure": "قد يعرض Windows تحذيرًا بأن ناشر هذا الإصدار غير معروف.",
+          "projectDisclosure": "هل تريد تنزيل {{tool}} وتثبيته؟",
+          "progress": "تقدم تنزيل {{tool}}",
           "bytes": "{{received}} / {{total}} بايت",
           "directory": "مجلد التثبيت: {{path}}",
           "detectionRefreshFailed": "تعذّر تحديث اكتشاف FFmpeg. اضغط على تحديث مجددًا.",
           "restartPluginHint": "أعد تشغيل Motrix حتى تتمكن الإضافات النشطة من اكتشاف التثبيت.",
           "phases": {
-            "idle": "جاهز للتنزيل",
-            "metadata": "جارٍ التحقق من الإصدار الرسمي…",
-            "downloading": "جارٍ تنزيل FFmpeg…",
-            "verifying": "جارٍ التحقق من توقيع الإصدار…",
+            "idle": "جارٍ التحضير للتنزيل…",
+            "metadata": "جارٍ البحث عن إصدار FFmpeg…",
+            "downloading": "جارٍ تنزيل {{tool}}…",
+            "verifying": "جارٍ التحقق من الملفات…",
             "extracting": "جارٍ التحقق من الملفات واستخراجها…",
-            "systemTrust": "جارٍ التحقق من توقيع macOS وتوثيق Apple…",
-            "installing": "جارٍ تثبيت FFmpeg…",
+            "systemTrust": "جارٍ التحقق باستخدام macOS…",
+            "installing": "جارٍ تثبيت {{tool}}…",
             "installed": "تم التحقق والتثبيت.",
             "failed": "فشل التثبيت."
           },
           "errors": {
-            "unavailable": "لا يتوفر بعد إصدار رسمي مكتمل وغير قابل للتغيير.",
+            "unavailable": "لا يتوفر إصدار للتثبيت حاليًا. حاول مرة أخرى لاحقًا.",
             "unsupported": "التثبيت بنقرة واحدة غير مدعوم على هذه المنصة.",
-            "busy": "هناك عملية تثبيت أخرى لـ FFmpeg قيد التنفيذ.",
+            "busy": "هناك عملية تثبيت جارية.",
             "download": "فشل التنزيل أو انتهت مهلة الانتظار. تحقق من الشبكة وحاول مجددًا.",
-            "verification": "فشل التحقق من التوقيع أو بنية الحزمة أو سلامة الملفات.",
+            "verification": "لم تجتز الملفات المنزّلة التحقق. حاول تنزيلها مرة أخرى.",
             "install": "تعذّر تثبيت الملفات. تحقق من أذونات مجلد البيانات والمساحة المتاحة.",
-            "systemTrust": "رفض macOS هوية التوقيع أو توثيق Apple. لم يتم تجاوز فحوص أمان النظام."
+            "systemTrust": "تعذّر على macOS التحقق من نسخة FFmpeg هذه، فتوقف التثبيت."
           }
         },
         "ffmpegRequired": "يتطلب هذا التنزيل FFmpeg. اضبطه في الإعدادات ← التكامل ← أدوات الوسائط، واحفظ، ثم حاول مجددًا.",
         "notDetected": "لم يُكتشف FFmpeg",
         "opTimeoutSec": "مهلة FFmpeg (ثوانٍ)",
-        "opTimeoutSecDesc": "أقصى مدة لعملية وسائط واحدة، حتى 3,600 ثانية.",
+        "opTimeoutSecDesc": "من 60 إلى 3,600 ثانية لكل عملية.",
         "pipelineUnavailable": "دعم تنزيل الوسائط غير متاح.",
         "refresh": "تحديث",
         "restartHint": "حُفظت الإعدادات. أعد تشغيل Motrix لتكتشف الإضافات النشطة التغييرات.",
         "restartNow": "إعادة التشغيل الآن",
         "savedTitle": "حُفظت إعدادات FFmpeg",
         "stagingMB": "حد الملفات المؤقتة (MB)",
-        "stagingMBDesc": "مساحة للملفات الوسيطة لكل إضافة ومهمة.",
+        "stagingMBDesc": "يُحسب لكل إضافة ولكل مهمة على حدة.",
         "state": {
           "active": "مستخدم",
           "available": "موجود",
@@ -2718,6 +2727,36 @@
         "title": "أدوات الوسائط",
         "validation": {
           "fileMissing": "لا يوجد ملف في هذا المسار."
+        },
+        "advanced": "خيارات متقدمة",
+        "ytdlp": {
+          "title": "yt-dlp media extractor",
+          "description": "يستخرج الصوت والفيديو من صفحات الفيديو.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "احفظ للتحقق من المسار الجديد.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "اتركه فارغًا ليبحث Motrix عن yt-dlp تلقائيًا.",
+          "binaryPathPlaceholder": "بحث تلقائي",
+          "format": "صيغة التنزيل",
+          "formatPresets": {
+            "auto": "تلقائي",
+            "max2160": "حتى 4K (2160p)",
+            "max1080": "حتى 1080p",
+            "max720": "حتى 720p",
+            "single": "أفضل ملف واحد",
+            "audio": "الصوت فقط",
+            "custom": "تعبير مخصّص"
+          },
+          "customFormat": "تعبير صيغة yt-dlp",
+          "formatHints": {
+            "auto": "يستخدم FFmpeg لدمج المسارات عند توفّره.",
+            "maxHeight": "أفضل فيديو بدقة تصل إلى {{height}}p. بدون FFmpeg تُختار الملفات المنفردة فقط.",
+            "single": "يتطلب ملفًا منفردًا يوفّره الموقع.",
+            "audio": "يحفظ مسار صوت منفصلًا دون تحويل.",
+            "custom": "استخدم صيغة الخيار ‎-f في yt-dlp."
+          },
+          "manual": "دليل yt-dlp",
+          "pythonUnavailable": "ثبّت CPython 3.11 أو إصدارًا أحدث، أو اختر ملف yt-dlp التنفيذي الموجود لديك من الخيارات المتقدمة."
         }
       },
       "pairResolveFailed": "تعذّر إرسال قرارك — حاول مجددًا.",
@@ -2816,8 +2855,8 @@
         "scopeHint": "يتصل أقران BT وDHT ومتعقّبات UDP مباشرةً.",
         "scopeNone": "لم يُحدد شيء",
         "scopeSeparator": "، ",
-        "scopeUpdateApp": "تحديثات التطبيق",
-        "scopeUpdateAppDesc": "التحقق من تحديثات Motrix عبر الوكيل.",
+        "scopeUpdateApp": "تحديث التطبيق وتثبيت الأدوات",
+        "scopeUpdateAppDesc": "استخدام الوكيل للتحقق من تحديثات Motrix وتنزيل yt-dlp وFFmpeg.",
         "scopeUpdateTrackers": "تحديثات قوائم المتعقّبات",
         "scopeUpdateTrackersDesc": "تنزيل قوائم المتعقّبات عبر الوكيل؛ لا تتأثر حركة بيانات BT.",
         "scopes": "استخدام الوكيل لـ",
@@ -2861,6 +2900,7 @@
       "maximum": "أدخل {{max}} أو أقل.",
       "minimum": "أدخل {{min}} أو أكثر.",
       "number": "أدخل عددًا صالحًا.",
+      "socksUsername": "أدخل اسم المستخدم عند استخدام كلمة مرور SOCKS5.",
       "proxyHost": "أدخل اسم خادم أو عنوان IP، دون http:// أو منفذ.",
       "range": "أدخل عددًا من {{min}} إلى {{max}}.",
       "rangeHint": "النطاق: {{min}}–{{max}}.",
@@ -2914,8 +2954,34 @@
       }
     }
   },
+  "mediaPicker": {
+    "enableTool": "فعّل yt-dlp في أدوات الوسائط لقراءة روابط الفيديو.",
+    "installTool": "ثبّت yt-dlp وفعّله في أدوات الوسائط. تحتاج إلى FFmpeg لدمج الصوت والفيديو.",
+    "installServerTool": "ثبّت yt-dlp على الخادم ثم فعّله في أدوات الوسائط. تحتاج إلى FFmpeg لدمج المسارات.",
+    "defaultUnavailable": "التنسيق الافتراضي غير متاح",
+    "noSelection": "بدون ترجمة",
+    "manual": "يدوية",
+    "noMatches": "لا توجد ترجمة مطابقة",
+    "choose": "اختر الجودة والترجمة",
+    "ask": "الاختيار قبل التنزيل",
+    "timeout": "التنزيل بالإعدادات الافتراضية بعد 60 ثانية",
+    "quality": "الجودة",
+    "subtitles": "الترجمة",
+    "default": "اتباع الإعدادات",
+    "noSubs": "لا تتوفر ترجمة",
+    "automatic": "مولّدة تلقائيًا",
+    "search": "البحث عن لغة",
+    "later": "الاختيار لاحقًا",
+    "remaining": "استخدام الافتراضي للباقي",
+    "waiting": "بانتظار اختيار الوسائط",
+    "failed": "تعذر تجهيز الفيديو. تحقق من أداة الاستخراج.",
+    "subtitleFailed": "تم حفظ الفيديو. أعد محاولة تنزيل الترجمة.",
+    "countdown": "تنزيل افتراضي بدون ترجمة بعد {{seconds}} ثانية."
+  },
   "task": {
     "add": {
+      "parseAsVideo": "تحليل الرابط كفيديو",
+      "parseAsVideoDesc": "استخدم yt-dlp لاستخراج الوسائط من الصفحة لهذه المهمة فقط.",
       "extraHeaders": "ترويسات إضافية",
       "headerName": "اسم الترويسة",
       "headerValue": "قيمة الترويسة",

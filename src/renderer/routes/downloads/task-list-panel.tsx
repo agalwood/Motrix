@@ -1,4 +1,8 @@
+import { toast } from '@renderer/components/ui/toast'
 import { registerDownloadsMenuContext } from '@renderer/features/application-menu/task-context'
+import { openTaskSelection } from '@renderer/lib/open-task-selection'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
+import { TaskStatus } from '@shared/types/task'
 import './downloads-list.css'
 import { useSelectableList } from '@renderer/components/desktop-kit/hooks/use-selectable-list'
 import { MarqueeOverlay } from '@renderer/components/desktop-kit/marquee-selection/marquee-overlay'
@@ -299,6 +303,17 @@ export function TaskListPanel({
           )
             return
           selection.getState().select(id)
+          const task = tasks.find((t) => t.id === id)
+          if (
+            task &&
+            mediaSelectionPhase(task) &&
+            task.status === TaskStatus.MetadataReady
+          ) {
+            void openTaskSelection(task).catch(() =>
+              toast.add({ type: 'error', title: t('mediaPicker.failed') })
+            )
+            return
+          }
           useDownloadsView.getState().setInspectorVisible(true)
         }}
         className="downloads-task-grid relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border outline-none"

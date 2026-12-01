@@ -109,6 +109,7 @@ const UNSUPPORTED_APPIMAGE_INTEGRATION: AppImageIntegrationView = {
 }
 
 export interface ServerQueryContext {
+  detectYtdlp: () => Promise<{ available: boolean; version: string | null }>
   updateService: Pick<ServerUpdateService, 'getState'>
   getResolvedLanguage: () => SupportedLocale
   taskManager: TaskManager
@@ -344,6 +345,15 @@ export function buildServerQueryHandlers(
 
     [Queries.GetTaskBtTracker]: async ({ engineGid }: { engineGid: string }) =>
       engineAdapter.getTaskBtTracker(engineGid),
+
+    [Queries.GetYtdlpDetection]: async () => {
+      const { available, version } = await ctx.detectYtdlp()
+      return {
+        enabled: settingsManager.getMedia().ytdlpEnabled,
+        available,
+        version,
+      }
+    },
 
     [Queries.GetFfmpegDetection]: async () =>
       capabilityHost.ffmpeg.refreshDetection(detectFfmpeg),

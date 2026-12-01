@@ -32,7 +32,7 @@ import { transport } from '@renderer/lib/transport'
 import { DEFAULT_APP_SETTINGS, DEFAULT_MEDIA_SETTINGS } from '@shared/schemas'
 import { supportsClientPairing } from '@shared/schemas/operator-auth'
 import type { AppSettings } from '@shared/types/settings'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
@@ -44,9 +44,11 @@ import { BrowserExtensionsSection } from './browser-extensions-section'
 import { CLIClientsSection } from './cli-clients-section'
 import { CliToolSection } from './cli-tool-section'
 import { ClientPairingSwitch } from './client-pairing-switch'
+import { MediaSelectionSettings } from './media-selection-settings'
 import { MediaToolsSection } from './media-tools-section'
 import { PendingApprovalsSection } from './pending-approvals-section'
 import { SystemProtocolsSection } from './system-protocols-section'
+import { YtdlpToolsSection } from './ytdlp-tools-section'
 
 export type IntegrationFormValues = z.infer<typeof integrationFormSchema>
 
@@ -62,6 +64,7 @@ export function IntegrationDialog({
   open,
   onClose,
   labelKey,
+  focusMedia,
 }: SettingsCardDialogProps) {
   const { t } = useTranslation()
   const isWeb = transport.platform === 'web'
@@ -89,7 +92,7 @@ export function IntegrationDialog({
           browserBridgeEnabled: all.app.browserBridgeEnabled,
           protocols: all.app.protocols,
         },
-        media: { ...all.media },
+        media: { ...DEFAULT_MEDIA_SETTINGS, ...all.media },
       })
     }
   })
@@ -129,6 +132,12 @@ export function IntegrationDialog({
     }
     onClose()
   })
+
+  const mediaSection = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (open && focusMedia && load.ready)
+      mediaSection.current?.scrollIntoView?.({ block: 'start' })
+  }, [open, focusMedia, load.ready])
 
   return (
     <Dialog
@@ -255,6 +264,7 @@ export function IntegrationDialog({
                   )}
 
                   <section
+                    ref={mediaSection}
                     aria-labelledby="integration-media"
                     className="flex flex-col gap-3"
                   >
@@ -264,6 +274,10 @@ export function IntegrationDialog({
                     >
                       {t('settings.integration.media.title')}
                     </h3>
+                    {__MOTRIX_TARGET__ === 'electron' && !isWeb && (
+                      <YtdlpToolsSection />
+                    )}
+                    <MediaSelectionSettings server={isWeb} />
                     <MediaToolsSection />
                   </section>
                 </fieldset>

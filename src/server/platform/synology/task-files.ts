@@ -2,6 +2,10 @@ import { constants } from 'node:fs'
 import { lstat, open, readdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import {
+  listSubtitleFiles,
+  matchesSubtitleFile,
+} from '@core/media/subtitle-files'
+import {
   type ArtifactIdentity,
   ArtifactIdentityCache,
   artifactIdentityEquals,
@@ -675,6 +679,14 @@ export class SynologyTaskFiles {
     await this.checkDirectory(task)
     const info = await existing(selected)
     if (!info) return undefined
+    const subtitle = listSubtitleFiles(this.db.database, task.id).find(
+      (file) => file.path === candidate
+    )
+    if (subtitle) {
+      if (!(await matchesSubtitleFile(subtitle, selected)))
+        throw Error('Task output changed')
+      return subtitle.fileId
+    }
     const expected = await this.outputIdentity(task, candidate, selected)
     if (expected) {
       if (fileId(info) !== expected) throw Error('Task output changed')

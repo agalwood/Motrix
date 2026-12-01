@@ -23,12 +23,20 @@ import {
   protocolTorrentFilePayloadSchema,
   setAddTaskModeEventPayloadSchema,
 } from '@shared/schemas/add-task'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useAdaptiveDialogHeight } from './use-adaptive-dialog-height'
 import { useAddTaskDialogStore } from './use-add-task-dialog-store'
 import { usePendingMagnetSelection } from './use-pending-magnet-selection'
+
+const IntegrationSettings = lazy(async () => ({
+  default: (
+    await import(
+      '@renderer/routes/settings/cards/integration/integration-dialog'
+    )
+  ).IntegrationDialog,
+}))
 
 export function AddTaskDialogHost() {
   const { t } = useTranslation()
@@ -36,6 +44,7 @@ export function AddTaskDialogHost() {
   const revision = useAddTaskDialogStore((s) => s.revision)
   const torrentFiles = useAddTaskDialogStore((s) => s.torrentFiles)
   const [draft, setDraft] = useState({ dirty: false, busy: false })
+  const [mediaSettingsOpen, setMediaSettingsOpen] = useState(false)
   const [discard, setDiscard] = useState(false)
   const onDraftStateChange = useCallback(
     (dirty: boolean, busy: boolean) => setDraft({ dirty, busy }),
@@ -58,15 +67,16 @@ export function AddTaskDialogHost() {
     if (!open) {
       setDraft({ dirty: false, busy: false })
       setDiscard(false)
+      setMediaSettingsOpen(false)
     }
   }, [open])
   const navigate = useNavigate()
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null)
   const {
     height: dialogHeight,
     resetHeight: resetDialogHeight,
     scheduleMeasurement: scheduleDialogHeightMeasurement,
-  } = useAdaptiveDialogHeight(dialogRef, {
+  } = useAdaptiveDialogHeight(dialog, {
     collapsedHeight: ADD_TASK_COLLAPSED_HEIGHT,
     maxHeight: ADD_TASK_MAX_HEIGHT,
     open,
@@ -160,24 +170,40 @@ export function AddTaskDialogHost() {
     <>
       <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
         <TaskFormDialog
-          contentRef={dialogRef}
+          contentRef={setDialog}
           title={t('task.add.title')}
           busy={draft.busy}
           height={dialogHeight}
         >
           <PlatformServicesProvider services={webServices}>
             <AddTaskForm
-              active={open}
+              active={open && !mediaSettingsOpen}
+              onOpenMediaSettings={() => setMediaSettingsOpen(true)}
               key={presentation.revision}
               defaultValues={presentation.prefill}
               initialTorrentFiles={presentation.torrentFiles}
               onDraftStateChange={onDraftStateChange}
+              onMediaSelectionClosed={() => {
+                close()
+                void navigate('/downloads/all')
+              }}
               onSubmitSuccess={onSubmitSuccess}
               onCancel={requestClose}
               onAdvancedOpenChange={onAdvancedOpenChange}
               presentation="dialog"
               subscribeEvents={false}
             />
+            {open && mediaSettingsOpen && (
+              <Suspense fallback={null}>
+                <IntegrationSettings
+                  open
+                  focusMedia
+                  onClose={() => setMediaSettingsOpen(false)}
+                  labelKey="settings.cards.integration.title"
+                  descKey="settings.cards.integration.desc"
+                />
+              </Suspense>
+            )}
           </PlatformServicesProvider>
         </TaskFormDialog>
       </Dialog>

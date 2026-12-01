@@ -1033,8 +1033,34 @@
       }
     }
   },
+  "mediaPicker": {
+    "enableTool": "メディアツールで yt-dlp を有効にしてください。",
+    "installTool": "メディアツールで yt-dlp をインストールして有効にしてください。FFmpeg は音声と映像の結合時に必要です。",
+    "installServerTool": "サーバーに yt-dlp をインストールし、メディアツールで有効にしてください。FFmpeg はトラックの結合時に必要です。",
+    "defaultUnavailable": "既定の形式は利用できません",
+    "noSelection": "字幕なし",
+    "manual": "手動",
+    "noMatches": "該当する字幕はありません",
+    "choose": "画質と字幕を選択",
+    "ask": "ダウンロード前に画質と字幕を選ぶ",
+    "timeout": "60 秒後に既定の設定で開始",
+    "quality": "画質",
+    "subtitles": "字幕",
+    "default": "設定に従う",
+    "noSubs": "字幕はありません",
+    "automatic": "自動生成",
+    "search": "言語を検索",
+    "later": "後で選ぶ",
+    "remaining": "残りは既定の設定で開始",
+    "waiting": "メディアの選択待ち",
+    "failed": "動画を準備できません。解析ツールを確認してください。",
+    "subtitleFailed": "動画は保存されました。字幕の取得を再試行してください。",
+    "countdown": "{{seconds}} 秒後に既定の画質で字幕なしで開始します。"
+  },
   "task": {
     "add": {
+      "parseAsVideo": "動画として解析",
+      "parseAsVideoDesc": "このタスクだけ yt-dlp を使ってページからメディアを抽出します。",
       "extraHeaders": "追加ヘッダー",
       "headerName": "ヘッダー名",
       "headerValue": "ヘッダー値",
@@ -1832,8 +1858,8 @@
         "scopesDesc": "プロキシを経由する通信の種類を選択します。",
         "scopeDownload": "ファイルのダウンロード",
         "scopeDownloadDesc": "BT では HTTP(S) のみプロキシを使用します。ピア、DHT、UDP トラッカーには直接接続します。",
-        "scopeUpdateApp": "アプリのアップデート",
-        "scopeUpdateAppDesc": "プロキシ経由で Motrix のアップデートを確認します。",
+        "scopeUpdateApp": "アプリの更新とツールのインストール",
+        "scopeUpdateAppDesc": "Motrix の更新確認と yt-dlp、FFmpeg のダウンロードにプロキシを使用します。",
         "scopeUpdateTrackers": "トラッカー一覧の更新",
         "scopeUpdateTrackersDesc": "プロキシ経由でトラッカー一覧をダウンロードします。BT 通信には影響しません。",
         "importFromSystem": "システムからインポート",
@@ -2103,51 +2129,49 @@
       },
       "media": {
         "title": "メディアツール",
-        "desc": "FFmpeg でメディアを結合または変換します。",
+        "desc": "メディアファイルを結合または変換します。",
         "notDetected": "FFmpeg が検出されませんでした",
         "refresh": "再読み込み",
         "binaryPath": "FFmpeg のカスタムパス",
         "browse": "参照…",
         "download": {
-          "action": "FFmpeg をダウンロード",
-          "verifyInstall": "ダウンロードして検証",
+          "action": "{{tool}} をインストール",
+          "verifyInstall": "インストール",
+          "manualDownload": "{{tool}} を手動でダウンロード",
           "manual": "FFmpeg マニュアル",
-          "installing": "検証中…",
-          "installed": "検証してインストールしました。",
-          "failed": "ダウンロードまたは検証に失敗しました。既存のインストールは保持されます。",
-          "disclosure": "Authenticode ではなく Motrix のプロジェクト署名を検証します。Windows の警告は引き続き表示される場合があります。",
-          "projectDisclosure": "Motrix ビルド · GPL。検証後、Motrix のデータフォルダーにインストールします。",
-          "macDisclosure": "Developer ID と公証を検証します。システムの保護機能は有効なままです。",
-          "progress": "FFmpeg のダウンロード進捗",
+          "installed": "{{tool}} をインストールしました。",
+          "failed": "{{tool}} をインストールできませんでした。",
+          "cancelled": "{{tool}} のインストールをキャンセルしました。",
+          "cancelFailed": "{{tool}} のインストールをキャンセルできませんでした。",
+          "disclosure": "Windows では、このバージョンの発行元が不明と表示される場合があります。",
+          "projectDisclosure": "{{tool}} をダウンロードしてインストールしますか？",
+          "progress": "{{tool}} のダウンロード進捗",
           "bytes": "{{received}} / {{total}} バイト",
           "directory": "インストール先：{{path}}",
           "detectionRefreshFailed": "FFmpeg の検出状態を更新できませんでした。もう一度更新してください。",
           "restartPluginHint": "有効なプラグインがインストールを検出できるように、Motrix を再起動してください。",
           "phases": {
-            "idle": "ダウンロード準備完了",
-            "metadata": "正式リリースを確認中…",
-            "downloading": "FFmpeg をダウンロード中…",
-            "verifying": "リリースの署名を検証中…",
+            "idle": "ダウンロードの準備中…",
+            "metadata": "FFmpeg のリリースを検索中…",
+            "downloading": "{{tool}} をダウンロード中…",
+            "verifying": "ファイルを確認中…",
             "extracting": "ファイルを検証して展開中…",
-            "systemTrust": "macOS の署名と公証を確認中…",
-            "installing": "FFmpeg をインストール中…",
+            "systemTrust": "macOS で検証中…",
+            "installing": "{{tool}} をインストール中…",
             "installed": "検証してインストールしました。",
             "failed": "インストールに失敗しました。"
           },
           "errors": {
-            "unavailable": "完全かつ変更不可の正式リリースはまだ利用できません。",
+            "unavailable": "現在インストールできるバージョンがありません。しばらくしてから再試行してください。",
             "unsupported": "このプラットフォームではワンクリックインストールに対応していません。",
-            "busy": "別の FFmpeg インストールが進行中です。",
+            "busy": "インストールはすでに進行中です。",
             "download": "ダウンロードに失敗したか、タイムアウトしました。ネットワークを確認して再試行してください。",
-            "verification": "署名、パッケージ構造、またはファイルの整合性検証に失敗しました。",
+            "verification": "ダウンロードしたファイルを検証できませんでした。もう一度ダウンロードしてください。",
             "install": "ファイルをインストールできませんでした。データディレクトリのアクセス権と空き容量を確認してください。",
-            "systemTrust": "macOS が署名の識別情報または公証を拒否しました。システムのセキュリティチェックは回避していません。"
+            "systemTrust": "macOS でこの FFmpeg を検証できなかったため、インストールを停止しました。"
           }
         },
         "detection": {
-          "readyTitle": "FFmpeg {{version}}",
-          "unavailableTitle": "FFmpeg を利用できません",
-          "untrustedTitle": "macOS が FFmpeg をブロックしました",
           "usingSource": "{{source}}を使用中",
           "unavailableDesc": "カスタムパスを設定するか、FFmpeg をインストールまたは PATH に追加してから、再読み込みしてください。",
           "untrustedDesc": "ファイルは存在しますが、macOS のセキュリティ検証に合格しませんでした。信頼できるビルドをインストールするか、「プライバシーとセキュリティ」で許可してから、再読み込みしてください。",
@@ -2160,7 +2184,15 @@
           "copyManagedPath": "Motrix の FFmpeg パスをコピー",
           "editCustomPath": "FFmpeg のカスタムパスを編集",
           "finishEditingCustomPath": "FFmpeg のカスタムパスの編集を完了",
-          "notConfigured": "未設定"
+          "notConfigured": "未設定",
+          "status": {
+            "checking": "確認中…",
+            "missing": "見つかりません",
+            "failed": "検出に失敗しました",
+            "blocked": "システムによりブロック",
+            "pending": "確認待ち"
+          },
+          "activePath": "現在のパス"
         },
         "candidateKind": {
           "manual": "カスタムパス",
@@ -2178,9 +2210,9 @@
           "verificationUnavailable": "検証できません"
         },
         "stagingMB": "一時ファイルの上限（MB）",
-        "stagingMBDesc": "プラグインおよびタスクごとの中間ファイル用の容量です。",
+        "stagingMBDesc": "プラグインおよびタスクごとの上限です。",
         "opTimeoutSec": "FFmpeg のタイムアウト（秒）",
-        "opTimeoutSecDesc": "1 回のメディア操作にかける最大時間です。上限は 3,600 秒です。",
+        "opTimeoutSecDesc": "1 回の処理につき 60～3,600 秒。",
         "cleanupStaging": "一時ファイルを削除",
         "cleanupConfirm": "FFmpeg の一時ディレクトリをすべて削除しますか？",
         "restartHint": "保存しました。有効なプラグインに変更を反映するには Motrix を再起動してください。",
@@ -2188,11 +2220,41 @@
         "validation": {
           "fileMissing": "このパスにファイルが存在しません。"
         },
-        "applyHint": "保存すると、新しいメディアダウンロードにこのパスを使用します。ブラウザー拡張機能で再スキャンすると、対応状況が更新されます。",
+        "applyHint": "保存後、ブラウザー拡張機能で再スキャンしてください。",
         "savedTitle": "FFmpeg の設定を保存しました",
         "desktopSavedHint": "新しいメディアダウンロードでは保存したパスを使用します。有効なプラグインに変更を反映するには Motrix を再起動してください。",
         "pipelineUnavailable": "メディアのダウンロード機能を利用できません。",
-        "ffmpegRequired": "このダウンロードには FFmpeg が必要です。「設定」→「連携」→「メディアツール」で設定を保存してから、再試行してください。"
+        "ffmpegRequired": "このダウンロードには FFmpeg が必要です。「設定」→「連携」→「メディアツール」で設定を保存してから、再試行してください。",
+        "advanced": "詳細オプション",
+        "ytdlp": {
+          "title": "yt-dlp media extractor",
+          "description": "動画ページから映像と音声を取得します。",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "保存すると新しいパスを確認します。",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "空欄にすると、Motrix が yt-dlp を自動検出します。",
+          "binaryPathPlaceholder": "自動検出",
+          "format": "ダウンロード形式",
+          "formatPresets": {
+            "auto": "自動",
+            "max2160": "最大 4K（2160p）",
+            "max1080": "最大 1080p",
+            "max720": "最大 720p",
+            "single": "最高品質の単一ファイル",
+            "audio": "音声のみ",
+            "custom": "カスタム式"
+          },
+          "customFormat": "yt-dlp の形式指定式",
+          "formatHints": {
+            "auto": "FFmpeg が利用可能な場合はトラックを結合します。",
+            "maxHeight": "{{height}}p 以下で最高品質の動画を選びます。FFmpeg がない場合は単一ファイルのみ。",
+            "single": "サイトが単一ファイルを提供している必要があります。",
+            "audio": "独立した音声トラックを変換せずに保存します。",
+            "custom": "yt-dlp の -f オプションの構文を使用します。"
+          },
+          "manual": "yt-dlp マニュアル",
+          "pythonUnavailable": "CPython 3.11 以降をインストールするか、詳細オプションで既存の yt-dlp 実行ファイルを選択してください。"
+        }
       },
       "pairResolveFailed": "選択内容を送信できませんでした。もう一度お試しください。",
       "appimage": {
@@ -2253,6 +2315,7 @@
       "itemCount": "アドレスは {{max}} 件以下にしてください。",
       "text": "改行や表示されない制御文字を削除してください。",
       "directory": "ダウンロードフォルダーを選択してください。",
+      "socksUsername": "SOCKS5 のパスワードを使う場合はユーザー名を入力してください。",
       "proxyHost": "http:// やポートを含めずに、サーバー名または IP アドレスを入力してください。",
       "stunServer": "stun.example.com:3478 のように host:port 形式で入力してください。ポートは 1～65535 です。",
       "httpsUrl": "https:// で始まる完全なアドレスを入力してください。",
@@ -2324,6 +2387,9 @@
     "task": {
       "create": {
         "dedupExhausted": "同じ名前のファイルが多すぎます（9999 個を超えています）。",
+        "mediaTaskProxyUnsupported": "動画タスクには認証不要の HTTP プロキシを使用してください。プロキシのアドレスと除外リストを確認してください。",
+        "mediaExtractionDisabled": "この動画をダウンロードするには、「設定 → 連携」で yt-dlp を有効にし、保存してからリンクをもう一度送信してください。",
+        "mediaExtractionFailed": "yt-dlp でダウンロード可能なストリームを取得できませんでした（{{reason}}）。yt-dlp の設定を確認して、もう一度お試しください。",
         "torrentMetaFailed": "トレントのメタデータを保存できませんでした。"
       }
     }

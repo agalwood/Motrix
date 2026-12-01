@@ -28,6 +28,7 @@ import type { TrackerManager } from '@core/tracker'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
+import { proxySettingsSchema } from '@shared/schemas/proxy-settings'
 import {
   TaskInstancePhase,
   TaskKind,
@@ -94,6 +95,13 @@ function makeFakeCtx() {
     } as unknown as EngineSupervisor,
     dnsFallback: { reset: vi.fn() },
     settingsManager: {
+      getProxy: vi.fn(() =>
+        proxySettingsSchema.parse({
+          enabled: true,
+          host: 'proxy.example',
+          scopes: { updateApp: true },
+        })
+      ),
       mutateDirectoryPreferences: vi.fn().mockResolvedValue({
         ok: true,
         value: { favorites: [], recent: [] },
@@ -309,6 +317,17 @@ describe('server FFmpeg installation', () => {
     expect(installServerFfmpeg).not.toHaveBeenCalled()
   })
 
+  it('accepts an idempotent FFmpeg install cancellation only without arguments', async () => {
+    const handlers = buildServerCommandHandlers(
+      makeFakeCtx() as ServerCommandContext
+    )
+    await expect(
+      handlers[Commands.CancelFfmpegInstall]?.({ path: '/other' })
+    ).rejects.toThrow()
+    await expect(
+      handlers[Commands.CancelFfmpegInstall]?.()
+    ).resolves.toBeUndefined()
+  })
   it('installs on the server, broadcasts progress, and refreshes media capabilities', async () => {
     const ctx = makeFakeCtx()
     const refreshDetection = vi
@@ -342,7 +361,8 @@ describe('server FFmpeg installation', () => {
     expect(trackAsyncWork).toHaveBeenCalledOnce()
     expect(installServerFfmpeg).toHaveBeenLastCalledWith(
       ctx.userDataDir,
-      expect.any(Function)
+      expect.any(Function),
+      ctx.settingsManager.getProxy()
     )
     expect(ctx.eventBus.emit).toHaveBeenCalledWith(
       Events.FfmpegInstallStatusChanged,

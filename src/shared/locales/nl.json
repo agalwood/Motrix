@@ -194,6 +194,9 @@
     "task": {
       "create": {
         "dedupExhausted": "Er bestaan al te veel bestanden met deze naam (>9999).",
+        "mediaTaskProxyUnsupported": "Videotaken ondersteunen HTTP-proxy’s zonder verificatie. Controleer het proxyadres en de uitzonderingen.",
+        "mediaExtractionDisabled": "Schakel yt-dlp in bij Instellingen → Integratie, sla de wijzigingen op en dien de link opnieuw in om deze video te downloaden.",
+        "mediaExtractionFailed": "yt-dlp kon geen downloadbare stream ophalen ({{reason}}). Controleer de instellingen van yt-dlp en probeer het opnieuw.",
         "torrentMetaFailed": "De torrentmetadata konden niet worden opgeslagen."
       }
     }
@@ -2547,7 +2550,7 @@
       },
       "description": "Browsers, standaardapps en hulpmiddelen",
       "media": {
-        "applyHint": "Sla op om dit pad te gebruiken voor nieuwe mediadownloads. Scan opnieuw in de browserextensie om de ondersteunde mogelijkheden bij te werken.",
+        "applyHint": "Scan na het opslaan opnieuw in de browserextensie.",
         "binaryPath": "Aangepast FFmpeg-pad",
         "browse": "Bladeren…",
         "candidateKind": {
@@ -2558,7 +2561,7 @@
         },
         "cleanupConfirm": "Alle tijdelijke FFmpeg-mappen verwijderen?",
         "cleanupStaging": "Tijdelijke bestanden opruimen",
-        "desc": "Media samenvoegen of converteren met FFmpeg.",
+        "desc": "Voegt mediabestanden samen of zet ze om.",
         "desktopSavedHint": "Nieuwe mediadownloads gebruiken het opgeslagen pad. Herstart Motrix zodat actieve plug-ins de wijziging herkennen.",
         "detection": {
           "copyManagedPath": "Motrix-FFmpeg-pad kopiëren",
@@ -2567,65 +2570,71 @@
           "hideDetails": "Detectiedetails verbergen",
           "location": "Gecontroleerde locatie",
           "notConfigured": "Niet ingesteld",
-          "readyTitle": "FFmpeg {{version}}",
           "result": "Resultaat",
           "showDetails": "Detectiedetails tonen",
           "source": "Bron",
           "sourcesChecked_one": "{{count}} bron gecontroleerd",
           "sourcesChecked_other": "{{count}} bronnen gecontroleerd",
           "unavailableDesc": "Stel een aangepast pad in, installeer FFmpeg of voeg het toe aan PATH en vernieuw daarna.",
-          "unavailableTitle": "FFmpeg is niet beschikbaar",
           "untrustedDesc": "Het bestand bestaat, maar is niet door de beveiligingscontrole van macOS gekomen. Installeer een vertrouwde versie of keur het goed onder Privacy en beveiliging en vernieuw daarna.",
-          "untrustedTitle": "FFmpeg is geblokkeerd door macOS",
-          "usingSource": "{{source}} wordt gebruikt"
+          "usingSource": "{{source}} wordt gebruikt",
+          "status": {
+            "checking": "Bezig met controleren…",
+            "missing": "Niet gevonden",
+            "failed": "Detectie mislukt",
+            "blocked": "Geblokkeerd door het systeem",
+            "pending": "Wacht op controle"
+          },
+          "activePath": "Huidig pad"
         },
         "download": {
-          "action": "FFmpeg downloaden",
-          "verifyInstall": "Downloaden en verifiëren",
+          "action": "{{tool}} installeren",
+          "verifyInstall": "Installeren",
+          "manualDownload": "{{tool}} handmatig downloaden",
           "manual": "FFmpeg-handleiding",
-          "installing": "Verifiëren…",
-          "installed": "Geverifieerd en geïnstalleerd.",
-          "failed": "Downloaden of verifiëren is mislukt. De vorige installatie is behouden.",
-          "disclosure": "De Motrix-projecthandtekening wordt gecontroleerd, niet Authenticode. Windows kan waarschuwingen blijven tonen.",
-          "projectDisclosure": "Motrix-build · GPL. Wordt geverifieerd en geïnstalleerd in de gegevensmap van Motrix.",
-          "macDisclosure": "Developer ID en notarisatie worden gecontroleerd. Systeembeveiliging blijft ingeschakeld.",
-          "progress": "Downloadvoortgang van FFmpeg",
+          "installed": "{{tool}} is geïnstalleerd.",
+          "failed": "{{tool}} kon niet worden geïnstalleerd.",
+          "cancelled": "Installatie van {{tool}} geannuleerd.",
+          "cancelFailed": "De installatie van {{tool}} kon niet worden geannuleerd.",
+          "disclosure": "Windows kan voor deze versie een waarschuwing over een onbekende uitgever tonen.",
+          "projectDisclosure": "{{tool}} downloaden en installeren?",
+          "progress": "Downloadvoortgang van {{tool}}",
           "bytes": "{{received}} / {{total}} bytes",
           "directory": "Installatiemap: {{path}}",
           "detectionRefreshFailed": "De FFmpeg-detectie kon niet worden vernieuwd. Klik opnieuw op Vernieuwen.",
           "restartPluginHint": "Start Motrix opnieuw zodat actieve plugins de installatie detecteren.",
           "phases": {
-            "idle": "Klaar om te downloaden",
-            "metadata": "Officiële release controleren…",
-            "downloading": "FFmpeg downloaden…",
-            "verifying": "Handtekening van de release verifiëren…",
+            "idle": "Download voorbereiden…",
+            "metadata": "FFmpeg-versie zoeken…",
+            "downloading": "{{tool}} downloaden…",
+            "verifying": "Bestanden controleren…",
             "extracting": "Bestanden controleren en uitpakken…",
-            "systemTrust": "macOS-handtekening en notarisatie controleren…",
-            "installing": "FFmpeg installeren…",
+            "systemTrust": "macOS controleert de software…",
+            "installing": "{{tool}} installeren…",
             "installed": "Geverifieerd en geïnstalleerd.",
             "failed": "Installatie mislukt."
           },
           "errors": {
-            "unavailable": "Er is nog geen volledige, onveranderlijke officiële release beschikbaar.",
+            "unavailable": "Er is nog geen versie beschikbaar om te installeren. Probeer het later opnieuw.",
             "unsupported": "Installatie met één klik wordt niet ondersteund op dit platform.",
-            "busy": "Er wordt al een andere FFmpeg-installatie uitgevoerd.",
+            "busy": "Er wordt al een installatie uitgevoerd.",
             "download": "De download is mislukt of verlopen. Controleer het netwerk en probeer het opnieuw.",
-            "verification": "De controle van de handtekening, pakketstructuur of bestandsintegriteit is mislukt.",
+            "verification": "De gedownloade bestanden zijn niet door de controle gekomen. Download ze opnieuw.",
             "install": "Bestanden konden niet worden geïnstalleerd. Controleer de rechten en vrije ruimte in de gegevensmap.",
-            "systemTrust": "macOS heeft de ondertekeningsidentiteit of notarisatie afgewezen. Systeembeveiligingscontroles zijn niet omzeild."
+            "systemTrust": "macOS kon dit exemplaar van FFmpeg niet verifiëren. De installatie is gestopt."
           }
         },
         "ffmpegRequired": "Deze download vereist FFmpeg. Configureer het via Instellingen → Integratie → Mediahulpmiddelen, sla op en probeer het opnieuw.",
         "notDetected": "FFmpeg niet gedetecteerd",
         "opTimeoutSec": "FFmpeg-time-out (seconden)",
-        "opTimeoutSecDesc": "Maximale tijd voor één mediabewerking, tot 3.600 seconden.",
+        "opTimeoutSecDesc": "60–3.600 seconden per bewerking.",
         "pipelineUnavailable": "Ondersteuning voor mediadownloads is niet beschikbaar.",
         "refresh": "Vernieuwen",
         "restartHint": "Opgeslagen. Herstart Motrix zodat actieve plug-ins de wijzigingen herkennen.",
         "restartNow": "Nu herstarten",
         "savedTitle": "FFmpeg-instellingen opgeslagen",
         "stagingMB": "Limiet voor tijdelijke bestanden (MB)",
-        "stagingMBDesc": "Ruimte voor tussenbestanden, per plug-in en taak.",
+        "stagingMBDesc": "Geldt per plug-in en per taak.",
         "state": {
           "active": "In gebruik",
           "available": "Gevonden",
@@ -2638,6 +2647,36 @@
         "title": "Mediahulpmiddelen",
         "validation": {
           "fileMissing": "Er bestaat geen bestand op dit pad."
+        },
+        "advanced": "Geavanceerde opties",
+        "ytdlp": {
+          "title": "yt-dlp media extractor",
+          "description": "Haalt audio en video op van videopagina’s.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Sla op om het nieuwe pad te controleren.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Laat dit veld leeg om Motrix automatisch naar yt-dlp te laten zoeken.",
+          "binaryPathPlaceholder": "Automatisch detecteren",
+          "format": "Downloadformaat",
+          "formatPresets": {
+            "auto": "Automatisch",
+            "max2160": "Tot 4K (2160p)",
+            "max1080": "Tot 1080p",
+            "max720": "Tot 720p",
+            "single": "Beste enkelvoudige bestand",
+            "audio": "Alleen audio",
+            "custom": "Eigen expressie"
+          },
+          "customFormat": "Formaatexpressie voor yt-dlp",
+          "formatHints": {
+            "auto": "Voegt sporen samen met FFmpeg als het beschikbaar is.",
+            "maxHeight": "Beste video tot {{height}}p. Zonder FFmpeg alleen losse bestanden.",
+            "single": "De website moet een los bestand aanbieden.",
+            "audio": "Slaat een apart audiospoor op zonder conversie.",
+            "custom": "Gebruik de -f-syntaxis van yt-dlp."
+          },
+          "manual": "yt-dlp-handleiding",
+          "pythonUnavailable": "Installeer CPython 3.11 of hoger of kies een bestaand uitvoerbaar yt-dlp-bestand in de geavanceerde opties."
         }
       },
       "pairResolveFailed": "Je beslissing kon niet worden verstuurd — probeer het opnieuw.",
@@ -2736,8 +2775,8 @@
         "scopeHint": "BT-peers, DHT en UDP-trackers verbinden rechtstreeks.",
         "scopeNone": "Niets geselecteerd",
         "scopeSeparator": ", ",
-        "scopeUpdateApp": "Appupdates",
-        "scopeUpdateAppDesc": "Via de proxy zoeken naar Motrix-updates.",
+        "scopeUpdateApp": "App-updates en installatie van hulpmiddelen",
+        "scopeUpdateAppDesc": "Gebruik de proxy om te controleren op Motrix-updates en om yt-dlp en FFmpeg te downloaden.",
         "scopeUpdateTrackers": "Updates van trackerlijsten",
         "scopeUpdateTrackersDesc": "Trackerlijsten downloaden via de proxy; BT-verkeer blijft ongewijzigd.",
         "scopes": "Proxy gebruiken voor",
@@ -2781,6 +2820,7 @@
       "maximum": "Voer {{max}} of minder in.",
       "minimum": "Voer {{min}} of meer in.",
       "number": "Voer een geldig getal in.",
+      "socksUsername": "Geef een gebruikersnaam op bij een SOCKS5-wachtwoord.",
       "proxyHost": "Voer een servernaam of IP-adres in, zonder http:// of poort.",
       "range": "Voer een getal van {{min}} tot {{max}} in.",
       "rangeHint": "Bereik: {{min}}–{{max}}.",
@@ -2834,8 +2874,34 @@
       }
     }
   },
+  "mediaPicker": {
+    "enableTool": "Schakel yt-dlp in bij de mediahulpmiddelen.",
+    "installTool": "Installeer yt-dlp en schakel het in bij de mediahulpmiddelen. FFmpeg is alleen nodig om audio en video samen te voegen.",
+    "installServerTool": "Installeer yt-dlp op de server en schakel het in bij de mediahulpmiddelen. FFmpeg is alleen nodig om sporen samen te voegen.",
+    "defaultUnavailable": "Standaardformaat niet beschikbaar",
+    "noSelection": "Geen ondertiteling",
+    "manual": "Handmatig",
+    "noMatches": "Geen passende ondertiteling",
+    "choose": "Kies kwaliteit en ondertiteling",
+    "ask": "Kiezen vóór downloaden",
+    "timeout": "Na 60 seconden standaardinstellingen gebruiken",
+    "quality": "Kwaliteit",
+    "subtitles": "Ondertiteling",
+    "default": "Instellingen volgen",
+    "noSubs": "Geen ondertiteling beschikbaar",
+    "automatic": "Automatisch gegenereerd",
+    "search": "Taal zoeken",
+    "later": "Later kiezen",
+    "remaining": "Standaard voor de rest",
+    "waiting": "Wacht op mediakeuze",
+    "failed": "Video voorbereiden mislukt. Controleer de extractor.",
+    "subtitleFailed": "Video opgeslagen. Probeer de ondertiteling opnieuw te downloaden.",
+    "countdown": "Standaarddownload zonder ondertiteling over {{seconds}} s."
+  },
   "task": {
     "add": {
+      "parseAsVideo": "Verwerken als video",
+      "parseAsVideoDesc": "Gebruik yt-dlp alleen voor deze taak om media uit de pagina te halen.",
       "extraHeaders": "Extra headers",
       "headerName": "Headernaam",
       "headerValue": "Headerwaarde",

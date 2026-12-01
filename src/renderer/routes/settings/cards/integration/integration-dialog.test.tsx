@@ -1,6 +1,7 @@
+import { Queries } from '@shared/protocol/queries'
 import { DEFAULT_APP_SETTINGS, DEFAULT_MEDIA_SETTINGS } from '@shared/schemas'
 import '@test-utils/dom-animations'
-import '@renderer/lib/i18n'
+import { i18n } from '@renderer/lib/i18n'
 import '@testing-library/jest-dom/vitest'
 import { toast } from '@renderer/components/ui/toast'
 import { useOperatorSession } from '@renderer/lib/operator-auth'
@@ -10,7 +11,13 @@ import {
   CliToolPhase,
   CliToolReason,
 } from '@shared/types/cli-tool'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -123,6 +130,63 @@ describe('IntegrationDialog scaffold', () => {
       fixedPort: 'auto',
       instanceId: 'test-instance',
     }
+  })
+
+  it('offers server-side extraction without invoking desktop installer or detection', async () => {
+    transport.platform = 'web'
+    vi.mocked(transport.invoke).mockClear()
+    render(
+      <IntegrationDialog
+        open
+        onClose={() => {}}
+        labelKey="settings.cards.integration.title"
+        descKey="settings.cards.integration.desc"
+      />
+    )
+    await screen.findByRole('heading', { name: /media tools/i })
+    expect(
+      await screen.findByRole('switch', { name: /yt-dlp media extractor/i })
+    ).toBeInTheDocument()
+    expect(transport.invoke).not.toHaveBeenCalledWith(
+      Queries.GetYtdlpInstallStatus
+    )
+    expect(transport.invoke).not.toHaveBeenCalledWith(Queries.GetYtdlpDetection)
+  })
+
+  it('expands the advanced options for each media tool independently', async () => {
+    const user = userEvent.setup()
+    render(
+      <IntegrationDialog
+        open
+        onClose={() => {}}
+        labelKey="settings.cards.integration.title"
+        descKey="settings.cards.integration.desc"
+      />
+    )
+    const ffmpeg = within(await screen.findByRole('region', { name: 'FFmpeg' }))
+    const ytdlp = within(screen.getByRole('region', { name: 'yt-dlp' }))
+    const advanced = { name: i18n.t('settings.integration.media.advanced') }
+    const ffmpegToggle = ffmpeg.getByRole('button', advanced)
+    const ytdlpToggle = ytdlp.getByRole('button', advanced)
+    expect(ffmpegToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(ytdlpToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(ffmpeg.queryByRole('spinbutton')).toBeNull()
+    expect(
+      ffmpeg.queryByRole('button', { name: 'Edit custom FFmpeg path' })
+    ).toBeNull()
+
+    await user.click(ytdlpToggle)
+    expect(ytdlp.getByTestId('ytdlp-binary-path-input')).toBeVisible()
+    expect(ffmpegToggle).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(ffmpegToggle)
+    expect(ffmpeg.getByTestId('media-staging-mb-input')).toBeVisible()
+    expect(ffmpeg.getByTestId('media-op-timeout-sec-input')).toBeVisible()
+    expect(ffmpeg.getByTestId('candidate-row-manual')).toBeVisible()
+    expect(ytdlpToggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(ytdlpToggle)
+    expect(ffmpegToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(ytdlpToggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('explains fnOS pairing limitations without querying unsupported bridge services', async () => {
@@ -273,7 +337,8 @@ describe('IntegrationDialog scaffold', () => {
       />
     )
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    const cli = screen.getByRole('region', { name: 'Command-line tools' })
+    expect(await within(cli).findByRole('status')).toHaveTextContent(
       'Manual install'
     )
     expect(
@@ -308,7 +373,11 @@ describe('IntegrationDialog scaffold', () => {
           />
         )
         fireEvent.click(
-          await screen.findByRole('button', { name: 'Show detection details' })
+          within(
+            await screen.findByRole('region', { name: 'FFmpeg' })
+          ).getByRole('button', {
+            name: i18n.t('settings.integration.media.advanced'),
+          })
         )
         fireEvent.click(
           screen.getByRole('button', { name: 'Edit custom FFmpeg path' })

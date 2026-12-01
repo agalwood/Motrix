@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PROXY_SETTINGS, proxySettingsSchema } from './proxy-settings'
+import {
+  DEFAULT_PROXY_SETTINGS,
+  proxySettingsInputSchema,
+  proxySettingsSchema,
+} from './proxy-settings'
 
 describe('proxySettingsSchema', () => {
   it('parses an empty object to defaults', () => {
@@ -98,4 +102,20 @@ describe('proxySettingsSchema', () => {
       plugins: true,
     })
   })
+})
+
+it('allows HTTP password-only login but requires a SOCKS5 username', () => {
+  const settings = proxySettingsSchema.parse({
+    enabled: true,
+    host: 'proxy.example',
+    user: '',
+    password: 'fixture',
+  })
+  expect(proxySettingsInputSchema.safeParse(settings).success).toBe(true)
+  const socks = proxySettingsInputSchema.safeParse({
+    ...settings,
+    protocol: 'socks5',
+  })
+  expect(socks.success).toBe(false)
+  expect(socks.error?.issues[0].path).toEqual(['user'])
 })

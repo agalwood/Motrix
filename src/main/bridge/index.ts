@@ -27,6 +27,7 @@ import {
 import { FilePairingStore } from '@core/bridge/file-pairing-store'
 import type { ReadHandlerDeps } from '@core/bridge/handlers/read-handlers'
 import type { WriteHandlerDeps } from '@core/bridge/handlers/write-handlers'
+import type { MdxpSessionContext } from '@core/bridge/mdxp-session-context'
 import { PairingService } from '@core/bridge/pairing-service'
 import { FileRegistryStoreAdapter } from '@core/bridge/registry-store-adapter'
 import { resolveCliPair } from '@core/bridge/resolve-cli-pair'
@@ -44,10 +45,13 @@ import type { BridgeReceiverDeps } from '@core/bridge-receiver/bridge-receiver'
 import { BridgeReceiver } from '@core/bridge-receiver/bridge-receiver'
 import { BridgeStreamSource } from '@core/bridge-receiver/bridge-stream-source'
 import { getLogger } from '@core/logger'
-import { urlMatchesHostPermissions } from '@core/plugin/hooks/eligibility'
+import { makeResolveMedia } from '@core/media/page-resolver'
+import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
+import type { YtdlpFormatLister } from '@core/media/ytdlp/ytdlp-formats'
 import type { PluginHost } from '@core/plugin/host/plugin-host'
 import type { PluginRegistry } from '@core/plugin/plugin-registry'
 import { handleCreateTask } from '@core/task/create-task-handler'
+import type { MediaFormatsParams, MediaFormatsResult } from '@motrix/mdxp'
 import { Notifications } from '@motrix/mdxp'
 import {
   BridgeCommands,
@@ -62,7 +66,6 @@ import {
   type ResolvePairResult,
 } from '@shared/protocol/bridge'
 import type { BridgeSettings } from '@shared/schemas/bridge-settings'
-import type { PluginManifest } from '@shared/types/plugin'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import { app, ipcMain } from 'electron'
 import { CancellationTokenSource } from 'vscode-jsonrpc'
@@ -90,112 +93,7 @@ import { recoverDefaultWindowsDesktopBridgeResidue } from './windows-desktop-sta
 
 const nativeMessagingLog = getLogger('native-messaging')
 
-/**
- * A plugin contributes to the mux pre-resolve seam when it is an enabled
- * `site-resolver` that declares a PUBLIC command whose id is
- * `${manifest.id}.resolve` — the resolve-command marker.
- *
- * Keying off this marker (not the `site-resolver` category alone) is the
- * load-bearing distinction learned in A1: a plugin can be a `site-resolver`
- * whose hostPermissions match all URLs and still have NO resolve command —
- * motrix.scraper-hook (since retired from the built-in set) was exactly that,
- * working through the `beforeCreate` hook rather than the mux command seam.
- * Deriving seam membership from the category alone would let such a plugin
- * collapse routing to match-everything and send every download through a
- * resolver VM.
- */
-function contributesResolveCommand(manifest: PluginManifest): boolean {
-  const commands = manifest.contributes?.commands ?? []
-  const marker = `${manifest.id}.resolve`
-  return commands.some((c) => c.public === true && c.id === marker)
-}
-
-/**
- * Build the `resolveToMux` factory for BridgeReceiver. Enumerates enabled
- * site-resolver plugins that contribute a `${id}.resolve` command and whose
- * manifest hostPermissions admit the URL, then tries them in a deterministic
- * order (builtin origin before community, then by id) until one returns a mux
- * pair. No plugin id is hardcoded — the official host ships zero site knowledge;
- * a community resolver contributes its own hostPermissions once installed.
- * Any resolver error or a non-mux result falls through to the next candidate;
- * an empty candidate set returns null → the direct download proceeds.
- */
-export function makeResolveToMux(
-  pluginRegistry: PluginRegistry,
-  pluginHost: PluginHost
-): (
-  url: string,
-  cookieHeader?: string
-) => Promise<{
-  videoUrl: string
-  audioUrl: string
-  container: 'mp4' | 'mkv'
-  headers?: Record<string, string>
-  title?: string
-} | null> {
-  return async (url: string, cookieHeader?: string) => {
-    const candidates = pluginRegistry
-      .entries()
-      .filter(
-        (e) =>
-          e.enabled &&
-          (e.manifest.categories ?? []).includes('site-resolver') &&
-          contributesResolveCommand(e.manifest) &&
-          urlMatchesHostPermissions(e.manifest.hostPermissions, url)
-      )
-      .sort((a, b) => {
-        // Deterministic: builtin origin first, then id lexicographic.
-        if (a.origin !== b.origin) return a.origin === 'builtin' ? -1 : 1
-        return a.manifest.id < b.manifest.id
-          ? -1
-          : a.manifest.id > b.manifest.id
-            ? 1
-            : 0
-      })
-
-    for (const e of candidates) {
-      const id = e.manifest.id
-      // Activate + invoke; any failure is non-fatal and falls through to the
-      // next candidate. Pass cookies only when present (e.g. bilibili HD) — a
-      // resolver whose argsSchema omits `cookies` (additionalProperties:false)
-      // must not receive an undefined key, so use a conditional spread.
-      try {
-        await pluginHost.activate(id)
-        const invokeArgs = cookieHeader
-          ? { url, cookies: cookieHeader }
-          : { url }
-        const res = await pluginHost.invokeCommand(
-          id,
-          `${id}.resolve`,
-          invokeArgs
-        )
-        if (
-          res !== null &&
-          typeof res === 'object' &&
-          (res as Record<string, unknown>).kind === 'mux'
-        ) {
-          const r = res as {
-            video: { url: string; headers?: Record<string, string> }
-            audio: { url: string }
-            container?: 'mp4' | 'mkv'
-            title?: string
-          }
-          return {
-            videoUrl: r.video.url,
-            audioUrl: r.audio.url,
-            container: r.container ?? 'mp4',
-            ...(r.video.headers ? { headers: r.video.headers } : {}),
-            ...(r.title ? { title: r.title } : {}),
-          }
-        }
-        // non-mux / null → try the next candidate
-      } catch {
-        // resolver failed → try the next candidate
-      }
-    }
-    return null
-  }
-}
+export { makeResolveMedia } from '@core/media/page-resolver'
 
 function camelize(code: string): string {
   return code.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
@@ -265,23 +163,15 @@ export interface BridgeRuntime {
    */
   getMediaSegmentGids: (taskId: string) => string[]
   /**
-   * The resolveToMux factory (youtube/bilibili → mux pair) used by
-   * BridgeReceiver. Exposed so the desktop Add-Task path can call the same
-   * resolver without re-constructing it. Always defined when BridgeRuntime is
-   * live; the factory itself returns null for non-resolver URLs.
+   * The resolveMedia factory (youtube/bilibili → mux pair, plus the yt-dlp
+   * fallback) used by BridgeReceiver. Exposed so the desktop Add-Task path can
+   * call the same resolver without re-constructing it. Always defined when
+   * BridgeRuntime is live; the factory itself returns null for non-resolver
+   * URLs.
    * The optional cookieHeader arg is forwarded to the plugin for bilibili HD
    * (desktop Add-Task path passes no cookies → ≤480p, by design).
    */
-  resolveToMux: (
-    url: string,
-    cookieHeader?: string
-  ) => Promise<{
-    videoUrl: string
-    audioUrl: string
-    container: 'mp4' | 'mkv'
-    headers?: Record<string, string>
-    title?: string
-  } | null>
+  resolveMedia: MediaResolver
 }
 
 interface NativeMessagingInstallation {
@@ -457,6 +347,7 @@ export async function bootstrapBridge(args: {
   mediaMetaStore: BridgeReceiverDeps['mediaMetaStore']
   taskManager: BridgeReceiverDeps['taskManager']
   segmentAria2: BridgeReceiverDeps['segmentAria2']
+  sharedMedia?: import('@core/media/page-transfers').PageTransfers
   tmpRoot: string
   persistTask: BridgeReceiverDeps['persistTask']
   persistTaskWithOccurrence?: BridgeReceiverDeps['persistTaskWithOccurrence']
@@ -470,10 +361,14 @@ export async function bootstrapBridge(args: {
   // engine, so a submit racing SessionManager.restore() can't get clobbered
   // by its clear() + orphan re-adopt. Optional — Node shell / tests omit it.
   waitForReady?: BridgeReceiverDeps['waitForReady']
-  // Plugin subsystem — used to build the resolveToMux pre-resolver
+  // Plugin subsystem — used to build the resolveMedia pre-resolver
   // (youtube + bilibili → mux task via the url-resolver plugin).
   pluginRegistry: PluginRegistry
   pluginHost: PluginHost
+  /** yt-dlp fallback resolver; runs after every plugin has declined the URL. */
+  ytdlpResolveMedia?: MediaResolver
+  /** yt-dlp format listing — backend for the grab overlay's quality picker. */
+  ytdlpListFormats?: YtdlpFormatLister
   /** `bridge.fixedPort` (port policy, §4) + `bridge.instanceId` (the §4.1
    *  discovery routing hint) from persisted settings. */
   bridgeSettings: BridgeSettings
@@ -600,13 +495,15 @@ export async function bootstrapBridge(args: {
     const localize = (code: string) =>
       t(`bridge.receiver.error.${camelize(code)}`)
 
-    // Build the resolver once — shared between BridgeReceiver (extension submit-
-    // path) and the BridgeRuntime surface (desktop Add-Task path). A single
-    // instance ensures both paths see the same plugin registry state.
-    const resolveToMuxFn = makeResolveToMux(
-      args.pluginRegistry,
-      args.pluginHost
-    )
+    // Both entry points read the same plugin registry and extractor settings.
+    // The host assigns the origin; the extension cannot supply a desktop intent.
+    const resolverFor = (origin: 'desktop' | 'extension') =>
+      makeResolveMedia(
+        args.pluginRegistry,
+        args.pluginHost,
+        args.ytdlpResolveMedia,
+        origin
+      )
     const receiver = new BridgeReceiver({
       mediaMetaStore: args.mediaMetaStore,
       getDefaultSaveDir: args.getDefaultSaveDir,
@@ -629,8 +526,9 @@ export async function bootstrapBridge(args: {
       taskManager: args.taskManager,
       activityRecorder: args.activityRecorder,
       segmentAria2: args.segmentAria2,
+      sharedMedia: args.sharedMedia,
       tmpRoot: args.tmpRoot,
-      resolveToMux: resolveToMuxFn,
+      resolveMedia: resolverFor('extension'),
       persistTask: args.persistTask,
       persistTaskWithOccurrence: args.persistTaskWithOccurrence,
       occurrenceDispatcher: args.occurrenceDispatcher,
@@ -783,11 +681,32 @@ export async function bootstrapBridge(args: {
     // the server is listening but handlers aren't yet registered. motrix/initialize
     // and system/ping are wired by the server itself; the dispatcher validates
     // params at the boundary, so these handlers receive already-typed values.
+    const listFormats = args.ytdlpListFormats
     server.setHandlers({
       submitDownload: (params, ctx) =>
         args.trackAsyncWork(() => receiver.handle(params, ctx)),
       cancelDownload: (params) =>
         args.trackAsyncWork(() => receiver.cancel(params.taskId)),
+      ...(listFormats
+        ? {
+            listMediaFormats: async (
+              params: MediaFormatsParams,
+              ctx: MdxpSessionContext
+            ): Promise<MediaFormatsResult> => {
+              const ffmpegAvailable =
+                (await receiver.muxPipeline?.isAvailable()) === true
+              ctx.requestSignal?.throwIfAborted()
+              return listFormats(
+                {
+                  url: params.url,
+                  audioExtractAvailable: ffmpegAvailable,
+                  muxAvailable: ffmpegAvailable,
+                },
+                ctx.requestSignal
+              )
+            },
+          }
+        : {}),
     })
     // v1 READ methods (task/list, task/get, stats/get, engine/status) — also
     // before start(), reachable via the unary POST /mdxp transport only.
@@ -1104,7 +1023,7 @@ export async function bootstrapBridge(args: {
       getMediaSegmentGids: (taskId: string) =>
         receiver.getMediaSegmentGids(taskId),
       cancelMedia: (taskId: string) => receiver.cancelMedia(taskId),
-      resolveToMux: resolveToMuxFn,
+      resolveMedia: resolverFor('desktop'),
     }
   } catch (error) {
     return ownership.rollback(error)

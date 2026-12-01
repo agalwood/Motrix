@@ -9,6 +9,7 @@ import {
   readSync,
 } from 'node:fs'
 import {
+  access,
   chmod,
   mkdir,
   mkdtemp,
@@ -21,6 +22,10 @@ import {
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
+import {
+  downloadGithubReleaseAsset as download,
+  ReleaseDownloadUnavailableError as FfmpegDownloadUnavailableError,
+} from '@core/lib/github-release-download'
 import { AppError, ErrorCode } from '@shared/errors'
 import type {
   FfmpegInstallStatus,
@@ -41,6 +46,8 @@ import {
   verifyFfmpegBinary,
   verifyFfmpegRelease,
 } from './verified-release'
+
+export { FfmpegDownloadUnavailableError }
 
 const MAX_BINARY = 256 * 1024 * 1024
 const MAX_EXTRACTED = 600 * 1024 * 1024
@@ -66,8 +73,16 @@ const receiptSchema = z
     layoutVersion: z.union([z.literal(1), z.literal(2)]).default(1),
   })
   .strict()
-const activeInstalls = new Set<string>()
+const activeInstalls = new Map<string, AbortController>()
 const statuses = new Map<string, FfmpegInstallStatus>()
+/** Only network phases can be cancelled. Publishing an already verified release runs to completion. */
+export function cancelVerifiedFfmpegInstall(userDataDir: string): void {
+  const root = rootFor(userDataDir)
+  const phase = statuses.get(root)?.phase
+  if (phase === 'metadata' || phase === 'downloading')
+    activeInstalls.get(root)?.abort()
+}
+
 export function getFfmpegInstallStatus(
   userDataDir: string
 ): FfmpegInstallStatus {
@@ -96,12 +111,6 @@ export function getFfmpegInstallStatus(
     }
   }
 }
-const downloadHosts = new Set([
-  'api.github.com',
-  'github.com',
-  'release-assets.githubusercontent.com',
-  'objects.githubusercontent.com',
-])
 const releaseApiSchema = z
   .object({
     tag_name: z.string().max(80),
@@ -246,6 +255,25 @@ function hashBinary(
     throw new Error('Managed FFmpeg binary digest mismatch')
 }
 
+function verifyDirectoryBinaries(directory: string, target: FfmpegTarget) {
+  hashBinary(
+    path.join(directory, target.binaryPath),
+    target.binarySha256,
+    target.arch,
+    target.platform
+  )
+  hashBinary(
+    path.join(directory, target.ffprobePath),
+    target.ffprobeSha256,
+    target.arch,
+    target.platform
+  )
+}
+
+function releaseBase(version: string) {
+  return `https://github.com/${FFMPEG_REPOSITORY}/releases/download/v${version}/`
+}
+
 function readInstalled(userDataDir: string) {
   const root = rootFor(userDataDir)
   assertManagedDirectory(path.dirname(root))
@@ -308,18 +336,7 @@ export function assertManagedFfmpegTrusted(
   )
   if (path.resolve(binaryPath) !== expectedPath)
     throw new Error('Inactive managed FFmpeg version')
-  hashBinary(
-    expectedPath,
-    installed.target.binarySha256,
-    installed.target.arch,
-    installed.target.platform
-  )
-  hashBinary(
-    path.join(installed.directory, installed.target.ffprobePath),
-    installed.target.ffprobeSha256,
-    installed.target.arch,
-    installed.target.platform
-  )
+  verifyDirectoryBinaries(installed.directory, installed.target)
   if (installed.target.platform === 'win32' && process.platform === 'win32') {
     for (const name of [
       installed.target.binaryPath,
@@ -374,103 +391,6 @@ export function resolveManagedFfmpegCandidate(
   }
   assertManagedFfmpegTrusted(userDataDir, candidate)
   return candidate
-}
-
-/** Transport failure is retryable; it is not evidence of an invalid signature. */
-export class FfmpegDownloadUnavailableError extends Error {
-  constructor(cause?: unknown) {
-    super('FFmpeg download unavailable', { cause })
-  }
-}
-
-async function download(
-  url: string,
-  limit: number,
-  fetcher: typeof fetch,
-  signal: AbortSignal,
-  onProgress?: (received: number, total: number) => void
-) {
-  for (let redirects = 0; redirects <= 5; redirects += 1) {
-    const location = new URL(url)
-    if (
-      location.protocol !== 'https:' ||
-      location.port ||
-      location.username ||
-      location.password ||
-      !downloadHosts.has(location.hostname)
-    ) {
-      throw new Error('Untrusted FFmpeg download location')
-    }
-    let response: Response
-    try {
-      response = await fetcher(url, {
-        signal,
-        redirect: 'manual',
-        credentials: 'omit',
-      })
-    } catch (error) {
-      throw new FfmpegDownloadUnavailableError(error)
-    }
-    if (
-      response.status === 404 &&
-      location.hostname === 'api.github.com' &&
-      location.pathname === `/repos/${FFMPEG_REPOSITORY}/releases/latest`
-    ) {
-      await response.body?.cancel().catch(() => {})
-      throw new AppError(
-        ErrorCode.FfmpegReleaseUnavailable,
-        'No formal FFmpeg release'
-      )
-    }
-    if ([301, 302, 303, 307, 308].includes(response.status)) {
-      const next = response.headers.get('location')
-      await response.body?.cancel().catch(() => {})
-      if (!next) throw new Error('Missing download redirect')
-      url = new URL(next, url).href
-      continue
-    }
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => {})
-      throw new FfmpegDownloadUnavailableError()
-    }
-    if (
-      !response.body ||
-      Number(response.headers.get('content-length')) > limit
-    ) {
-      await response.body?.cancel().catch(() => {})
-      throw new Error('FFmpeg download failed or exceeds limits')
-    }
-    const chunks: Uint8Array[] = []
-    let size = 0
-    let lastEmit = 0
-    const header = response.headers.get('content-length')
-    const total = header && /^\d+$/.test(header) ? Number(header) : 0
-    const reader = response.body.getReader()
-    try {
-      for (;;) {
-        const { value, done } = await reader.read().catch((error) => {
-          throw new FfmpegDownloadUnavailableError(error)
-        })
-        if (done) break
-        size += value.length
-        if (size > limit) throw new Error('FFmpeg download exceeds limits')
-        chunks.push(value)
-        if (Date.now() - lastEmit >= 250) {
-          lastEmit = Date.now()
-          onProgress?.(size, total)
-        }
-      }
-    } finally {
-      try {
-        await reader.cancel()
-      } catch {
-        /* Preserve the primary failure. */
-      }
-    }
-    onProgress?.(size, total || size)
-    return Buffer.concat(chunks, size)
-  }
-  throw new Error('Too many FFmpeg redirects')
 }
 
 /** Authenticated archives still get an exact, bounded, regular-file-only extraction policy. */
@@ -742,7 +662,7 @@ async function fetchVerifiedFfmpegRelease(
   platform: FfmpegPlatform,
   fetcher: typeof fetch,
   signal: AbortSignal,
-  onMetadata?: (version: string) => void,
+  onMetadata?: (version: string, phase: 'metadata' | 'verifying') => void,
   release?: z.infer<typeof releaseApiSchema>
 ) {
   const latestRaw =
@@ -754,7 +674,20 @@ async function fetchVerifiedFfmpegRelease(
           1024 * 1024,
           fetcher,
           signal
-        )
+        ).catch((error: unknown) => {
+          if (
+            error instanceof FfmpegDownloadUnavailableError &&
+            error.status === 404 &&
+            error.responseUrl ===
+              `https://api.github.com/repos/${FFMPEG_REPOSITORY}/releases/latest`
+          ) {
+            throw new AppError(
+              ErrorCode.FfmpegReleaseUnavailable,
+              'No formal FFmpeg release'
+            )
+          }
+          throw error
+        })
       ).toString('utf8')
     )
   const parsed = releaseApiSchema.safeParse(latestRaw)
@@ -773,7 +706,8 @@ async function fetchVerifiedFfmpegRelease(
     String(latest.tag_name).replace(/^v/, '')
   )
   const tag = `v${version}`
-  const base = `https://github.com/${FFMPEG_REPOSITORY}/releases/download/${tag}/`
+  const base = releaseBase(version)
+  onMetadata?.(version, 'metadata')
   const raw = await download(
     `${base}ffmpeg-manifest.json`,
     1024 * 1024,
@@ -786,7 +720,7 @@ async function fetchVerifiedFfmpegRelease(
     fetcher,
     signal
   )
-  onMetadata?.(version)
+  onMetadata?.(version, 'verifying')
   const verified = verifyFfmpegRelease(raw, sig, arch, tag, platform)
   const assetNames = new Set(latest.assets.map((asset) => asset.name))
   if (
@@ -975,6 +909,18 @@ export async function verifyLegacyMacFfmpeg(options: {
   authenticate()
 }
 
+function isTemporaryReleaseFailure(error: unknown): boolean {
+  if (!(error instanceof FfmpegDownloadUnavailableError)) return false
+  const { status } = error
+  return (
+    status === undefined ||
+    status === 403 ||
+    status === 408 ||
+    status === 429 ||
+    status >= 500
+  )
+}
+
 export async function installVerifiedFfmpeg(options: {
   userDataDir: string
   arch: 'x64' | 'arm64'
@@ -995,7 +941,8 @@ export async function installVerifiedFfmpeg(options: {
       ErrorCode.FfmpegInstallBusy,
       'FFmpeg installation already in progress'
     )
-  activeInstalls.add(root)
+  const cancellation = new AbortController()
+  activeInstalls.set(root, cancellation)
   let status: FfmpegInstallStatus = {
     phase: 'metadata',
     bytesReceived: 0,
@@ -1015,7 +962,36 @@ export async function installVerifiedFfmpeg(options: {
     }
   }
   publish({})
-  const signal = AbortSignal.timeout(10 * 60 * 1000)
+  const verifyExistingDirectory = async (
+    directory: string,
+    target: FfmpegTarget
+  ) => {
+    verifyDirectoryBinaries(directory, target)
+    if (target.platform !== 'win32') {
+      for (const name of [target.binaryPath, target.ffprobePath]) {
+        await access(path.join(directory, name), constants.X_OK)
+      }
+    }
+    const sourceUrl = releaseBase(target.releaseVersion) + target.archive
+    await markWindowsInternetOrigin(directory, target, sourceUrl)
+    if (target.platform === 'darwin') {
+      publish({ phase: 'systemTrust' })
+      if (!options.systemTrust)
+        throw new Error('macOS system trust verifier is required')
+      await options.systemTrust(directory, target, sourceUrl)
+    }
+  }
+  const reuseCurrent = async (current: ReturnType<typeof readInstalled>) => {
+    const releaseVersion = current.manifest.releaseVersion
+    publish({ phase: 'verifying', releaseVersion })
+    await verifyExistingDirectory(current.directory, current.target)
+    publish({ phase: 'installed', directory: current.directory, percent: 1 })
+    return { ok: true as const, releaseVersion }
+  }
+  const signal = AbortSignal.any([
+    cancellation.signal,
+    AbortSignal.timeout(10 * 60 * 1000),
+  ])
   const fetcher = options.fetcher ?? fetch
   let staging: string | undefined
   let pointer: string | undefined
@@ -1023,15 +999,40 @@ export async function installVerifiedFfmpeg(options: {
     assertManagedDirectory(path.dirname(root), true)
     assertManagedDirectory(root, true)
     assertManagedDirectory(path.join(root, 'releases'), true)
-    const verified = await fetchVerifiedFfmpegRelease(
-      arch,
-      platform,
-      fetcher,
-      signal,
-      (version) => publish({ phase: 'verifying', releaseVersion: version })
-    )
+    const receiptPath = path.join(root, 'current.json')
+    let verified: Awaited<ReturnType<typeof fetchVerifiedFfmpegRelease>>
+    try {
+      verified = await fetchVerifiedFfmpegRelease(
+        arch,
+        platform,
+        fetcher,
+        signal,
+        (releaseVersion, phase) => publish({ phase, releaseVersion })
+      )
+    } catch (error) {
+      // An unavailable metadata service does not invalidate a signed local release.
+      // Once a different release is advertised, its download must succeed on its own.
+      if (
+        cancellation.signal.aborted ||
+        !isTemporaryReleaseFailure(error) ||
+        !existsSync(receiptPath)
+      )
+        throw error
+      const advertisedVersion = status.releaseVersion
+      publish({ phase: 'verifying' })
+      const current = readInstalled(userDataDir)
+      if (
+        current.target.platform !== platform ||
+        current.target.arch !== arch ||
+        (advertisedVersion !== null &&
+          advertisedVersion !== current.manifest.releaseVersion)
+      )
+        throw error
+      return await reuseCurrent(current)
+    }
+    signal.throwIfAborted()
     const { raw, sig, version, base } = verified
-    if (existsSync(path.join(root, 'current.json'))) {
+    if (existsSync(receiptPath)) {
       const current = readInstalled(userDataDir)
       const comparison = compareFfmpegReleases(
         version,
@@ -1042,6 +1043,13 @@ export async function installVerifiedFfmpeg(options: {
         (comparison === 0 && verified.manifestHash !== current.manifestHash)
       ) {
         throw new Error('FFmpeg release rollback or same-version substitution')
+      }
+      if (
+        comparison === 0 &&
+        current.target.platform === platform &&
+        current.target.arch === arch
+      ) {
+        return await reuseCurrent(current)
       }
     }
     assertManagedDirectory(
@@ -1072,8 +1080,9 @@ export async function installVerifiedFfmpeg(options: {
           percent: Math.min(1, received / verified.target.archiveSize),
         })
     )
-    staging = await mkdtemp(path.join(root, '.install-'))
+    signal.throwIfAborted()
     publish({ phase: 'extracting', percent: null })
+    staging = await mkdtemp(path.join(root, '.install-'))
     await extractVerifiedFfmpeg(archive, staging, verified.target)
     await markWindowsInternetOrigin(
       staging,
@@ -1097,18 +1106,7 @@ export async function installVerifiedFfmpeg(options: {
         `${base}${verified.target.archive}`
       )
     }
-    hashBinary(
-      path.join(staging, verified.target.binaryPath),
-      verified.target.binarySha256,
-      arch,
-      platform
-    )
-    hashBinary(
-      path.join(staging, verified.target.ffprobePath),
-      verified.target.ffprobeSha256,
-      arch,
-      platform
-    )
+    verifyDirectoryBinaries(staging, verified.target)
     await writeFile(path.join(staging, 'ffmpeg-manifest.json'), raw, {
       flag: 'wx',
       mode: 0o600,
@@ -1137,35 +1135,8 @@ export async function installVerifiedFfmpeg(options: {
       ) {
         throw new Error('Existing FFmpeg version directory conflicts')
       }
-      hashBinary(
-        path.join(directory, verified.target.binaryPath),
-        verified.target.binarySha256,
-        arch,
-        platform
-      )
-      hashBinary(
-        path.join(directory, verified.target.ffprobePath),
-        verified.target.ffprobeSha256,
-        arch,
-        platform
-      )
-      // Reusing an identical version never drops the Internet-origin treatment.
-      await markWindowsInternetOrigin(
-        directory,
-        verified.target,
-        `${base}${verified.target.archive}`
-      )
-      if (platform === 'darwin') {
-        publish({ phase: 'systemTrust' })
-        if (!options.systemTrust)
-          throw new Error('macOS system trust verifier is required')
-        await options.systemTrust(
-          directory,
-          verified.target,
-          `${base}${verified.target.archive}`
-        )
-        publish({ phase: 'installing' })
-      }
+      await verifyExistingDirectory(directory, verified.target)
+      publish({ phase: 'installing' })
     } else {
       await rename(staging, directory)
       staging = undefined
@@ -1187,11 +1158,15 @@ export async function installVerifiedFfmpeg(options: {
     } finally {
       await pointerFile.close()
     }
-    await rename(pointer, path.join(root, 'current.json'))
+    await rename(pointer, receiptPath)
     pointer = undefined
     publish({ phase: 'installed', directory, percent: 1 })
     return { ok: true as const, releaseVersion: version }
   } catch (error) {
+    if (cancellation.signal.aborted) {
+      publish({ phase: 'cancelled', error: null, percent: null })
+      return { ok: false as const, error: 'cancelled' as const }
+    }
     const code =
       error instanceof AppError &&
       error.code === ErrorCode.FfmpegReleaseUnavailable
@@ -1203,7 +1178,9 @@ export async function installVerifiedFfmpeg(options: {
                 (error as NodeJS.ErrnoException).code ?? ''
               ))
           ? 'install'
-          : status.phase === 'metadata' || status.phase === 'downloading'
+          : error instanceof FfmpegDownloadUnavailableError ||
+              status.phase === 'metadata' ||
+              status.phase === 'downloading'
             ? 'download'
             : status.phase === 'systemTrust'
               ? 'systemTrust'

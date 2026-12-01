@@ -18,10 +18,12 @@ describe('desktop main locale projection', () => {
       const source = readFileSync(path.join(root, file), 'utf8')
       const original = JSON.parse(source)
       expect(original.operatorAdmin).toBeDefined()
+      expect(original.errors.task.create.mediaExtractionFailed).toBeTruthy()
       const result = JSON.parse(transform(source, path.join(root, file))!.code)
       expect(result.operatorAdmin).toBeUndefined()
       expect(result.operatorToken).toBeUndefined()
       expect(result.settings.integration.browser).toBeUndefined()
+      expect(result.settings.integration.media.ytdlp).toBeUndefined()
       expect(result.settings.downloads).toBeUndefined()
       expect(result.task.add.duplicate).toBeUndefined()
       expect(result.task.storage).toEqual({
@@ -30,11 +32,15 @@ describe('desktop main locale projection', () => {
         errors: original.task.storage.errors,
       })
       delete original.operatorAdmin
+      delete original.mediaPicker
       delete original.operatorToken
       original.createTorrent = { menuLabel: original.createTorrent.menuLabel }
       delete original.settings.integration.browser
+      delete original.settings.integration.media.ytdlp
       delete original.settings.downloads
       delete original.task.add.duplicate
+      delete original.task.add.parseAsVideo
+      delete original.task.add.parseAsVideoDesc
       original.task.storage = {
         incomplete: original.task.storage.incomplete,
         resumeFailed: original.task.storage.resumeFailed,
@@ -53,19 +59,51 @@ describe('desktop main locale projection', () => {
     }
   })
 
-  it('keeps the full creator UI in both renderers without shipping CLI messages', () => {
-    const renderer = appLocaleProjection(root, 'renderer')
-      .transform as typeof transform
-    const file = path.join(root, 'en-US.json')
-    const source = readFileSync(file, 'utf8')
-    const projected = JSON.parse(renderer(source, file)!.code)
-    const original = JSON.parse(source)
-    delete original.operatorAdmin
-    expect(projected).toEqual(original)
-    expect(projected.createTorrent.seedAfter).toBeTruthy()
-    expect(projected.settings.downloads.openingView).toBeTruthy()
-    expect(projected.operatorToken).toEqual(original.operatorToken)
-  })
+  it.each(['renderer', 'renderer.web'] as const)(
+    'keeps the full creator UI and ships only applicable media settings to %s',
+    (host) => {
+      const renderer = appLocaleProjection(root, host)
+        .transform as typeof transform
+      const file = path.join(root, 'en-US.json')
+      const source = readFileSync(file, 'utf8')
+      const projected = JSON.parse(renderer(source, file)!.code)
+      const original = JSON.parse(source)
+      delete original.operatorAdmin
+      delete original.settings.integration.media[
+        host === 'renderer' ? 'restartHint' : 'desktopSavedHint'
+      ]
+      delete original.mediaPicker[
+        host === 'renderer' ? 'installServerTool' : 'installTool'
+      ]
+      if (host === 'renderer') {
+        delete original.settings.integration.media.pipelineUnavailable
+        delete original.errors.task.create.mediaExtractionDisabled
+        delete original.errors.task.create.mediaExtractionFailed
+        delete original.errors.task.create.mediaTaskProxyUnsupported
+      }
+      expect(original.settings.integration.media.ytdlp.title).toBeTruthy()
+      expect(original.task.add.parseAsVideo).toBeTruthy()
+      expect(original.task.add.parseAsVideoDesc).toBeTruthy()
+      if (host === 'renderer.web') {
+        const controls = original.settings.integration.media.ytdlp
+        for (const key of [
+          'description',
+          'refresh',
+          'pendingPath',
+          'binaryPath',
+          'binaryPathDesc',
+          'binaryPathPlaceholder',
+          'manual',
+          'pythonUnavailable',
+        ])
+          delete controls[key]
+      }
+      expect(projected).toEqual(original)
+      expect(projected.createTorrent.seedAfter).toBeTruthy()
+      expect(projected.settings.downloads.openingView).toBeTruthy()
+      expect(projected.operatorToken).toEqual(original.operatorToken)
+    }
+  )
 
   it('leaves unrelated JSON and scripts unchanged', () => {
     expect(transform('{}', path.join(root, '../schemas/test.json'))).toBeNull()

@@ -58,7 +58,7 @@ describe('empty-gid repair migration v9', () => {
     // v9 is data-only: the chain records it, so a second migrate() is a noop.
     expect(
       db.prepare('SELECT MAX(version) AS v FROM schema_version').get()
-    ).toEqual({ v: 9 })
+    ).toEqual({ v: 11 })
     expect(() => migrate(db)).not.toThrow()
     expect(() => v9.up(db)).not.toThrow()
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
