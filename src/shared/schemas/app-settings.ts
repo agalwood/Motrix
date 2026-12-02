@@ -47,7 +47,7 @@ export const appSettingsSchema = z.object({
   sidebarColor: sidebarColorSchema.catch('cyan'),
   reduceMotion: z.boolean().catch(false),
   hardwareAcceleration: z.boolean().catch(true),
-  language: languagePreferenceSchema.catch('system'),
+  language: languagePreferenceSchema.catch('zh-CN'),
   byteUnitSystem: byteUnitSystemSchema.catch(DEFAULT_BYTE_UNIT_PREFERENCE),
   speedLimitUnits: speedLimitUnitsSchema.catch(speedLimitUnitsSchema.parse({})),
   // Empty string is a sentinel: SettingsManager (main/server) seeds the

@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+import { APP_NAME } from '@shared/constants'
 import { aria2BinaryName } from '@shared/platform/aria2'
 import { type PlatformServices, RunHost } from '@shared/platform/services'
 import { app } from 'electron'
@@ -25,7 +26,7 @@ export function createElectronPlatformServices(
   const userDataOverride = process.env.MOTRIX_USER_DATA
   const { isWindowsPackage } = distributionContext
   setPortableProfile(null)
-  const dataPaths = process.platform === 'win32' ? path.win32 : path
+  const dataPaths = process.platform === 'win32' ? path.win32 : path.posix
   if (isWindowsPackage && userDataOverride) {
     throw new Error('MOTRIX_USER_DATA is unsupported for Windows packages')
   }
@@ -57,30 +58,30 @@ export function createElectronPlatformServices(
   if (isWindowsPackage) {
     // Never consult or migrate the direct-install profile in package mode.
     // Resolve AppData through Electron so Windows controls its package mapping.
-    userDataDir = dataPaths.join(app.getPath('appData'), 'Motrix-Store')
+    userDataDir = dataPaths.join(app.getPath('appData'), `${APP_NAME}-Store`)
   } else if (portable) {
     userDataDir = portable.userDataDir
   } else {
-    const defaultUserDataDir = app.getPath('userData')
     userDataDir =
       userDataOverride ||
-      (isDev ? `${defaultUserDataDir}-dev` : defaultUserDataDir)
+      dataPaths.join(
+        app.getPath('appData'),
+        isDev ? `${APP_NAME}-dev` : APP_NAME
+      )
   }
 
   // Resolve this before any persistent service or the single-instance lock.
   // Electron requires an existing absolute directory for app.setPath().
-  if (portable || isWindowsPackage || userDataOverride || isDev) {
-    if (!dataPaths.isAbsolute(userDataDir)) {
-      throw new Error(
-        isWindowsPackage
-          ? 'Windows package AppData must be an absolute path'
-          : 'MOTRIX_USER_DATA must be an absolute path'
-      )
-    }
-    mkdirSync(userDataDir, { recursive: true })
-    app.setPath('userData', userDataDir)
-    app.setPath('sessionData', userDataDir)
+  if (!dataPaths.isAbsolute(userDataDir)) {
+    throw new Error(
+      isWindowsPackage
+        ? 'Windows package AppData must be an absolute path'
+        : 'MOTRIX_USER_DATA must be an absolute path'
+    )
   }
+  mkdirSync(userDataDir, { recursive: true })
+  app.setPath('userData', userDataDir)
+  app.setPath('sessionData', userDataDir)
 
   if (portable) {
     const logsDir = dataPaths.join(userDataDir, 'logs')

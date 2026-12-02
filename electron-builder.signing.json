@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "app.motrix.native",
-  "productName": "Motrix",
+  "appId": "app.mydownloader.desktop",
+  "productName": "MyDownloader",
   "copyright": "Copyright © 2026 Dr_rOot",
   "extends": null,
   "asar": true,
@@ -76,8 +76,8 @@
   },
   "protocols": [
     {
-      "name": "Motrix Protocol",
-      "schemes": ["motrix"]
+      "name": "MyDownloader Protocol",
+      "schemes": ["mydownloader"]
     },
     {
       "name": "Magnet Protocol",
@@ -194,10 +194,5 @@
   "electronVersion": "45.5.0",
   "npmRebuild": true,
   "beforeBuild": "./scripts/before-build-use-staged-dependencies.mjs",
-  "detectUpdateChannel": true,
-  "generateUpdatesFilesForAllChannels": true,
-  "publish": {
-    "provider": "generic",
-    "url": "https://dl.motrix.app/releases/"
-  }
+  "publish": null
 }

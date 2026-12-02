@@ -141,7 +141,7 @@ import {
 } from '@core/tracker'
 import { TaskTrackerRepository } from '@core/tracker/task-tracker-repository'
 import type { NatManager } from '@motrix/nat'
-import { APP_ID } from '@shared/constants'
+import { APP_ID, APP_NAME } from '@shared/constants'
 import { DEFAULT_LOCALE, type SupportedLocale } from '@shared/constants/locales'
 import { LEGACY_MIGRATION_INVITATION_ROUTE } from '@shared/lib/legacy-import-navigation'
 import {
@@ -168,7 +168,6 @@ import {
   type BrowserWindow,
   dialog,
   ipcMain,
-  autoUpdater as nativeAutoUpdater,
   powerMonitor,
   shell,
   systemPreferences,
@@ -240,7 +239,6 @@ import {
 } from './platform/portable-relocation'
 import { setupPowerManager } from './platform/power-manager'
 import { createProtocolManager } from './platform/protocol-manager'
-import { isElectronSelfUpdateSupported } from './platform/self-update-policy'
 import { createElectronPlatformServices } from './platform/services'
 import { setupSystemAccentColorSync } from './platform/system-accent-color'
 import { removeTaskPath } from './platform/task-file-remover'
@@ -272,6 +270,7 @@ import { resolveMainWindowStartupPlan } from './window/window-startup-plan'
 // ─── Platform Early Setup ───────────────────────────────
 
 suppressMacOSAutomaticFullscreenMenuItem(process.platform, systemPreferences)
+app.setName(APP_NAME)
 
 const distributionContext = resolveDistributionContext({
   platform: process.platform,
@@ -404,7 +403,14 @@ const defaultSaveDirOptions = portableProfile
   ? { defaultSaveDir: portableProfile.downloadsDir }
   : resolveDefaultSaveDirOptions({
       snapEnvironment: settingsSnapEnvironment,
-      getSystemDownloadsDir: () => app.getPath('downloads'),
+      getSystemDownloadsDir: () => {
+        if (process.env.MOTRIX_DEFAULT_SAVE_DIR) {
+          return process.env.MOTRIX_DEFAULT_SAVE_DIR
+        }
+        const directory = path.join(app.getPath('downloads'), APP_NAME)
+        mkdirSync(directory, { recursive: true })
+        return directory
+      },
       getHomeDir: homedir,
       ensureDirectory: (directory) => mkdirSync(directory, { recursive: true }),
       onSystemDownloadsDirError: (error, fallbackDir) =>
@@ -2602,13 +2608,6 @@ async function initializeMainProcess(): Promise<void> {
   // UpdateManager owns the renderer-facing snapshot while retaining raw
   // updater events for diagnostics. Downloads and installation remain
   // user-triggered even when the optional launch check is enabled.
-  // electron-builder writes app-update.yml only for distributable
-  // targets (dmg/zip/nsis) — dir builds and dev runs cannot update
-  // themselves, so report 'unsupported' instead of letting
-  // checkForUpdates surface a raw ENOENT for the missing file.
-  const hasUpdateMetadata =
-    app.isPackaged &&
-    (await pathExists(path.join(process.resourcesPath, 'app-update.yml')))
   const updateSimulatorEnabled = shouldUseDevelopmentUpdateSimulator({
     isPackaged: app.isPackaged,
     value: process.env.MOTRIX_UPDATE_SIMULATOR,
@@ -2619,16 +2618,7 @@ async function initializeMainProcess(): Promise<void> {
         onQuitAndInstall: () => app.quit(),
       })
     : null
-  const updatesSupported =
-    !distributionContext.isWindowsPackage &&
-    (Boolean(portableProfile) ||
-      updateSimulatorEnabled ||
-      isElectronSelfUpdateSupported({
-        hasUpdateMetadata,
-        isPackaged: app.isPackaged,
-        isWindowsPackage: distributionContext.isWindowsPackage,
-        isSnap: settingsSnapEnvironment !== null,
-      }))
+  const updatesSupported = developmentUpdateSimulator !== null
   if (developmentUpdateSimulator) {
     log.info('development update simulator enabled')
     registerUpdateQuitPreparation({
@@ -2654,14 +2644,10 @@ async function initializeMainProcess(): Promise<void> {
             temporaryDirectory: app.getPath('temp'),
           }),
     loadUpdater: async () => {
-      if (developmentUpdateSimulator) return developmentUpdateSimulator
-      const updater = (await import('electron-updater')).default.autoUpdater
-      if (portableProfile)
-        updater.setFeedURL({
-          provider: 'generic',
-          url: 'https://dl.motrix.app/releases/',
-        })
-      return updater
+      if (!developmentUpdateSimulator) {
+        throw new Error('No update backend configured')
+      }
+      return developmentUpdateSimulator
     },
     getManagedMessage: () => i18n.t('settings.about.update.managedDescription'),
   })
@@ -3480,14 +3466,6 @@ const quitController = new QuitController({
     settingsManager.update({ app: { warnBeforeQuit: false } }).then(() => {}),
   beginShutdown,
 })
-
-if (!distributionContext.isWindowsPackage && !portableProfile) {
-  registerUpdateQuitPreparation({
-    updater: nativeAutoUpdater,
-    markForceQuit: () => quitController.markForceQuit(),
-    setWillQuit: (value) => windowManager?.setWillQuit(value),
-  })
-}
 
 const requestForcedQuit = (reason: string) => {
   log.info({ reason }, 'received forced quit request')

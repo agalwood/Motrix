@@ -2,15 +2,16 @@ import { execFile } from 'node:child_process'
 import { release } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { APP_NAME } from '@shared/constants'
 import type { WindowsDefaultAssociations } from '@shared/types/windows-default-apps'
 
 const execFileAsync = promisify(execFile)
 
-export const WINDOWS_REGISTERED_APP_NAME = 'Motrix'
+export const WINDOWS_REGISTERED_APP_NAME = APP_NAME
 export const WINDOWS_DEFAULT_APPS_SETTINGS_URL = 'ms-settings:defaultapps'
-const WINDOWS_CAPABILITIES_REGISTRY_PATH = 'Software\\Motrix\\Capabilities'
-const WINDOWS_TORRENT_PROGID = 'Motrix.File.Torrent'
-const WINDOWS_MAGNET_PROGID = 'Motrix.Url.Magnet'
+const WINDOWS_CAPABILITIES_REGISTRY_PATH = `Software\\${APP_NAME}\\Capabilities`
+const WINDOWS_TORRENT_PROGID = `${APP_NAME}.File.Torrent`
+const WINDOWS_MAGNET_PROGID = `${APP_NAME}.Url.Magnet`
 const WINDOWS_ASSOCIATION_KEYS = {
   torrent:
     'Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.torrent',

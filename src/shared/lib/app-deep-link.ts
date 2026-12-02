@@ -37,9 +37,10 @@ export function parseAppDeepLink(raw: string): AppDeepLinkIntent {
 
   // Parse the original path, not URL.pathname: URL normalizes dot segments
   // before callers can reject them. Only encoded identifiers may contain '/'.
-  const parts = /^motrix:\/\/([a-z0-9-]*)((?:\/[^?#]*)?)(?:\?([^#]*))?$/i.exec(
-    raw
-  )
+  const parts =
+    /^(?:mydownloader|motrix):\/\/([a-z0-9-]*)((?:\/[^?#]*)?)(?:\?([^#]*))?$/i.exec(
+      raw
+    )
   if (!parts) return rejected('invalidLink')
   const command = parts[1].toLowerCase()
   const path = parts[2]

@@ -1,3 +1,4 @@
+import { ENGINE_RPC_PORT } from '@shared/constants'
 import type { EngineSettings } from '@shared/types/settings'
 import { z } from 'zod'
 import {
@@ -23,13 +24,13 @@ const controlFreeString = () =>
 
 const persistedEngineSettingsSchema = z.object({
   // RPC & engine startup (RESTART)
-  rpcPort: z.number().int().min(1024).max(65535).catch(16800),
+  rpcPort: z.number().int().min(1024).max(65535).catch(ENGINE_RPC_PORT),
   // Missing/invalid persisted values are a first-run sentinel seeded by
   // SettingsManager while loading; live updates reject non-strings. An
   // explicitly persisted empty string disables tokens.
   rpcSecret: controlFreeString().catch(''),
-  listenPort: z.number().int().min(1024).max(65535).catch(21301),
-  dhtListenPort: z.number().int().min(1024).max(65535).catch(26701),
+  listenPort: z.number().int().min(1024).max(65535).catch(21311),
+  dhtListenPort: z.number().int().min(1024).max(65535).catch(26711),
   dhtEnabled: z.boolean().catch(true),
 
   // Performance (HOT, except diskCache)

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { BridgeDataDirLockRecoveryAuthority } from '@core/bridge/bridge-data-dir-lock'
 import { getLogger } from '@core/logger'
+import { APP_PROTOCOL } from '@shared/constants'
 import {
   MAX_APP_DEEP_LINK_BYTES,
   MAX_PENDING_PROTOCOL_URLS,
@@ -23,7 +24,15 @@ export interface LauncherHandle {
 }
 
 // mo: is ingress-only so stale OS associations get a retirement notice.
-const INGRESS_SCHEMES = ['http:', 'https:', 'ftp:', 'magnet:', 'motrix:', 'mo:']
+const INGRESS_SCHEMES = [
+  'http:',
+  'https:',
+  'ftp:',
+  'magnet:',
+  `${APP_PROTOCOL}:`,
+  'motrix:',
+  'mo:',
+]
 
 function extractUrlFromArgv(argv: string[]): string | undefined {
   for (let i = 1; i < argv.length; i++) {
@@ -99,7 +108,7 @@ export function setupLauncher(callbacks: LauncherCallbacks): LauncherHandle {
       new TextEncoder().encode(url).length > MAX_APP_DEEP_LINK_BYTES
     ) {
       // Preserve a bounded invalid request so the user receives feedback.
-      url = 'motrix://invalid/#'
+      url = `${APP_PROTOCOL}://invalid/#`
     }
     if (flushed) {
       callbacks.onProtocolUrl(url)

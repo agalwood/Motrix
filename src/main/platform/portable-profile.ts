@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
+import { APP_NAME } from '@shared/constants'
 
 export interface PortableProfile {
   readonly root: string
@@ -43,7 +44,8 @@ export function resolvePortableProfile(options: {
   )
     return null
   const root = path.win32.dirname(options.executablePath)
-  if (existsSync(path.win32.join(root, 'Uninstall Motrix.exe'))) return null
+  if (existsSync(path.win32.join(root, `Uninstall ${APP_NAME}.exe`)))
+    return null
   const dataDir = path.win32.join(root, 'data')
   try {
     if (!statSync(dataDir).isDirectory())

@@ -47,7 +47,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'scripts/sign-macos.mjs':
     '98bda5c77dce2a3e5d9c9a2f8211f4d5594d060bf9d2839326db50dc41f8c58b',
   'electron-builder.signing.json':
-    '2d2b5dea963ab6aea4e450f0cca50b9e54d23d2169504c2bee471e4e16413886',
+    'dda6e663e45e5d8c05a3c26771d6169773eb885bb86d72f2f04ed63d53adf560',
   'signing-build-resources/256x256.png':
     'dcc14074b89edd296147ccd427e204e592c873cb2710eef539fabf2184ad0031',
   'signing-build-resources/background.tiff':
@@ -67,7 +67,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'signing-build-resources/torrent.ico':
     '7743ad382011e30236e91322164f0ebd20c283e634db44c36f314aa2abf2f5a8',
   'signing-policy/installer.nsh':
-    '33874b474fb9ee173950babee212a9bb0efe4bb0c8ddee451593531129dee27a',
+    'a91fd216f3ea08daa8a6f01b5a9eaf8d5da7f33423fd37d1e53be146e474d398',
   'signing-tool/package.json':
     'dd3d363d1c432c23ddfd03559745538576a59459e8505c2c519505d383cf0bbb',
   'signing-tool/package-lock.json':

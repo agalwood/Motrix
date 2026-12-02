@@ -38,6 +38,10 @@ describe('parseAppDeepLink', () => {
 
   it('supports empty drafts and bare activation', () => {
     expect(parseAppDeepLink('motrix://')).toEqual({ kind: 'show' })
+    expect(parseAppDeepLink('mydownloader://downloads/completed')).toEqual({
+      kind: 'navigate',
+      route: '/downloads/completed',
+    })
     expect(parseAppDeepLink('motrix://new-task')).toEqual({
       kind: 'draft',
       mode: 'links',

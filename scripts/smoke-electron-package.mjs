@@ -18,6 +18,7 @@ import { promisify } from 'node:util'
 import electronPath from 'electron'
 import { chromium } from 'playwright'
 import { MenuItemIds } from '../src/main/menu/menu-ids.ts'
+import { APP_NAME } from '../src/shared/constants.ts'
 import { Commands } from '../src/shared/protocol/commands.ts'
 import { Queries } from '../src/shared/protocol/queries.ts'
 import { parseTarget, stringifySortedJson } from './electron-package-utils.mjs'
@@ -89,7 +90,7 @@ export function resolvePackagedLayout(appDir, platform) {
   if (platform === 'win32') {
     return {
       appDir: absoluteAppDir,
-      executable: path.join(absoluteAppDir, 'Motrix.exe'),
+      executable: path.join(absoluteAppDir, `${APP_NAME}.exe`),
       resources: path.join(absoluteAppDir, 'resources'),
     }
   }

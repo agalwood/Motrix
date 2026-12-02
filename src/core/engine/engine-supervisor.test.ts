@@ -2,6 +2,7 @@ import { registerEngineFailureSubscriber } from '@core/notifications/engine-fail
 import { NotificationCenter } from '@core/notifications/notification-center'
 import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
 import { MotrixDatabase } from '@core/session/motrix-database'
+import { ENGINE_RPC_PORT } from '@shared/constants'
 import { ErrorCode } from '@shared/errors'
 import { Events } from '@shared/protocol/events'
 import type {
@@ -190,6 +191,7 @@ describe('EngineSupervisor', () => {
 
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.mocked(checkPort).mockReset().mockResolvedValue(true)
     probePreciseMock.mockReset()
     probePreciseMock.mockResolvedValue({
       platform: 'darwin',
@@ -1454,7 +1456,7 @@ describe('EngineSupervisor', () => {
       })
     })
 
-    it('persists and restarts on port 16800 when restoring a free default port', async () => {
+    it('persists and restarts on the free default port', async () => {
       useFallbackPort()
       await supervisor.start('/usr/bin/aria2c')
 
@@ -1463,20 +1465,20 @@ describe('EngineSupervisor', () => {
       })
 
       expect(settings.update).toHaveBeenCalledWith({
-        engine: { rpcPort: 16800 },
+        engine: { rpcPort: ENGINE_RPC_PORT },
       })
       expect(result).toMatchObject({
         ok: true,
         previousRpcPort: 16801,
-        rpcPort: 16800,
+        rpcPort: ENGINE_RPC_PORT,
       })
     })
 
-    it('revalidates and stops a verified orphan before restoring port 16800', async () => {
+    it('revalidates and stops a verified orphan before restoring the default port', async () => {
       useFallbackPort()
       let defaultPortAvailable = false
       vi.mocked(checkPort).mockImplementation(async (port) =>
-        port === 16800 ? defaultPortAvailable : true
+        port === ENGINE_RPC_PORT ? defaultPortAvailable : true
       )
       vi.mocked(processManager.inspectPort).mockResolvedValue({
         pid: 4321,
@@ -1499,18 +1501,20 @@ describe('EngineSupervisor', () => {
 
       expect(processManager.forceTerminateVerified).toHaveBeenCalledWith(
         4321,
-        16800,
+        ENGINE_RPC_PORT,
         expect.objectContaining({ binaryPath: '/usr/bin/aria2c' })
       )
       expect(settings.update).toHaveBeenCalledWith({
-        engine: { rpcPort: 16800 },
+        engine: { rpcPort: ENGINE_RPC_PORT },
       })
-      expect(result.rpcPort).toBe(16800)
+      expect(result.rpcPort).toBe(ENGINE_RPC_PORT)
     })
 
     it('protects an unverified process using the default port', async () => {
       useFallbackPort()
-      vi.mocked(checkPort).mockImplementation(async (port) => port !== 16800)
+      vi.mocked(checkPort).mockImplementation(
+        async (port) => port !== ENGINE_RPC_PORT
+      )
       vi.mocked(processManager.inspectPort).mockResolvedValue({
         pid: 4321,
         name: 'aria2c',
@@ -1532,16 +1536,18 @@ describe('EngineSupervisor', () => {
       expect(settings.update).not.toHaveBeenCalled()
     })
 
-    it('reports whether a fallback session can safely restore port 16800', async () => {
+    it('reports whether a fallback session can safely restore the default port', async () => {
       useFallbackPort()
-      vi.mocked(checkPort).mockImplementation(async (port) => port === 16800)
+      vi.mocked(checkPort).mockImplementation(
+        async (port) => port === ENGINE_RPC_PORT
+      )
       await supervisor.start('/usr/bin/aria2c')
 
       const report = await supervisor.diagnose()
 
       expect(report.rpc.port).toBe(16801)
       expect(report.defaultRpc).toEqual({
-        port: 16800,
+        port: ENGINE_RPC_PORT,
         isCurrent: false,
         available: true,
         process: null,

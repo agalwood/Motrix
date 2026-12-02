@@ -69,7 +69,11 @@ describe('createElectronPlatformServices', () => {
     vi.stubEnv('TEMP', process.env.TEMP)
     vi.stubEnv('TMP', process.env.TMP)
     mocks.state.isPackaged = false
-    mocks.state.paths = { userData: '/fake/Motrix' }
+    mocks.state.paths = { appData: '/fake', userData: '/fake/Motrix' }
+    Object.defineProperty(process, 'platform', {
+      configurable: true,
+      value: 'linux',
+    })
     mocks.state.operations = []
     Object.defineProperty(process, 'resourcesPath', {
       configurable: true,
@@ -103,7 +107,7 @@ describe('createElectronPlatformServices', () => {
     const svc = createElectronPlatformServices()
 
     expect(svc.host).toBe(RunHost.Electron)
-    expect(svc.userDataDir).toBe('/fake/Motrix-dev')
+    expect(svc.userDataDir).toBe('/fake/MyDownloader-dev')
     expect(svc.isDev).toBe(true)
     expect(
       svc.aria2BinaryPath.endsWith(
@@ -126,18 +130,24 @@ describe('createElectronPlatformServices', () => {
 
     const svc = createElectronPlatformServices()
 
-    expect(svc.userDataDir).toBe('/fake/Motrix-dev')
+    expect(svc.userDataDir).toBe('/fake/MyDownloader-dev')
   })
 
-  it('keeps the Electron user data directory unchanged when packaged', () => {
+  it('uses its own profile instead of the original Motrix profile when packaged', () => {
     mocks.state.isPackaged = true
 
     const svc = createElectronPlatformServices()
 
-    expect(svc.userDataDir).toBe('/fake/Motrix')
+    expect(svc.userDataDir).toBe('/fake/MyDownloader')
     expect(svc.isDev).toBe(false)
-    expect(mocks.mkdirSync).not.toHaveBeenCalled()
-    expect(mocks.setPath).not.toHaveBeenCalled()
+    expect(mocks.mkdirSync).toHaveBeenCalledWith('/fake/MyDownloader', {
+      recursive: true,
+    })
+    expect(mocks.setPath).toHaveBeenCalledWith('userData', '/fake/MyDownloader')
+    expect(mocks.setPath).toHaveBeenCalledWith(
+      'sessionData',
+      '/fake/MyDownloader'
+    )
   })
 
   it('honors MOTRIX_USER_DATA when packaged', () => {
@@ -175,6 +185,7 @@ describe('createElectronPlatformServices', () => {
         value: !isPackaged,
       })
       process.env.MOTRIX_BRIDGE_DATA_DIR = '/tmp/shared-bridge'
+      mocks.state.paths.appData = 'C:\\Fake'
 
       expect(() => createElectronPlatformServices()).not.toThrow()
       expect(process.env.MOTRIX_BRIDGE_DATA_DIR).toBe('/tmp/shared-bridge')
@@ -194,29 +205,29 @@ describe('createElectronPlatformServices', () => {
   it('creates the selected directory before setting both Electron paths', () => {
     createElectronPlatformServices()
 
-    expect(mocks.mkdirSync).toHaveBeenCalledWith('/fake/Motrix-dev', {
+    expect(mocks.mkdirSync).toHaveBeenCalledWith('/fake/MyDownloader-dev', {
       recursive: true,
     })
     expect(mocks.setPath).toHaveBeenNthCalledWith(
       1,
       'userData',
-      '/fake/Motrix-dev'
+      '/fake/MyDownloader-dev'
     )
     expect(mocks.setPath).toHaveBeenNthCalledWith(
       2,
       'sessionData',
-      '/fake/Motrix-dev'
+      '/fake/MyDownloader-dev'
     )
     expect(mocks.state.operations).toEqual([
-      'mkdir:/fake/Motrix-dev',
-      'setPath:userData:/fake/Motrix-dev',
-      'setPath:sessionData:/fake/Motrix-dev',
+      'mkdir:/fake/MyDownloader-dev',
+      'setPath:userData:/fake/MyDownloader-dev',
+      'setPath:sessionData:/fake/MyDownloader-dev',
     ])
   })
 
   describe('Windows package profile', () => {
     const appData = 'C:\\Users\\Test User\\AppData\\Roaming'
-    const storeProfile = `${appData}\\Motrix-Store`
+    const storeProfile = `${appData}\\MyDownloader-Store`
 
     beforeEach(() => {
       mocks.state.isPackaged = true
@@ -261,11 +272,14 @@ describe('createElectronPlatformServices', () => {
         () => ({ isDirectory: () => true }) as never
       )
       expect(createElectronPlatformServices().userDataDir).toBe(
-        `${appData}\\Motrix`
+        `${appData}\\MyDownloader`
       )
       expect(getPortableProfile()).toBeNull()
       expect(mocks.statSync).not.toHaveBeenCalled()
-      expect(mocks.setPath).not.toHaveBeenCalled()
+      expect(mocks.setPath).toHaveBeenCalledWith(
+        'userData',
+        `${appData}\\MyDownloader`
+      )
       expect(process.env.TEMP).toBe('C:\\SystemTemp')
     })
 
@@ -341,11 +355,11 @@ describe('createElectronPlatformServices', () => {
     it.each([
       [
         'C:\\Users\\测试 用户\\AppData\\Roaming',
-        'C:\\Users\\测试 用户\\AppData\\Roaming\\Motrix-Store',
+        'C:\\Users\\测试 用户\\AppData\\Roaming\\MyDownloader-Store',
       ],
       [
         '\\\\server\\profiles\\tester',
-        '\\\\server\\profiles\\tester\\Motrix-Store',
+        '\\\\server\\profiles\\tester\\MyDownloader-Store',
       ],
     ])(
       'preserves the AppData root selected by Electron: %s',
@@ -390,17 +404,20 @@ describe('createElectronPlatformServices', () => {
       ).toBe(storeProfile)
     })
 
-    it('preserves the direct Windows profile when the package flag is absent', () => {
+    it('uses the MyDownloader profile when the package flag is absent', () => {
       Object.defineProperty(process, 'windowsStore', {
         configurable: true,
         value: undefined,
       })
 
       expect(createElectronPlatformServices().userDataDir).toBe(
-        `${appData}\\Motrix`
+        `${appData}\\MyDownloader`
       )
-      expect(mocks.getPath.mock.calls).toEqual([['userData']])
-      expect(mocks.setPath).not.toHaveBeenCalled()
+      expect(mocks.getPath.mock.calls).toEqual([['appData']])
+      expect(mocks.setPath).toHaveBeenCalledWith(
+        'sessionData',
+        `${appData}\\MyDownloader`
+      )
     })
 
     it('honors direct Windows absolute overrides without package isolation', () => {
@@ -427,7 +444,7 @@ describe('createElectronPlatformServices', () => {
 
       expect(svc.isDev).toBe(true)
       expect(svc.userDataDir).toBe('D:\\development-profile')
-      expect(mocks.getPath.mock.calls).toEqual([['userData']])
+      expect(mocks.getPath).not.toHaveBeenCalled()
     })
   })
 })

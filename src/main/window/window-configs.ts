@@ -1,3 +1,4 @@
+import { APP_NAME } from '@shared/constants'
 import {
   ADD_TASK_COLLAPSED_HEIGHT,
   TASK_FORM_WIDTH,
@@ -28,7 +29,7 @@ export interface WindowConfig {
 export const WINDOW_CONFIGS: Record<WindowId, WindowConfig> = {
   main: {
     id: 'main',
-    title: 'Motrix',
+    title: APP_NAME,
     width: 914,
     height: 672,
     minWidth: DEFAULT_APP_SETTINGS.mainWindowMinWidth,
@@ -58,7 +59,7 @@ export const WINDOW_CONFIGS: Record<WindowId, WindowConfig> = {
   },
   'create-torrent': {
     id: 'create-torrent',
-    title: 'Motrix',
+    title: APP_NAME,
     width: TASK_FORM_WIDTH,
     height: ADD_TASK_COLLAPSED_HEIGHT,
     minWidth: 470,
@@ -73,7 +74,7 @@ export const WINDOW_CONFIGS: Record<WindowId, WindowConfig> = {
   },
   onboarding: {
     id: 'onboarding',
-    title: 'Motrix',
+    title: APP_NAME,
     width: 400,
     height: 670,
     resizable: false,

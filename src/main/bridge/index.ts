@@ -331,7 +331,8 @@ function createNativeMessagingInstallation(): NativeMessagingInstallation {
       ...(installationPlatform === 'win32'
         ? { windowsRoamingAppData: app.getPath('appData') }
         : {}),
-      ...(getPortableProfile() ||
+      ...(installationPlatform === 'win32' ||
+      getPortableProfile() ||
       (!app.isPackaged &&
         process.env.MOTRIX_DEV_DISABLE_NATIVE_MESSAGING === '1')
         ? { registrationMode: 'disabled' as const }

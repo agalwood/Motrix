@@ -3,6 +3,7 @@ import { basename, extname } from 'node:path'
 import { getLogger } from '@core/logger'
 import type { SettingsManager } from '@core/settings/settings-manager'
 import type { TorrentParser } from '@core/torrent/torrent-parser'
+import { APP_PROTOCOL } from '@shared/constants'
 import { parseAppDeepLink } from '@shared/lib/app-deep-link'
 import { Events } from '@shared/protocol/events'
 import type { AddTaskUrlParams } from '@shared/schemas/add-task'
@@ -187,7 +188,7 @@ export function createProtocolManager(deps: ProtocolManagerDeps) {
         if (app.isDefaultProtocolClient('mo')) {
           app.removeAsDefaultProtocolClient('mo')
         }
-        app.setAsDefaultProtocolClient('motrix')
+        app.setAsDefaultProtocolClient(APP_PROTOCOL)
         if (magnetEnabled) {
           app.setAsDefaultProtocolClient('magnet')
         } else {

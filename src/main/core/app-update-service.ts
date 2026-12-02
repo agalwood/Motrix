@@ -36,12 +36,32 @@ export async function createAppUpdateService(
     )
   }
 
+  if (!options.supported) {
+    let channel = options.channel
+    const unsupported = () =>
+      new Error('Automatic updates are not supported in this build')
+    return {
+      getState: () => ({
+        phase: 'unsupported',
+        currentVersion: options.currentVersion,
+      }),
+      getChannel: () => channel,
+      setChannel: (value) => {
+        channel = value
+      },
+      check: () => Promise.reject(unsupported()),
+      download: () => Promise.reject(unsupported()),
+      install: () => {
+        throw unsupported()
+      },
+    }
+  }
+
   return new UpdateManager({
     eventBus: options.eventBus,
     currentVersion: options.currentVersion,
     channel: options.channel,
     updater: await options.loadUpdater(),
-    supported: options.supported,
     getInstallBlockReason: options.getInstallBlockReason,
   })
 }

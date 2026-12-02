@@ -94,17 +94,20 @@ describe('createAppUpdateService', () => {
 
   it('preserves unsupported direct builds', async () => {
     const updater = createFakeUpdater()
+    const loadUpdater = vi.fn(async () => updater)
     const service = await createAppUpdateService({
       eventBus: new EventBus(),
       currentVersion: '2.0.0',
       channel: 'stable',
       isWindowsPackage: false,
       supported: false,
-      loadUpdater: async () => updater,
+      loadUpdater,
       getManagedMessage: vi.fn(),
     })
 
     expect(service.getState().phase).toBe('unsupported')
+    expect(loadUpdater).not.toHaveBeenCalled()
+    await expect(service.check()).rejects.toThrow('not supported')
     updater.fire('update-downloaded', { version: '2.0.1' })
     expect(() => service.install()).toThrow()
     expect(updater.quitAndInstall).not.toHaveBeenCalled()

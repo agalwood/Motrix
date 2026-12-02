@@ -3,12 +3,13 @@ import { OnboardingLanguageSelect } from '@renderer/components/onboarding/onboar
 import { OnboardingSurface } from '@renderer/components/onboarding/onboarding-surface'
 import { RendererToaster } from '@renderer/components/renderer-recovery-notice'
 import { WindowChrome } from '@renderer/components/window-chrome/window-chrome'
+import { APP_NAME } from '@shared/constants'
 
 export function OnboardingWindow() {
   return (
     <OnboardingSurface>
       <WindowChrome
-        title="Motrix"
+        title={APP_NAME}
         variant="titled"
         compact
         maximizable={false}

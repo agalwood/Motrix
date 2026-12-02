@@ -381,15 +381,18 @@ describe('Electron package contracts', () => {
   })
 
   it('resolves packaged layouts and detects startup dependency failures', () => {
+    expect(
+      resolvePackagedLayout('release/win-unpacked', 'win32').executable
+    ).toBe(path.resolve('release/win-unpacked/MyDownloader.exe'))
     expect(resolvePackagedLayout('/tmp/Motrix.app', 'darwin')).toEqual({
-      appDir: '/tmp/Motrix.app',
-      executable: '/tmp/Motrix.app/Contents/MacOS/Motrix',
-      resources: '/tmp/Motrix.app/Contents/Resources',
+      appDir: path.resolve('/tmp/Motrix.app'),
+      executable: path.resolve('/tmp/Motrix.app/Contents/MacOS/Motrix'),
+      resources: path.resolve('/tmp/Motrix.app/Contents/Resources'),
     })
     expect(resolvePackagedLayout('/tmp/motrix-unpacked', 'linux')).toEqual({
-      appDir: '/tmp/motrix-unpacked',
-      executable: '/tmp/motrix-unpacked/motrix',
-      resources: '/tmp/motrix-unpacked/resources',
+      appDir: path.resolve('/tmp/motrix-unpacked'),
+      executable: path.resolve('/tmp/motrix-unpacked/motrix'),
+      resources: path.resolve('/tmp/motrix-unpacked/resources'),
     })
     expect(scanRuntimeLog('ready')).toEqual({
       moduleResolutionError: false,

@@ -11,12 +11,12 @@ import {
 
 describe('Windows Default Apps settings', () => {
   it('builds scope-correct registered-app URLs', () => {
-    expect(WINDOWS_REGISTERED_APP_NAME).toBe('Motrix')
+    expect(WINDOWS_REGISTERED_APP_NAME).toBe('MyDownloader')
     expect(buildWindowsDefaultAppsSettingsUrl('user')).toBe(
-      'ms-settings:defaultapps?registeredAppUser=Motrix'
+      'ms-settings:defaultapps?registeredAppUser=MyDownloader'
     )
     expect(buildWindowsDefaultAppsSettingsUrl('machine')).toBe(
-      'ms-settings:defaultapps?registeredAppMachine=Motrix'
+      'ms-settings:defaultapps?registeredAppMachine=MyDownloader'
     )
     expect(buildWindowsDefaultAppsSettingsUrl(null)).toBe(
       WINDOWS_DEFAULT_APPS_SETTINGS_URL
@@ -44,7 +44,7 @@ describe('Windows Default Apps settings', () => {
         osRelease: '10.0.22631.0',
         hasRegistration,
       })
-    ).resolves.toBe('ms-settings:defaultapps?registeredAppUser=Motrix')
+    ).resolves.toBe('ms-settings:defaultapps?registeredAppUser=MyDownloader')
     expect(hasRegistration).toHaveBeenCalledOnce()
     expect(hasRegistration).toHaveBeenCalledWith('user')
   })
@@ -60,7 +60,7 @@ describe('Windows Default Apps settings', () => {
         osRelease: '10.0.22631.0',
         hasRegistration,
       })
-    ).resolves.toBe('ms-settings:defaultapps?registeredAppMachine=Motrix')
+    ).resolves.toBe('ms-settings:defaultapps?registeredAppMachine=MyDownloader')
     expect(hasRegistration.mock.calls).toEqual([['user'], ['machine']])
   })
 
@@ -113,8 +113,8 @@ describe('Windows Default Apps settings', () => {
     const queryProgId = vi.fn(async (key: string) => {
       if (key.endsWith('UserChoiceLatest\\ProgId')) {
         return key.includes('FileExts')
-          ? 'Motrix.File.Torrent'
-          : 'Motrix.Url.Magnet'
+          ? 'MyDownloader.File.Torrent'
+          : 'MyDownloader.Url.Magnet'
       }
       return 'Other.Stale.Handler'
     })
@@ -146,7 +146,9 @@ describe('Windows Default Apps settings', () => {
     const readUserChoice = vi.fn(async (association: string) => ({
       ok: true,
       progId:
-        association === 'torrent' ? 'motrix.file.torrent' : 'Other.Url.Handler',
+        association === 'torrent'
+          ? 'mydownloader.file.torrent'
+          : 'Motrix.Url.Magnet',
     }))
 
     await expect(
@@ -170,7 +172,7 @@ describe('Windows Default Apps settings', () => {
     const hasRegistration = vi.fn().mockResolvedValue(true)
     const readUserChoice = vi.fn().mockResolvedValue({
       ok: true,
-      progId: 'Motrix.Url.Magnet',
+      progId: 'MyDownloader.Url.Magnet',
     })
 
     await expect(
