@@ -3049,6 +3049,7 @@
       "title": "{{name}} のダウンロードが完了しました"
     },
     "engineFailure": {
+      "probeFailed": "aria2 のバージョンを確認できませんでした（{{code}}）。",
       "title": "ダウンロードエンジンでエラーが発生しました"
     },
     "engineCompatibility": {

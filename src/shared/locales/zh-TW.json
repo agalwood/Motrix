@@ -2619,6 +2619,7 @@
       "title": "{{name}} 已完成下載"
     },
     "engineFailure": {
+      "probeFailed": "無法確認 aria2 版本（{{code}}）。",
       "title": "下載引擎失敗"
     },
     "engineCompatibility": {

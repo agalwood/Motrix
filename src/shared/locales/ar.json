@@ -301,6 +301,7 @@
       "title": "تم اكتشاف aria2 غير تابع لـ Motrix"
     },
     "engineFailure": {
+      "probeFailed": "تعذّر التحقق من إصدار aria2 ({{code}}).",
       "title": "فشل محرّك التنزيل"
     },
     "engineRestartRequired": {

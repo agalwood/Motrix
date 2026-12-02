@@ -3070,6 +3070,7 @@
       "title": "{{name}} finished downloading"
     },
     "engineFailure": {
+      "probeFailed": "Couldn’t check the aria2 version ({{code}}).",
       "title": "Download engine failed"
     },
     "engineCompatibility": {

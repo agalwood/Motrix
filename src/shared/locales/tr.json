@@ -3070,6 +3070,7 @@
       "title": "{{name}} indirildi"
     },
     "engineFailure": {
+      "probeFailed": "aria2 sürümü denetlenemedi ({{code}}).",
       "title": "İndirme motoru başarısız oldu"
     },
     "engineCompatibility": {

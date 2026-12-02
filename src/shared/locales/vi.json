@@ -3049,6 +3049,7 @@
       "title": "Đã tải xong {{name}}"
     },
     "engineFailure": {
+      "probeFailed": "Không thể kiểm tra phiên bản aria2 ({{code}}).",
       "title": "Bộ máy tải xuống gặp lỗi"
     },
     "engineCompatibility": {

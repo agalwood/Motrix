@@ -3049,6 +3049,7 @@
       "title": "{{name}} selesai diunduh"
     },
     "engineFailure": {
+      "probeFailed": "Versi aria2 tidak dapat diperiksa ({{code}}).",
       "title": "Mesin unduhan gagal"
     },
     "engineCompatibility": {

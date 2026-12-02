@@ -165,7 +165,8 @@ export function classifyTerminalError(
   // exit code 1，将其细化为 NetworkError 以避免向用户展示 DL_UNKNOWN (#2421)。
   if (
     rawErrorCode?.trim() === '1' &&
-    isUnreachableRouteFailure(rawErrorMessage)
+    (isUnreachableRouteFailure(rawErrorMessage) ||
+      rawErrorMessage?.startsWith('SSL/TLS handshake failure:'))
   ) {
     return { errorCode: DownloadErrorCode.NetworkError, ...none }
   }

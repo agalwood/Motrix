@@ -3112,6 +3112,7 @@
       "title": "Ukończono pobieranie: {{name}}"
     },
     "engineFailure": {
+      "probeFailed": "Nie udało się sprawdzić wersji aria2 ({{code}}).",
       "title": "Błąd silnika pobierania"
     },
     "engineCompatibility": {

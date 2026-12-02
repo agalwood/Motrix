@@ -297,6 +297,7 @@
       "title": "aria2 som ikke tilhører Motrix, ble oppdaget"
     },
     "engineFailure": {
+      "probeFailed": "Kunne ikke sjekke aria2-versjonen ({{code}}).",
       "title": "Nedlastingsmotoren mislyktes"
     },
     "engineRestartRequired": {

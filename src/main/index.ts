@@ -6,6 +6,7 @@ import { createDownloadDirectories } from '@core/bridge-receiver/download-direct
 import { Aria2SegmentClient } from '@core/download/aria2-segment-client'
 import { Aria2Adapter } from '@core/engine/aria2/aria2-adapter'
 import { Aria2ConfigBuilder } from '@core/engine/aria2/aria2-config-builder'
+import { dnsNetworkSignature } from '@core/engine/aria2/aria2-network-dns'
 import { Aria2ProcessManager } from '@core/engine/aria2/aria2-process-manager'
 import { Aria2RpcClient } from '@core/engine/aria2/aria2-rpc-client'
 import { Aria2TrustStore } from '@core/engine/aria2/aria2-trust-store'
@@ -147,7 +148,7 @@ import {
   TrackerSyncer,
 } from '@core/tracker'
 import { TaskTrackerRepository } from '@core/tracker/task-tracker-repository'
-import type { NatManager } from '@motrix/nat'
+import { type NatManager, NetworkMonitor } from '@motrix/nat'
 import { APP_ID } from '@shared/constants'
 import { DEFAULT_LOCALE, type SupportedLocale } from '@shared/constants/locales'
 import { LEGACY_MIGRATION_INVITATION_ROUTE } from '@shared/lib/legacy-import-navigation'
@@ -2175,7 +2176,19 @@ async function initializeMainProcess(): Promise<void> {
   // The renderer needs time to load JS bundles and render React.
   // Use that window to set up IPC handlers and core services.
 
-  rpcClient = new Aria2RpcClient(transport, protocol, engineSettings.rpcSecret)
+  const networkMonitor = new NetworkMonitor()
+  rpcClient = new Aria2RpcClient(
+    transport,
+    protocol,
+    engineSettings.rpcSecret,
+    // Route metrics can change on Windows while all interfaces stay up.
+    () =>
+      dnsNetworkSignature(
+        process.platform === 'win32'
+          ? networkMonitor.snapshot().hash
+          : undefined
+      )
+  )
   aria2Adapter = new Aria2Adapter(rpcClient, undefined, () =>
     settingsManager.getEngine()
   )
@@ -2557,6 +2570,7 @@ async function initializeMainProcess(): Promise<void> {
   )
 
   const natStack = createNatManager({
+    networkMonitor,
     eventBus,
     settingsManager,
     isEngineReady: () => supervisor.getState() === EngineState.Ready,

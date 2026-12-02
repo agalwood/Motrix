@@ -3070,6 +3070,7 @@
       "title": "{{name}} wurde heruntergeladen"
     },
     "engineFailure": {
+      "probeFailed": "Die Version von aria2 konnte nicht ermittelt werden ({{code}}).",
       "title": "Fehler der Download-Engine"
     },
     "engineCompatibility": {

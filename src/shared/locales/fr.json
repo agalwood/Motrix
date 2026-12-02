@@ -298,6 +298,7 @@
       "title": "Version d’aria2 différente de celle de Motrix détectée"
     },
     "engineFailure": {
+      "probeFailed": "Impossible de vérifier la version d’aria2 ({{code}}).",
       "title": "Échec du moteur de téléchargement"
     },
     "engineRestartRequired": {
