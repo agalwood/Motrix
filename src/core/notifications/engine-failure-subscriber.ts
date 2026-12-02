@@ -6,7 +6,7 @@ import type { EngineFailurePayload } from '@shared/types/engine'
 import {
   EngineFailureReason,
   EngineState,
-  engineFailureReasonKey,
+  engineFailureMessage,
 } from '@shared/types/engine'
 import { NotificationKinds } from '@shared/types/notification'
 import type { NotificationCenter } from './notification-center'
@@ -63,12 +63,14 @@ export function registerEngineFailureSubscriber(
     // abort the caller's own state transition (e.g. never reaching
     // setState(Failed)), so this side effect must never propagate.
     try {
+      const body = engineFailureMessage(payload)
       deps.notificationCenter.notify({
         sourceKey: payload.incidentId,
         kind: NotificationKinds.EngineFailure,
         severity: 'error',
         titleKey: 'notification.engineFailure.title',
-        bodyKey: engineFailureReasonKey(payload.reason),
+        bodyKey: body.key,
+        ...(body.params && { bodyParams: body.params }),
         createdAt: payload.occurredAt,
       })
     } catch (err) {

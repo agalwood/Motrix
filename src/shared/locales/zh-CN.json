@@ -3048,6 +3048,7 @@
       "title": "{{name}} 下载完成"
     },
     "engineFailure": {
+      "probeFailed": "无法确认 aria2 版本（{{code}}）。",
       "title": "下载引擎故障"
     },
     "engineCompatibility": {

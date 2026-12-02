@@ -297,6 +297,7 @@
       "title": "Εντοπίστηκε aria2 που δεν ανήκει στο Motrix"
     },
     "engineFailure": {
+      "probeFailed": "Δεν ήταν δυνατός ο έλεγχος της έκδοσης του aria2 ({{code}}).",
       "title": "Η μηχανή λήψεων απέτυχε"
     },
     "engineRestartRequired": {

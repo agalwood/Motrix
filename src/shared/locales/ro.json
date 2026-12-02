@@ -298,6 +298,7 @@
       "title": "A fost detectată o versiune aria2 care nu aparține Motrix"
     },
     "engineFailure": {
+      "probeFailed": "Nu s-a putut verifica versiunea aria2 ({{code}}).",
       "title": "Motorul de descărcare a eșuat"
     },
     "engineRestartRequired": {

@@ -297,6 +297,7 @@
       "title": "نسخه‌ای غیر از aria2 مخصوص Motrix شناسایی شد"
     },
     "engineFailure": {
+      "probeFailed": "بررسی نسخهٔ aria2 امکان‌پذیر نبود ({{code}}).",
       "title": "موتور دانلود از کار افتاد"
     },
     "engineRestartRequired": {

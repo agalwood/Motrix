@@ -3111,6 +3111,7 @@
       "title": "Загрузка завершена: {{name}}"
     },
     "engineFailure": {
+      "probeFailed": "Не удалось проверить версию aria2 ({{code}}).",
       "title": "Ошибка движка загрузок"
     },
     "engineCompatibility": {

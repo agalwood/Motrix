@@ -3048,6 +3048,7 @@
       "title": "{{name}} 다운로드 완료"
     },
     "engineFailure": {
+      "probeFailed": "aria2 버전을 확인할 수 없습니다({{code}}).",
       "title": "다운로드 엔진 오류"
     },
     "engineCompatibility": {

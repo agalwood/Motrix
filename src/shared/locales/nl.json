@@ -297,6 +297,7 @@
       "title": "Er is een aria2-versie gedetecteerd die niet van Motrix is"
     },
     "engineFailure": {
+      "probeFailed": "De versie van aria2 kon niet worden gecontroleerd ({{code}}).",
       "title": "De downloadengine is uitgevallen"
     },
     "engineRestartRequired": {

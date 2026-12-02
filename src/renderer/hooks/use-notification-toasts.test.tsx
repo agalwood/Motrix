@@ -364,6 +364,24 @@ describe('useNotificationToasts', () => {
     expect(toastCloseMock).not.toHaveBeenCalledWith('engine-start-failed')
   })
 
+  it('includes the version probe status in the startup notification after remount', async () => {
+    transportInvokeMock.mockResolvedValue({
+      state: EngineState.Failed,
+      failure: {
+        reason: EngineFailureReason.BinaryUnavailable,
+        probeCode: '0xC0000135',
+      },
+    })
+    await act(async () => {
+      renderHook(() => useNotificationToasts())
+    })
+    expect(toastAddMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: 'Couldn’t check the aria2 version (0xC0000135).',
+      })
+    )
+  })
+
   it('bullet 3: mount with the engine already Failed shows the sticky toast from a one-shot GetEngineStatus query', async () => {
     transportInvokeMock.mockResolvedValue({
       state: EngineState.Failed,

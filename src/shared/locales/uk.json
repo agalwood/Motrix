@@ -299,6 +299,7 @@
       "title": "Виявлено aria2, що не належить до Motrix"
     },
     "engineFailure": {
+      "probeFailed": "Не вдалося перевірити версію aria2 ({{code}}).",
       "title": "Помилка рушія завантажень"
     },
     "engineRestartRequired": {

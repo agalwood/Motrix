@@ -3069,6 +3069,7 @@
       "title": "A(z) {{name}} letöltése befejeződött"
     },
     "engineFailure": {
+      "probeFailed": "Nem sikerült ellenőrizni az aria2 verzióját ({{code}}).",
       "title": "A letöltési motor leállt"
     },
     "engineCompatibility": {

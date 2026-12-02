@@ -3090,6 +3090,7 @@
       "title": "{{name}} terminó de descargarse"
     },
     "engineFailure": {
+      "probeFailed": "No se pudo comprobar la versión de aria2 ({{code}}).",
       "title": "Falló el motor de descargas"
     },
     "engineCompatibility": {

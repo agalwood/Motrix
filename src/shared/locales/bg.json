@@ -297,6 +297,7 @@
       "title": "Открита е версия на aria2 извън Motrix"
     },
     "engineFailure": {
+      "probeFailed": "Неуспешна проверка на версията на aria2 ({{code}}).",
       "title": "Модулът за изтегляне спря с грешка"
     },
     "engineRestartRequired": {

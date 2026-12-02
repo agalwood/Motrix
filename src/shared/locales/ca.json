@@ -298,6 +298,7 @@
       "title": "S'ha detectat un aria2 que no és del Motrix"
     },
     "engineFailure": {
+      "probeFailed": "No s’ha pogut comprovar la versió de l’aria2 ({{code}}).",
       "title": "El motor de baixades ha fallat"
     },
     "engineRestartRequired": {

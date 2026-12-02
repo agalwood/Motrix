@@ -296,6 +296,7 @@
       "title": "ตรวจพบ aria2 ที่ไม่ใช่รุ่นของ Motrix"
     },
     "engineFailure": {
+      "probeFailed": "ตรวจสอบเวอร์ชันของ aria2 ไม่สำเร็จ ({{code}})",
       "title": "เอนจินดาวน์โหลดล้มเหลว"
     },
     "engineRestartRequired": {
