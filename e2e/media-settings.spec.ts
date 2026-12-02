@@ -3,9 +3,43 @@ import { copyFile, readFile, rename } from 'node:fs/promises'
 import path from 'node:path'
 import { Queries } from '@shared/protocol/queries'
 import enUS from '../src/shared/locales/en-US.json' with { type: 'json' }
-import { expect, test } from './fixtures/electron-app'
+import {
+  expect,
+  findAddTaskWindow,
+  test,
+  waitForEngineReady,
+} from './fixtures/electron-app'
 
 test.describe('media settings', () => {
+  test('the media settings shortcut scrolls the dialog body and keeps its scrollbar in place', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const addTask = await findAddTaskWindow(electronApp)
+    await addTask
+      .getByRole('textbox', { name: 'URLs' })
+      .fill('https://youtu.be/example')
+    await addTask.getByRole('button', { name: 'Open settings' }).click()
+    const dialog = mainWindow.getByRole('dialog', { name: 'Integration' })
+    const heading = dialog.getByRole('heading', { name: 'Media tools' })
+    await expect(heading).toBeInViewport()
+    await expect(heading).toBeFocused()
+    const body = dialog.locator('[data-slot="scroll-area-viewport"]')
+    const track = dialog.locator('[data-slot="scroll-area-scrollbar"]')
+    await expect
+      .poll(() => body.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0)
+    const footer = await dialog
+      .locator('[data-slot="dialog-footer"]')
+      .boundingBox()
+    const scrollbar = await track.boundingBox()
+    expect(Math.abs(scrollbar!.y + scrollbar!.height - footer!.y)).toBeLessThan(
+      2
+    )
+  })
+
   test('downloads, verifies and installs the public FFmpeg release through the desktop UI', async ({
     mainWindow,
     userDataDir,

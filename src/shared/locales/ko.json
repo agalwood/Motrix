@@ -1034,9 +1034,10 @@
     }
   },
   "mediaPicker": {
-    "enableTool": "미디어 도구에서 yt-dlp를 활성화하세요.",
-    "installTool": "미디어 도구에서 yt-dlp를 설치하고 활성화하세요. FFmpeg는 오디오와 비디오를 합칠 때 필요합니다.",
-    "installServerTool": "서버에 yt-dlp를 설치한 뒤 미디어 도구에서 활성화하세요. FFmpeg는 트랙을 합칠 때 필요합니다.",
+    "openSettings": "설정 열기",
+    "enableTool": "이 동영상을 다운로드하려면 설정에서 웹 동영상 다운로드를 켜세요.",
+    "installTool": "이 동영상을 다운로드하려면 설정에서 yt-dlp를 설치하고 켜세요.",
+    "installServerTool": "서버에 yt-dlp를 설치한 다음 설정에서 웹 동영상 다운로드를 켜세요.",
     "defaultUnavailable": "기본 형식을 사용할 수 없음",
     "noSelection": "자막 다운로드 안 함",
     "manual": "수동 자막",
@@ -2227,7 +2228,7 @@
         "ffmpegRequired": "이 다운로드에는 FFmpeg가 필요합니다. 설정 → 연동 → 미디어 도구에서 설정하고 저장한 후 다시 시도하세요.",
         "advanced": "고급 옵션",
         "ytdlp": {
-          "title": "yt-dlp media extractor",
+          "title": "웹 동영상 다운로드",
           "description": "동영상 페이지에서 영상과 음성을 추출합니다.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "저장하면 새 경로를 확인합니다.",

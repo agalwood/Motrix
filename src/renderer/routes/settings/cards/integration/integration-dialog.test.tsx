@@ -1,3 +1,4 @@
+import { Commands } from '@shared/protocol/commands'
 import { Queries } from '@shared/protocol/queries'
 import { DEFAULT_APP_SETTINGS, DEFAULT_MEDIA_SETTINGS } from '@shared/schemas'
 import '@test-utils/dom-animations'
@@ -98,6 +99,8 @@ vi.mock('@renderer/lib/transport', () => ({
           detail: null,
         })
       }
+      if (channel === Commands.UpdateSettings)
+        return Promise.resolve({ saved: true })
       return Promise.resolve({})
     }),
     on: vi.fn(),
@@ -145,13 +148,60 @@ describe('IntegrationDialog scaffold', () => {
     )
     await screen.findByRole('heading', { name: /media tools/i })
     expect(
-      await screen.findByRole('switch', { name: /yt-dlp media extractor/i })
+      await screen.findByRole('switch', {
+        name: i18n.t('settings.integration.media.ytdlp.title'),
+      })
     ).toBeInTheDocument()
     expect(transport.invoke).not.toHaveBeenCalledWith(
       Queries.GetYtdlpInstallStatus
     )
     expect(transport.invoke).not.toHaveBeenCalledWith(Queries.GetYtdlpDetection)
   })
+
+  it.each(['darwin', 'web'] as const)(
+    'saves the selection preferences from the yt-dlp advanced options on %s',
+    async (platform) => {
+      transport.platform = platform
+      const user = userEvent.setup()
+      render(
+        <IntegrationDialog
+          open
+          onClose={() => {}}
+          labelKey="settings.cards.integration.title"
+          descKey="settings.cards.integration.desc"
+        />
+      )
+      const tool = within(await screen.findByRole('region', { name: 'yt-dlp' }))
+      const ask = { name: i18n.t('mediaPicker.ask') }
+      const timeout = { name: i18n.t('mediaPicker.timeout') }
+      const advanced = tool.getByRole('button', {
+        name: i18n.t('settings.integration.media.advanced'),
+      })
+      await user.click(
+        tool.getByRole('switch', {
+          name: i18n.t('settings.integration.media.ytdlp.title'),
+        })
+      )
+      expect(screen.queryByRole('switch', ask)).toBeNull()
+      await user.click(advanced)
+      expect(tool.queryByRole('switch', timeout)).toBeNull()
+      await user.click(tool.getByRole('switch', ask))
+      await user.click(tool.getByRole('switch', timeout))
+      await user.click(advanced)
+      await user.click(
+        screen.getByRole('button', { name: i18n.t('common.save') })
+      )
+      await waitFor(() =>
+        expect(transport.invoke).toHaveBeenCalledWith(Commands.UpdateSettings, {
+          media: {
+            ytdlpEnabled: true,
+            selectBeforeDownload: true,
+            autoDownloadAfterSelectionTimeout: true,
+          },
+        })
+      )
+    }
+  )
 
   it('expands the advanced options for each media tool independently', async () => {
     const user = userEvent.setup()

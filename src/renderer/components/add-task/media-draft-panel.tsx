@@ -1,10 +1,7 @@
-import { ChevronDownIcon } from '@renderer/components/icons'
+import { ChevronDownIcon, ChevronRightIcon } from '@renderer/components/icons'
 import { Button } from '@renderer/components/ui/button'
 
-import {
-  defaultMediaChoice,
-  type useMediaDrafts,
-} from '@renderer/hooks/use-media-drafts'
+import type { useMediaDrafts } from '@renderer/hooks/use-media-drafts'
 import type { useVideoToolStatus } from '@renderer/hooks/use-video-tool-status'
 import { usePlatformServices } from '@renderer/platform/services'
 import { useState } from 'react'
@@ -26,11 +23,11 @@ export function MediaDraftPanel({
   const platform = usePlatformServices()
   const [expanded, setExpanded] = useState(false)
   const { rows, current, draft } = drafts
-  if (!current) return null
+  if (!current || tool.status === 'checking') return null
   if (tool.status === 'missing' || tool.status === 'disabled')
     return (
-      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/50 px-3 py-2">
+        <p className="min-w-0 flex-[1_1_14rem] text-xs leading-relaxed">
           {t(
             tool.status === 'disabled'
               ? 'mediaPicker.enableTool'
@@ -38,18 +35,42 @@ export function MediaDraftPanel({
                 ? 'mediaPicker.installServerTool'
                 : 'mediaPicker.installTool'
           )}
-        </span>
-        <Button size="sm" variant="outline" onClick={onOpenSettings}>
-          {t('settings.integration.media.title')}
-        </Button>
+        </p>
+        {onOpenSettings && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onOpenSettings}
+          >
+            {t('mediaPicker.openSettings')}
+            <ChevronRightIcon aria-hidden className="size-3.5 rtl:rotate-180" />
+          </Button>
+        )}
       </div>
     )
+  const errorNotice = (
+    <div className="text-end text-xs text-muted-foreground" role="alert">
+      {t('mediaPicker.failed')}{' '}
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={
+          tool.status === 'failed' ? () => void tool.refresh() : drafts.retry
+        }
+      >
+        {t('common.retry')}
+      </Button>
+    </div>
+  )
+  if (tool.status === 'failed') return errorNotice
+  if (!draft) return null
   const open =
     ask ||
     expanded ||
-    draft?.catalog?.defaultAvailable === false ||
-    draft?.choice.height != null ||
-    !!draft?.choice.subtitles.length
+    draft.catalog?.defaultAvailable === false ||
+    draft.choice.height != null ||
+    !!draft.choice.subtitles.length
   const items = rows.map((row, index) => ({
     value: row.key,
     label: `${index + 1}. ${drafts.get(row.key)?.catalog?.title || row.url}`,
@@ -60,11 +81,9 @@ export function MediaDraftPanel({
       className="min-w-0 space-y-2.5"
     >
       <MediaCard
-        catalog={draft?.catalog}
+        catalog={draft.catalog}
         loadingCover={
-          tool.status !== 'failed' &&
-          draft?.status !== 'failed' &&
-          draft?.coverState !== 'settled'
+          draft.status !== 'failed' && draft.coverState !== 'settled'
         }
         url={current.url}
         batch={
@@ -73,7 +92,7 @@ export function MediaDraftPanel({
             : undefined
         }
       >
-        {draft?.status === 'ready' && !open && (
+        {draft.status === 'ready' && !open && (
           <Button
             size="sm"
             variant="ghost"
@@ -93,36 +112,21 @@ export function MediaDraftPanel({
             <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
           </Button>
         )}
-        {tool.status === 'failed' || draft?.status === 'failed' ? (
-          <div className="text-end text-xs text-muted-foreground" role="alert">
-            {t('mediaPicker.failed')}{' '}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={
-                tool.status === 'failed'
-                  ? () => void tool.refresh()
-                  : drafts.retry
-              }
-            >
-              {t('common.retry')}
-            </Button>
-          </div>
-        ) : (
-          !draft?.catalog && (
-            <span
-              role="status"
-              className="shrink-0 text-xs text-muted-foreground"
-            >
-              {t('common.loading')}
-            </span>
-          )
-        )}
-        {open && draft?.catalog && (
+        {draft.status === 'failed'
+          ? errorNotice
+          : !draft.catalog && (
+              <span
+                role="status"
+                className="shrink-0 text-xs text-muted-foreground"
+              >
+                {t('common.loading')}
+              </span>
+            )}
+        {open && draft.catalog && (
           <MediaOptions
             key={current.key}
             catalog={draft.catalog}
-            choice={draft.choice ?? defaultMediaChoice}
+            choice={draft.choice}
             edit={drafts.edit}
           />
         )}
