@@ -26,3 +26,6 @@ build/app.motrix.safari.bootstrap.plist text eol=lf
 # URI lines; retain that serialized syntax and prevent checkout conversion.
 tests/fixtures/legacy-v1/generated/** -text
 tests/fixtures/legacy-v1/generated/profile/download.session whitespace=-blank-at-eol
+
+# cmd.exe expects Windows line endings in the development launcher.
+Start-MyDownloader.cmd text eol=crlf
