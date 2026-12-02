@@ -68,6 +68,11 @@
   </screenshots>
 
   <releases>
+    <release version="2.5.2" date="2026-12-03">
+      <description>
+        <p>Improves Windows engine probe recovery and diagnostics, refreshes stale aria2 DNS entries after network changes, and checks video tools before showing previews. Makes media setup and quality/subtitle preferences easier to find.</p>
+      </description>
+    </release>
     <release version="2.5.1" date="2026-12-02">
       <description>
         <p>Updates runtime glob matching to fix excessive compilation time, retained pattern-cache memory and literal escaping issues. Includes the video-page download, Synology cleanup and NTFS recovery improvements from 2.5.0.</p>
