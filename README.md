@@ -19,12 +19,12 @@ The same core powers two ways to run Motrix:
 - **Desktop app:** Runs on macOS, Windows, and Linux
 - **Headless server:** Runs without a desktop environment, either directly on Node.js or in Docker, and includes a web UI for NAS devices and home servers
 
-## Motrix 2.5.1
+## Motrix 2.5.2
 
-Updates runtime glob matching to minimatch 11.0.8 for upstream security fixes.
-Includes the 2.5.0 video-page previews, quality and subtitle selection on Desktop and Server with optional yt-dlp, plus Synology task-file cleanup and Windows NTFS recovery improvements.
-Download [v2.5.1 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.5.1)
-and read the [full release notes](./docs/release-notes/2.5.1.md).
+Improves Windows engine startup diagnostics and recovery, refreshes stale aria2 DNS entries after network changes, and checks video tools before showing media previews.
+Video setup and quality/subtitle preferences are easier to find on Desktop and Server.
+Download [v2.5.2 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.5.2)
+and read the [full release notes](./docs/release-notes/2.5.2.md).
 
 Back up your existing Motrix profile and downloads before upgrading. The bundled
 engine upgrades its SQLite database to schema 6 and keeps a pre-upgrade backup;
@@ -187,7 +187,7 @@ included `compose.yaml` keeps Server state separate from downloaded resources:
 ```bash
 mkdir -p motrix-data downloads
 sudo chown 1000:1000 motrix-data downloads
-export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.5.1'
+export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.5.2'
 export MOTRIX_PUBLIC_URL='http://nas.example.lan:8080'
 docker compose pull server
 docker compose up -d --wait

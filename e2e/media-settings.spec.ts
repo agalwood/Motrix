@@ -27,17 +27,24 @@ test.describe('media settings', () => {
     await expect(heading).toBeInViewport()
     await expect(heading).toBeFocused()
     const body = dialog.locator('[data-slot="scroll-area-viewport"]')
-    const track = dialog.locator('[data-slot="scroll-area-scrollbar"]')
     await expect
       .poll(() => body.evaluate((el) => el.scrollTop))
       .toBeGreaterThan(0)
-    const footer = await dialog
-      .locator('[data-slot="dialog-footer"]')
-      .boundingBox()
-    const scrollbar = await track.boundingBox()
-    expect(Math.abs(scrollbar!.y + scrollbar!.height - footer!.y)).toBeLessThan(
-      2
-    )
+    // The opening zoom animates both edges. Read them in the same frame
+    // after it finishes so separate browser calls cannot mix animation frames.
+    const gap = await dialog.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished)
+      )
+      const footer = el.querySelector('[data-slot="dialog-footer"]')
+      const scrollbar = el.querySelector('[data-slot="scroll-area-scrollbar"]')
+      if (!footer || !scrollbar) throw new Error('Missing dialog scroll layout')
+      return Math.abs(
+        scrollbar.getBoundingClientRect().bottom -
+          footer.getBoundingClientRect().top
+      )
+    })
+    expect(gap).toBeLessThan(2)
   })
 
   test('downloads, verifies and installs the public FFmpeg release through the desktop UI', async ({
