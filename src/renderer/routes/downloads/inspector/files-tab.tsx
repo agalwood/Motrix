@@ -7,7 +7,10 @@ import { transport } from '@renderer/lib/transport'
 import { Commands } from '@shared/protocol/commands'
 import type { DownloadTask, TaskFile } from '@shared/types/task'
 import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
-import { getDownloadProgress } from '@shared/utils/media-progress'
+import {
+  getDownloadProgress,
+  isMagnetMetadataStage,
+} from '@shared/utils/media-progress'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -72,13 +75,16 @@ export function FilesTab({ task }: { task: DownloadTask }) {
     : null
   const unavailable = t('panel.downloads.inspector.activity.notAvailable')
 
-  if (files.length === 0) {
+  const metadataOnly =
+    isMagnetMetadataStage(task) && task.status !== TaskStatus.MetadataReady
+
+  if (metadataOnly || files.length === 0) {
     return (
       <p
         role="status"
         className="rounded-md border border-border p-3 text-xs text-muted-foreground"
       >
-        {loading ? t('common.loading') : unavailable}
+        {!metadataOnly && loading ? t('common.loading') : unavailable}
       </p>
     )
   }

@@ -946,6 +946,10 @@ async function handlePolledTasks(
   const followedResult = await reconcileFollowedMagnetTasks(rawTasks, {
     taskManager,
     persistTask,
+    runTaskMutation: (taskIds, operation) =>
+      taskInspectorActivityRuntime
+        ? taskInspectorActivityRuntime.runTaskMutation(taskIds, operation)
+        : operation(),
     lookupFollowedTask: (gid) => rpcClient.tellStatus(gid, TASK_STATUS_FIELDS),
     retireMetadataGid: (gid) => {
       runShellAsyncWork('followed magnet metadata eviction', async () => {

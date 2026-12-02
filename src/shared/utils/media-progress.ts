@@ -1,5 +1,11 @@
 import type { MediaPhase } from '../schemas/media-progress'
-import { type DownloadTask, TaskKind, TaskStatus } from '../types/task'
+import {
+  type DownloadTask,
+  TaskInstancePhase,
+  TaskKind,
+  TaskStatus,
+  TaskType,
+} from '../types/task'
 
 export const MEDIA_PHASE_LABELS: Record<MediaPhase, string> = {
   preparing: 'panel.downloads.media.preparing',
@@ -12,6 +18,27 @@ export const MEDIA_PHASE_LABELS: Record<MediaPhase, string> = {
 
 export function isMediaTask(task: Pick<DownloadTask, 'kind'>): boolean {
   return task.kind === TaskKind.Hls || task.kind === TaskKind.Mux
+}
+
+export function isMagnetMetadataStage(task: DownloadTask): boolean {
+  if (
+    task.status === TaskStatus.FetchingMetadata ||
+    task.status === TaskStatus.MetadataReady
+  )
+    return true
+  if (
+    task.status === TaskStatus.Completed ||
+    task.status === TaskStatus.Seeding
+  )
+    return false
+  return (
+    task.instances.some(
+      (instance) =>
+        instance.phase === TaskInstancePhase.MagnetMetadataResolution &&
+        instance.gid === (task.engineTaskId || null)
+    ) ||
+    (task.type === TaskType.Magnet && !task.finalName && !task.diskPath)
+  )
 }
 
 export function finiteProgress(value: number): number {
@@ -37,6 +64,7 @@ export function mediaProgressPercent(progress: number): number {
 
 /** Transfer progress, never a mixture of transfer and mux percentages. */
 export function getDownloadProgress(task: DownloadTask): number | null {
+  if (isMagnetMetadataStage(task)) return null
   if (
     task.status === TaskStatus.Completed ||
     task.status === TaskStatus.Seeding
@@ -77,6 +105,7 @@ export function getMediaPhaseLabel(task: DownloadTask): string | null {
 }
 
 export function getOutputSize(task: DownloadTask): number | null {
+  if (isMagnetMetadataStage(task)) return null
   if (!isMediaTask(task)) return task.sizeWhenDone
   // Legacy sizeWhenDone held summed input bytes, not the published file size.
   return task.mediaProgress?.outputBytes ?? null
@@ -92,6 +121,7 @@ const PHASE_ORDER: Record<MediaPhase, number> = {
 }
 
 export function getProgressSortValue(task: DownloadTask): number | null {
+  if (isMagnetMetadataStage(task)) return null
   if (
     task.status === TaskStatus.Completed ||
     task.status === TaskStatus.Seeding

@@ -401,10 +401,10 @@ describe('TaskRow', () => {
       <TaskRow
         task={fake({
           status: TaskStatus.FetchingMetadata,
-          totalBytes: 0,
-          downloadedBytes: 0,
-          sizeWhenDone: 0,
-          progress: 0,
+          totalBytes: 728,
+          downloadedBytes: 728,
+          sizeWhenDone: 728,
+          progress: 1,
           downloadSpeed: 0,
           uploadSpeed: 0,
         })}
@@ -412,7 +412,7 @@ describe('TaskRow', () => {
       />
     )
     expect(screen.getByText('Fetching')).toBeInTheDocument()
-    expect(screen.getByText('0.0%')).toBeInTheDocument()
+    expect(screen.queryByText(/728|100\.0%/)).not.toBeInTheDocument()
   })
 
   describe('Error status', () => {

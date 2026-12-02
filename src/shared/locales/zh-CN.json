@@ -707,6 +707,9 @@
       "fileSummary": "文件总数 {{total}}",
       "inspector": {
         "btDiagnostics": {
+          "metadataError": "元数据阶段失败",
+          "metadataRecoveryFailed": "未能从磁力元数据阶段恢复正式下载。",
+          "metadataRecoveryHint": "先检查是否已有下载文件。如需重试，可重新添加原磁力链接或种子文件，并保留现有文件。",
           "metadata": "正在获取种子元数据。Peer 和 Tracker 的可用性会影响等待时间。",
           "connectedIdle": "已连接 Peer，当前下载速度为零。可在 Peer 页查看传输和做种情况。",
           "noConnectedPeers": "当前没有已连接的 Peer。可检查 Tracker 列表和 DHT 设置。做种网络是否可用仍未知。",

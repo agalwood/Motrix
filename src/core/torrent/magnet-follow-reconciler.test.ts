@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { Aria2RawStatus, Aria2TaskStatus } from '@core/engine/aria2/types'
 import { TaskManager } from '@core/task/task-manager'
 import {
@@ -156,8 +157,8 @@ describe('magnet-follow-reconciler', () => {
     expect(rebound?.id).toBe('task-1')
     expect(rebound?.name).toBe('ubuntu-24.04.iso')
     expect(rebound?.finalName).toBe('ubuntu-24.04.iso')
-    expect(rebound?.finalPath).toBe('/downloads/ubuntu-24.04.iso')
-    expect(rebound?.diskPath).toBe('/downloads/ubuntu-24.04.iso')
+    expect(rebound?.finalPath).toBe(path.join('/downloads', 'ubuntu-24.04.iso'))
+    expect(rebound?.diskPath).toBe(path.join('/downloads', 'ubuntu-24.04.iso'))
     expect(rebound?.instances[0]?.gid).toBe('bt-gid')
   })
 
@@ -234,9 +235,10 @@ describe('magnet-follow-reconciler', () => {
     expect(rebound?.name).toBe('debian-13.iso')
     expect(rebound?.filename).toBe('debian-13.iso')
     expect(rebound?.finalName).toBe('debian-13.iso')
-    expect(rebound?.finalPath).toBe('/downloads/debian-13.iso')
-    expect(rebound?.diskPath).toBe('/downloads/debian-13.iso')
-    expect(rebound?.instances[0]?.diskPath).toBe('/downloads/debian-13.iso')
+    const resolved = path.join('/downloads', 'debian-13.iso')
+    expect(rebound?.finalPath).toBe(resolved)
+    expect(rebound?.diskPath).toBe(resolved)
+    expect(rebound?.instances[0]?.diskPath).toBe(resolved)
   })
 
   it('keeps placeholder unresolved for later poll healing when lookupFollowedTask fails (#2569)', async () => {
@@ -279,5 +281,64 @@ describe('magnet-follow-reconciler', () => {
     expect(rebound?.finalName).toBe('')
     expect(rebound?.diskPath).toBe('')
     expect(rebound?.finalPath).toBe('/downloads')
+  })
+
+  it('binds a child-first update before an overlapping metadata notification can claim it', async () => {
+    const taskManager = new TaskManager()
+    const existing = {
+      ...makeMagnetTask({ id: 'public-id', engineTaskId: 'metadata' }),
+      status: TaskStatus.FetchingMetadata,
+      totalBytes: 728,
+      downloadedBytes: 728,
+      sizeWhenDone: 728,
+      progress: 1,
+    }
+    taskManager.set(existing.id, existing)
+    const pendingWrite = Promise.withResolvers<void>()
+    const persistTask = vi.fn(() => pendingWrite.promise)
+    const retireMetadataGid = vi.fn()
+    const deps = {
+      taskManager,
+      persistTask,
+      retireMetadataGid,
+      log: { info: vi.fn(), warn: vi.fn() },
+    }
+    const child = makeAria2Row({
+      gid: 'payload',
+      following: 'metadata',
+      infoHash: existing.infoHash ?? undefined,
+      bittorrent: {
+        announceList: [],
+        mode: 'single',
+        info: { name: 'payload.bin' },
+      },
+    })
+    const first = reconcileFollowedMagnetTasks([child], deps)
+    expect(taskManager.isEngineTaskIdRetired('payload')).toBe(true)
+    const overlapping = await reconcileFollowedMagnetTasks(
+      [
+        makeAria2Row({
+          gid: 'metadata',
+          status: 'complete',
+          followedBy: ['payload'],
+        }),
+        child,
+      ],
+      deps
+    )
+    expect(overlapping.skippedGids).toEqual(new Set(['metadata', 'payload']))
+    expect(retireMetadataGid).not.toHaveBeenCalled()
+    pendingWrite.resolve()
+    expect((await first).skippedGids).toEqual(new Set(['metadata']))
+    expect(persistTask).toHaveBeenCalledOnce()
+    expect(retireMetadataGid).toHaveBeenCalledExactlyOnceWith('metadata')
+    expect(taskManager.getAll()).toHaveLength(1)
+    expect(taskManager.getByEngineTaskId('payload')).toMatchObject({
+      id: existing.id,
+      status: TaskStatus.Downloading,
+      totalBytes: 0,
+      downloadedBytes: 0,
+      progress: 0,
+    })
   })
 })

@@ -24,6 +24,7 @@ import {
   getDownloadProgress,
   getOutputSize,
   getTransferMetrics,
+  isMagnetMetadataStage,
   isMediaTask,
   mediaProgressPercent,
 } from '@shared/utils/media-progress'
@@ -92,16 +93,28 @@ function ErrorPanel({ task }: { task: DownloadTask }) {
     },
     { t, exists: (key) => i18n.exists(key) }
   )
+  const metadataStage = isMagnetMetadataStage(task)
+  const metadataRecoveryFailed =
+    metadataStage &&
+    task.errorDetailKey === 'task.recovery.startup.torrentMetaMissing'
+  const reason = metadataRecoveryFailed
+    ? t('panel.downloads.inspector.btDiagnostics.metadataRecoveryFailed')
+    : failure.reason
+  const hint =
+    failure.hint ??
+    (metadataStage
+      ? t('panel.downloads.inspector.btDiagnostics.metadataRecoveryHint')
+      : null)
   const showRetry = canOfferRetry(task)
 
   return (
     <div className="flex flex-col gap-2">
       <Alert variant="destructive" className="items-start">
         <StatusErrorIcon />
-        <AlertTitle>{failure.reason}</AlertTitle>
-        {(failure.hint || failure.technicalDetail) && (
+        <AlertTitle>{reason}</AlertTitle>
+        {(hint || failure.technicalDetail) && (
           <AlertDescription className="min-w-0">
-            {failure.hint && <span className="block">{failure.hint}</span>}
+            {hint && <span className="block">{hint}</span>}
             {failure.technicalDetail && (
               <pre className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">
                 {failure.technicalDetail}
@@ -176,6 +189,7 @@ export function OverviewTab({
   const muxProgress = task.mediaProgress?.muxProgress ?? null
   const downSpeed = getTaskSpeed(task, 'downloadSpeed')
   const isBt = task.type === TaskType.Bt || task.type === TaskType.Magnet
+  const metadataStage = isMagnetMetadataStage(task)
   const connections = getTaskConnections(task)
   const unavailable = t('panel.downloads.inspector.activity.notAvailable')
   const btDiagnosis = !isBt
@@ -221,7 +235,9 @@ export function OverviewTab({
           )}
           <Row
             label={t('panel.downloads.inspector.overview.downloaded')}
-            value={formatBytes(task.downloadedBytes)}
+            value={
+              metadataStage ? unavailable : formatBytes(task.downloadedBytes)
+            }
           />
         </Card>
         <Card title={t('panel.downloads.inspector.overview.progress')}>

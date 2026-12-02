@@ -47,8 +47,8 @@ export function translateStatus(raw: Aria2TaskStatus): TaskStatus {
   // encoding; labeling those as "Fetch Metadata" misleads the user.
   if (
     raw.status === 'active' &&
-    raw.totalLength === '0' &&
-    raw.bittorrent !== undefined
+    (isMagnetMetadataTransfer(raw) ||
+      (raw.totalLength === '0' && raw.bittorrent !== undefined))
   ) {
     return TaskStatus.FetchingMetadata
   }
@@ -194,11 +194,21 @@ function firstFile(raw: Aria2TaskStatus) {
 
 // ─── Task Type Detection ──────────────────────────────────────
 
+function isMagnetMetadataTransfer(raw: Aria2TaskStatus): boolean {
+  const name = firstFile(raw)?.path.split(/[\\/]/).pop()
+  return (
+    !raw.bittorrent?.info?.name &&
+    Boolean(raw.infoHash) &&
+    Boolean(name?.startsWith('[METADATA]'))
+  )
+}
+
 export function detectTaskType(raw: Aria2TaskStatus): TaskType {
   // Check first file's URI first — magnet links have bittorrent
   // metadata in aria2 but should be identified by their URI scheme
   const firstUri = firstFile(raw)?.uris?.[0]?.uri ?? ''
-  if (firstUri.startsWith('magnet:')) return TaskType.Magnet
+  if (firstUri.startsWith('magnet:') || isMagnetMetadataTransfer(raw))
+    return TaskType.Magnet
   if (firstUri.startsWith('ftp://')) return TaskType.Ftp
 
   if (raw.bittorrent) return TaskType.Bt
@@ -384,8 +394,10 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     kind === TaskKind.Bt
       ? TaskInstancePhase.BtDownload
       : TaskInstancePhase.HttpDownload
-  const totalBytes = Number(raw.totalLength)
-  const downloadedBytes = Number(raw.completedLength)
+  const metadataTransfer = isMagnetMetadataTransfer(raw)
+  const totalBytes = metadataTransfer ? 0 : Number(raw.totalLength)
+  const downloadedBytes = metadataTransfer ? 0 : Number(raw.completedLength)
+  const diagnosis = classifyTerminalError(raw.errorCode, raw.errorMessage)
   const synthInstance: TaskInstance = {
     // motrixId left empty — SessionManager.adoptTask remaps after newTaskId().
     instanceId: `adopted:${raw.gid}`,
@@ -415,7 +427,13 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     {
       finishedAt: raw.status === 'complete' ? now : null,
       errorMessage: raw.errorMessage ?? null,
-      ...classifyTerminalError(raw.errorCode, raw.errorMessage),
+      ...diagnosis,
+      ...(metadataTransfer &&
+      status === TaskStatus.Error &&
+      (!diagnosis.errorCode ||
+        diagnosis.errorCode === DownloadErrorCode.Unknown)
+        ? { errorCode: DownloadErrorCode.BtMetadataFailed }
+        : {}),
     },
     now
   )
@@ -429,16 +447,16 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     kind,
     type: taskType,
     ...terminalFields,
-    progress: computeProgress(raw.totalLength, raw.completedLength),
-    totalBytes: Number(raw.totalLength),
-    downloadedBytes: Number(raw.completedLength),
+    progress: metadataTransfer
+      ? 0
+      : computeProgress(raw.totalLength, raw.completedLength),
+    totalBytes,
+    downloadedBytes,
     downloadSpeed: Number(raw.downloadSpeed),
     uploadSpeed: Number(raw.uploadSpeed),
-    etaSeconds: computeEta(
-      raw.totalLength,
-      raw.completedLength,
-      raw.downloadSpeed
-    ),
+    etaSeconds: metadataTransfer
+      ? 0
+      : computeEta(raw.totalLength, raw.completedLength, raw.downloadSpeed),
     saveDir: raw.dir,
     createdAt: now,
     updatedAt: now,
@@ -448,8 +466,9 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     // override the baseline if motrix.db has a saved value.
     uploadedBytes: Number(raw.uploadLength),
     uploadedBytesBaseline: 0,
-    fileCount:
-      'fileMetadata' in raw
+    fileCount: metadataTransfer
+      ? 0
+      : 'fileMetadata' in raw
         ? raw.fileMetadata.fileCount
         : (raw.files?.length ?? 0),
 
@@ -463,7 +482,7 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     dlLimit: 0,
     ulLimit: 0,
     filename: displayName,
-    sizeWhenDone: Number(raw.totalLength),
+    sizeWhenDone: totalBytes,
 
     bt: translateBtExtension(raw),
 

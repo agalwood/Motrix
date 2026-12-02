@@ -1129,6 +1129,8 @@ async function main() {
     const followedResult = await reconcileFollowedMagnetTasks(rawTasks, {
       taskManager,
       persistTask,
+      runTaskMutation: (taskIds, operation) =>
+        taskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
       lookupFollowedTask: (gid) =>
         rpcClient.tellStatus(gid, TASK_STATUS_FIELDS),
       retireMetadataGid: (gid) => {

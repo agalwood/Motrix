@@ -125,6 +125,30 @@ function magnetMetadataInstance(taskId: string): DownloadTask['instances'][0] {
 }
 
 describe('OverviewTab', () => {
+  it('explains a historical magnet handoff failure without presenting metadata as payload progress', () => {
+    renderOverviewTab({
+      ...task,
+      type: TaskType.Magnet,
+      status: TaskStatus.Error,
+      errorDetailKey: 'task.recovery.startup.torrentMetaMissing',
+      totalBytes: 728,
+      sizeWhenDone: 728,
+      downloadedBytes: 728,
+      progress: 1,
+      finalName: '',
+      diskPath: '',
+    })
+    expect(
+      screen.getByText(
+        'The download could not be restored from the magnet metadata stage.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/add the original magnet link or torrent file/)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/728|100\.0%/)).not.toBeInTheDocument()
+  })
+
   it('distinguishes a stalled connected peer set from no connected peers', () => {
     const stalled = { ...task, downloadSpeed: 0 }
     const view = renderOverviewTab(stalled)

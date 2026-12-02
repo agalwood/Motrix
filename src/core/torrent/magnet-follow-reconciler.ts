@@ -7,14 +7,23 @@ import {
 } from '@core/task/direct-magnet-identity'
 import type { TaskManager } from '@core/task/task-manager'
 import type { DownloadTask } from '@shared/types/task'
-import { TaskStatus } from '@shared/types/task'
+import { TaskStatus, TaskType } from '@shared/types/task'
 
 export interface MagnetFollowReconcileDeps {
   taskManager: Pick<
     TaskManager,
-    'getByEngineTaskId' | 'getById' | 'set' | 'isEngineTaskIdRetired'
+    | 'getByEngineTaskId'
+    | 'getById'
+    | 'set'
+    | 'isEngineTaskIdRetired'
+    | 'reserveEngineTaskId'
+    | 'releaseEngineTaskIdReservation'
   >
   persistTask: (task: DownloadTask) => Promise<void>
+  runTaskMutation?: (
+    taskIds: readonly string[],
+    operation: () => Promise<boolean>
+  ) => Promise<boolean>
   retireMetadataGid: (gid: string) => void
   /**
    * 当 followedBy 对应的真实 BT 子任务不在当前轮询批次中（例如由
@@ -75,6 +84,11 @@ function buildReboundMagnetTask(
   const nextDiskPath = identityPatch
     ? identityPatch.diskPath
     : existing.diskPath
+  const status =
+    existing.status === TaskStatus.Completed ||
+    existing.status === TaskStatus.FetchingMetadata
+      ? TaskStatus.Downloading
+      : existing.status
 
   const instances = existing.instances.map((instance) =>
     instance.gid === oldGid
@@ -82,10 +96,10 @@ function buildReboundMagnetTask(
           ...instance,
           gid: nextGid,
           diskPath: nextDiskPath,
-          status:
-            instance.status === TaskStatus.Completed
-              ? TaskStatus.Downloading
-              : instance.status,
+          status,
+          progress: 0,
+          totalBytes: 0,
+          downloadedBytes: 0,
           updatedAt: now,
         }
       : { ...instance }
@@ -96,10 +110,12 @@ function buildReboundMagnetTask(
     engineTaskId: nextGid,
     ...(identityPatch ?? {}),
     infoHash: followedRaw?.infoHash || existing.infoHash,
-    status:
-      existing.status === TaskStatus.Completed
-        ? TaskStatus.Downloading
-        : existing.status,
+    status,
+    progress: 0,
+    totalBytes: 0,
+    downloadedBytes: 0,
+    sizeWhenDone: 0,
+    fileCount: 0,
     finishedAt:
       existing.status === TaskStatus.Completed ? null : existing.finishedAt,
     instances,
@@ -124,64 +140,101 @@ export async function reconcileFollowedMagnetTasks(
     rawByGid.set(raw.gid, raw)
   }
 
+  const handoffs = new Map<string, string>()
   for (const raw of rawTasks) {
     const nextGid = getFollowedBtGid(raw)
-    if (!nextGid) continue
-    if (deps.taskManager.isEngineTaskIdRetired(raw.gid)) {
-      skippedGids.add(raw.gid)
+    if (nextGid) handoffs.set(raw.gid, nextGid)
+  }
+  // Active polls and start notifications can see the child before the
+  // completed metadata row. aria2 reports the link in both directions.
+  for (const raw of rawTasks) {
+    if (
+      !raw.following ||
+      raw.following === raw.gid ||
+      !raw.infoHash ||
+      !raw.bittorrent
+    )
+      continue
+    const owner = deps.taskManager.getByEngineTaskId(raw.following)
+    if (
+      owner?.type === TaskType.Magnet &&
+      owner.engineTaskId === raw.following &&
+      (!owner.infoHash || owner.infoHash === raw.infoHash) &&
+      !handoffs.has(raw.following)
+    ) {
+      handoffs.set(raw.following, raw.gid)
+    }
+  }
+
+  for (const [oldGid, nextGid] of handoffs) {
+    skippedGids.add(oldGid)
+    const existing = deps.taskManager.getByEngineTaskId(oldGid)
+    if (deps.taskManager.isEngineTaskIdRetired(oldGid)) {
+      if (existing) skippedGids.add(nextGid)
+      continue
+    }
+    if (!existing) {
+      deps.retireMetadataGid(oldGid)
       continue
     }
 
-    skippedGids.add(raw.gid)
-    const existing = deps.taskManager.getByEngineTaskId(raw.gid)
-    if (existing) {
-      const nextOwner = deps.taskManager.getByEngineTaskId(nextGid)
-      if (!nextOwner || nextOwner.id === existing.id) {
-        let followedRaw = rawByGid.get(nextGid)
-        if (!followedRaw && deps.lookupFollowedTask) {
-          try {
-            followedRaw = (await deps.lookupFollowedTask(nextGid)) ?? undefined
-          } catch (err) {
-            deps.log.warn(
-              { err, taskId: existing.id, fromGid: raw.gid, toGid: nextGid },
-              'failed to lookup followed BT task during magnet rebind'
-            )
-          }
+    // A previously split task must not lose its metadata result while the
+    // child belongs to a different application task.
+    const nextOwner = deps.taskManager.getByEngineTaskId(nextGid)
+    if (nextOwner) {
+      if (nextOwner.id === existing.id) deps.retireMetadataGid(oldGid)
+      continue
+    }
+
+    skippedGids.add(nextGid)
+    if (deps.taskManager.isEngineTaskIdRetired(nextGid)) continue
+    deps.taskManager.reserveEngineTaskId(nextGid)
+    const context = { taskId: existing.id, fromGid: oldGid, toGid: nextGid }
+    try {
+      let followedRaw = rawByGid.get(nextGid)
+      if (!followedRaw && deps.lookupFollowedTask) {
+        try {
+          followedRaw = (await deps.lookupFollowedTask(nextGid)) ?? undefined
+        } catch (err) {
+          deps.log.warn(
+            { ...context, err },
+            'failed to lookup followed BT task during magnet rebind'
+          )
         }
+      }
+      const rebind = async () => {
+        if (deps.taskManager.getById(existing.id) !== existing) return false
         const rebound = buildReboundMagnetTask(
           existing,
-          raw.gid,
+          oldGid,
           nextGid,
           followedRaw,
           now
         )
-        try {
-          await deps.persistTask(rebound)
-          if (deps.taskManager.getById(existing.id) === existing) {
-            deps.taskManager.set(existing.id, rebound)
-            dirty = true
-            deps.log.info(
-              {
-                taskId: existing.id,
-                fromGid: raw.gid,
-                toGid: nextGid,
-                name: rebound.name,
-              },
-              'rebound direct magnet task to followed BT gid'
-            )
-          }
-        } catch (err) {
-          deps.log.warn(
-            { err, taskId: existing.id, fromGid: raw.gid, toGid: nextGid },
-            'failed to persist followed magnet gid rebind'
-          )
-          // 持久化失败时保留下次轮询重试机会，但本次仍跳过避免误把元数据标为已完成
-          continue
-        }
+        await deps.persistTask(rebound)
+        if (deps.taskManager.getById(existing.id) !== existing) return false
+        deps.taskManager.set(existing.id, rebound)
+        deps.log.info(
+          { ...context, name: rebound.name },
+          'rebound direct magnet task to followed BT gid'
+        )
+        return true
       }
+      const rebound = deps.runTaskMutation
+        ? await deps.runTaskMutation([existing.id], rebind)
+        : await rebind()
+      if (!rebound) continue
+      skippedGids.delete(nextGid)
+      dirty = true
+      deps.retireMetadataGid(oldGid)
+    } catch (err) {
+      deps.log.warn(
+        { ...context, err },
+        'failed to persist followed magnet gid rebind'
+      )
+    } finally {
+      deps.taskManager.releaseEngineTaskIdReservation(nextGid)
     }
-
-    deps.retireMetadataGid(raw.gid)
   }
 
   return { skippedGids, dirty }

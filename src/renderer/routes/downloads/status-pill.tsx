@@ -3,6 +3,7 @@ import { cn } from '@renderer/lib/utils'
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
 import {
   getMediaPhaseLabel,
+  isMagnetMetadataStage,
   isMediaProcessing,
 } from '@shared/utils/media-progress'
 import { useTranslation } from 'react-i18next'
@@ -35,7 +36,10 @@ export function StatusPill({
   const tone = getStatusTone(
     task && isMediaProcessing(task) ? TaskStatus.Finalizing : status
   )
-  const label = (task && getMediaPhaseLabel(task)) || LABEL_KEY[status]
+  const label =
+    task && status === TaskStatus.Error && isMagnetMetadataStage(task)
+      ? 'panel.downloads.inspector.btDiagnostics.metadataError'
+      : (task && getMediaPhaseLabel(task)) || LABEL_KEY[status]
   return (
     <span
       data-testid="task-status-pill"

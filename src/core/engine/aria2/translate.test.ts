@@ -61,6 +61,38 @@ describe('BT seeder counts', () => {
   })
 })
 
+it('keeps acquired magnet metadata bytes out of payload progress', () => {
+  const metadata = makeRaw({
+    totalLength: '728',
+    completedLength: '728',
+    infoHash: '250ad3cd243ef9ea7ba236dc4210f4ab2c4414c2',
+    files: [
+      {
+        index: '1',
+        path: '[METADATA]payload.bin',
+        length: '728',
+        completedLength: '728',
+        selected: 'true',
+        uris: [],
+      },
+    ],
+  })
+  expect(translateRawToTask(metadata)).toMatchObject({
+    type: TaskType.Magnet,
+    status: TaskStatus.FetchingMetadata,
+    totalBytes: 0,
+    downloadedBytes: 0,
+    progress: 0,
+    fileCount: 0,
+  })
+  expect(
+    translateRawToTask({ ...metadata, status: 'error', errorCode: '7' })
+  ).toMatchObject({
+    status: TaskStatus.Error,
+    errorCode: DownloadErrorCode.BtMetadataFailed,
+  })
+})
+
 describe('BT listening port failures', () => {
   it('classifies the engine bind failure for ordinary torrent tasks', () => {
     const raw = makeRaw({

@@ -713,6 +713,9 @@
       "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
+          "metadataError": "Metadata stage failed",
+          "metadataRecoveryFailed": "The download could not be restored from the magnet metadata stage.",
+          "metadataRecoveryHint": "Check whether the download already exists. To try again, add the original magnet link or torrent file and keep any existing files.",
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
           "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
           "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
