@@ -91,8 +91,8 @@
     "category": "public.app-category.utilities",
     "type": "distribution",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
-    "bundleShortVersion": "2.4.8",
-    "bundleVersion": "2.4.8",
+    "bundleShortVersion": "1.0.0",
+    "bundleVersion": "1.0.0",
     "minimumSystemVersion": "13.0",
     "hardenedRuntime": true,
     "gatekeeperAssess": false,
@@ -161,7 +161,12 @@
   },
   "win": {
     "target": ["nsis", "zip"],
+    "icon": "public/mydownloader-icon.png",
+    "extraFiles": [
+      { "from": "./build/windows-portable-data.txt", "to": "data/README.txt" }
+    ],
     "extraResources": [
+      { "from": "./LICENSE", "to": "./LICENSE" },
       { "from": "./extra/aria2.conf", "to": "./extra/aria2.conf" },
       { "from": "./dist/builtin-plugins", "to": "./builtin-plugins" },
       { "from": "./extra/win32/${arch}/", "to": "./extra/win32/${arch}/" },
@@ -333,6 +338,7 @@
     ]
   },
   "beforePack": "./scripts/before-pack-verify.mjs",
+  "afterPack": "./scripts/prepare-windows-uninstall.mjs",
   "beforeBuild": "./scripts/before-build-use-staged-dependencies.mjs",
   "artifactBuildCompleted": "./scripts/finalize-appimage-artifact.mjs",
   "publish": null

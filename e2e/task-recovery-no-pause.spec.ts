@@ -104,11 +104,24 @@ async function terminateManagedAria2(
   // Re-inspect immediately before signaling. The trusted test-owned record,
   // listening port, executable and launch markers must still identify the
   // same process, preventing a stale PID from terminating an unrelated task.
-  await assertManagedAria2(inspector, owner)
-  // Preserve aria2's own recovery checkpoint while still terminating the
-  // separately managed process. Electron itself was hard-killed above, so no
-  // Motrix shutdown/pause hook participates in this path.
-  process.kill(owner.pid, 'SIGTERM')
+  const listening = await inspector.inspectListeningPort(owner.rpcPort)
+  if (
+    listening?.pid === owner.pid &&
+    /^aria2c(?:\.exe)?$/i.test(listening.name) &&
+    owner.argumentMarkers.every((marker) =>
+      listening.commandLine?.includes(marker)
+    ) &&
+    (!listening.executablePath ||
+      samePath(listening.executablePath, owner.binaryPath))
+  ) {
+    // Electron was hard-killed above. If its job did not already stop aria2,
+    // terminate the separately managed engine without invoking app hooks.
+    try {
+      process.kill(owner.pid, 'SIGTERM')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+    }
+  }
   await expect
     .poll(() => inspector.isAlive(owner.pid), { timeout: 10_000 })
     .toBe(false)
@@ -146,13 +159,11 @@ test.describe('task recovery — no pause', () => {
     let app: ElectronApplication | undefined
 
     try {
-      // Below aria2's default split threshold this remains a single response;
-      // 2 MB at 256 KB/s gives polling time to persist non-zero progress while
-      // keeping both launch legs within the E2E timeout.
+      // Keep the download active across aria2's 15-second native checkpoint.
       fx = await startHttpFixture({
-        size: 2 * 1024 * 1024,
+        size: 12 * 1024 * 1024,
         etag: 'motrix-recovery-v1',
-        throttleBytesPerSecond: 256 * 1024,
+        throttleBytesPerSecond: 512 * 1024,
       })
 
       app = await launchMotrix({ userDataDir, rpcPort })
@@ -169,12 +180,9 @@ test.describe('task recovery — no pause', () => {
       await main.getByRole('link', { name: 'Downloads' }).click()
       await expect
         .poll(async () => (await readFirstTask(main))?.downloadedBytes ?? 0, {
-          timeout: 15_000,
+          timeout: 22_000,
         })
-        // Cross at least one aria2 piece boundary. Killing inside the first
-        // piece legitimately causes a resumed request to begin at byte zero,
-        // which would not prove that the checkpoint retained any body bytes.
-        .toBeGreaterThanOrEqual(1024 * 1024 + 128 * 1024)
+        .toBeGreaterThan(8 * 1024 * 1024)
 
       const taskBefore = await readFirstTask(main)
       expect(taskBefore?.id).toBeTruthy()
@@ -188,8 +196,11 @@ test.describe('task recovery — no pause', () => {
       // exact managed aria2 child. Relaunching on the same RPC port is the key
       // regression guard: a surviving orphan can no longer masquerade as a
       // successful recovery.
-      app.process().kill('SIGKILL')
-      await app.waitForEvent('close', { timeout: 5_000 }).catch(() => {})
+      const electronPid = await app.evaluate(() => process.pid)
+      process.kill(electronPid, 'SIGKILL')
+      await expect
+        .poll(() => inspector.isAlive(electronPid), { timeout: 10_000 })
+        .toBe(false)
       app = undefined
       await terminateManagedAria2(inspector, owner)
 

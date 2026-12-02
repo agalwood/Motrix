@@ -131,6 +131,7 @@ import {
   TrackerSyncer,
 } from '@core/tracker'
 import { TaskTrackerRepository } from '@core/tracker/task-tracker-repository'
+import { PLUGIN_HOST_VERSION } from '@shared/constants'
 import { resolveSupportedLocale } from '@shared/constants/locales'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
@@ -243,6 +244,7 @@ async function main() {
   // ─── Platform ─────────────────────────────────────────────────
   const platform = createNodePlatformServices()
   const appVersion = process.env.MOTRIX_APP_VERSION ?? packageJson.version
+  const hostVersion = process.env.MOTRIX_APP_VERSION ?? PLUGIN_HOST_VERSION
   const runtimeDirectories = await prepareServerRuntimeDirectories({
     dataDir: platform.userDataDir,
     tempDirValue: process.env.MOTRIX_TEMP_DIR,
@@ -676,7 +678,7 @@ async function main() {
     pluginsDir,
     builtinDir,
     stateStore: pluginStateStore,
-    hostVersion: appVersion,
+    hostVersion,
     hostLanguage,
     devPath,
     communityDirectoryPolicy: createServerCommunityPluginPolicy({
@@ -688,7 +690,7 @@ async function main() {
   await pluginRegistry.discover()
   if (!shellAsyncWork.isAccepting()) return
   const pluginCapHost = await createServerCapabilityHost({
-    appVersion,
+    appVersion: hostVersion,
     hostLanguage,
     db: db.database,
     userDataDir: platform.userDataDir,
@@ -735,7 +737,7 @@ async function main() {
       serverDir,
       '../core/plugin/host/quick-js-worker.cjs'
     ),
-    appVersion,
+    appVersion: hostVersion,
     runtime: 'server',
     hostLanguage,
     pluginGrants,
@@ -759,7 +761,6 @@ async function main() {
     pluginsDir,
   })
 
-  const hostVersion = appVersion
   const registryClient = new RegistryClient({
     fetchImpl: pluginHttpClient.fetch,
     cachePath: path.join(platform.userDataDir, REGISTRY_CACHE_FILENAME),
@@ -1745,7 +1746,7 @@ async function main() {
           devPath,
           pluginRegistry,
           pluginHost,
-          appVersion
+          hostVersion
         )
         if (!shellAsyncWork.isAccepting()) {
           await handle.close()

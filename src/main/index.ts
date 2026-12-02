@@ -141,7 +141,7 @@ import {
 } from '@core/tracker'
 import { TaskTrackerRepository } from '@core/tracker/task-tracker-repository'
 import type { NatManager } from '@motrix/nat'
-import { APP_ID, APP_NAME } from '@shared/constants'
+import { APP_ID, APP_NAME, PLUGIN_HOST_VERSION } from '@shared/constants'
 import { DEFAULT_LOCALE, type SupportedLocale } from '@shared/constants/locales'
 import { LEGACY_MIGRATION_INVITATION_ROUTE } from '@shared/lib/legacy-import-navigation'
 import {
@@ -2302,14 +2302,14 @@ async function initializeMainProcess(): Promise<void> {
     builtinDir,
     overlayDir,
     stateStore: pluginStateStore,
-    hostVersion: app.getVersion(),
+    hostVersion: PLUGIN_HOST_VERSION,
     hostLanguage: pluginBootstrapLocale,
     devPath,
   })
   await pluginRegistry.discover()
   if (!mainProcessWork.isAccepting()) return
   const pluginCapHost = await createElectronCapabilityHost({
-    appVersion: app.getVersion(),
+    appVersion: PLUGIN_HOST_VERSION,
     hostLanguage: pluginBootstrapLocale,
     db: motrixDb.database,
     userDataDir: app.getPath('userData'),
@@ -2360,7 +2360,7 @@ async function initializeMainProcess(): Promise<void> {
       __dirname,
       '../core/plugin/host/quick-js-worker.cjs'
     ),
-    appVersion: app.getVersion(),
+    appVersion: PLUGIN_HOST_VERSION,
     runtime: 'electron',
     hostLanguage: resolvedApplicationLocale,
     pluginGrants,
@@ -2408,7 +2408,7 @@ async function initializeMainProcess(): Promise<void> {
         devPath,
         pluginRegistry,
         activePluginHost,
-        app.getVersion()
+        PLUGIN_HOST_VERSION
       )
       if (!mainProcessWork.isAccepting()) {
         await handle.close()
@@ -2424,7 +2424,7 @@ async function initializeMainProcess(): Promise<void> {
     registry: pluginRegistry,
     stateStore: pluginStateStore,
     capabilityHost: pluginCapHost,
-    hostVersion: app.getVersion(),
+    hostVersion: PLUGIN_HOST_VERSION,
     schemaCache: commandSystem.schemas,
     ffmpegDetect: detectPluginFfmpeg,
   })
@@ -3087,7 +3087,7 @@ async function initializeMainProcess(): Promise<void> {
     fetchImpl: pluginHttpClient.fetch,
     security: pluginSecurity,
     overlayDir,
-    hostVersion: app.getVersion(),
+    hostVersion: PLUGIN_HOST_VERSION,
   })
   builtinUpdater.bindLifecycleSink({
     applyPolicyMutation: (pluginId, publish) =>
@@ -3235,7 +3235,7 @@ async function initializeMainProcess(): Promise<void> {
     publishTaskUpdateNow,
     registryClient,
     pluginFetch: pluginHttpClient.fetch,
-    hostVersion: app.getVersion(),
+    hostVersion: PLUGIN_HOST_VERSION,
     builtinUpdater,
     overlayDir,
   })
@@ -3264,7 +3264,7 @@ async function initializeMainProcess(): Promise<void> {
     pluginGrants,
     pluginsDir,
     capabilityHost: pluginCapHost,
-    hostVersion: app.getVersion(),
+    hostVersion: PLUGIN_HOST_VERSION,
     userDataDir: platform.userDataDir,
     speedLimitController,
     updateManager,

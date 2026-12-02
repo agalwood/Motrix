@@ -1,0 +1,3 @@
+MyDownloader uses this directory for its portable Windows profile.
+Keep this directory alongside MyDownloader.exe to keep settings and sessions
+with the extracted application.
