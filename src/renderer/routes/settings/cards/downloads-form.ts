@@ -2,6 +2,7 @@ import { settingsValidationError } from '@renderer/lib/settings-validation'
 import { DEFAULT_ENGINE_SETTINGS } from '@shared/schemas'
 import { DEFAULT_APP_SETTINGS } from '@shared/schemas/app-settings'
 import { downloadsSettingsSchema } from '@shared/schemas/downloads-settings'
+import { DEFAULT_MEDIA_SETTINGS } from '@shared/schemas/media-settings'
 import { DEFAULT_SPEED_LIMIT_SETTINGS } from '@shared/schemas/speed-limit'
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
@@ -59,6 +60,9 @@ export const DOWNLOADS_DEFAULTS: DownloadsFields = {
     speedLimitUnits: DEFAULT_APP_SETTINGS.speedLimitUnits,
   },
   engine: ENGINE_DEFAULTS,
+  media: {
+    hlsMaxConcurrentSegments: DEFAULT_MEDIA_SETTINGS.hlsMaxConcurrentSegments,
+  },
   // Source of truth: src/shared/schemas/speed-limit.ts (DEFAULT_SPEED_LIMIT_SETTINGS).
   speedLimit: DEFAULT_SPEED_LIMIT_SETTINGS,
 }

@@ -6,6 +6,7 @@ import {
   PieceSizeIcon,
   ServerConnectionsIcon,
 } from '@renderer/components/icons'
+import { PresetChips } from '@renderer/components/settings-kit/preset-chips'
 import { SettingsSelectTrigger } from '@renderer/components/settings-kit/settings-select-trigger'
 import {
   FormControl,
@@ -15,6 +16,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@renderer/components/ui/form'
+import { Input } from '@renderer/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -32,7 +34,7 @@ import { getDownloadPerformanceUrl } from '@shared/external-urls'
 import { MAX_CONNECTIONS_PER_SERVER } from '@shared/schemas/engine-settings'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { type DownloadsFields, MB } from './downloads-form'
+import { type DownloadsFields, downloadsFormSchema, MB } from './downloads-form'
 import { EngineNumberSettingRow } from './engine-number-setting-row'
 
 type PerformanceMetric = {
@@ -290,6 +292,59 @@ export function PerformanceSection({
           { label: '20', value: 20 },
           { label: '30', value: 30 },
         ]}
+      />
+      <FormField
+        control={form.control}
+        name="media.hlsMaxConcurrentSegments"
+        render={({ field }) => (
+          <FormItem className="space-y-2">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <FormLabel>
+                  {t('settings.downloads.performance.hlsMaxConcurrentSegments')}
+                </FormLabel>
+                <FormDescription className="text-xs">
+                  {t(
+                    'settings.downloads.performance.hlsMaxConcurrentSegmentsDesc'
+                  )}
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Input
+                  {...field}
+                  type="number"
+                  min={
+                    downloadsFormSchema.shape.media.shape
+                      .hlsMaxConcurrentSegments.minValue ?? undefined
+                  }
+                  max={
+                    downloadsFormSchema.shape.media.shape
+                      .hlsMaxConcurrentSegments.maxValue ?? undefined
+                  }
+                  step={1}
+                  data-testid="media-hls-concurrency-input"
+                  className="w-30 h-8"
+                  value={Number.isFinite(field.value) ? field.value : ''}
+                  onChange={(event) =>
+                    field.onChange(event.target.valueAsNumber)
+                  }
+                />
+              </FormControl>
+            </div>
+            <FormMessage className="text-xs" />
+            <PresetChips
+              name="media.hlsMaxConcurrentSegments"
+              options={[
+                { label: '1', value: 1 },
+                { label: '4', value: 4 },
+                { label: '8', value: 8 },
+                { label: '16', value: 16 },
+                { label: '32', value: 32 },
+                { label: '64', value: 64 },
+              ]}
+            />
+          </FormItem>
+        )}
       />
     </>
   )

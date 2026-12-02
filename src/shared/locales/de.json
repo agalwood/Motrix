@@ -1682,6 +1682,8 @@
             "desc": "Verbindungen, Segmentgröße und Cache festlegen."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Gleichzeitige Downloads",
         "maxConcurrentDownloadsDesc": "Weitere Aufgaben warten in der Warteschlange.",
         "maxConnectionPerServer": "Max. Verbindungen pro Server",

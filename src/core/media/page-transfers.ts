@@ -21,8 +21,8 @@ export function createPageTransfers(
 ) {
   const coordinator = new MediaTaskCoordinator({
     ...deps,
-    makeDownloader: (tmpDir) =>
-      new SegmentDownloader({ aria2: deps.segmentAria2, tmpDir }),
+    makeDownloader: (tmpDir, slots) =>
+      new SegmentDownloader({ aria2: deps.segmentAria2, tmpDir, slots }),
     decryptor: new SegmentDecryptor(),
     assemble: assembleSegments,
     makeFfmpeg: () => new FfmpegService(),

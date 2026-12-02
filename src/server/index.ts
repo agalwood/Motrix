@@ -1448,6 +1448,8 @@ async function main() {
     channel: settingsManager.getApp().updateChannel,
   })
   const pageTransfers = createPageTransfers({
+    getHlsMaxConcurrentSegments: () =>
+      settingsManager.getMedia().hlsMaxConcurrentSegments,
     mediaMetaStore,
     taskManager,
     eventBus,
@@ -1598,6 +1600,10 @@ async function main() {
     bridgeControl: bridgeManager,
     getMediaSegmentGids: (taskId) =>
       pageTransfers.coordinator.getActiveSegmentGids(taskId),
+    pauseMedia: (taskId, pauseGid) =>
+      pageTransfers.coordinator.pause(taskId, pauseGid),
+    resumeMedia: (taskId, resumeGid) =>
+      pageTransfers.coordinator.resume(taskId, resumeGid),
     cancelMedia: (taskId) => pageTransfers.coordinator.cancel(taskId),
     aria2BinaryPath: platform.aria2BinaryPath,
     finalNamePicker,
@@ -2420,7 +2426,15 @@ async function main() {
         authorizeTaskWrite: nasTaskAccess?.authorizeWrite,
         authorizeTaskRemoval: nasTaskAccess?.authorizeRemoval,
         getMediaSegmentGids: (taskId: string) =>
-          receiver?.getMediaSegmentGids(taskId) ?? [],
+          pageTransfers.coordinator.getActiveSegmentGids(taskId),
+        pauseMedia: (
+          taskId: string,
+          pauseGid: (gid: string) => Promise<void>
+        ) => pageTransfers.coordinator.pause(taskId, pauseGid),
+        resumeMedia: (
+          taskId: string,
+          resumeGid: (gid: string) => Promise<void>
+        ) => pageTransfers.coordinator.resume(taskId, resumeGid),
         onPauseRequested: (taskId: string) =>
           trackerManager.noteTaskControl(taskId, true),
         onResumeRequested: (taskId: string) =>

@@ -1476,6 +1476,57 @@ describe('server Commands.CreateTask magnet metadata selection', () => {
 
 describe('server plural task commands', () => {
   it.each(['singular', 'plural'] as const)(
+    'routes HLS controls through the scheduler for %s Web commands',
+    async (arity) => {
+      const ctx = makeFakeCtx()
+      ctx.taskManager = new TaskManager()
+      ctx.taskManager.set(
+        'media',
+        makeDownloadTask({
+          id: 'media',
+          engineTaskId: '',
+          kind: TaskKind.Hls,
+          status: TaskStatus.Downloading,
+        })
+      )
+      ctx.adapter.pauseTask = vi.fn(async () => {})
+      ctx.adapter.resumeTask = vi.fn(async () => {})
+      const control = vi.fn(
+        async (_id: string, apply: (gid: string) => Promise<void>) => {
+          await apply('scheduled-segment')
+          return true
+        }
+      )
+      const handlers = buildServerCommandHandlers({
+        ...ctx,
+        pauseMedia: control,
+        resumeMedia: control,
+        persistTask: vi.fn(async () => {}),
+        getMediaSegmentGids: () => {
+          throw new Error('Scheduler owns the segment budget')
+        },
+      } as ServerCommandContext)
+      await handlers[
+        arity === 'singular' ? Commands.PauseTask : Commands.PauseTasks
+      ]?.(arity === 'singular' ? 'media' : ['media'])
+      expect(ctx.adapter.pauseTask).toHaveBeenCalledExactlyOnceWith(
+        'scheduled-segment'
+      )
+      expect(ctx.taskManager.getById('media')?.status).toBe(TaskStatus.Paused)
+      await handlers[
+        arity === 'singular' ? Commands.ResumeTask : Commands.ResumeTasks
+      ]?.(arity === 'singular' ? 'media' : ['media'])
+      expect(ctx.adapter.resumeTask).toHaveBeenCalledExactlyOnceWith(
+        'scheduled-segment'
+      )
+      expect(ctx.taskManager.getById('media')?.status).toBe(
+        TaskStatus.Downloading
+      )
+      expect(control).toHaveBeenCalledTimes(2)
+    }
+  )
+
+  it.each(['singular', 'plural'] as const)(
     'controls media segments through %s Web commands',
     async (arity) => {
       const ctx = makeFakeCtx()

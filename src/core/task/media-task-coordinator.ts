@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type {
-  SegmentDownloader,
-  SegmentFileProgress,
-  SegmentProgress,
+import {
+  type SegmentDownloader,
+  SegmentDownloadSlots,
+  type SegmentFileProgress,
+  type SegmentProgress,
 } from '@core/download/segment-downloader'
 import {
   type FfmpegService,
@@ -18,6 +19,7 @@ import type { assembleSegments } from '@core/media/segment-assembler'
 import type { SegmentDecryptor } from '@core/media/segment-decryptor'
 import type { SegmentPlan } from '@core/media/segment-plan'
 import type { MediaPhase } from '@shared/schemas/media-progress'
+import { mediaSettingsSchema } from '@shared/schemas/media-settings'
 import type { SourceMeta } from '@shared/types/task'
 import {
   type DownloadTask,
@@ -101,7 +103,11 @@ export interface MediaCoordinatorDeps {
    * or superseded by a settings change before FFmpeg is actually spawned.
    */
   resolveFfmpegBinaryPath: () => Promise<string | null>
-  makeDownloader: (tmpDir: string) => SegmentDownloader
+  getHlsMaxConcurrentSegments?: () => number | undefined
+  makeDownloader: (
+    tmpDir: string,
+    slots?: SegmentDownloadSlots
+  ) => SegmentDownloader
   decryptor: SegmentDecryptor
   assemble: typeof assembleSegments
   makeFfmpeg: () => FfmpegService
@@ -157,6 +163,7 @@ export interface MediaCoordinatorDeps {
 interface RunState {
   mediaMetaPath: string
   downloaders: SegmentDownloader[]
+  slots?: SegmentDownloadSlots
   ffmpeg: FfmpegService | null
   tmpDir: string
   cancelled: boolean
@@ -621,13 +628,22 @@ export class MediaTaskCoordinator {
 
       // Create both downloaders up front so state.downloaders holds both (for
       // cancel + pause/resume gid lookup) and both can run concurrently.
-      const videoDownloader = this.deps.makeDownloader(videoDir)
+      const slots =
+        job.kind === 'hls'
+          ? new SegmentDownloadSlots(
+              mediaSettingsSchema.shape.hlsMaxConcurrentSegments.parse(
+                this.deps.getHlsMaxConcurrentSegments?.()
+              )
+            )
+          : undefined
+      const videoDownloader = this.deps.makeDownloader(videoDir, slots)
+      state.slots = slots
       state.downloaders.push(videoDownloader)
 
       const audioPlan = job.audio
       let audioDownloader: SegmentDownloader | null = null
       if (audioPlan) {
-        audioDownloader = this.deps.makeDownloader(audioDir)
+        audioDownloader = this.deps.makeDownloader(audioDir, slots)
         state.downloaders.push(audioDownloader)
       }
 
@@ -971,6 +987,39 @@ export class MediaTaskCoordinator {
     const state = this.running.get(taskId)
     if (!state) return []
     return state.downloaders.flatMap((d) => d.getActiveGids())
+  }
+
+  async pause(
+    taskId: string,
+    controlGid: (gid: string) => Promise<void>
+  ): Promise<boolean> {
+    const state = this.running.get(taskId)
+    if (!state || state.downloaders.length === 0) return false
+    const task = this.deps.taskManager.getById(taskId)
+    if (task?.mediaProgress?.phase !== 'downloading') return false
+    await Promise.all(
+      state.downloaders.map((downloader) => downloader.pause(controlGid))
+    )
+    return this.running.get(taskId) === state
+  }
+
+  async resume(
+    taskId: string,
+    controlGid: (gid: string) => Promise<void>
+  ): Promise<boolean> {
+    const state = this.running.get(taskId)
+    if (!state || state.downloaders.length === 0) return false
+    const task = this.deps.taskManager.getById(taskId)
+    if (task?.mediaProgress?.phase !== 'downloading') return false
+    state.slots?.setLimit(
+      mediaSettingsSchema.shape.hlsMaxConcurrentSegments.parse(
+        this.deps.getHlsMaxConcurrentSegments?.()
+      )
+    )
+    await Promise.all(
+      state.downloaders.map((downloader) => downloader.resume(controlGid))
+    )
+    return this.running.get(taskId) === state
   }
 
   // ---------------------------------------------------------------------------

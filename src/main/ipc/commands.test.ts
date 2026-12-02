@@ -27,6 +27,7 @@ import type { AppImageIntegrationView } from '@shared/types/appimage-integration
 import { CliPackageManager } from '@shared/types/cli-tool'
 import {
   TaskInstancePhase,
+  TaskKind,
   TaskStatus,
   TaskType,
   TransitionPhase,
@@ -329,6 +330,58 @@ function fakeCtx() {
 }
 
 describe('buildCommandHandlers', () => {
+  it.each(['singular', 'plural'] as const)(
+    'routes HLS controls through the scheduler for %s desktop commands',
+    async (arity) => {
+      const ctx = fakeCtx()
+      let task = makeDownloadTask({
+        id: 'media',
+        engineTaskId: '',
+        kind: TaskKind.Hls,
+        status: TaskStatus.Downloading,
+      })
+      ctx.taskManager.getById.mockImplementation(() => task)
+      ctx.taskManager.set.mockImplementation((_id, next) => {
+        task = next
+      })
+      ctx.adapter.pauseTask = vi.fn(async () => {})
+      ctx.adapter.resumeTask = vi.fn(async () => {})
+      const control = vi.fn(
+        async (_id: string, apply: (gid: string) => Promise<void>) => {
+          await apply('scheduled-segment')
+          return true
+        }
+      )
+      const handlers = buildCommandHandlers({
+        ...ctx,
+        pageTransfers: {
+          coordinator: {
+            pause: control,
+            resume: control,
+            getActiveSegmentGids: () => {
+              throw new Error('Scheduler owns the segment budget')
+            },
+          },
+        },
+      } as unknown as CommandContext)
+      await handlers[
+        arity === 'singular' ? Commands.PauseTask : Commands.PauseTasks
+      ]?.(arity === 'singular' ? 'media' : ['media'])
+      expect(ctx.adapter.pauseTask).toHaveBeenCalledExactlyOnceWith(
+        'scheduled-segment'
+      )
+      expect(task.status).toBe(TaskStatus.Paused)
+      await handlers[
+        arity === 'singular' ? Commands.ResumeTask : Commands.ResumeTasks
+      ]?.(arity === 'singular' ? 'media' : ['media'])
+      expect(ctx.adapter.resumeTask).toHaveBeenCalledExactlyOnceWith(
+        'scheduled-segment'
+      )
+      expect(task.status).toBe(TaskStatus.Downloading)
+      expect(control).toHaveBeenCalledTimes(2)
+    }
+  )
+
   it.each([
     '/custom profile/settings.json',
     'C:\\Users\\Example\\配置\\settings.json',

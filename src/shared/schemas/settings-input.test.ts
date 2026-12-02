@@ -4,6 +4,7 @@ import {
   engineSettingsInputSchema,
   engineSettingsSchema,
 } from './engine-settings'
+import { mediaSettingsInputSchema, mediaSettingsSchema } from './media-settings'
 import {
   DEFAULT_SPEED_LIMIT_SETTINGS,
   speedLimitSettingsInputSchema,
@@ -11,6 +12,28 @@ import {
 } from './speed-limit'
 
 describe('settings input validation', () => {
+  it('validates HLS segment limits while recovering old or invalid persisted settings', () => {
+    for (const value of [1, 7, 16, 64, 65, 128]) {
+      expect(
+        mediaSettingsInputSchema.shape.hlsMaxConcurrentSegments.safeParse(value)
+          .success
+      ).toBe(true)
+      expect(
+        mediaSettingsSchema.parse({ hlsMaxConcurrentSegments: value })
+          .hlsMaxConcurrentSegments
+      ).toBe(value)
+    }
+    for (const value of [undefined, 0, -1, 1.5, 129, '7', NaN, Infinity]) {
+      expect(
+        mediaSettingsInputSchema.shape.hlsMaxConcurrentSegments.safeParse(value)
+          .success
+      ).toBe(false)
+      expect(
+        mediaSettingsSchema.parse({ hlsMaxConcurrentSegments: value })
+          .hlsMaxConcurrentSegments
+      ).toBe(16)
+    }
+  })
   it('defaults concurrent downloads to 10 and preserves an existing user value', () => {
     expect(DEFAULT_ENGINE_SETTINGS.maxConcurrentDownloads).toBe(10)
     expect(

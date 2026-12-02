@@ -606,6 +606,7 @@ describe('natSettingsSchema', () => {
 describe('mediaSettingsSchema', () => {
   it('parses defaults from empty object', () => {
     expect(DEFAULT_MEDIA_SETTINGS).toEqual({
+      hlsMaxConcurrentSegments: 16,
       selectBeforeDownload: false,
       autoDownloadAfterSelectionTimeout: false,
       ffmpegBinaryPath: '',
@@ -677,6 +678,7 @@ describe('mediaSettingsSchema', () => {
     ).toEqual({
       selectBeforeDownload: false,
       autoDownloadAfterSelectionTimeout: false,
+      hlsMaxConcurrentSegments: 16,
       ffmpegBinaryPath: '/u/bin/ffmpeg',
       ffmpegStagingMB: 2048,
       ffmpegOpTimeoutSec: 600,

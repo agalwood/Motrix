@@ -9,6 +9,10 @@ import {
   GeneralSettingsErrorCodeSchema,
   SaveGeneralSettingsRequestSchema,
 } from './general-settings'
+import {
+  DEFAULT_MEDIA_SETTINGS,
+  mediaSettingsInputSchema,
+} from './media-settings'
 import { settingsUpdateResultSchema } from './settings-update'
 import { speedLimitSettingsInputSchema } from './speed-limit'
 
@@ -38,6 +42,7 @@ export const downloadsSettingsSchema = z.object({
     diskCache: true,
   }),
   speedLimit: speedLimitSettingsInputSchema,
+  media: mediaSettingsInputSchema.pick({ hlsMaxConcurrentSegments: true }),
 })
 const speed = speedLimitSettingsInputSchema
 const auto = speed.shape.auto
@@ -92,6 +97,7 @@ export const downloadsSettingsPatchSchema = z
       .strict()
       .optional(),
     engine: downloadsSettingsSchema.shape.engine.partial().strict().optional(),
+    media: downloadsSettingsSchema.shape.media.partial().strict().optional(),
     speedLimit: speedPatch.optional(),
   })
   .strict()
@@ -101,6 +107,10 @@ export const downloadsSettingsSnapshotSchema = z
     revision: z.string().uuid(),
     // Older hosts omit the opening view. Keep defaults out of write patches.
     settings: downloadsSettingsSchema.extend({
+      media: downloadsSettingsSchema.shape.media.default({
+        hlsMaxConcurrentSegments:
+          DEFAULT_MEDIA_SETTINGS.hlsMaxConcurrentSegments,
+      }),
       app: downloadsSettingsSchema.shape.app.extend({
         downloadsOpeningView:
           downloadsSettingsSchema.shape.app.shape.downloadsOpeningView.default(
