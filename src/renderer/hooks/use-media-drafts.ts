@@ -73,6 +73,7 @@ export function useMediaDrafts(
     if (removed) update()
     if (!enabled || !active || !current) return
     const start = () => {
+      const previousSize = map.size
       let slots =
         2 -
         Array.from(map.values()).filter((d) => d.status === 'loading').length
@@ -105,6 +106,7 @@ export function useMediaDrafts(
             if (map.get(row.key) === draft) update()
           })
       }
+      if (map.size !== previousSize) update()
     }
     const timer = setTimeout(start, 500)
     const draft = snapshot.get(current.key)

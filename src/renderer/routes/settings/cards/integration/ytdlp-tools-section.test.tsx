@@ -161,7 +161,7 @@ describe('yt-dlp settings', () => {
     const user = userEvent.setup()
     render(<TestForm />)
 
-    const toggle = screen.getByTestId('ytdlp-enabled-switch')
+    const toggle = screen.getByRole('switch', { name: i18n.t(`${key}.title`) })
     const advanced = screen.getByRole('button', {
       name: i18n.t('settings.integration.media.advanced'),
     })
@@ -176,6 +176,9 @@ describe('yt-dlp settings', () => {
     )
     expect(screen.queryByTitle(found.binaryPath)).toBeNull()
     await user.click(advanced)
+    expect(
+      screen.getByRole('switch', { name: i18n.t('mediaPicker.ask') })
+    ).toBeEnabled()
     expect(screen.getByTitle(found.binaryPath)).toBeVisible()
     await selectFormat(user, 'custom')
     const format = screen.getByTestId('ytdlp-format-input')

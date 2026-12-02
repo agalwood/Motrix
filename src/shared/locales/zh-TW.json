@@ -1034,9 +1034,10 @@
     }
   },
   "mediaPicker": {
-    "enableTool": "在媒體工具中啟用 yt-dlp，即可解析影片連結。",
-    "installTool": "請在媒體工具中安裝並啟用 yt-dlp。需要合併影音軌時，再安裝 FFmpeg。",
-    "installServerTool": "請在伺服器上安裝 yt-dlp，並在媒體工具中啟用。需要合併影音軌時，再安裝 FFmpeg。",
+    "openSettings": "開啟設定",
+    "enableTool": "若要下載這部影片，請在設定中開啟「網頁影片下載」。",
+    "installTool": "若要下載這部影片，請先在設定中安裝並啟用 yt-dlp。",
+    "installServerTool": "請先在伺服器上安裝 yt-dlp，再到設定中開啟「網頁影片下載」。",
     "defaultUnavailable": "預設格式無法使用",
     "noSelection": "不下載字幕",
     "manual": "人工字幕",
@@ -2227,7 +2228,7 @@
         "ffmpegRequired": "此下載需要 FFmpeg。請在「設定 → 整合 → 媒體工具」中設定並儲存後重試。",
         "advanced": "進階選項",
         "ytdlp": {
-          "title": "yt-dlp media extractor",
+          "title": "網頁影片下載",
           "description": "從影片頁面擷取影音。",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "儲存後檢查新路徑。",

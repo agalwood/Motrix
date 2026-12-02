@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { version as uuidVersion } from 'uuid'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import '@renderer/lib/i18n'
+import { i18n } from '@renderer/lib/i18n'
 import { readTorrentFile } from '@renderer/lib/parse-torrent-file'
 import type { PlatformServices } from '@renderer/platform/services'
 import { PlatformServicesProvider } from '@renderer/platform/services'
@@ -89,14 +89,19 @@ describe('AddTaskForm', () => {
     }
 
     it.each([
-      ['electron', false, true, 'Enable yt-dlp'],
-      ['web', true, false, 'Install yt-dlp on the server'],
+      ['electron', false, true, 'enableTool'],
+      ['electron', false, false, 'installTool'],
+      ['web', true, false, 'installServerTool'],
     ] as const)(
       'offers tool setup inline for a video URL on %s',
       async (kind, enabled, available, message) => {
+        const detection = Promise.withResolvers<{
+          enabled: boolean
+          available: boolean
+        }>()
         invokeMock.mockImplementation(async (channel) =>
           channel === Queries.GetYtdlpDetection
-            ? { enabled, available }
+            ? detection.promise
             : {
                 app: { autofillClipboardLinks: false },
                 media: { ytdlpEnabled: enabled },
@@ -109,9 +114,23 @@ describe('AddTaskForm', () => {
         fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), {
           target: { value: 'https://youtu.be/test' },
         })
-        expect(await screen.findByText(new RegExp(message))).toBeVisible()
+        await waitFor(() =>
+          expect(invokeMock).toHaveBeenCalledWith(Queries.GetYtdlpDetection)
+        )
+        const preview = { name: i18n.t('mediaPicker.choose') }
+        expect(screen.queryByRole('region', preview)).toBeNull()
+        await act(async () => detection.resolve({ enabled, available }))
+        expect(
+          await screen.findByText(i18n.t(`mediaPicker.${message}`))
+        ).toBeVisible()
+        expect(screen.queryByRole('region', preview)).toBeNull()
+        expect(
+          invokeMock.mock.calls.some(([cmd]) => cmd === Commands.MediaPreview)
+        ).toBe(false)
         await userEvent.click(
-          screen.getByRole('button', { name: 'Media tools' })
+          screen.getByRole('button', {
+            name: i18n.t('mediaPicker.openSettings'),
+          })
         )
         expect(onOpenMediaSettings).toHaveBeenCalledOnce()
         expect(
@@ -119,6 +138,54 @@ describe('AddTaskForm', () => {
         ).toBe(false)
       }
     )
+
+    it('waits for a fresh tool check when another video is pasted after clearing the input', async () => {
+      const recheck = Promise.withResolvers<{
+        enabled: boolean
+        available: boolean
+      }>()
+      const inspect = Promise.withResolvers<unknown>()
+      const detect = vi
+        .fn()
+        .mockResolvedValueOnce({ enabled: true, available: true })
+        .mockReturnValue(recheck.promise)
+      invokeMock.mockImplementation(async (command, input) => {
+        if (command === Queries.GetYtdlpDetection) return detect()
+        if (command === Commands.MediaPreview && input.action === 'inspect')
+          return inspect.promise
+        if (command === Queries.GetSettings)
+          return {
+            app: { autofillClipboardLinks: false },
+            media: { ytdlpEnabled: true },
+          }
+        return null
+      })
+      renderForm()
+      const urls = screen.getByRole('textbox', { name: 'URLs' })
+      const preview = { name: i18n.t('mediaPicker.choose') }
+      fireEvent.change(urls, { target: { value: 'https://youtu.be/first' } })
+      expect(await screen.findByRole('region', preview)).toBeVisible()
+      await act(async () =>
+        inspect.resolve({
+          title: 'First video',
+          heights: [],
+          defaultHeight: null,
+          subtitles: [],
+        })
+      )
+      expect(await screen.findByText('First video')).toBeVisible()
+      fireEvent.change(urls, { target: { value: '' } })
+      fireEvent.change(urls, { target: { value: 'https://youtu.be/second' } })
+      await waitFor(() => expect(detect).toHaveBeenCalledTimes(2))
+      expect(screen.queryByRole('region', preview)).toBeNull()
+      await act(async () =>
+        recheck.resolve({ enabled: true, available: false })
+      )
+      expect(
+        await screen.findByText(i18n.t('mediaPicker.installTool'))
+      ).toBeVisible()
+      expect(screen.queryByRole('region', preview)).toBeNull()
+    })
 
     it('cancels the old preview and creates only video waiters when deferring a mixed draft', async () => {
       let finishOld!: (value: unknown) => void

@@ -258,11 +258,13 @@ export function AddTaskForm({
     [text, explicit, taskProxy]
   )
   const tool = useVideoToolStatus(previewActive && rows.length > 0)
+  // Keep completed choices across a tool recheck. Only a ready tool starts previews.
   const drafts = useMediaDrafts(
     rows,
     taskProxy?.trim() ?? '',
-    mediaExtractionEnabled && tool.status === 'ready',
-    previewActive
+    mediaExtractionEnabled &&
+      (tool.status === 'ready' || tool.status === 'checking'),
+    previewActive && tool.status === 'ready'
   )
   const dirty = form.formState.isDirty
   const hasUnderlyingDraft = useCallback(() => {

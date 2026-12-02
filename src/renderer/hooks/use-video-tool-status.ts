@@ -6,7 +6,7 @@ import { useTransportMirror } from './use-transport-mirror'
 
 type Status = 'checking' | 'missing' | 'disabled' | 'ready' | 'failed'
 
-/** Mounted only when entering a new video. Recheck on return from tool settings. */
+/** Check on entry to a video draft and on return from tool settings. */
 export function useVideoToolStatus(active: boolean) {
   const [status, setStatus] = useState<Status>('checking')
   const { refresh } = useTransportMirror({
@@ -14,7 +14,10 @@ export function useVideoToolStatus(active: boolean) {
     refreshOnSettingsSave: true,
     refetchOnVisibility: true,
     load: async (stale) => {
-      if (!active) return
+      if (!active) {
+        setStatus('checking')
+        return
+      }
       try {
         const result = (await transport.invoke(Queries.GetYtdlpDetection)) as {
           available: boolean
@@ -41,7 +44,7 @@ export function useVideoToolStatus(active: boolean) {
   })
   const wasActive = useRef(active)
   useEffect(() => {
-    if (active && !wasActive.current) void refresh()
+    if (active !== wasActive.current) void refresh()
     wasActive.current = active
   }, [active, refresh])
   return { status, refresh }

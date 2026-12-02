@@ -1034,9 +1034,10 @@
     }
   },
   "mediaPicker": {
-    "enableTool": "在媒体工具中启用 yt-dlp，即可解析视频链接。",
-    "installTool": "请在媒体工具中安装并启用 yt-dlp。需要合并音视频时，再安装 FFmpeg。",
-    "installServerTool": "请在服务器上安装 yt-dlp，并在媒体工具中启用。需要合并音视频时，再安装 FFmpeg。",
+    "openSettings": "打开设置",
+    "enableTool": "要下载这个视频，请在设置中开启「网页视频下载」。",
+    "installTool": "要下载这个视频，请先在设置中安装并开启 yt-dlp。",
+    "installServerTool": "请先在服务器上安装 yt-dlp，再到设置中开启「网页视频下载」。",
     "defaultUnavailable": "默认格式不可用",
     "noSelection": "不下载字幕",
     "manual": "人工字幕",
@@ -2227,7 +2228,7 @@
         "ffmpegRequired": "此下载需要 FFmpeg。请在“设置 → 集成 → 媒体工具”中配置并保存后重试。",
         "advanced": "高级选项",
         "ytdlp": {
-          "title": "yt-dlp 媒体解析器",
+          "title": "网页视频下载",
           "description": "从视频页面提取音视频。",
           "refresh": "重新检测 yt-dlp",
           "pendingPath": "保存后检测新路径。",

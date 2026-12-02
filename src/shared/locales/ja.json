@@ -1034,9 +1034,10 @@
     }
   },
   "mediaPicker": {
-    "enableTool": "メディアツールで yt-dlp を有効にしてください。",
-    "installTool": "メディアツールで yt-dlp をインストールして有効にしてください。FFmpeg は音声と映像の結合時に必要です。",
-    "installServerTool": "サーバーに yt-dlp をインストールし、メディアツールで有効にしてください。FFmpeg はトラックの結合時に必要です。",
+    "openSettings": "設定を開く",
+    "enableTool": "この動画をダウンロードするには、設定で「ウェブ動画のダウンロード」をオンにしてください。",
+    "installTool": "この動画をダウンロードするには、設定で yt-dlp をインストールして有効にしてください。",
+    "installServerTool": "サーバーに yt-dlp をインストールしてから、設定で「ウェブ動画のダウンロード」をオンにしてください。",
     "defaultUnavailable": "既定の形式は利用できません",
     "noSelection": "字幕なし",
     "manual": "手動",
@@ -2227,7 +2228,7 @@
         "ffmpegRequired": "このダウンロードには FFmpeg が必要です。「設定」→「連携」→「メディアツール」で設定を保存してから、再試行してください。",
         "advanced": "詳細オプション",
         "ytdlp": {
-          "title": "yt-dlp media extractor",
+          "title": "ウェブ動画のダウンロード",
           "description": "動画ページから映像と音声を取得します。",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "保存すると新しいパスを確認します。",

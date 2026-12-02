@@ -14,7 +14,9 @@ separate video and audio streams are muxed into a single file automatically.
 
 ## Enable and configure
 
-Open **Settings → Integration → Media tools**. If Motrix finds yt-dlp, its version appears next to the tool name. Open **Advanced options** to see the current path. Turn on **yt-dlp media extractor** to resolve video page links.
+Open **Settings → Integration → Media tools**. If Motrix finds yt-dlp, its version appears next to the tool name. Open **Advanced options** to see the current path. Turn on **Web video downloads** to resolve video page links.
+
+![The yt-dlp card with quality and subtitle selection enabled in Advanced options](../screenshots/motrix-ytdlp-options-en-light.png)
 
 The desktop installer supports x64 and arm64 builds of Windows, Linux and macOS. The Mac App Store edition does not offer in-app installation. Where supported, choose **Install yt-dlp**, then **Install**. Motrix downloads the release chosen for your version of Motrix from yt-dlp’s official GitHub page, checks the file, and installs it in the Motrix tools folder. You can follow the progress or cancel while it downloads. When installation finishes, Motrix checks the installed version. If the installation fails, choose **Retry**. For a manual installation, **Download yt-dlp manually** opens the official releases page. The **yt-dlp manual** links to the upstream documentation.
 
@@ -39,7 +41,9 @@ Click **Save** to apply your changes. After a manual installation, choose **Re-d
 
 Paste a video page in **New Task → Links**. After a brief pause Motrix reads its title, duration, available formats and subtitles. When the site provides artwork, a thumbnail appears beside the title. Editing or removing a URL cancels its previous preview. Previews are local to the form and do not create a download or start a timer.
 
-**Choose before downloading** opens the quality and subtitle controls by default. Otherwise, click the format and subtitle summary below the video title to edit this download. For an unrecognized web page, select **Parse as video**. Ordinary file links keep their usual download behavior. If yt-dlp needs setup, the link form opens **Media tools**. On Server, install yt-dlp on the server or in its container. FFmpeg is needed to combine separate video and audio tracks.
+In the yt-dlp card, open **Advanced options** and turn on **Choose quality and subtitles before downloading** to show these controls in every video preview. Otherwise, click the format and subtitle summary below the video title to edit this download. For an unrecognized web page, select **Parse as video**. Ordinary file links keep their usual download behavior. If yt-dlp needs setup, choose **Open settings** in the link form to go to **Media tools**. On Server, install yt-dlp on the server or in its container. FFmpeg is needed to combine separate video and audio tracks.
+
+![The Open settings action shown below a video link when web video downloads are off](../screenshots/motrix-web-video-setup-en-light.png)
 
 For a batch, paste one link per line and use the video title to switch previews. **Download** submits the individual choices. The menu beside it can use defaults for the other videos. **Choose later** saves the videos as waiting tasks, preserves the selected settings and leaves ordinary file links in the form. Click a waiting task’s status to finish choosing. The optional 60-second timeout applies only to submitted tasks awaiting a choice. Choose later pauses it.
 
