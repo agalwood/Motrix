@@ -10,6 +10,11 @@ on:
         description: Existing stable release tag whose exact source will be packaged
         required: true
         type: string
+      release_run_id:
+        description: Successful protected-tag Build/Release run ID (optional; avoids delayed run-list indexing)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
