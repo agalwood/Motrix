@@ -446,7 +446,10 @@ describe('Aria2ConfigBuilder', () => {
 
     it('never combines text-session loading with active SQLite persistence', () => {
       const args = buildArgs(
-        makeEngineSettings({ sqlite3Persistence: true }),
+        makeEngineSettings({
+          sqlite3Persistence: true,
+          sessionSaveInterval: 13,
+        }),
         true,
         null,
         { download: 0, upload: 0 },
@@ -457,7 +460,8 @@ describe('Aria2ConfigBuilder', () => {
       expect(args).not.toContain(
         '--input-file=/home/user/.config/motrix/aria2.session'
       )
-      expect(args).not.toContain('--auto-save-interval=10')
+      expect(args).toContain('--auto-save-interval=13')
+      expect(args).toContain('--save-session-interval=13')
     })
 
     it.each([false, true])(

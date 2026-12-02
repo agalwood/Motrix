@@ -233,9 +233,11 @@ export class Aria2ConfigBuilder {
     )
     const sqliteActive =
       hasSqlitePersistence && settings.sqlite3Persistence === true
-    if (!sqliteActive) {
-      args.push('--auto-save-interval=10')
-    }
+    // This controls native byte checkpoints, independently of the task list.
+    // Keep the existing text-mode cadence and honor the setting in SQLite mode.
+    args.push(
+      `--auto-save-interval=${sqliteActive ? settings.sessionSaveInterval : 10}`
+    )
     if (loadTextSession && !sqliteActive) {
       args.push(`--input-file=${this.saveSessionPath}`)
     } else if (this.configuredInputFile) {
