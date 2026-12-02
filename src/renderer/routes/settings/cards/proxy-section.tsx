@@ -498,8 +498,6 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
                       <DropdownMenuSeparator />
                       <p className="px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">
                         {t('settings.network.proxy.scopePluginsDesc')}
-                        <br />
-                        {t('settings.network.proxy.scopeHint')}
                       </p>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -507,6 +505,9 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
               )
             }}
           />
+          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            {t('settings.network.proxy.scopeHint')}
+          </p>
 
           {/* Bypass — scope effect inlined in the title row */}
           <FormField

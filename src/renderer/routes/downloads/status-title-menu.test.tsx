@@ -14,7 +14,16 @@ beforeAll(() => {
   }
 })
 
-const counts = { all: 12, active: 4, completed: 7, error: 1 }
+const counts = {
+  all: 12,
+  active: 4,
+  downloading: 1,
+  queued: 1,
+  paused: 1,
+  seeding: 1,
+  completed: 7,
+  error: 1,
+}
 
 describe('StatusTitleMenu', () => {
   beforeEach(async () => {

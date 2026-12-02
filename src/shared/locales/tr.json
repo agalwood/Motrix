@@ -599,6 +599,10 @@
     "downloads": {
       "title": "İndirmeler",
       "heading": {
+        "downloading": "İndiriliyor",
+        "queued": "Kuyrukta",
+        "paused": "Duraklatıldı",
+        "seeding": "Paylaşılıyor",
         "all": "Tüm İndirmeler",
         "active": "Etkin İndirmeler",
         "completed": "Tamamlanan İndirmeler",
@@ -687,11 +691,23 @@
         "natHelp": "Ağ kılavuzu"
       },
       "tab": {
+        "downloading": "İndiriliyor",
+        "queued": "Kuyrukta",
+        "paused": "Duraklatıldı",
+        "seeding": "Paylaşılıyor",
         "all": "Tümü",
         "active": "Etkin",
         "completed": "Tamamlananlar",
         "error": "Hatalı"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

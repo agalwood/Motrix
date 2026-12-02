@@ -26,6 +26,7 @@ import {
 } from 'react-router'
 import { TASK_HEADER_HEIGHT, TASK_ROW_HEIGHT } from './columns'
 import { DownloadsToolbar } from './downloads-toolbar'
+import { DownloadsWorkspaceBar } from './downloads-workspace-bar'
 import {
   applyFilter,
   countTasksByTab,
@@ -433,8 +434,13 @@ export function DownloadsPage() {
           headerClassName="compact-header:py-1"
           actionsClassName="min-w-0 flex-1"
           footer={<GlobalStatsBar />}
-          contentClassName="px-6"
+          contentClassName="px-3 sm:px-4 xl:px-6"
         >
+          <DownloadsWorkspaceBar
+            tab={filter}
+            counts={counts}
+            onTabChange={onTabChange}
+          />
           {status === 'error' && hasReadySnapshot ? (
             <TaskListStaleBanner onRetry={() => void retry()} />
           ) : null}

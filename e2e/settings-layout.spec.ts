@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { Commands } from '@shared/protocol/commands'
 import { Queries } from '@shared/protocol/queries'
+import { resolveByteUnitSystem } from '@shared/schemas/byte-unit-system'
 import type { AppSettings } from '@shared/types/settings'
 import { expect, test, waitForEngineReady } from './fixtures/electron-app'
 import {
@@ -31,11 +32,16 @@ test('narrow settings keep readable cards and scroll within the panel', async ({
         ]
         return {
           overflow: element.scrollWidth > element.clientWidth,
-          titlesFit: titles.every(
-            (title) =>
-              title.offsetHeight <=
-              Number.parseFloat(getComputedStyle(title).lineHeight)
-          ),
+          titlesFit: titles.every((title) => {
+            const description = title.nextElementSibling
+            return (
+              title.scrollWidth <= title.clientWidth &&
+              title.scrollHeight <= title.clientHeight &&
+              (!description ||
+                title.getBoundingClientRect().bottom <=
+                  description.getBoundingClientRect().top)
+            )
+          }),
           documentOverflow:
             document.documentElement.scrollHeight > window.innerHeight,
         }
@@ -108,7 +114,11 @@ test('moved settings preserve draft, cancel and save behavior in the desktop hos
     !before.app.autofillClipboardLinks
   )
   expect(saved.speedLimit.base.upload).toBe(
-    123 * (before.app.byteUnitSystem === 'binary' ? 1024 : 1000)
+    123 *
+      (resolveByteUnitSystem(before.app.byteUnitSystem, process.platform) ===
+      'binary'
+        ? 1024
+        : 1000)
   )
   expect(saved.speedLimit.base.download).toBe(before.speedLimit.base.download)
   expect(saved.app.directoryPreferences).toEqual(

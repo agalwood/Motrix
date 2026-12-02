@@ -602,6 +602,10 @@
     "downloads": {
       "title": "Downloads",
       "heading": {
+        "downloading": "Baixando",
+        "queued": "Na fila",
+        "paused": "Pausado",
+        "seeding": "Semeando",
         "all": "Todos os downloads",
         "active": "Downloads ativos",
         "completed": "Downloads concluídos",
@@ -690,11 +694,23 @@
         "natHelp": "Guia de rede"
       },
       "tab": {
+        "downloading": "Baixando",
+        "queued": "Na fila",
+        "paused": "Pausado",
+        "seeding": "Semeando",
         "all": "Todos",
         "active": "Ativos",
         "completed": "Concluídos",
         "error": "Erro"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

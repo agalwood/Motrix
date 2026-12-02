@@ -35,7 +35,7 @@ function fake(overrides: Partial<DownloadTask> = {}): DownloadTask {
 }
 
 describe('isValidTab', () => {
-  it('accepts the four known tabs', () => {
+  it('accepts every configured download category', () => {
     for (const t of DOWNLOADS_TABS) expect(isValidTab(t)).toBe(true)
   })
   it.each(['', 'nope', undefined, null, 42])('rejects %j', (v) => {
@@ -109,7 +109,16 @@ describe('countTasksByTab', () => {
         fake({ id: 'error', status: TaskStatus.Error }),
         fake({ id: 'removed', status: TaskStatus.Removed }),
       ])
-    ).toEqual({ all: 3, active: 1, completed: 1, error: 1 })
+    ).toEqual({
+      all: 3,
+      active: 1,
+      downloading: 0,
+      queued: 0,
+      paused: 1,
+      seeding: 0,
+      completed: 1,
+      error: 1,
+    })
   })
 })
 

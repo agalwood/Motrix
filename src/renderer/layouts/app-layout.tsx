@@ -100,7 +100,7 @@ export function AppLayout() {
             white body background. */}
           <SidebarProvider
             className={cn(
-              'h-svh overflow-hidden bg-sidebar',
+              'h-svh overflow-hidden bg-sidebar [--sidebar-width:11.25rem]!',
               __MOTRIX_TARGET__ === 'web' && 'web-window-chrome',
               __MOTRIX_TARGET__ === 'electron' && 'electron-window-chrome',
               __MOTRIX_TARGET__ === 'electron' &&

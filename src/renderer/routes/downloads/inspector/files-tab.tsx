@@ -7,6 +7,7 @@ import { transport } from '@renderer/lib/transport'
 import { Commands } from '@shared/protocol/commands'
 import type { DownloadTask, TaskFile } from '@shared/types/task'
 import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
+import { getDownloadProgress } from '@shared/utils/media-progress'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -34,7 +35,7 @@ export function FilesTab({ task }: { task: DownloadTask }) {
   const { formatBytes } = useByteFormat()
   const isMedia = task.kind === TaskKind.Hls || task.kind === TaskKind.Mux
   const isActive = ACTIVE_DOWNLOAD.has(task.status)
-  const { files } = useTaskFiles(
+  const { files, loading } = useTaskFiles(
     task.id,
     isActive && task.status !== TaskStatus.Seeding,
     task.engineTaskId
@@ -66,11 +67,37 @@ export function FilesTab({ task }: { task: DownloadTask }) {
     })
   }
 
+  const totalSize = files.every((file) => file.size > 0)
+    ? files.reduce((sum, file) => sum + file.size, 0)
+    : null
+  const unavailable = t('panel.downloads.inspector.activity.notAvailable')
+
+  if (files.length === 0) {
+    return (
+      <p
+        role="status"
+        className="rounded-md border border-border p-3 text-xs text-muted-foreground"
+      >
+        {loading ? t('common.loading') : unavailable}
+      </p>
+    )
+  }
+
   return (
     <div className="flex min-h-26 flex-1 flex-col gap-2 border border-border rounded-md">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <span>
+          {t('panel.downloads.fileSummary', {
+            total: files.length,
+          })}
+        </span>
+        <span>
+          {t('panel.downloads.inspector.overview.totalSize')}{' '}
+          <bdi>{totalSize === null ? unavailable : formatBytes(totalSize)}</bdi>
+        </span>
+      </div>
       <FileList<TaskFile>
         scrollbar="custom"
-        showColumnHeaders={false}
         className="max-h-60"
         files={files}
         selectedIndices={selectedIndices}
@@ -82,18 +109,22 @@ export function FilesTab({ task }: { task: DownloadTask }) {
         rowTrailingLabel={t('panel.downloads.column.progress')}
         renderRowTrailing={
           isActive || isMedia
-            ? (f) => (
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {formatProgressPercent(
-                    f.progress ??
-                      (files.length === 1 && !isMedia
-                        ? task.progress
-                        : f.completedBytes / Math.max(f.size, 1)),
-                    1
-                  ).toFixed(1)}
-                  %
-                </span>
-              )
+            ? (f) => {
+                const progress =
+                  f.progress ??
+                  (files.length === 1 && !isMedia
+                    ? getDownloadProgress(task)
+                    : f.size > 0
+                      ? f.completedBytes / f.size
+                      : null)
+                return (
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {progress === null
+                      ? unavailable
+                      : `${formatProgressPercent(progress, 1).toFixed(1)}%`}
+                  </span>
+                )
+              }
             : undefined
         }
         headerClassName="rounded-t-md"

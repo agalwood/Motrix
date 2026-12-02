@@ -599,6 +599,10 @@
     "downloads": {
       "title": "Letöltések",
       "heading": {
+        "downloading": "Letöltés",
+        "queued": "Sorban áll",
+        "paused": "Szüneteltetve",
+        "seeding": "Visszaosztás",
         "all": "Összes letöltés",
         "active": "Aktív letöltések",
         "completed": "Befejezett letöltések",
@@ -687,11 +691,23 @@
         "natHelp": "Hálózati útmutató"
       },
       "tab": {
+        "downloading": "Letöltés",
+        "queued": "Sorban áll",
+        "paused": "Szüneteltetve",
+        "seeding": "Visszaosztás",
         "all": "Összes",
         "active": "Aktív",
         "completed": "Befejezett",
         "error": "Hibás"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

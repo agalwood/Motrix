@@ -971,6 +971,14 @@
         "noTasksCta": "Appuyez sur + pour en ajouter un",
         "unavailable": "Tâches indisponibles"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1278,6 +1286,10 @@
         "seeding": "Partage"
       },
       "tab": {
+        "downloading": "Téléchargement",
+        "queued": "En file d’attente",
+        "paused": "En pause",
+        "seeding": "Partage",
         "active": "Actifs",
         "all": "Tous",
         "completed": "Terminés",
@@ -1290,6 +1302,10 @@
       },
       "title": "Téléchargements",
       "heading": {
+        "downloading": "Téléchargement",
+        "queued": "En file d’attente",
+        "paused": "En pause",
+        "seeding": "Partage",
         "all": "Tous les téléchargements",
         "active": "Téléchargements actifs",
         "completed": "Téléchargements terminés",

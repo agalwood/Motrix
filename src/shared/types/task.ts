@@ -154,6 +154,8 @@ export interface DownloadTask {
 export interface BtExtension {
   peers: number
   seeds: number
+  /** True when the current engine observation supplied a seeder count. */
+  seedsKnown?: boolean
   ratio: number
   trackers: string[]
   /** Selected torrent files using the domain's 0-based indices. */

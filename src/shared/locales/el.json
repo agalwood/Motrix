@@ -969,11 +969,23 @@
         "unavailable": "Οι εργασίες δεν είναι διαθέσιμες"
       },
       "heading": {
+        "downloading": "Λήψη",
+        "queued": "Στην ουρά",
+        "paused": "Σε παύση",
+        "seeding": "Διαμοιρασμός",
         "active": "Ενεργές λήψεις",
         "all": "Όλες οι λήψεις",
         "completed": "Ολοκληρωμένες λήψεις",
         "error": "Αποτυχημένες λήψεις"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1272,6 +1284,10 @@
         "seeding": "Διαμοιρασμός"
       },
       "tab": {
+        "downloading": "Λήψη",
+        "queued": "Στην ουρά",
+        "paused": "Σε παύση",
+        "seeding": "Διαμοιρασμός",
         "active": "Ενεργές",
         "all": "Όλες",
         "completed": "Ολοκληρωμένες",

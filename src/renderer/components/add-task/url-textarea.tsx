@@ -49,9 +49,14 @@ function spliceUrls(
 interface UrlTextareaProps {
   name: FieldPath<AddTaskFormValues>
   autoFocus?: boolean
+  magnetHint?: boolean
 }
 
-export function UrlTextarea({ name, autoFocus }: UrlTextareaProps) {
+export function UrlTextarea({
+  name,
+  autoFocus,
+  magnetHint = false,
+}: UrlTextareaProps) {
   const { t } = useTranslation()
   const platform = usePlatformServices()
   const { setValue, getValues, clearErrors, formState } =
@@ -255,9 +260,17 @@ export function UrlTextarea({ name, autoFocus }: UrlTextareaProps) {
             clearErrors(name)
           }}
           onPaste={handlePaste}
-          placeholder={t('task.add.urlPlaceholder')}
+          placeholder={t(
+            magnetHint
+              ? 'panel.downloads.addSource.magnetPlaceholder'
+              : 'task.add.urlPlaceholder'
+          )}
           rows={3}
-          aria-label={t('task.add.urlsLabel')}
+          aria-label={t(
+            magnetHint
+              ? 'panel.downloads.addSource.magnetLabel'
+              : 'task.add.urlsLabel'
+          )}
           aria-invalid={invalid > 0 || Boolean(errorMessage)}
           aria-describedby={`${statusId}${errorMessage ? ` ${errorId}` : ''}`}
         />

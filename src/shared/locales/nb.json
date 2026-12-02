@@ -969,11 +969,23 @@
         "unavailable": "Oppgaver er utilgjengelige"
       },
       "heading": {
+        "downloading": "Laster ned",
+        "queued": "I kø",
+        "paused": "På pause",
+        "seeding": "Deler",
         "active": "Aktive nedlastinger",
         "all": "Alle nedlastinger",
         "completed": "Fullførte nedlastinger",
         "error": "Mislykkede nedlastinger"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1272,6 +1284,10 @@
         "seeding": "Deler"
       },
       "tab": {
+        "downloading": "Laster ned",
+        "queued": "I kø",
+        "paused": "På pause",
+        "seeding": "Deler",
         "active": "Aktive",
         "all": "Alle",
         "completed": "Fullførte",

@@ -596,6 +596,10 @@
     "downloads": {
       "title": "Unduhan",
       "heading": {
+        "downloading": "Mengunduh",
+        "queued": "Dalam antrean",
+        "paused": "Dijeda",
+        "seeding": "Seeding",
         "all": "Semua unduhan",
         "active": "Unduhan aktif",
         "completed": "Unduhan selesai",
@@ -684,11 +688,23 @@
         "natHelp": "Panduan jaringan"
       },
       "tab": {
+        "downloading": "Mengunduh",
+        "queued": "Dalam antrean",
+        "paused": "Dijeda",
+        "seeding": "Seeding",
         "all": "Semua",
         "active": "Aktif",
         "completed": "Selesai",
         "error": "Kesalahan"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

@@ -17,7 +17,16 @@ import { DEFAULT_TRAY_ICON_COLOR, trayIconColorSchema } from './tray-icon-color'
 import { windowMinimumDimensionSchema } from './window-bounds'
 
 export const appUpdateChannelSchema = z.enum(['stable', 'beta'])
-export const DOWNLOADS_TABS = ['all', 'active', 'completed', 'error'] as const
+export const DOWNLOADS_TABS = [
+  'all',
+  'active',
+  'downloading',
+  'queued',
+  'paused',
+  'seeding',
+  'completed',
+  'error',
+] as const
 export const downloadsOpeningViewSchema = z.enum([
   'remember',
   ...DOWNLOADS_TABS,

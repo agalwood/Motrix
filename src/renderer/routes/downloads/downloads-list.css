@@ -1,7 +1,7 @@
 .downloads-task-grid,
 .downloads-inspector-popup {
-  --ring: #7388a3;
-  --downloads-selection: #e4ebf3;
+  --ring: #3478ef;
+  --downloads-selection: #e4efff;
 }
 .downloads-task-row[data-alternate] {
   background: color-mix(in srgb, var(--muted) 35%, transparent);
@@ -43,8 +43,8 @@
 }
 .dark .downloads-task-grid,
 .dark .downloads-inspector-popup {
-  --ring: #97aac4;
-  --downloads-selection: #303d50;
+  --ring: #8ab8ff;
+  --downloads-selection: #23395d;
 }
 @media (prefers-reduced-motion: reduce) {
   .downloads-inspector-popup {

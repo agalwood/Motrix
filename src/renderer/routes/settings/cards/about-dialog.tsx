@@ -22,7 +22,7 @@ import { AutomaticUpdateSetting } from './automatic-update-setting'
 import type { SettingsCardDialogProps } from './card-types'
 import { useAppUpdate } from './use-app-update'
 
-const appIconUrl = `${import.meta.env.BASE_URL}app-icon.png`
+const appIconUrl = `${import.meta.env.BASE_URL}mydownloader-icon.png`
 
 interface CompactLinkProps {
   href: string

@@ -15,6 +15,9 @@ export function LinksTabPanel({
   const requestOptions = useWatch<AddTaskFormValues, 'legacyRequestOptions'>({
     name: 'legacyRequestOptions',
   })
+  const inputHint = useWatch<AddTaskFormValues, 'inputHint'>({
+    name: 'inputHint',
+  })
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {requestOptions !== undefined && (
@@ -40,7 +43,7 @@ export function LinksTabPanel({
           </AlertDescription>
         </Alert>
       )}
-      <UrlTextarea name="urls" autoFocus />
+      <UrlTextarea name="urls" autoFocus magnetHint={inputHint === 'magnet'} />
       <DirectoryPicker
         name="saveDir"
         variant="compact"

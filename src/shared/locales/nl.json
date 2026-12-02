@@ -969,11 +969,23 @@
         "unavailable": "Taken niet beschikbaar"
       },
       "heading": {
+        "downloading": "Downloaden",
+        "queued": "In wachtrij",
+        "paused": "Gepauzeerd",
+        "seeding": "Seeden",
         "active": "Actieve downloads",
         "all": "Alle downloads",
         "completed": "Voltooide downloads",
         "error": "Mislukte downloads"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1272,6 +1284,10 @@
         "seeding": "Seeden"
       },
       "tab": {
+        "downloading": "Downloaden",
+        "queued": "In wachtrij",
+        "paused": "Gepauzeerd",
+        "seeding": "Seeden",
         "active": "Actief",
         "all": "Alle",
         "completed": "Voltooid",

@@ -30,7 +30,11 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusPill } from '../status-pill'
-import { getTaskEta, getTaskSpeed } from '../task-column-values'
+import {
+  getTaskConnections,
+  getTaskEta,
+  getTaskSpeed,
+} from '../task-column-values'
 import { TaskTimestamp } from '../task-timestamp'
 import { SeedingDuration } from './seeding-duration'
 import { useTaskActions } from './use-task-actions'
@@ -172,12 +176,16 @@ export function OverviewTab({
   const muxProgress = task.mediaProgress?.muxProgress ?? null
   const downSpeed = getTaskSpeed(task, 'downloadSpeed')
   const isBt = task.type === TaskType.Bt || task.type === TaskType.Magnet
+  const connections = getTaskConnections(task)
+  const unavailable = t('panel.downloads.inspector.activity.notAvailable')
   const btDiagnosis = !isBt
     ? null
     : task.status === TaskStatus.FetchingMetadata
       ? t('panel.downloads.inspector.btDiagnostics.metadata')
-      : task.status === TaskStatus.Downloading && task.downloadSpeed === 0
-        ? (task.bt?.peers ?? task.connections) > 0
+      : task.status === TaskStatus.Downloading &&
+          downSpeed === 0 &&
+          connections !== null
+        ? connections > 0
           ? t('panel.downloads.inspector.btDiagnostics.connectedIdle')
           : t('panel.downloads.inspector.btDiagnostics.noConnectedPeers')
         : null
@@ -295,38 +303,46 @@ export function OverviewTab({
           )}
         </Card>
         <Card title={t('panel.downloads.inspector.overview.network')}>
-          {isBt && task.bt ? (
+          {isBt ? (
             <>
               <Row
                 label={t('panel.downloads.inspector.overview.peers')}
-                value={task.bt.peers}
+                value={connections ?? unavailable}
               />
               <Row
                 label={t('panel.downloads.inspector.overview.seeds')}
-                value={task.bt.seeds}
+                value={
+                  connections !== null && task.bt?.seedsKnown
+                    ? task.bt.seeds
+                    : unavailable
+                }
               />
-              <Row
-                label={t('panel.downloads.inspector.overview.ratio')}
-                value={new Intl.NumberFormat(i18n.language, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }).format(task.bt.ratio)}
-              />
-              <Row
-                label={t('panel.downloads.inspector.overview.private')}
-                value={task.bt.isPrivate ? '✓' : '—'}
-              />
+              {task.bt && (
+                <>
+                  <Row
+                    label={t('panel.downloads.inspector.overview.ratio')}
+                    value={new Intl.NumberFormat(i18n.language, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }).format(task.bt.ratio)}
+                  />
+                  <Row
+                    label={t('panel.downloads.inspector.overview.private')}
+                    value={task.bt.isPrivate ? '✓' : '—'}
+                  />
+                </>
+              )}
             </>
           ) : (
             <Row
               label={t('panel.downloads.inspector.overview.connections')}
-              value={task.connections}
+              value={connections ?? unavailable}
             />
           )}
           {isBt && (
             <Row
               label={t('panel.downloads.inspector.btDiagnostics.dhtNodes')}
-              value={t('panel.downloads.inspector.activity.notAvailable')}
+              value={unavailable}
             />
           )}
         </Card>

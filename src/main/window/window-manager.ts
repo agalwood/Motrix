@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { getLogger } from '@core/logger'
 import type { SettingsManager } from '@core/settings/settings-manager'
 import { RunMode } from '@shared/constants'
@@ -520,6 +521,9 @@ export class WindowManager {
 
     const win = new BrowserWindow({
       title: config.title,
+      ...(platform === 'win32' && {
+        icon: path.join(__dirname, '../renderer/mydownloader-icon.png'),
+      }),
       width: Math.max(config.width, config.minWidth ?? 0),
       height: Math.max(config.height, config.minHeight ?? 0),
       minWidth: config.minWidth,

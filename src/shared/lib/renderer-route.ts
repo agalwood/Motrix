@@ -4,7 +4,8 @@ export function normalizeRendererRoute(route: string): string | undefined {
     return undefined
   const [pathname, query = ''] = route.split('?')
   if (
-    !/^\/(?:downloads\/(?:all|active|completed|error)|settings(?:\/[a-z][a-z-]*)?|plugins(?:\/[a-z0-9][a-z0-9.-]*)?|trackers|notifications|migration)?$/.test(
+    !isDownloadsListRoute(pathname) &&
+    !/^\/(?:settings(?:\/[a-z][a-z-]*)?|plugins(?:\/[a-z0-9][a-z0-9.-]*)?|trackers|notifications|migration)?$/.test(
       pathname
     )
   )
@@ -17,3 +18,5 @@ export function normalizeRendererRoute(route: string): string | undefined {
   }
   return `${pathname}${safe.size ? `?${safe}` : ''}`
 }
+
+import { isDownloadsListRoute } from './task-navigation'

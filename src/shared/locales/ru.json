@@ -605,6 +605,10 @@
     "downloads": {
       "title": "Загрузки",
       "heading": {
+        "downloading": "Загрузка",
+        "queued": "В очереди",
+        "paused": "Приостановлено",
+        "seeding": "Раздача",
         "all": "Все загрузки",
         "active": "Активные загрузки",
         "completed": "Завершённые загрузки",
@@ -693,11 +697,23 @@
         "natHelp": "Руководство по сети"
       },
       "tab": {
+        "downloading": "Загрузка",
+        "queued": "В очереди",
+        "paused": "Приостановлено",
+        "seeding": "Раздача",
         "all": "Все",
         "active": "Активные",
         "completed": "Завершённые",
         "error": "Ошибки"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

@@ -605,6 +605,10 @@
     "downloads": {
       "title": "Pobieranie",
       "heading": {
+        "downloading": "Pobieranie",
+        "queued": "W kolejce",
+        "paused": "Wstrzymane",
+        "seeding": "Udostępnianie",
         "all": "Wszystkie pobrania",
         "active": "Aktywne pobrania",
         "completed": "Ukończone pobrania",
@@ -693,11 +697,23 @@
         "natHelp": "Poradnik sieciowy"
       },
       "tab": {
+        "downloading": "Pobieranie",
+        "queued": "W kolejce",
+        "paused": "Wstrzymane",
+        "seeding": "Udostępnianie",
         "all": "Wszystkie",
         "active": "Aktywne",
         "completed": "Ukończone",
         "error": "Błąd"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

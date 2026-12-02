@@ -596,6 +596,10 @@
     "downloads": {
       "title": "ダウンロード",
       "heading": {
+        "downloading": "ダウンロード中",
+        "queued": "待機中",
+        "paused": "一時停止中",
+        "seeding": "シード中",
         "all": "すべてのダウンロード",
         "active": "進行中のダウンロード",
         "completed": "完了したダウンロード",
@@ -684,11 +688,23 @@
         "natHelp": "ネットワークガイド"
       },
       "tab": {
+        "downloading": "ダウンロード中",
+        "queued": "待機中",
+        "paused": "一時停止中",
+        "seeding": "シード中",
         "all": "すべて",
         "active": "進行中",
         "completed": "完了",
         "error": "エラー"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

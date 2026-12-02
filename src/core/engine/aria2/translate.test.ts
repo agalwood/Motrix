@@ -7,6 +7,7 @@ import {
   classifyTerminalError,
   decodeAria2PeerId,
   derivePathsFromRaw,
+  translateBtExtension,
   translateErrorCode,
   translatePeer,
   translateRawToTask,
@@ -42,6 +43,23 @@ function makeRaw(overrides: Partial<Aria2RawStatus> = {}): Aria2RawStatus {
     ...overrides,
   }
 }
+
+describe('BT seeder counts', () => {
+  it.each([
+    [undefined, false],
+    ['0', true],
+  ])('handles an optional aria2 count (%s)', (numSeeders, seedsKnown) => {
+    const raw = makeRaw({
+      numSeeders,
+      bittorrent: {
+        announceList: [],
+        mode: 'single',
+        info: { name: 'sample' },
+      },
+    })
+    expect(translateBtExtension(raw)).toMatchObject({ seeds: 0, seedsKnown })
+  })
+})
 
 describe('BT listening port failures', () => {
   it('classifies the engine bind failure for ordinary torrent tasks', () => {

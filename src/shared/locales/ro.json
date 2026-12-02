@@ -972,11 +972,23 @@
         "unavailable": "Sarcinile nu sunt disponibile"
       },
       "heading": {
+        "downloading": "Se descarcă",
+        "queued": "În coadă",
+        "paused": "Pe pauză",
+        "seeding": "Se distribuie",
         "active": "Descărcări active",
         "all": "Toate descărcările",
         "completed": "Descărcări finalizate",
         "error": "Descărcări eșuate"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1284,6 +1296,10 @@
         "seeding": "Se distribuie"
       },
       "tab": {
+        "downloading": "Se descarcă",
+        "queued": "În coadă",
+        "paused": "Pe pauză",
+        "seeding": "Se distribuie",
         "active": "Active",
         "all": "Toate",
         "completed": "Finalizate",

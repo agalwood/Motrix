@@ -190,7 +190,7 @@ export function DownloadsDialog({
                       control={form.control}
                       name="app.defaultSaveDir"
                       render={({ field }) => (
-                        <FormItem className="space-y-2">
+                        <FormItem className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
                           <FormLabel>
                             {t('settings.downloads.defaultDownloadFolder')}
                           </FormLabel>

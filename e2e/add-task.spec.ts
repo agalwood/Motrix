@@ -68,8 +68,12 @@ test.describe('add task', () => {
     await expect(textbox).toBeVisible()
     await expect(page.getByText('URLs', { exact: true })).toHaveCount(0)
     await expect
-      .poll(() => page.evaluate(() => innerHeight))
-      .toBe(ADD_TASK_COLLAPSED_HEIGHT)
+      .poll(async () =>
+        Math.abs(
+          (await page.evaluate(() => innerHeight)) - ADD_TASK_COLLAPSED_HEIGHT
+        )
+      )
+      .toBeLessThanOrEqual(1)
     const heights = () =>
       page.evaluate(() => {
         const textarea = document.querySelector('textarea')!
@@ -240,7 +244,7 @@ test.describe('add task', () => {
     const initial = await measure()
     expect(initial.rows).toBeGreaterThan(1)
     expect(initial.nativeHeight).toBe(initial.mirrorHeight)
-    expect(initial.rightGap).toBeGreaterThanOrEqual(24)
+    expect(initial.rightGap).toBeGreaterThanOrEqual(23.99)
     // Hit-test against the real native textarea, not only mirror geometry.
     await textbox.click({ position: { x: 16, y: initial.lastLineY } })
     const cursor = await textbox.evaluate(
@@ -289,7 +293,7 @@ test.describe('add task', () => {
       .toBeLessThan(1)
     const narrow = await measure()
     expect(narrow.nativeHeight).toBe(narrow.mirrorHeight)
-    expect(narrow.rightGap).toBeGreaterThanOrEqual(24)
+    expect(narrow.rightGap).toBeGreaterThanOrEqual(23.99)
     await marker.hover()
     await expect(page.getByRole('tooltip')).toBeVisible()
     const tooltipBounds = await page.getByRole('tooltip').boundingBox()

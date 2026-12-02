@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultTaskColumns } from './columns'
+import { defaultTaskColumns, TASK_COLUMNS } from './columns'
 import { nextTaskSort, type TaskSort } from './sort'
 import { TaskColumnHeader } from './task-column-header'
 import { useDownloadsView } from './view-preferences'
@@ -104,7 +104,9 @@ describe('TaskColumnHeader', () => {
       screen.getByRole('separator', { name: 'Resize Name column' }),
       { key: 'ArrowRight' }
     )
-    expect(useDownloadsView.getState().columns[0].width).toBe(216)
+    expect(useDownloadsView.getState().columns[0].width).toBe(
+      TASK_COLUMNS.name.width + 16
+    )
     fireEvent.keyDown(screen.getByRole('button', { name: 'Name' }), {
       key: 'ArrowRight',
       shiftKey: true,
@@ -160,7 +162,9 @@ describe('TaskColumnHeader', () => {
       screen.getByRole('separator', { name: 'Resize Name column' }),
       { key: 'ArrowLeft' }
     )
-    expect(useDownloadsView.getState().columns[0].width).toBe(216)
+    expect(useDownloadsView.getState().columns[0].width).toBe(
+      TASK_COLUMNS.name.width + 16
+    )
     fireEvent.keyDown(screen.getByRole('button', { name: 'Name' }), {
       key: 'ArrowLeft',
       shiftKey: true,

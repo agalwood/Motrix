@@ -981,11 +981,23 @@
         "unavailable": "المهام غير متاحة"
       },
       "heading": {
+        "downloading": "جارٍ التنزيل",
+        "queued": "في قائمة الانتظار",
+        "paused": "متوقفة مؤقتًا",
+        "seeding": "التوزيع",
         "active": "التنزيلات النشطة",
         "all": "كل التنزيلات",
         "completed": "التنزيلات المكتملة",
         "error": "التنزيلات الفاشلة"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1320,6 +1332,10 @@
         "seeding": "التوزيع"
       },
       "tab": {
+        "downloading": "جارٍ التنزيل",
+        "queued": "في قائمة الانتظار",
+        "paused": "متوقفة مؤقتًا",
+        "seeding": "التوزيع",
         "active": "نشطة",
         "all": "الكل",
         "completed": "المكتملة",

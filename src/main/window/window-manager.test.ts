@@ -759,7 +759,9 @@ describe('WindowManager', () => {
     const externalEvent = { preventDefault: vi.fn() }
     const redirectEvent = { preventDefault: vi.fn() }
 
-    navigate?.(trustedEvent, 'file:///app/dist/renderer/index.html?w=add-task')
+    const trusted = pathToFileURL(path.join('/app', 'dist/renderer/index.html'))
+    trusted.searchParams.set('w', 'add-task')
+    navigate?.(trustedEvent, trusted.href)
     navigate?.(externalEvent, 'https://attacker.example/')
     redirect?.(redirectEvent, 'file:///tmp/attacker.html')
 
@@ -1493,3 +1495,6 @@ describe('WindowManager', () => {
     expect(lifecycle.loadFailed).toHaveBeenCalledWith('main', win)
   })
 })
+
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'

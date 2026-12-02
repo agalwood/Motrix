@@ -596,6 +596,10 @@
     "downloads": {
       "title": "下載",
       "heading": {
+        "downloading": "下載中",
+        "queued": "排隊中",
+        "paused": "已暫停",
+        "seeding": "做種中",
         "all": "全部下載",
         "active": "進行中的下載",
         "completed": "已完成的下載",
@@ -684,11 +688,23 @@
         "natHelp": "最佳化網路"
       },
       "tab": {
+        "downloading": "下載中",
+        "queued": "排隊中",
+        "paused": "已暫停",
+        "seeding": "做種中",
         "all": "全部",
         "active": "進行中",
         "completed": "已完成",
         "error": "錯誤"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

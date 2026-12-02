@@ -596,6 +596,10 @@
     "downloads": {
       "title": "다운로드",
       "heading": {
+        "downloading": "다운로드 중",
+        "queued": "대기열에 있음",
+        "paused": "일시 정지됨",
+        "seeding": "시딩 중",
         "all": "모든 다운로드",
         "active": "진행 중인 다운로드",
         "completed": "완료된 다운로드",
@@ -684,11 +688,23 @@
         "natHelp": "네트워크 가이드"
       },
       "tab": {
+        "downloading": "다운로드 중",
+        "queued": "대기열에 있음",
+        "paused": "일시 정지됨",
+        "seeding": "시딩 중",
         "all": "전체",
         "active": "진행 중",
         "completed": "완료됨",
         "error": "오류"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

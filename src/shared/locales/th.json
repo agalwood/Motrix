@@ -966,11 +966,23 @@
         "unavailable": "งานไม่พร้อมใช้งาน"
       },
       "heading": {
+        "downloading": "กำลังดาวน์โหลด",
+        "queued": "อยู่ในคิว",
+        "paused": "พักอยู่",
+        "seeding": "กำลังปล่อยไฟล์",
         "active": "การดาวน์โหลดที่กำลังทำงาน",
         "all": "การดาวน์โหลดทั้งหมด",
         "completed": "การดาวน์โหลดที่เสร็จสิ้น",
         "error": "การดาวน์โหลดที่ล้มเหลว"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1260,6 +1272,10 @@
         "seeding": "กำลังปล่อยไฟล์"
       },
       "tab": {
+        "downloading": "กำลังดาวน์โหลด",
+        "queued": "อยู่ในคิว",
+        "paused": "พักอยู่",
+        "seeding": "กำลังปล่อยไฟล์",
         "active": "กำลังทำงาน",
         "all": "ทั้งหมด",
         "completed": "เสร็จสิ้น",

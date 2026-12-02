@@ -36,6 +36,7 @@ const extraHeaderDraftSchema = httpHeaderSchema
 
 const linksTabSchema = z.object({
   tab: z.literal('links'),
+  inputHint: z.literal('magnet').optional(),
   urls: z.string().min(1, { message: 'task.add.errors.urlsRequired' }),
   saveDir: z.string().min(1, { message: 'task.add.errors.saveDirRequired' }),
   filename: z.string().optional(),

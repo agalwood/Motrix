@@ -1,9 +1,10 @@
+import { DOWNLOADS_TABS } from '@shared/schemas/app-settings'
 import { TaskStatus } from '@shared/types/task'
 
 export const ALL_DOWNLOADS_ROUTE = '/downloads/all'
 
 export function isDownloadsListRoute(route: string): boolean {
-  return /^\/downloads\/(all|active|completed|error)$/.test(route)
+  return DOWNLOADS_TABS.some((tab) => route === `/downloads/${tab}`)
 }
 
 export function isTaskAvailable(

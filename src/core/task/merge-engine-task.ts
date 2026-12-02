@@ -203,6 +203,7 @@ export function hasEngineTaskDelta(
     before.bt?.comment !== after.bt?.comment ||
     before.bt?.peers !== after.bt?.peers ||
     before.bt?.seeds !== after.bt?.seeds ||
+    before.bt?.seedsKnown !== after.bt?.seedsKnown ||
     before.bt?.ratio !== after.bt?.ratio
   )
 }

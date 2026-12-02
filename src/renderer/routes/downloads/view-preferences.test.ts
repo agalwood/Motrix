@@ -10,16 +10,11 @@ afterEach(() => {
 
 describe('Downloads view preferences', () => {
   it('updates the previous default layout without changing inspector preferences', () => {
-    const columns = defaultTaskColumns().map((column) => ({
+    const legacyWidths = [240, 84, 120, 100, 140, 140, 112, 112, 196, 196]
+    const columns = defaultTaskColumns().map((column, index) => ({
       ...column,
-      width:
-        column.id === 'name'
-          ? 240
-          : column.id === 'progress'
-            ? 120
-            : column.id === 'down' || column.id === 'up'
-              ? 140
-              : column.width,
+      width: legacyWidths[index],
+      visible: true,
     }))
     const saved = {
       version: 1,
@@ -72,18 +67,7 @@ describe('Downloads view preferences', () => {
         .getState()
         .columns.filter((column) => column.visible)
         .map((column) => column.id)
-    ).toEqual([
-      'name',
-      'size',
-      'progress',
-      'status',
-      'down',
-      'up',
-      'eta',
-      'connections',
-      'createdAt',
-      'finishedAt',
-    ])
+    ).toEqual(['name', 'size', 'progress', 'status', 'down', 'up', 'eta'])
   })
 
   it('clamps resizing and keeps the name visible without persisting every drag frame', () => {

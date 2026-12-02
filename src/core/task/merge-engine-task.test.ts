@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { DownloadErrorCode } from '@shared/errors'
 import type { DownloadTask, TaskInstance } from '@shared/types/task'
 import {
@@ -395,16 +396,18 @@ it('keeps share ratio cumulative when a new GID starts from zero upload', () => 
 
 it('resolves placeholder name and paths for direct magnets once BT metadata arrives (#2569)', () => {
   const hash = 'a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc'
+  const saveDir = path.resolve('downloads')
+  const resolvedPath = path.join(saveDir, 'Fedora-Workstation.iso')
   const existing = baseTask({
     name: hash,
     filename: hash,
     kind: TaskKind.Bt,
     type: TaskType.Magnet,
     status: TaskStatus.Downloading,
-    saveDir: '/downloads',
+    saveDir,
     finalName: '',
     diskPath: '',
-    finalPath: '/downloads',
+    finalPath: saveDir,
     infoHash: hash,
     instances: [{ ...instance(TaskStatus.Downloading), diskPath: '' }],
   })
@@ -424,12 +427,10 @@ it('resolves placeholder name and paths for direct magnets once BT metadata arri
     name: 'Fedora-Workstation.iso',
     filename: 'Fedora-Workstation.iso',
     finalName: 'Fedora-Workstation.iso',
-    finalPath: '/downloads/Fedora-Workstation.iso',
-    diskPath: '/downloads/Fedora-Workstation.iso',
+    finalPath: resolvedPath,
+    diskPath: resolvedPath,
   })
-  expect(merged.instances[0]?.diskPath).toBe(
-    '/downloads/Fedora-Workstation.iso'
-  )
+  expect(merged.instances[0]?.diskPath).toBe(resolvedPath)
   expect(existing.instances[0]?.diskPath).toBe('')
 })
 

@@ -596,6 +596,10 @@
     "downloads": {
       "title": "Tải xuống",
       "heading": {
+        "downloading": "Đang tải xuống",
+        "queued": "Đang trong hàng đợi",
+        "paused": "Đã tạm dừng",
+        "seeding": "Đang chia sẻ",
         "all": "Tất cả lượt tải xuống",
         "active": "Lượt tải xuống đang hoạt động",
         "completed": "Lượt tải xuống đã hoàn tất",
@@ -684,11 +688,23 @@
         "natHelp": "Hướng dẫn mạng"
       },
       "tab": {
+        "downloading": "Đang tải xuống",
+        "queued": "Đang trong hàng đợi",
+        "paused": "Đã tạm dừng",
+        "seeding": "Đang chia sẻ",
         "all": "Tất cả",
         "active": "Đang hoạt động",
         "completed": "Đã hoàn tất",
         "error": "Lỗi"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",

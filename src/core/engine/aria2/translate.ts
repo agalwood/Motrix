@@ -281,9 +281,12 @@ export function translateBtExtension(
 ): BtExtension | undefined {
   if (!raw.bittorrent) return undefined
 
+  const seeds = raw.numSeeders?.trim() ? Number(raw.numSeeders) : Number.NaN
+  const seedsKnown = Number.isSafeInteger(seeds) && seeds >= 0
   return {
     peers: Number(raw.connections) || 0,
-    seeds: Number(raw.numSeeders) || 0,
+    seeds: seedsKnown ? seeds : 0,
+    seedsKnown,
     ratio: shareRatio(Number(raw.uploadLength), Number(raw.totalLength)),
     trackers: (raw.bittorrent.announceList ?? []).flat(),
     selectedFiles:

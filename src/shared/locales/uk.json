@@ -975,11 +975,23 @@
         "unavailable": "Завдання недоступні"
       },
       "heading": {
+        "downloading": "Завантаження",
+        "queued": "У черзі",
+        "paused": "Призупинено",
+        "seeding": "Роздавання",
         "active": "Активні завантаження",
         "all": "Усі завантаження",
         "completed": "Завершені завантаження",
         "error": "Завантаження з помилками"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1296,6 +1308,10 @@
         "seeding": "Роздавання"
       },
       "tab": {
+        "downloading": "Завантаження",
+        "queued": "У черзі",
+        "paused": "Призупинено",
+        "seeding": "Роздавання",
         "active": "Активні",
         "all": "Усі",
         "completed": "Завершені",

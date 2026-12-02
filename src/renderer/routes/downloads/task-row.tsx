@@ -162,7 +162,7 @@ function TaskRowBase({
           aria-colindex={columnIndex + 2}
           className={cn(
             'min-w-0 overflow-hidden px-2 tabular-nums',
-            TASK_COLUMNS[column.id].numeric && 'text-end'
+            TASK_COLUMNS[column.id].numeric && 'whitespace-nowrap text-end'
           )}
         >
           {TASK_COLUMNS[column.id].numeric ? (

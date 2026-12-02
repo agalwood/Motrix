@@ -21,6 +21,7 @@ import { DownloadErrorCode } from '@shared/errors'
 import { Commands } from '@shared/protocol/commands'
 import type { DownloadTask } from '@shared/types/task'
 import {
+  makeDefaultBtExtension,
   TaskInstancePhase,
   TaskKind,
   TaskStatus,
@@ -88,6 +89,7 @@ const task: DownloadTask = {
   bt: {
     peers: 18,
     seeds: 3,
+    seedsKnown: true,
     ratio: 0.24,
     trackers: [],
     selectedFiles: [],
@@ -132,7 +134,7 @@ describe('OverviewTab', () => {
       )
     ).toBeInTheDocument()
     view.unmount()
-    renderOverviewTab({ ...stalled, connections: 0, bt: undefined })
+    renderOverviewTab({ ...stalled, bt: makeDefaultBtExtension() })
     expect(
       screen.getByText(/No connected peers are currently reported/)
     ).toBeInTheDocument()
@@ -150,6 +152,17 @@ describe('OverviewTab', () => {
     expect(
       screen.queryByText(/No connected peers are currently reported/)
     ).not.toBeInTheDocument()
+  })
+
+  it('distinguishes a reported zero from an unavailable seeder count', () => {
+    const bt = makeDefaultBtExtension()
+    const view = renderOverviewTab({ ...task, bt: { ...bt, seedsKnown: true } })
+    expect(screen.getByText('Seeds').parentElement).toHaveTextContent('Seeds0')
+    view.unmount()
+    renderOverviewTab({ ...task, bt: { ...bt, seedsKnown: false } })
+    expect(screen.getByText('Seeds').parentElement).toHaveTextContent(
+      'SeedsNot available'
+    )
   })
 
   beforeEach(() => {

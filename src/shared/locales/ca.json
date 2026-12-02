@@ -972,11 +972,23 @@
         "unavailable": "Tasques no disponibles"
       },
       "heading": {
+        "downloading": "Baixant",
+        "queued": "A la cua",
+        "paused": "Pausada",
+        "seeding": "Distribuint",
         "active": "Baixades actives",
         "all": "Totes les baixades",
         "completed": "Baixades completades",
         "error": "Baixades fallides"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1284,6 +1296,10 @@
         "seeding": "Distribuint"
       },
       "tab": {
+        "downloading": "Baixant",
+        "queued": "A la cua",
+        "paused": "Pausada",
+        "seeding": "Distribuint",
         "active": "Actives",
         "all": "Totes",
         "completed": "Completades",

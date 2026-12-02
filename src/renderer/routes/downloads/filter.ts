@@ -15,6 +15,21 @@ export function taskMatchesTab(task: DownloadTask, tab: DownloadsTab): boolean {
       return task.status !== TaskStatus.Removed
     case 'active':
       return taskMatchesView(task, 'active')
+    case 'downloading':
+      return (
+        task.status === TaskStatus.Downloading ||
+        task.status === TaskStatus.FetchingMetadata ||
+        task.status === TaskStatus.Finalizing
+      )
+    case 'queued':
+      return (
+        task.status === TaskStatus.Queued ||
+        task.status === TaskStatus.MetadataReady
+      )
+    case 'paused':
+      return task.status === TaskStatus.Paused
+    case 'seeding':
+      return task.status === TaskStatus.Seeding
     case 'completed':
       return task.status === TaskStatus.Completed
     case 'error':
@@ -43,6 +58,10 @@ export function countTasksByTab(
   const counts: Record<DownloadsTab, number> = {
     all: 0,
     active: 0,
+    downloading: 0,
+    queued: 0,
+    paused: 0,
+    seeding: 0,
     completed: 0,
     error: 0,
   }

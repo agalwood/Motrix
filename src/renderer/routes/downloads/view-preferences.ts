@@ -8,14 +8,23 @@ import {
 import { TASK_SORT_COLUMNS, type TaskSortColumn } from './sort'
 
 const STORAGE_KEY = 'motrix.downloads.view.v1'
-const PREVIOUS_DEFAULT_WIDTHS: Partial<Record<TaskSortColumn, number>> = {
+const VERSION_ONE_WIDTHS: Partial<Record<TaskSortColumn, number>> = {
   name: 240,
   progress: 120,
   down: 140,
   up: 140,
 }
+const VERSION_TWO_WIDTHS: Partial<Record<TaskSortColumn, number>> = {
+  name: 200,
+  size: 84,
+  progress: 104,
+  status: 100,
+  down: 128,
+  up: 128,
+  eta: 112,
+}
 const ViewPreferencesSchema = z.object({
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   columns: z
     .array(
       z.object({
@@ -36,7 +45,7 @@ const ViewPreferencesSchema = z.object({
 
 function defaults() {
   return {
-    version: 2 as const,
+    version: 3 as const,
     columns: defaultTaskColumns(),
     inspectorVisible: false,
     inspectorSnap: 'medium' as const,
@@ -56,10 +65,13 @@ function readPreferences() {
     const defaultColumns = defaultTaskColumns()
     // Only migrate the untouched old layout; preserve custom widths and order.
     const oldDefaults =
-      saved.version === 1 &&
+      saved.version < 3 &&
       columns.every((column, index) => {
         const current = defaultColumns[index]
-        const oldWidth = PREVIOUS_DEFAULT_WIDTHS[column.id] ?? current.width
+        const oldWidth =
+          (saved.version === 1 ? VERSION_ONE_WIDTHS[column.id] : undefined) ??
+          VERSION_TWO_WIDTHS[column.id] ??
+          current.width
         return (
           column.id === current.id &&
           column.visible &&
@@ -68,7 +80,7 @@ function readPreferences() {
       })
     return {
       ...saved,
-      version: 2 as const,
+      version: 3 as const,
       columns: oldDefaults ? defaultColumns : columns,
     }
   } catch {
@@ -110,7 +122,7 @@ export function createDownloadsViewStore() {
         localStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({
-            version: 2,
+            version: 3,
             columns,
             inspectorVisible,
             inspectorSnap,

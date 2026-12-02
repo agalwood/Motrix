@@ -55,7 +55,12 @@ export function getTaskConnections(task: DownloadTask): number | null {
       (task.status === TaskStatus.FetchingMetadata ||
         task.status === TaskStatus.Seeding))
   if (!active) return null
-  return isBt ? (task.bt?.peers ?? 0) : task.connections
+  const connections = isBt ? task.bt?.peers : task.connections
+  return connections != null &&
+    Number.isSafeInteger(connections) &&
+    connections >= 0
+    ? connections
+    : null
 }
 
 export function getTaskTimestamp(

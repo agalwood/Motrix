@@ -22,6 +22,7 @@ import {
   SidebarSeparator,
 } from '@renderer/components/ui/sidebar'
 import { useLegacyImportNavigation } from '@renderer/features/legacy-import/use-legacy-import-navigation'
+import { APP_NAME } from '@shared/constants'
 import { LEGACY_MIGRATION_ROUTE } from '@shared/lib/legacy-import-navigation'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
@@ -65,11 +66,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       side={direction === 'rtl' ? 'right' : 'left'}
       {...props}
     >
-      <SidebarHeader
-        style={{
-          height: 45,
-        }}
-      ></SidebarHeader>
+      <SidebarHeader className="px-3 pt-12 pb-2">
+        <span className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground group-data-[state=collapsed]/sidebar-wrapper:sr-only">
+          {APP_NAME}
+        </span>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
@@ -84,7 +85,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           render={<span />}
                           isActive={isActive}
                           tooltip={t(item.labelKey)}
-                          className="cursor-default"
+                          className="cursor-default data-[active=true]:bg-blue-100 data-[active=true]:text-blue-800 dark:data-[active=true]:bg-blue-950 dark:data-[active=true]:text-blue-200"
                         >
                           <Icon />
                           <span className="select-none">

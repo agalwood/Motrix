@@ -969,11 +969,23 @@
         "unavailable": "کارها در دسترس نیستند"
       },
       "heading": {
+        "downloading": "در حال دانلود",
+        "queued": "در صف",
+        "paused": "مکث‌شده",
+        "seeding": "توزیع",
         "active": "دانلودهای فعال",
         "all": "همهٔ دانلودها",
         "completed": "دانلودهای تکمیل‌شده",
         "error": "دانلودهای ناموفق"
       },
+      "addSource": {
+        "magnetLabel": "Magnet links",
+        "magnetPlaceholder": "Paste one magnet link or Info Hash per line",
+        "link": "Add link",
+        "magnet": "Add magnet",
+        "torrent": "Open torrent"
+      },
+      "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
           "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
@@ -1272,6 +1284,10 @@
         "seeding": "توزیع"
       },
       "tab": {
+        "downloading": "در حال دانلود",
+        "queued": "در صف",
+        "paused": "مکث‌شده",
+        "seeding": "توزیع",
         "active": "فعال",
         "all": "همه",
         "completed": "تکمیل‌شده",
