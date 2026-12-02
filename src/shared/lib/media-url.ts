@@ -121,6 +121,16 @@ function httpUrl(value: string): URL | null {
     : null
 }
 
+export function isHlsManifestUrl(value: string): boolean {
+  const url = httpUrl(value)
+  if (!url) return false
+  try {
+    return extractExtension(decodeURIComponent(url.pathname)) === '.m3u8'
+  } catch {
+    return false
+  }
+}
+
 /** Site-wide browser distribution policy, independent of automatic playback-route detection. */
 export function isYouTubeUrl(value: string): boolean {
   const url = httpUrl(value)

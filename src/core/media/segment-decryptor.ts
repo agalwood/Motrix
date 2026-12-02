@@ -1,20 +1,48 @@
 import { createDecipheriv } from 'node:crypto'
 import { admitHttpSource } from '@core/task/source-admission'
 import { cancelResponseBody, fetchSource } from './fetch-source'
+import {
+  admitMediaRequest,
+  type MediaRequestPolicy,
+} from './media-request-policy'
+
+interface KeyRequestContext {
+  headers?: Record<string, string>
+  policy?: MediaRequestPolicy
+}
 
 export class SegmentDecryptor {
   private keyCache: Map<string, Promise<Uint8Array>>
+  private readonly scopedKeyCaches = new WeakMap<
+    MediaRequestPolicy,
+    Map<string, Promise<Uint8Array>>
+  >()
 
-  private defaultFetchKey: (uri: string) => Promise<Uint8Array>
+  private defaultFetchKey: (
+    uri: string,
+    context?: KeyRequestContext
+  ) => Promise<Uint8Array>
 
-  constructor(fetchKey?: (uri: string) => Promise<Uint8Array>) {
+  constructor(
+    fetchKey?: (uri: string, context?: KeyRequestContext) => Promise<Uint8Array>
+  ) {
     this.keyCache = new Map()
 
     if (fetchKey) {
       this.defaultFetchKey = fetchKey
     } else {
-      this.defaultFetchKey = async (uri: string) => {
-        const response = await fetchSource(uri)
+      this.defaultFetchKey = async (
+        uri: string,
+        context?: KeyRequestContext
+      ) => {
+        // Plugin input không cho phép redirect ngoài host policy đã kiểm tra.
+        const response = context?.policy
+          ? await fetch(admitMediaRequest(uri, context.policy), {
+              headers: context.headers,
+              redirect: 'manual',
+              signal: AbortSignal.timeout(10_000),
+            })
+          : await fetchSource(uri, { headers: context?.headers })
         if (!response.ok) {
           await cancelResponseBody(response)
           throw new Error(`Key request failed: HTTP ${response.status}`)
@@ -84,17 +112,43 @@ export class SegmentDecryptor {
     }
   }
 
-  async getKey(uri: string): Promise<Uint8Array> {
+  async getKey(
+    uri: string,
+    headers?: Record<string, string>,
+    policy?: MediaRequestPolicy
+  ): Promise<Uint8Array> {
     uri = admitHttpSource(uri)
+    if (policy) uri = admitMediaRequest(uri, policy)
+    let cache = this.keyCache
+    if (policy) {
+      let scoped = this.scopedKeyCaches.get(policy)
+      if (!scoped) {
+        scoped = new Map()
+        this.scopedKeyCaches.set(policy, scoped)
+      }
+      cache = scoped
+    }
+    const cacheKey = headers
+      ? JSON.stringify([
+          uri,
+          Object.entries(headers).sort(([a], [b]) => a.localeCompare(b)),
+        ])
+      : uri
     // Return cached promise if available (concurrent-safe)
-    const cached = this.keyCache.get(uri)
+    const cached = cache.get(cacheKey)
     if (cached) {
       return cached
     }
 
     // Store the promise immediately to handle concurrent calls
-    const keyPromise = this.defaultFetchKey(uri)
-    this.keyCache.set(uri, keyPromise)
+    const keyPromise =
+      headers || policy
+        ? this.defaultFetchKey(uri, { headers, policy })
+        : this.defaultFetchKey(uri)
+    cache.set(cacheKey, keyPromise)
+    void keyPromise.catch(() => {
+      if (cache.get(cacheKey) === keyPromise) cache.delete(cacheKey)
+    })
 
     return keyPromise
   }

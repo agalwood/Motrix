@@ -27,6 +27,7 @@ import { useExitSnapshot } from '@renderer/hooks/use-exit-snapshot'
 import {
   defaultMediaChoice,
   useMediaDrafts,
+  usePluginMediaSupport,
   videoDraftRows,
 } from '@renderer/hooks/use-media-drafts'
 import { invalidateTaskList } from '@renderer/hooks/use-task-list'
@@ -76,6 +77,7 @@ import { AddTaskLayoutProvider } from './add-task-layout-context'
 import { FooterActions } from './footer-actions'
 import { LinksTabPanel } from './links-tab-panel'
 import { MediaDraftPanel } from './media-draft-panel'
+import { isMediaQualityChoiceAvailable } from './media-options'
 import { MediaSelectionPanel } from './media-selection-dialog'
 import {
   forgetPendingCreate,
@@ -253,19 +255,59 @@ export function AddTaskForm({
   })
   const previewActive =
     purpose === 'create' && active && tab === 'links' && !showPending
-  const rows = useMemo(
-    () => videoDraftRows(text ?? '', explicit, taskProxy?.trim() ?? ''),
-    [text, explicit, taskProxy]
+  const pluginMediaUrls = usePluginMediaSupport(
+    text ?? '',
+    taskProxy?.trim() ?? '',
+    previewActive
   )
-  const tool = useVideoToolStatus(previewActive && rows.length > 0)
-  // Keep completed choices across a tool recheck. Only a ready tool starts previews.
+  const pluginVideoIntents = useRef(new Set<string>()).current
+  useEffect(() => {
+    // Giữ ý định tải video nếu plugin bị tắt sau khi preview đã nhận URL.
+    const currentUrls = new Set(
+      parseUrlLines(text ?? '').map((line) => line.url)
+    )
+    for (const url of pluginVideoIntents)
+      if (!currentUrls.has(url)) pluginVideoIntents.delete(url)
+    for (const url of pluginMediaUrls) pluginVideoIntents.add(url)
+  }, [text, pluginMediaUrls, pluginVideoIntents])
+  const rows = useMemo(
+    () =>
+      videoDraftRows(
+        text ?? '',
+        explicit,
+        taskProxy?.trim() ?? '',
+        pluginMediaUrls
+      ),
+    [text, explicit, taskProxy, pluginMediaUrls]
+  )
+  const tool = useVideoToolStatus(
+    previewActive && rows.some((row) => !pluginMediaUrls.has(row.url))
+  )
+  const previewEnabled = useCallback(
+    (url: string) =>
+      pluginMediaUrls.has(url) ||
+      (mediaExtractionEnabled &&
+        (tool.status === 'ready' || tool.status === 'checking')),
+    [pluginMediaUrls, mediaExtractionEnabled, tool.status]
+  )
+  const canInspectPreview = useCallback(
+    (url: string) =>
+      pluginMediaUrls.has(url) ||
+      (mediaExtractionEnabled && tool.status === 'ready'),
+    [pluginMediaUrls, mediaExtractionEnabled, tool.status]
+  )
+  // Giữ lựa chọn khi recheck; mỗi URL chỉ inspect khi provider của nó sẵn sàng.
   const drafts = useMediaDrafts(
     rows,
     taskProxy?.trim() ?? '',
-    mediaExtractionEnabled &&
-      (tool.status === 'ready' || tool.status === 'checking'),
-    previewActive && tool.status === 'ready'
+    previewEnabled,
+    previewActive,
+    canInspectPreview
   )
+  const previewTool = pluginMediaUrls.has(drafts.current?.url ?? '')
+    ? { ...tool, status: 'ready' as const }
+    : tool
+  const hasMediaExtraction = mediaExtractionEnabled || pluginMediaUrls.size > 0
   const dirty = form.formState.isDirty
   const hasUnderlyingDraft = useCallback(() => {
     return Boolean(
@@ -657,21 +699,30 @@ export function AddTaskForm({
             ? videoDraftRows(
                 values.urls,
                 values.parseAsVideoUrls,
-                values.allProxy?.trim() ?? ''
+                values.allProxy?.trim() ?? '',
+                pluginMediaUrls
               )
             : []
         const rowsByLine = new Map(submissionRows.map((row) => [row.line, row]))
         for (const [index, originalRequest] of requests.entries()) {
           const request =
             originalRequest.type === 'http'
-              ? { ...originalRequest, requestId: inputs[index].id }
+              ? {
+                  ...originalRequest,
+                  requestId: inputs[index].id,
+                  ...(originalRequest.uris.length === 1 &&
+                  pluginVideoIntents.has(originalRequest.uris[0])
+                    ? { parseAsVideo: true }
+                    : {}),
+                }
               : originalRequest
           try {
             const row = rowsByLine.get(validLines[index]?.line)
             const draft = row && drafts.get(row.key)
             const media =
               purpose === 'create' &&
-              mediaExtractionEnabled &&
+              (mediaExtractionEnabled ||
+                (!!row && pluginMediaUrls.has(row.url))) &&
               request.type === 'http' &&
               !!row
             if (intent === 'later' && !media) continue
@@ -836,6 +887,8 @@ export function AddTaskForm({
       drafts,
       onSubmitSuccess,
       mediaExtractionEnabled,
+      pluginMediaUrls,
+      pluginVideoIntents,
       purpose,
       completeCurrentSubmission,
       createRequestScope,
@@ -995,7 +1048,7 @@ export function AddTaskForm({
                     previewActive && (
                       <MediaDraftPanel
                         drafts={drafts}
-                        tool={tool}
+                        tool={previewTool}
                         ask={askMedia}
                         onOpenSettings={onOpenMediaSettings}
                       />
@@ -1035,18 +1088,18 @@ export function AddTaskForm({
                 rows.some((row) => {
                   const d = drafts.get(row.key)
                   return (
-                    d?.catalog?.defaultAvailable === false &&
-                    d.choice.height === null
+                    !!d?.catalog &&
+                    !isMediaQualityChoiceAvailable(d.catalog, d.choice)
                   )
                 })
               }
               onDefer={
-                previewActive && mediaExtractionEnabled && rows.length
+                previewActive && hasMediaExtraction && rows.length
                   ? () => void form.handleSubmit((v) => onSubmit(v, 'later'))()
                   : undefined
               }
               onDefaults={
-                previewActive && mediaExtractionEnabled && rows.length > 1
+                previewActive && hasMediaExtraction && rows.length > 1
                   ? () => void form.handleSubmit((v) => onSubmit(v, 'rest'))()
                   : undefined
               }

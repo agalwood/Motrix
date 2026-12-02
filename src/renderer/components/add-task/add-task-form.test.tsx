@@ -88,6 +88,283 @@ describe('AddTaskForm', () => {
       )
     }
 
+    it.each(['electron', 'web'] as const)(
+      'previews and selects plugin quality without yt-dlp on %s',
+      async (kind) => {
+        const page = 'https://video.example/episode-202.html'
+        invokeMock.mockImplementation(async (command, input) => {
+          if (command === Queries.GetSettings)
+            return {
+              app: { autofillClipboardLinks: false },
+              media: { ytdlpEnabled: false, selectBeforeDownload: true },
+            }
+          if (command === Queries.GetYtdlpDetection)
+            return { enabled: false, available: false }
+          if (command === Commands.MediaPreview) {
+            if (input.action === 'supports')
+              return input.urls.includes(page) ? [page] : []
+            if (input.action === 'inspect')
+              return {
+                title: 'Episode 202',
+                heights: [1080, 2160],
+                defaultHeight: 1080,
+                subtitles: [],
+              }
+          }
+          if (command === Commands.MediaSelection) return []
+          return null
+        })
+        renderForm({}, { ...mockServices, kind })
+        fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), {
+          target: { value: page },
+        })
+        await screen.findByText('Episode 202', {}, { timeout: 3000 })
+        expect(screen.queryByText(/Install yt-dlp|Enable yt-dlp/)).toBeNull()
+        expect(invokeMock).not.toHaveBeenCalledWith(Queries.GetYtdlpDetection)
+        expect(
+          invokeMock.mock.calls.some(
+            ([command]) =>
+              command === Commands.CreateTask ||
+              command === Commands.MediaSelection
+          )
+        ).toBe(false)
+        await userEvent.click(screen.getByRole('combobox', { name: 'Quality' }))
+        await userEvent.click(
+          await screen.findByRole('option', { name: '2160p' })
+        )
+        await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+        await waitFor(() =>
+          expect(invokeMock).toHaveBeenCalledWith(
+            Commands.MediaSelection,
+            expect.objectContaining({ action: 'prepare' })
+          )
+        )
+        const submitted = invokeMock.mock.calls.find(
+          ([command, input]) =>
+            command === Commands.MediaSelection && input.action === 'prepare'
+        )?.[1]
+        expect(submitted.requests).toHaveLength(1)
+        expect(submitted.requests[0]).toMatchObject({
+          uris: [page],
+          parseAsVideo: true,
+        })
+        expect(
+          submitted.options[submitted.requests[0].requestId].choice
+        ).toEqual({
+          height: 2160,
+          subtitles: [],
+        })
+        expect(
+          invokeMock.mock.calls.some(
+            ([command]) => command === Commands.CreateTask
+          )
+        ).toBe(false)
+      }
+    )
+
+    it.each(['checking', 'disabled'] as const)(
+      'previews a plugin in a mixed draft while yt-dlp is %s',
+      async (status) => {
+        const pluginPage = 'https://video.example/episode-203.html'
+        const extractorPage = 'https://youtu.be/extractor'
+        const detection = Promise.withResolvers<unknown>()
+        const inspect = vi.fn(async (url: string) => ({
+          title:
+            url === pluginPage
+              ? 'Independent plugin preview'
+              : 'Unexpected extractor preview',
+          heights: [1080],
+          defaultHeight: 1080,
+          subtitles: [],
+        }))
+        invokeMock.mockImplementation(async (command, input) => {
+          if (command === Queries.GetSettings)
+            return {
+              app: { autofillClipboardLinks: false },
+              media: { ytdlpEnabled: status === 'checking' },
+            }
+          if (command === Queries.GetYtdlpDetection)
+            return status === 'checking'
+              ? detection.promise
+              : { enabled: false, available: true }
+          if (command === Commands.MediaPreview) {
+            if (input.action === 'supports')
+              return input.urls.includes(pluginPage) ? [pluginPage] : []
+            if (input.action === 'inspect') return inspect(input.url)
+          }
+          return null
+        })
+        renderForm()
+        fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), {
+          target: { value: `${extractorPage}\n${pluginPage}` },
+        })
+        expect(
+          await screen.findByText(
+            'Independent plugin preview',
+            {},
+            { timeout: 3000 }
+          )
+        ).toBeVisible()
+        expect(inspect).toHaveBeenCalledExactlyOnceWith(pluginPage)
+        expect(screen.queryByText(/Install yt-dlp|Enable yt-dlp/)).toBeNull()
+        if (status === 'checking') {
+          await act(async () =>
+            detection.resolve({ enabled: false, available: true })
+          )
+          expect(screen.getByText('Independent plugin preview')).toBeVisible()
+          expect(inspect).toHaveBeenCalledExactlyOnceWith(pluginPage)
+        }
+      }
+    )
+
+    it('forwards the named plugin source and enables download without a default source', async () => {
+      const page = 'https://video.example/episode-202.html'
+      invokeMock.mockImplementation(async (command, input) => {
+        if (command === Queries.GetSettings)
+          return {
+            app: { autofillClipboardLinks: false },
+            media: { ytdlpEnabled: false, selectBeforeDownload: true },
+          }
+        if (command === Commands.MediaPreview) {
+          if (input.action === 'supports') return [page]
+          if (input.action === 'inspect')
+            return {
+              title: 'Named source episode',
+              heights: [1080],
+              defaultHeight: null,
+              defaultAvailable: false,
+              sources: [
+                { id: 'v1', label: 'Vietsub 1080p V1', height: 1080 },
+                { id: 'v2', label: 'Vietsub 1080p V2', height: 1080 },
+              ],
+              subtitles: [],
+            }
+        }
+        if (command === Commands.MediaSelection) return []
+        return null
+      })
+      renderForm({ defaultValues: { tab: 'links', urls: page, saveDir: '/d' } })
+      await screen.findByText('Named source episode', {}, { timeout: 3000 })
+      expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
+      await userEvent.click(screen.getByRole('combobox', { name: 'Quality' }))
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Vietsub 1080p V2' })
+      )
+      expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
+      await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.MediaSelection,
+          expect.objectContaining({ action: 'prepare' })
+        )
+      )
+      const submitted = invokeMock.mock.calls.find(
+        ([command, input]) =>
+          command === Commands.MediaSelection && input.action === 'prepare'
+      )?.[1]
+      expect(submitted.options[submitted.requests[0].requestId].choice).toEqual(
+        {
+          height: null,
+          subtitles: [],
+          sourceId: 'v2',
+        }
+      )
+    })
+
+    it('preserves video intent when a plugin becomes unavailable after preview', async () => {
+      const page = 'https://video.example/episode-202.html'
+      let supported = true
+      invokeMock.mockImplementation(async (command, input) => {
+        if (command === Queries.GetSettings)
+          return {
+            app: { autofillClipboardLinks: false },
+            media: { ytdlpEnabled: false },
+          }
+        if (command === Commands.MediaPreview) {
+          if (input.action === 'supports') return supported ? [page] : []
+          if (input.action === 'inspect')
+            return {
+              title: 'Plugin episode',
+              heights: [1080],
+              defaultHeight: 1080,
+              subtitles: [],
+            }
+        }
+        if (command === Commands.CreateTask)
+          throw new Error('The video resolver is unavailable')
+        return null
+      })
+      renderForm({ defaultValues: { tab: 'links', urls: page, saveDir: '/d' } })
+      await screen.findByText('Plugin episode', {}, { timeout: 3000 })
+      supported = false
+      const { transport } = await import('@renderer/lib/transport')
+      const changed = vi
+        .mocked(transport.on)
+        .mock.calls.find(
+          ([channel]) => channel === Events.PluginStatusChanged
+        )?.[1]
+      await act(async () => changed?.({}))
+      await waitFor(() =>
+        expect(screen.queryByText('Plugin episode')).toBeNull()
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.CreateTask,
+          expect.objectContaining({ uris: [page], parseAsVideo: true })
+        )
+      )
+    })
+
+    it('ignores plugin support discovered for a previous URL', async () => {
+      const oldPage = 'https://video.example/episode-old.html'
+      const currentPage = 'https://video.example/episode-current.html'
+      let finishOld!: (value: unknown) => void
+      const oldSupport = new Promise((resolve) => {
+        finishOld = resolve
+      })
+      invokeMock.mockImplementation(async (command, input) => {
+        if (command === Queries.GetSettings)
+          return {
+            app: { autofillClipboardLinks: false },
+            media: { ytdlpEnabled: false },
+          }
+        if (command === Commands.MediaPreview) {
+          if (input.action === 'supports')
+            return input.urls.includes(oldPage) ? oldSupport : [currentPage]
+          if (input.action === 'inspect')
+            return {
+              title: 'Current plugin episode',
+              heights: [1080],
+              defaultHeight: 1080,
+              subtitles: [],
+            }
+        }
+        return null
+      })
+      renderForm()
+      const field = screen.getByRole('textbox', { name: 'URLs' })
+      fireEvent.change(field, { target: { value: oldPage } })
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.MediaPreview,
+          expect.objectContaining({ action: 'supports', urls: [oldPage] })
+        )
+      )
+      fireEvent.change(field, { target: { value: currentPage } })
+      await screen.findByText('Current plugin episode', {}, { timeout: 3000 })
+      await act(async () => finishOld([oldPage]))
+      expect(screen.getByText('Current plugin episode')).toBeVisible()
+      expect(
+        invokeMock.mock.calls.some(
+          ([command, input]) =>
+            command === Commands.MediaPreview &&
+            input.action === 'inspect' &&
+            input.url === oldPage
+        )
+      ).toBe(false)
+    })
+
     it.each([
       ['electron', false, true, 'enableTool'],
       ['electron', false, false, 'installTool'],
@@ -125,7 +402,10 @@ describe('AddTaskForm', () => {
         ).toBeVisible()
         expect(screen.queryByRole('region', preview)).toBeNull()
         expect(
-          invokeMock.mock.calls.some(([cmd]) => cmd === Commands.MediaPreview)
+          invokeMock.mock.calls.some(
+            ([cmd, input]) =>
+              cmd === Commands.MediaPreview && input?.action === 'inspect'
+          )
         ).toBe(false)
         await userEvent.click(
           screen.getByRole('button', {

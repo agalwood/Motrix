@@ -39,6 +39,14 @@ export interface TaskActionDeps {
    * downloads. Undefined for non-media call sites.
    */
   getMediaSegmentGids?: (taskId: string) => string[]
+  pauseMedia?: (
+    taskId: string,
+    controlGid: (gid: string) => Promise<void>
+  ) => Promise<boolean>
+  resumeMedia?: (
+    taskId: string,
+    controlGid: (gid: string) => Promise<void>
+  ) => Promise<boolean>
   /**
    * Persist an unpublished candidate. Shells bind this to the SessionManager
    * ownership queue; the helper never publishes the candidate before it

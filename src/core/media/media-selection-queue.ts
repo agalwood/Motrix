@@ -9,6 +9,7 @@ import {
 import path from 'node:path'
 import type { EventBus } from '@core/events/event-bus'
 import { getLogger } from '@core/logger'
+import type { PluginMediaPreview } from '@core/plugin/resolve-to-hls'
 import { SelectionTimer } from '@core/task/selection-timer'
 import { admitTaskCreateRequest } from '@core/task/source-admission'
 import { classifyMediaUrl } from '@shared/lib/media-url'
@@ -38,6 +39,7 @@ const entrySchema = mediaWaitingItemSchema.extend({
   owner: z.string(),
   request: taskCreateRequestSchema,
   protectedOptions: z.string().optional(),
+  pluginPreview: z.boolean().optional(),
   held: z.boolean(),
   useDefaultWhenReady: z.boolean(),
   choice: mediaChoiceSchema.nullable(),
@@ -51,6 +53,7 @@ interface Deps {
   userDataDir: string
   events?: Pick<EventBus, 'on' | 'off'>
   tool: Pick<ShellYtdlpResolver, 'inspect' | 'subtitles'>
+  pluginPreview?: PluginMediaPreview
   settings: () => MediaSettings
   owner?: () => string
   resumeOwner?: (owner: string, operation: () => Promise<void>) => Promise<void>
@@ -66,9 +69,13 @@ interface Deps {
 }
 function validChoice(catalog: MediaCatalog, choice: MediaChoice) {
   return (
-    (choice.height === null
-      ? catalog.defaultAvailable !== false
-      : catalog.heights.includes(choice.height)) &&
+    (choice.sourceId !== undefined
+      ? choice.height === null &&
+        catalog.sources?.some((source) => source.id === choice.sourceId) ===
+          true
+      : choice.height === null
+        ? catalog.defaultAvailable !== false
+        : catalog.heights.includes(choice.height)) &&
     choice.subtitles.every((key) =>
       catalog.subtitles.some((track) => track.key === key)
     )
@@ -101,6 +108,9 @@ export class MediaSelectionQueue {
   private stopped = false
 
   private readonly previews: MediaDraftPreviews
+  supportsPluginPreview(url: string, proxy?: string) {
+    return this.deps.pluginPreview?.supports(url, proxy) === true
+  }
   preview(raw: unknown) {
     if (this.stopped) throw new Error('Media selection is stopping')
     return this.previews.handle(
@@ -111,7 +121,7 @@ export class MediaSelectionQueue {
     )
   }
   constructor(private readonly deps: Deps) {
-    this.previews = new MediaDraftPreviews(deps.tool)
+    this.previews = new MediaDraftPreviews(deps.tool, deps.pluginPreview)
     this.dir = path.join(deps.userDataDir, 'media-selections')
   }
   private initialization?: Promise<void>
@@ -356,11 +366,17 @@ export class MediaSelectionQueue {
     signal.throwIfAborted()
     const req = entry.request
     if (req.type !== 'http') throw new Error('Invalid media request')
-    if (!this.deps.settings().ytdlpEnabled)
+    const plugin = this.supportsPluginPreview(entry.url, req.proxy)
+    if (entry.pluginPreview && !plugin)
+      throw new Error('Plugin preview is no longer available')
+    if (!this.deps.settings().ytdlpEnabled && !plugin)
       throw new Error('Media extraction disabled')
     this.deps.validateRoute?.(req.proxy)
     if (entry.phase === 'inspecting') {
-      const catalog = await this.deps.tool.inspect(entry.url, req.proxy, signal)
+      const catalog = await (plugin && this.deps.pluginPreview
+        ? this.deps.pluginPreview
+        : this.deps.tool
+      ).inspect(entry.url, req.proxy, signal)
       signal.throwIfAborted()
       const current = this.entries.get(entry.id)
       if (current?.phase !== 'inspecting' || current.request !== entry.request)
@@ -390,10 +406,13 @@ export class MediaSelectionQueue {
       })
     } else if (entry.phase === 'starting') {
       const choice = entry.choice ?? defaults
+      const selectedRequest = { ...req }
+      delete selectedRequest.mediaSourceId
       const result = await this.deps.create({
-        ...req,
+        ...selectedRequest,
         requestId: entry.id,
         ...(choice.height ? { mediaHeight: choice.height } : {}),
+        ...(choice.sourceId ? { mediaSourceId: choice.sourceId } : {}),
       })
       if (result.outcome === 'invalid-source' || result.outcome === 'conflict')
         throw new Error('Media creation failed')
@@ -470,8 +489,6 @@ export class MediaSelectionQueue {
       this.schedule()
     }
     if (action.action === 'prepare') {
-      if (!this.deps.settings().ytdlpEnabled)
-        throw new Error('Media extraction disabled')
       const batch = new Map<string, Entry>()
       const directories = new Map<string, string>()
       for (const input of action.requests) {
@@ -480,7 +497,19 @@ export class MediaSelectionQueue {
           throw new Error('Expected one media page per task')
         const url = req.uris[0],
           kind = classifyMediaUrl(url)
+        const plugin = this.supportsPluginPreview(url, req.proxy)
+        const pluginDraft = this.previews.isPluginPreview(
+          owner,
+          action.options?.[req.requestId ?? '']?.previewId,
+          url,
+          req.proxy
+        )
+        if (pluginDraft && !plugin)
+          throw new Error('Plugin preview is no longer available')
+        if (!this.deps.settings().ytdlpEnabled && !plugin)
+          throw new Error('Media extraction disabled')
         if (
+          !plugin &&
           kind !== 'video-page' &&
           (kind !== 'unknown' ||
             !req.parseAsVideo ||
@@ -521,6 +550,7 @@ export class MediaSelectionQueue {
           !validChoice(catalog, option.choice) &&
           (download ||
             option.choice.height !== null ||
+            option.choice.sourceId !== undefined ||
             option.choice.subtitles.length > 0)
         )
           throw new Error('Selection no longer available')
@@ -530,6 +560,7 @@ export class MediaSelectionQueue {
             id,
             url,
             request,
+            pluginPreview: plugin,
             owner,
             createdAt: Date.now(),
             phase: catalog ? (download ? 'starting' : 'ready') : 'inspecting',

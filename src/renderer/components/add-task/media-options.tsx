@@ -162,32 +162,46 @@ export function MediaOptions({
   hold?: () => void
 }) {
   const { t } = useTranslation()
+  const sources = catalog.sources?.length ? catalog.sources : undefined
+  const items = sources
+    ? sources.map((source) => ({
+        value: `source:${source.id}`,
+        label: source.label,
+      }))
+    : catalog.heights.map((height) => ({
+        value: String(height),
+        label: `${height}p`,
+      }))
+  const defaultLabel = sources?.find(
+    (source) => source.id === catalog.defaultSourceId
+  )?.label
   return (
     <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <Select
         value={
-          choice.height !== null
-            ? String(choice.height)
-            : catalog.defaultAvailable === false
-              ? null
-              : 'default'
+          choice.sourceId && sources
+            ? `source:${choice.sourceId}`
+            : choice.height !== null && !sources
+              ? String(choice.height)
+              : catalog.defaultAvailable === false
+                ? null
+                : 'default'
         }
         onOpenChange={(open) => {
           if (open) hold?.()
         }}
         items={[
           { value: 'default', label: t('mediaPicker.default') },
-          ...catalog.heights.map((h) => ({
-            value: String(h),
-            label: `${h}p`,
-          })),
+          ...items,
         ]}
         onValueChange={(v) => {
-          if (v)
-            edit({
-              ...choice,
-              height: v === 'default' ? null : Number(v),
-            })
+          if (!v) return
+          edit({
+            subtitles: choice.subtitles,
+            ...(v.startsWith('source:') && sources
+              ? { sourceId: v.slice('source:'.length), height: null }
+              : { height: v === 'default' ? null : Number(v) }),
+          })
         }}
       >
         <SelectTrigger
@@ -206,11 +220,15 @@ export function MediaOptions({
             disabled={catalog.defaultAvailable === false}
           >
             {t('mediaPicker.default')}
-            {catalog.defaultHeight ? ` (${catalog.defaultHeight}p)` : ''}
+            {defaultLabel
+              ? ` (${defaultLabel})`
+              : catalog.defaultHeight
+                ? ` (${catalog.defaultHeight}p)`
+                : ''}
           </SelectItem>
-          {catalog.heights.map((h) => (
-            <SelectItem key={h} value={String(h)}>
-              {h}p
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
             </SelectItem>
           ))}
         </SelectContent>
@@ -224,4 +242,17 @@ export function MediaOptions({
       />
     </div>
   )
+}
+
+export function isMediaQualityChoiceAvailable(
+  catalog: MediaCatalog,
+  choice: MediaChoice
+) {
+  if (choice.sourceId)
+    return (
+      catalog.sources?.some((source) => source.id === choice.sourceId) === true
+    )
+  if (choice.height !== null)
+    return !catalog.sources?.length && catalog.heights.includes(choice.height)
+  return catalog.defaultAvailable !== false
 }

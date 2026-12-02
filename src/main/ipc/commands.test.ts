@@ -281,7 +281,12 @@ function fakeCtx() {
       getTask: vi.fn(),
       saveTaskWithInstances: vi.fn(),
     },
+    pluginRegistry: {
+      entries: vi.fn(() => []),
+    },
     pluginHost: {
+      activate: vi.fn().mockResolvedValue(undefined),
+      invokeCommand: vi.fn().mockResolvedValue(null),
       enable: vi.fn().mockResolvedValue(undefined),
       allActive: vi.fn(() => []),
       deactivate: vi.fn().mockResolvedValue(undefined),
@@ -3259,6 +3264,58 @@ describe('plugin diagnostic mode command', () => {
 })
 
 describe('CreateTask media resolution fallback', () => {
+  it('uses the process-owned HLS pipeline with the browser bridge disabled and keeps yt-dlp idle', async () => {
+    const ctx = fakeCtx()
+    const resolved = {
+      kind: 'hls',
+      playlist: '#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n',
+      baseUrl: 'https://media.example/video.m3u8',
+      container: 'mp4',
+      title: 'Episode',
+    }
+    ctx.pluginRegistry.entries.mockReturnValue([
+      {
+        enabled: true,
+        origin: 'community',
+        manifest: {
+          id: 'example.hls',
+          categories: ['site-resolver'],
+          permissions: ['http'],
+          hostPermissions: [
+            'https://page.example/*',
+            'https://media.example/*',
+          ],
+          contributes: {
+            commands: [{ id: 'example.hls.resolve', public: true }],
+          },
+        },
+      },
+    ] as never)
+    ctx.pluginHost.invokeCommand.mockResolvedValue(resolved)
+    const dispatchResolved = vi.fn(async (adapted: { taskId: string }) => ({
+      taskId: adapted.taskId,
+    }))
+    const handlers = buildCommandHandlers({
+      ...ctx,
+      pageTransfers: { hls: { dispatchResolved } },
+    } as unknown as CommandContext)
+    const result = await handlers[Commands.CreateTask]?.({
+      type: 'http',
+      uris: ['https://page.example/episode'],
+      saveDir: '/downloads',
+      headers: [],
+    })
+    expect(ctx.bridgeManager.current).toBeNull()
+    expect(dispatchResolved).toHaveBeenCalledOnce()
+    expect(dispatchResolved.mock.calls[0][0]).toMatchObject({
+      taskId: (result as { taskId: string }).taskId,
+      finalName: 'Episode.mp4',
+      resolved,
+    })
+    expect(ctx.ytdlpResolveMedia).not.toHaveBeenCalled()
+    expect(ctx.rpcClient.addUri).not.toHaveBeenCalled()
+  })
+
   it.each(['live bridge', 'standalone'])(
     'keeps a disabled YouTube watch page out of the download engine via %s',
     async (route) => {
@@ -3328,7 +3385,7 @@ describe('CreateTask media resolution fallback', () => {
         forcePageExtraction: true,
       })
       await handlers[Commands.CreateTask]?.(request)
-      expect(resolver).toHaveBeenCalledTimes(1)
+      expect(resolver).toHaveBeenCalledTimes(route === 'live bridge' ? 2 : 1)
     }
   )
 })

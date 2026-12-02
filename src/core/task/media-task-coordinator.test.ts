@@ -105,6 +105,12 @@ function makeDownloaderFake(opts?: {
   return {
     run: runFn,
     cancel: cancelFn,
+    pause: vi.fn(async (controlGid: (gid: string) => Promise<void>) => {
+      await Promise.all((opts?.activeGids ?? []).map((gid) => controlGid(gid)))
+    }),
+    resume: vi.fn(async (controlGid: (gid: string) => Promise<void>) => {
+      await Promise.all((opts?.activeGids ?? []).map((gid) => controlGid(gid)))
+    }),
     getActiveGids: () => opts?.activeGids ?? [],
     getActiveGidCount: () => (opts?.activeGids ?? []).length,
     _rejectRun: () =>
@@ -270,6 +276,41 @@ describe('MediaTaskCoordinator.start', () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('routes media controls through the scheduler and forwards its request policy', async () => {
+    const downloader = makeDownloaderFake({
+      hang: true,
+      activeGids: ['segment'],
+    })
+    const { deps } = makeDeps({
+      makeDownloader: () => downloader as unknown as SegmentDownloader,
+    })
+    const coordinator = new MediaTaskCoordinator(deps)
+    const policy = { hostPermissions: ['https://cdn/*'] }
+    const taskProxy = 'http://proxy.example:8080'
+    const { taskId } = await coordinator.submit({
+      ...baseJob(),
+      taskProxy,
+      requestPolicy: policy,
+    })
+    await new Promise((resolve) => setImmediate(resolve))
+    const pause = vi.fn(async () => {})
+    const resume = vi.fn(async () => {})
+    expect(await coordinator.pause(taskId, pause)).toBe(true)
+    expect(await coordinator.resume(taskId, resume)).toBe(true)
+    expect(pause).toHaveBeenCalledWith('segment')
+    expect(resume).toHaveBeenCalledWith('segment')
+    expect(downloader.run).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.any(Function),
+      expect.any(Function),
+      taskProxy,
+      policy
+    )
+    await coordinator.cancel(taskId)
+    await coordinator.stopAndDrain()
   })
 
   it.each(['hls', 'dash', 'mux'] as const)(

@@ -5,6 +5,51 @@ import { SegmentDecryptor } from './segment-decryptor'
 describe('SegmentDecryptor', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('scopes authenticated keys to their task policy and checks expiry on cache hits', async () => {
+    const fetch = vi.fn(async () => new Response(new Uint8Array(16).fill(9)))
+    vi.stubGlobal('fetch', fetch)
+    const decryptor = new SegmentDecryptor()
+    const policy = {
+      hostPermissions: ['https://cdn.test/*'],
+      expiresAt: Date.now() + 60_000,
+    }
+    const headers = { Cookie: 'session=synthetic' }
+    await decryptor.getKey('https://cdn.test/key', headers, policy)
+    await decryptor.getKey('https://cdn.test/key', headers, policy)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(fetch).toHaveBeenCalledWith(
+      'https://cdn.test/key',
+      expect.objectContaining({ headers, redirect: 'manual' })
+    )
+    await decryptor.getKey('https://cdn.test/key', headers, { ...policy })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    policy.expiresAt = 1
+    await expect(
+      decryptor.getKey('https://cdn.test/key', headers, policy)
+    ).rejects.toMatchObject({ code: 'auth-expired' })
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects plugin key redirects and forbidden hosts before fetching their target', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://other.test/key' },
+        })
+    )
+    vi.stubGlobal('fetch', fetch)
+    const policy = { hostPermissions: ['https://cdn.test/*'] }
+    const decryptor = new SegmentDecryptor()
+    await expect(
+      decryptor.getKey('https://cdn.test/key', {}, policy)
+    ).rejects.toThrow('HTTP 302')
+    await expect(
+      decryptor.getKey('https://other.test/key', {}, policy)
+    ).rejects.toMatchObject({ code: 'invalid-payload' })
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
   it('rejects an ambiguous key redirect before requesting its target', async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(null, {
