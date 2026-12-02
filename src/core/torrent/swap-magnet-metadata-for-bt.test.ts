@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type {
   MotrixDatabase,
   TaskFileRow,
@@ -458,8 +459,12 @@ describe('swapMagnetMetadataForBt', () => {
     expect(
       db.getTask('m-mag')?.instances[0].payload.btOutputReservations
     ).toEqual([
-      expect.objectContaining({ finalPath: '/Downloads/partial-bundle' }),
-      expect.objectContaining({ finalPath: '/Downloads/other-bundle' }),
+      expect.objectContaining({
+        finalPath: path.normalize('/Downloads/partial-bundle'),
+      }),
+      expect.objectContaining({
+        finalPath: path.normalize('/Downloads/other-bundle'),
+      }),
     ])
     await expect(swapMagnetMetadataForBt(input, deps)).resolves.toHaveProperty(
       'taskId',
@@ -468,11 +473,13 @@ describe('swapMagnetMetadataForBt', () => {
     expect(
       db.getTask('m-mag')?.instances[0].payload.btOutputReservations
     ).toEqual([
-      expect.objectContaining({ finalPath: '/Downloads/other-bundle' }),
+      expect.objectContaining({
+        finalPath: path.normalize('/Downloads/other-bundle'),
+      }),
     ])
     expect(adapter.addTorrent).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        outputRoot: '/Downloads/partial-bundle',
+        outputRoot: path.normalize('/Downloads/partial-bundle'),
         checkIntegrity: true,
       })
     )
@@ -1243,7 +1250,7 @@ describe('swapMagnetMetadataForBt', () => {
       }
     )
 
-    const finalPath = '/Downloads/Movie'
+    const finalPath = path.normalize('/Downloads/Movie')
     // The engine writes directly into the final container.
     expect(adapter.addTorrent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1265,7 +1272,7 @@ describe('swapMagnetMetadataForBt', () => {
       torrentRootName: 'bundle',
     })
     // The download uses its final path from creation through completion.
-    expect(after?.task.finalPath).toBe('/Downloads/Movie')
+    expect(after?.task.finalPath).toBe(finalPath)
     expect(after?.task.finalName).toBe('Movie')
     // torrentMetaPath persisted so reseed / reAdd don't throw meta-missing.
     expect(after?.task.torrentMetaPath).toBe('/u/torrents/m-mag.torrent')
@@ -1310,9 +1317,9 @@ describe('swapMagnetMetadataForBt', () => {
 
     const params = adapter.addTorrent.mock.calls[0][0]
     expect(params.saveDir).toBe('/u/torrents/m-mag.torrent.state')
-    expect(params.outputRoot).toBe('/Selected')
+    expect(params.outputRoot).toBe(path.normalize('/Selected'))
     expect(db.getTask('m-mag')?.instances[0].diskPath).toBe(
-      '/Selected/User friendly name.iso'
+      path.normalize('/Selected/User friendly name.iso')
     )
     expect(db.getTask('m-mag')?.task.saveDir).toBe('/Selected')
     expect(taskManager.getById('m-mag')?.saveDir).toBe('/Selected')

@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ─── Mock node:fs/promises ───────────────────────────────────
@@ -84,7 +85,7 @@ describe('Aria2ConfigBuilder', () => {
     mockWriteFileAtomic.mockResolvedValue(undefined)
     builder = new Aria2ConfigBuilder(
       '/app/extra/aria2.conf',
-      '/home/user/.config/motrix'
+      path.normalize('/home/user/.config/motrix')
     )
   })
 
@@ -105,7 +106,7 @@ describe('Aria2ConfigBuilder', () => {
     it('passes the host pid so aria2 exits when the host dies', () => {
       const withPid = new Aria2ConfigBuilder(
         '/t',
-        '/home/user/.config/motrix',
+        path.normalize('/home/user/.config/motrix'),
         {
           supervisorPid: 4242,
         }
@@ -134,10 +135,10 @@ describe('Aria2ConfigBuilder', () => {
         '# seed-time=10\r\nseed-time=0\r\n  seed-time = 60\nseed-ratio=2\n'
       mockReadFile.mockResolvedValue(source)
       await expect(builder.ensureUserConfig()).resolves.toBe(
-        '/home/user/.config/motrix/aria2.runtime.conf'
+        path.normalize('/home/user/.config/motrix/aria2.runtime.conf')
       )
       expect(mockWriteFileAtomic).toHaveBeenCalledWith(
-        '/home/user/.config/motrix/aria2.runtime.conf',
+        path.normalize('/home/user/.config/motrix/aria2.runtime.conf'),
         '# seed-time=10\r\nseed-ratio=2\n',
         { mode: 0o600 }
       )
@@ -146,11 +147,13 @@ describe('Aria2ConfigBuilder', () => {
           download: 0,
           upload: 0,
         })[0]
-      ).toBe('--conf-path=/home/user/.config/motrix/aria2.runtime.conf')
+      ).toBe(
+        `--conf-path=${path.normalize('/home/user/.config/motrix/aria2.runtime.conf')}`
+      )
       expect(mockCopyFile).not.toHaveBeenCalled()
       mockReadFile.mockResolvedValue('# seed-time=10\nseed-ratio=2\n')
       await expect(builder.ensureUserConfig()).resolves.toBe(
-        '/home/user/.config/motrix/aria2.conf'
+        path.normalize('/home/user/.config/motrix/aria2.conf')
       )
     })
 
@@ -160,7 +163,9 @@ describe('Aria2ConfigBuilder', () => {
 
       const confPath = await builder.ensureUserConfig()
 
-      expect(confPath).toBe('/home/user/.config/motrix/aria2.conf')
+      expect(confPath).toBe(
+        path.normalize('/home/user/.config/motrix/aria2.conf')
+      )
       expect(mockCopyFile).not.toHaveBeenCalled()
     })
 
@@ -172,13 +177,18 @@ describe('Aria2ConfigBuilder', () => {
 
       const confPath = await builder.ensureUserConfig()
 
-      expect(confPath).toBe('/home/user/.config/motrix/aria2.conf')
-      expect(mockMkdir).toHaveBeenCalledWith('/home/user/.config/motrix', {
-        recursive: true,
-      })
+      expect(confPath).toBe(
+        path.normalize('/home/user/.config/motrix/aria2.conf')
+      )
+      expect(mockMkdir).toHaveBeenCalledWith(
+        path.normalize('/home/user/.config/motrix'),
+        {
+          recursive: true,
+        }
+      )
       expect(mockCopyFile).toHaveBeenCalledWith(
         '/app/extra/aria2.conf',
-        '/home/user/.config/motrix/aria2.conf'
+        path.normalize('/home/user/.config/motrix/aria2.conf')
       )
     })
   })
@@ -212,7 +222,9 @@ describe('Aria2ConfigBuilder', () => {
         { download: 0, upload: 0 },
         true
       )
-    ).toContain('--input-file=/home/user/.config/motrix/aria2.session')
+    ).toContain(
+      `--input-file=${path.normalize('/home/user/.config/motrix/aria2.session')}`
+    )
   })
 
   it('refreshes configured input-file detection on every start', async () => {
@@ -235,7 +247,7 @@ describe('Aria2ConfigBuilder', () => {
 
       await expect(builder.hasSavedSession()).resolves.toBe(true)
       expect(mockAccess).toHaveBeenCalledWith(
-        '/home/user/.config/motrix/aria2.session'
+        path.normalize('/home/user/.config/motrix/aria2.session')
       )
     })
 
@@ -249,7 +261,7 @@ describe('Aria2ConfigBuilder', () => {
   describe('SQLite recovery paths', () => {
     it('resolves the configured database path or the user-data default', () => {
       expect(builder.resolveSqliteDbPath({ sqlite3DbPath: '' })).toBe(
-        '/home/user/.config/motrix/aria2.db'
+        path.normalize('/home/user/.config/motrix/aria2.db')
       )
       expect(
         builder.resolveSqliteDbPath({ sqlite3DbPath: '/custom/tasks.db' })
@@ -270,23 +282,30 @@ describe('Aria2ConfigBuilder', () => {
       await expect(
         builder.quarantineSqliteDatabase({ sqlite3DbPath: '' }, 'incident-1')
       ).resolves.toEqual({
-        databasePath: '/home/user/.config/motrix/aria2.db',
-        quarantineBasePath:
-          '/home/user/.config/motrix/aria2.db.corrupt-incident-1',
+        databasePath: path.normalize('/home/user/.config/motrix/aria2.db'),
+        quarantineBasePath: path.normalize(
+          '/home/user/.config/motrix/aria2.db.corrupt-incident-1'
+        ),
         moved: [
-          '/home/user/.config/motrix/aria2.db.corrupt-incident-1',
-          '/home/user/.config/motrix/aria2.db.corrupt-incident-1-wal',
+          path.normalize(
+            '/home/user/.config/motrix/aria2.db.corrupt-incident-1'
+          ),
+          path.normalize(
+            '/home/user/.config/motrix/aria2.db.corrupt-incident-1-wal'
+          ),
         ],
       })
       expect(mockRename).toHaveBeenNthCalledWith(
         1,
-        '/home/user/.config/motrix/aria2.db',
-        '/home/user/.config/motrix/aria2.db.corrupt-incident-1'
+        path.normalize('/home/user/.config/motrix/aria2.db'),
+        path.normalize('/home/user/.config/motrix/aria2.db.corrupt-incident-1')
       )
       expect(mockRename).toHaveBeenNthCalledWith(
         2,
-        '/home/user/.config/motrix/aria2.db-wal',
-        '/home/user/.config/motrix/aria2.db.corrupt-incident-1-wal'
+        path.normalize('/home/user/.config/motrix/aria2.db-wal'),
+        path.normalize(
+          '/home/user/.config/motrix/aria2.db.corrupt-incident-1-wal'
+        )
       )
     })
   })
@@ -297,7 +316,7 @@ describe('Aria2ConfigBuilder', () => {
       (mib) => {
         builder = new Aria2ConfigBuilder(
           '/app/extra/aria2.conf',
-          '/home/user/.config/motrix',
+          path.normalize('/home/user/.config/motrix'),
           {
             rpcMaxRequestSizeBytes: mib * 1024 * 1024,
           }
@@ -321,7 +340,9 @@ describe('Aria2ConfigBuilder', () => {
         upload: 0,
       })
 
-      expect(args).toContain('--conf-path=/home/user/.config/motrix/aria2.conf')
+      expect(args).toContain(
+        `--conf-path=${path.normalize('/home/user/.config/motrix/aria2.conf')}`
+      )
       expect(args).toContain('--enable-rpc=true')
       expect(args).toContain('--rpc-allow-origin-all=true')
       expect(args).toContain('--rpc-listen-all=false')
@@ -374,7 +395,7 @@ describe('Aria2ConfigBuilder', () => {
     it('allows an explicit all-interface RPC listener with authentication', () => {
       const externalBuilder = new Aria2ConfigBuilder(
         '/app/extra/aria2.conf',
-        '/home/user/.config/motrix',
+        path.normalize('/home/user/.config/motrix'),
         { rpcListenAll: true }
       )
 
@@ -395,7 +416,7 @@ describe('Aria2ConfigBuilder', () => {
       (rpcSecret) => {
         const externalBuilder = new Aria2ConfigBuilder(
           '/app/extra/aria2.conf',
-          '/home/user/.config/motrix',
+          path.normalize('/home/user/.config/motrix'),
           { rpcListenAll: true }
         )
 
@@ -419,7 +440,7 @@ describe('Aria2ConfigBuilder', () => {
 
       const saveSessionArg = args.find((a) => a.startsWith('--save-session='))
       expect(saveSessionArg).toBe(
-        '--save-session=/home/user/.config/motrix/aria2.session'
+        `--save-session=${path.normalize('/home/user/.config/motrix/aria2.session')}`
       )
     })
 
@@ -437,10 +458,10 @@ describe('Aria2ConfigBuilder', () => {
       )
 
       expect(withoutInput).not.toContain(
-        '--input-file=/home/user/.config/motrix/aria2.session'
+        `--input-file=${path.normalize('/home/user/.config/motrix/aria2.session')}`
       )
       expect(withInput).toContain(
-        '--input-file=/home/user/.config/motrix/aria2.session'
+        `--input-file=${path.normalize('/home/user/.config/motrix/aria2.session')}`
       )
     })
 
@@ -458,7 +479,7 @@ describe('Aria2ConfigBuilder', () => {
 
       expect(args).toContain('--enable-sqlite3-persistence=true')
       expect(args).not.toContain(
-        '--input-file=/home/user/.config/motrix/aria2.session'
+        `--input-file=${path.normalize('/home/user/.config/motrix/aria2.session')}`
       )
       expect(args).toContain('--auto-save-interval=13')
       expect(args).toContain('--save-session-interval=13')
@@ -510,10 +531,10 @@ describe('Aria2ConfigBuilder', () => {
         upload: 0,
       })
       expect(args).toContain(
-        '--dht-file-path=/home/user/.config/motrix/dht.dat'
+        `--dht-file-path=${path.normalize('/home/user/.config/motrix/dht.dat')}`
       )
       expect(args).toContain(
-        '--dht-file-path6=/home/user/.config/motrix/dht6.dat'
+        `--dht-file-path6=${path.normalize('/home/user/.config/motrix/dht6.dat')}`
       )
     })
 
@@ -715,7 +736,7 @@ describe('Aria2ConfigBuilder', () => {
         upload: 0,
       })
       expect(args).toContain(
-        '--sqlite3-db-path=/home/user/.config/motrix/aria2.db'
+        `--sqlite3-db-path=${path.normalize('/home/user/.config/motrix/aria2.db')}`
       )
     })
 
@@ -728,7 +749,7 @@ describe('Aria2ConfigBuilder', () => {
       )
       expect(args).toContain('--sqlite3-db-path=/custom/path/db.sqlite')
       expect(args).not.toContain(
-        '--sqlite3-db-path=/home/user/.config/motrix/aria2.db'
+        `--sqlite3-db-path=${path.normalize('/home/user/.config/motrix/aria2.db')}`
       )
     })
 
@@ -1111,7 +1132,11 @@ it('keeps portable engine snapshots in the shell-selected location', () => {
   const builder = new Aria2ConfigBuilder(
     '/resources/aria2.conf',
     '/portable/data/user-data',
-    { persistenceDirectory: '/portable/data/user-data/engine/current-location' }
+    {
+      persistenceDirectory: path.normalize(
+        '/portable/data/user-data/engine/current-location'
+      ),
+    }
   )
   const settings = makeEngineSettings({
     sqlite3DbPath: 'E:\\old-location\\aria2.db',
@@ -1124,13 +1149,13 @@ it('keeps portable engine snapshots in the shell-selected location', () => {
     '/portable/Downloads'
   )
   expect(builder.resolveSqliteDbPath(settings)).toBe(
-    '/portable/data/user-data/engine/current-location/aria2.db'
+    path.normalize('/portable/data/user-data/engine/current-location/aria2.db')
   )
   expect(args).toContain(
-    '--sqlite3-db-path=/portable/data/user-data/engine/current-location/aria2.db'
+    `--sqlite3-db-path=${path.normalize('/portable/data/user-data/engine/current-location/aria2.db')}`
   )
   expect(args).toContain(
-    '--save-session=/portable/data/user-data/engine/current-location/aria2.session'
+    `--save-session=${path.normalize('/portable/data/user-data/engine/current-location/aria2.session')}`
   )
   expect(args).not.toContain('--sqlite3-db-path=E:\\old-location\\aria2.db')
 })

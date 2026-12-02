@@ -534,8 +534,8 @@ describe('browser direct download filenames', () => {
 
     expect(lastAddedTask(deps)).toMatchObject({
       finalName: remoteName,
-      finalPath: `/d/${remoteName}`,
-      diskPath: `/d/${remoteName}.motrix`,
+      finalPath: path.normalize(`/d/${remoteName}`),
+      diskPath: path.normalize(`/d/${remoteName}.motrix`),
     })
     expect(fetchMetadata).toHaveBeenCalledTimes(2)
     expect(String(fetchMetadata.mock.calls[1]?.[0])).toBe(finalUrl)
@@ -687,8 +687,8 @@ describe('handleCreateTask', () => {
       })
     )
     expect(owners.map((task) => task.diskPath).sort()).toEqual([
-      '/d/chosen (1).iso',
-      '/d/chosen.iso',
+      path.normalize('/d/chosen (1).iso'),
+      path.normalize('/d/chosen.iso'),
     ])
     expect(owners.every((task) => task.diskPath === task.finalPath)).toBe(true)
   })
@@ -1329,7 +1329,7 @@ describe('handleCreateTask', () => {
     const [, , options] = deps.addTorrent.mock.calls[0]
     expect(options).toMatchObject({
       dir: `${task.torrentMetaPath}.state`,
-      'index-out': ['1=/d/ubuntu-25.10-desktop-amd64.iso'],
+      'index-out': [`1=${path.normalize('/d/ubuntu-25.10-desktop-amd64.iso')}`],
     })
     expect(options).not.toHaveProperty('bt-prioritize-piece')
   })
@@ -1460,8 +1460,8 @@ describe('handleCreateTask download paths', () => {
       deps
     )
     const task = lastAddedTask(deps)
-    expect(task.diskPath).toBe('/d/foo.mp4.motrix')
-    expect(task.finalPath).toBe('/d/foo.mp4')
+    expect(task.diskPath).toBe(path.normalize('/d/foo.mp4.motrix'))
+    expect(task.finalPath).toBe(path.normalize('/d/foo.mp4'))
     expect(task.finalName).toBe('foo.mp4')
     expect(task.filename).toBe('foo.mp4')
     expect(task.saveDir).toBe('/d')
@@ -1516,7 +1516,7 @@ describe('handleCreateTask download paths', () => {
       strategy: 'direct',
       torrentRootName: 'bundle',
     })
-    expect(task.finalPath).toBe('/d/mytorrent')
+    expect(task.finalPath).toBe(path.normalize('/d/mytorrent'))
     expect(task.finalName).toBe('mytorrent')
     expect(task.type).toBe(TaskType.Bt)
     expect(task.torrentMetaPath).toBe(`/torrents/${task.id}.torrent`)
@@ -1538,9 +1538,9 @@ describe('handleCreateTask download paths', () => {
     expect(options.dir).toBe(`${lastAddedTask(deps).torrentMetaPath}.state`)
     expect(options.out).toBeUndefined()
     expect(options['index-out']).toEqual([
-      '1=/d/mytorrent/a',
-      '2=/d/mytorrent/b',
-      '3=/d/mytorrent/c',
+      `1=${path.normalize('/d/mytorrent/a')}`,
+      `2=${path.normalize('/d/mytorrent/b')}`,
+      `3=${path.normalize('/d/mytorrent/c')}`,
     ])
   })
 
@@ -1944,7 +1944,8 @@ describe('handleCreateTask download paths', () => {
       const safeRemoteName = sanitizeRemoteFilename(remoteName) as string
       const picker = new FinalNamePickerImpl({
         exists: vi.fn(
-          async (candidate) => candidate === `/d/${safeRemoteName}`
+          async (candidate) =>
+            candidate === path.normalize(`/d/${safeRemoteName}`)
         ),
       })
       const deps = makeDeps({
@@ -2123,8 +2124,8 @@ describe('handleCreateTask download paths', () => {
     expect(deps.pick).toHaveBeenCalledWith('/d', 'foo.mp4')
     const task = lastAddedTask(deps)
     expect(task.finalName).toBe('foo (1).mp4')
-    expect(task.diskPath).toBe('/d/foo (1).mp4.motrix')
-    expect(task.finalPath).toBe('/d/foo (1).mp4')
+    expect(task.diskPath).toBe(path.normalize('/d/foo (1).mp4.motrix'))
+    expect(task.finalPath).toBe(path.normalize('/d/foo (1).mp4'))
   })
 
   it('wraps TorrentMetaStore failure in TaskCreateTorrentMetaFailed', async () => {
@@ -2600,8 +2601,8 @@ describe('handleCreateTask plugin-hook chain (Plan C / T15)', () => {
     )
     expect(lastAddedTask(deps)).toMatchObject({
       finalName: 'release.zip',
-      finalPath: '/d/release.zip',
-      diskPath: '/d/release.zip.motrix',
+      finalPath: path.normalize('/d/release.zip'),
+      diskPath: path.normalize('/d/release.zip.motrix'),
     })
   })
 
@@ -3467,7 +3468,7 @@ describe('verified existing torrent adoption', () => {
     await handleCreateTask(request(), deps)
     expect(verifyBtFiles).toHaveBeenCalledWith(
       expect.objectContaining({
-        payloadPath: '/d/public-torrent',
+        payloadPath: path.normalize('/d/public-torrent'),
         selectedFiles: [0],
       })
     )
@@ -3481,7 +3482,9 @@ describe('verified existing torrent adoption', () => {
         'bt-seed-unverified': 'false',
       })
     )
-    expect(lastAddedTask(deps).finalPath).toBe('/d/public-torrent')
+    expect(lastAddedTask(deps).finalPath).toBe(
+      path.normalize('/d/public-torrent')
+    )
   })
 
   it('does not adopt a directory containing another task output', async () => {
