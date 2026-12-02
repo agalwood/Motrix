@@ -18,7 +18,11 @@ const bytes = new Uint8Array([0, 1, 0, 0])
 const sourceDigest = createHash('sha256').update(bytes).digest('hex')
 const token = 'legacy-checkpoint-test-token'
 const gid = '1234567890abcdef'
-const targetPath = '/downloads/archive.zip'
+const windows = process.platform === 'win32'
+const wireTargetPath = windows
+  ? 'C:/downloads/archive.zip'
+  : '/downloads/archive.zip'
+const targetPath = windows ? 'C:\\downloads\\archive.zip' : wireTargetPath
 const inspection = {
   version: '1',
   format: 'aria2-v1',
@@ -39,7 +43,7 @@ const saved = {
   status: 'created',
   token,
   gid,
-  targetPath,
+  targetPath: wireTargetPath,
   controlDigest: sourceDigest,
 }
 function request(): LegacyCheckpointImport {
@@ -205,7 +209,14 @@ describe('legacy checkpoint engine boundary', () => {
           pieceLength: '16',
           infoHash: '',
         },
-        files: [{ ...request().files[0], offset: '0', length: '100' }],
+        files: [
+          {
+            ...request().files[0],
+            path: wireTargetPath,
+            offset: '0',
+            length: '100',
+          },
+        ],
       })
     )
   })
@@ -213,7 +224,7 @@ describe('legacy checkpoint engine boundary', () => {
   it.each([
     { token: 'a-different-import-token' },
     { gid: 'fedcba0987654321' },
-    { targetPath: '/downloads/other.zip' },
+    { targetPath: wireTargetPath.replace('archive.zip', 'other.zip') },
     { controlDigest: 'f'.repeat(64) },
   ])('rejects a receipt from another transaction: %j', async (override) => {
     const { rpc, adapter } = setup()
@@ -243,7 +254,7 @@ describe('legacy checkpoint engine boundary', () => {
       version: '1',
       status: 'absent',
       token,
-      targetPath,
+      targetPath: wireTargetPath,
     })
     expect(await adapter.reconcile({ token, targetPath })).toEqual({
       status: 'absent',
@@ -268,7 +279,9 @@ describe('legacy checkpoint engine boundary', () => {
     const badMapping = request()
     badMapping.files[0].offset = 1
     const badPath = request()
-    badPath.targetPath = '/downloads/../archive.zip'
+    badPath.targetPath = windows
+      ? 'C:\\downloads\\..\\archive.zip'
+      : '/downloads/../archive.zip'
     badPath.files[0].path = badPath.targetPath
     for (const input of [digestChanged, badMapping, badPath])
       await expect(adapter.import(input)).rejects.toMatchObject({

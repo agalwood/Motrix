@@ -70,6 +70,7 @@ test('Downloads speed badge changes the existing mode and preserves its limits',
   await setTaskInspectorContentSize(electronApp, mainWindow, 1100, 760)
   await mainWindow.evaluate(async (channel) => {
     await window.motrix.invoke(channel, {
+      app: { byteUnitSystem: 'decimal' },
       speedLimit: {
         turtle: 'off',
         base: { upload: 1_000_000, download: 2_000_000 },
@@ -164,7 +165,9 @@ test('Downloads speed badge changes the existing mode and preserves its limits',
   )
   await expect(statusTrigger).toHaveCount(0)
   await expect(badge).toBeVisible()
-  await setTaskInspectorContentSize(electronApp, mainWindow, 375, 650)
+  // Windows can round native window dimensions at fractional DPI scales.
+  const compactWidth = 360
+  await setTaskInspectorContentSize(electronApp, mainWindow, compactWidth, 650)
   await expect(statusTrigger).toHaveAccessibleName('传输状态')
   await statusTrigger.click()
   const status = mainWindow.getByRole('dialog', {
@@ -178,7 +181,7 @@ test('Downloads speed badge changes the existing mode and preserves its limits',
   await expect(chineseMenu).toBeVisible()
   const narrowBox = (await badge.boundingBox())!
   expect(narrowBox.x).toBeGreaterThanOrEqual(0)
-  expect(narrowBox.x + narrowBox.width).toBeLessThanOrEqual(375)
+  expect(narrowBox.x + narrowBox.width).toBeLessThanOrEqual(compactWidth)
   await mainWindow.screenshot({
     path: testInfo.outputPath('compact-chinese-speed-menu.png'),
   })
@@ -198,7 +201,7 @@ test('Downloads speed badge changes the existing mode and preserves its limits',
   await badge.press('Escape')
   await expect(status).toHaveCount(0)
   await expect(statusTrigger).toBeFocused()
-  await setTaskInspectorContentSize(electronApp, mainWindow, 376, 650)
+  await setTaskInspectorContentSize(electronApp, mainWindow, 390, 650)
   await expect(statusTrigger).toHaveCount(0)
   await expect(badge).toHaveCount(1)
   await expect(badge).toHaveAccessibleName('速度模式：常规')
