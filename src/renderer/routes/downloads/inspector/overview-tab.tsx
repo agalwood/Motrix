@@ -172,10 +172,24 @@ export function OverviewTab({
   const muxProgress = task.mediaProgress?.muxProgress ?? null
   const downSpeed = getTaskSpeed(task, 'downloadSpeed')
   const isBt = task.type === TaskType.Bt || task.type === TaskType.Magnet
+  const btDiagnosis = !isBt
+    ? null
+    : task.status === TaskStatus.FetchingMetadata
+      ? t('panel.downloads.inspector.btDiagnostics.metadata')
+      : task.status === TaskStatus.Downloading && task.downloadSpeed === 0
+        ? (task.bt?.peers ?? task.connections) > 0
+          ? t('panel.downloads.inspector.btDiagnostics.connectedIdle')
+          : t('panel.downloads.inspector.btDiagnostics.noConnectedPeers')
+        : null
   return (
     <div className="flex flex-col gap-3">
       {task.status === TaskStatus.Error && (
         <ErrorPanel key={task.id} task={task} />
+      )}
+      {btDiagnosis && (
+        <Alert>
+          <AlertDescription>{btDiagnosis}</AlertDescription>
+        </Alert>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card title={t('panel.downloads.inspector.overview.transfer')}>
@@ -307,6 +321,12 @@ export function OverviewTab({
             <Row
               label={t('panel.downloads.inspector.overview.connections')}
               value={task.connections}
+            />
+          )}
+          {isBt && (
+            <Row
+              label={t('panel.downloads.inspector.btDiagnostics.dhtNodes')}
+              value={t('panel.downloads.inspector.activity.notAvailable')}
             />
           )}
         </Card>

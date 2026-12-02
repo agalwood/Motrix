@@ -18,6 +18,7 @@ import {
   readPluginConfig,
 } from '@core/plugin/queries'
 import type { RegistryClient } from '@core/plugin/registry/registry-client'
+import { diagnoseConfiguredProxy } from '@core/proxy/proxy-diagnostics'
 import { parseElectronProxyChain } from '@core/proxy/system-proxy'
 import type { MotrixDatabase } from '@core/session/motrix-database'
 import { createDirectoryPreferencesHandlers } from '@core/settings/directory-preferences'
@@ -52,6 +53,7 @@ import { PluginLogRequestSchema } from '@shared/schemas/plugin-logs'
 import { parseTaskInspectorActivitySnapshot } from '@shared/schemas/task-inspector-activity'
 import { taskTrackerRequestSchema } from '@shared/schemas/task-tracker'
 import type { GetTransferStatsParams } from '@shared/types/stats'
+import type { ProxyDiagnosticsResult } from '@shared/types/system-proxy'
 import type { GetTaskActivityParams } from '@shared/types/task-activity'
 import { ipcMain, session } from 'electron'
 import { getAppImageNativeHost } from '../bridge/appimage-native-host-electron'
@@ -136,6 +138,7 @@ export function buildQueryHandlers(ctx: QueryContext): QueryHandlerMap {
     settingsManager,
     userDataDir,
   })
+  let proxyDiagnosis: Promise<ProxyDiagnosticsResult> | null = null
 
   return {
     [Queries.GetCliToolStatus]: async () => cliToolService.getStatus(),
@@ -210,6 +213,15 @@ export function buildQueryHandlers(ctx: QueryContext): QueryHandlerMap {
         SYSTEM_PROXY_PROBE_URL
       )
       return parseElectronProxyChain(chain)
+    },
+
+    [Queries.GetProxyDiagnostics]: async () => {
+      proxyDiagnosis ??= diagnoseConfiguredProxy(
+        settingsManager.getProxy()
+      ).finally(() => {
+        proxyDiagnosis = null
+      })
+      return proxyDiagnosis
     },
 
     [Queries.GetAppImageIntegrationStatus]: async () =>

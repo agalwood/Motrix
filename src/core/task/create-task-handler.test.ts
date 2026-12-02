@@ -77,6 +77,7 @@ const { mkdirMock, fsStub } = vi.hoisted(() => {
     stat: vi.fn(async (): Promise<{ isDirectory(): boolean }> => {
       throw Object.assign(new Error('missing directory'), { code: 'ENOENT' })
     }),
+    statfs: vi.fn(async () => ({ bavail: 100_000_000n, bsize: 4096n })),
     writeFile: vi.fn(async () => undefined),
     readFile: vi.fn(async () => Buffer.alloc(0)),
     unlink: vi.fn(async () => undefined),
@@ -96,6 +97,7 @@ const logDebug = vi.fn()
 beforeEach(() => {
   mkdirMock.mockReset()
   fsStub.stat.mockReset()
+  fsStub.statfs.mockReset()
   logInfo.mockClear()
   logWarn.mockClear()
   logError.mockClear()
@@ -558,6 +560,24 @@ describe('browser direct download filenames', () => {
 })
 
 describe('handleCreateTask', () => {
+  it('rejects a selected torrent payload that cannot fit before writing metadata or adding the engine task', async () => {
+    const deps = makeDeps()
+    fsStub.statfs.mockResolvedValueOnce({ bavail: 0n, bsize: 4096n })
+    await expect(
+      handleCreateTask(
+        {
+          type: 'bt',
+          payload: { kind: 'torrent-base64', base64: sampleTorrentBase64 },
+          selectedFiles: [0],
+          saveDir: '/d',
+        },
+        deps
+      )
+    ).rejects.toMatchObject({ code: ErrorCode.TaskInsufficientDiskSpace })
+    expect(deps.persist).not.toHaveBeenCalled()
+    expect(deps.addTorrent).not.toHaveBeenCalled()
+  })
+
   it('cleans and snapshots credentials before waiting and reports only safe filtering metadata', async () => {
     const deps = makeDeps()
     let ready!: () => void

@@ -972,6 +972,19 @@
         "error": "การดาวน์โหลดที่ล้มเหลว"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
+          "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
+          "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
+          "dhtNodes": "DHT node count",
+          "trackerState": "This list shows configured trackers and their last connection check. Live announce results and individual errors are unavailable from the download engine.",
+          "probe": {
+            "healthy": "Probe reachable",
+            "slow": "Probe slow",
+            "unreachable": "Probe failed",
+            "unknown": "Status unavailable"
+          }
+        },
         "activity": {
           "chart": {
             "accessibleSummary": "{{range}} ตั้งแต่ {{start}} ถึง {{end}} ความเร็วล่าสุด: ดาวน์โหลด {{download}} อัปโหลด {{upload}} ตลอดอายุงาน: ดาวน์โหลดเฉลี่ย {{average}} สูงสุด {{peak}} เวลาทำงาน {{activeDuration}} {{sampleLabel}} {{state}}",
@@ -2714,6 +2727,19 @@
         "scopeDownload": "การดาวน์โหลดไฟล์",
         "scopeDownloadDesc": "สำหรับ BT มีเฉพาะ HTTP(S) ที่ใช้พร็อกซี เพียร์ DHT และแทร็กเกอร์ UDP เชื่อมต่อโดยตรง",
         "scopeHint": "เพียร์ BT, DHT และแทร็กเกอร์ UDP เชื่อมต่อโดยตรง",
+        "diagnostics": {
+          "test": "Test saved proxy",
+          "testing": "Testing the saved proxy with example.com…",
+          "disabled": "The saved proxy is disabled.",
+          "invalid": "The saved proxy address is invalid.",
+          "reachable": "The HTTPS test request succeeded through the saved proxy.",
+          "unreachable": "Neither IP family could open a TCP connection to the saved proxy.",
+          "requestFailed": "The proxy accepts TCP connections, but the HTTPS request failed. Check the proxy protocol, authentication, and upstream access.",
+          "failed": "The proxy test could not run.",
+          "tcp": "TCP to proxy · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "reachable",
+          "tcpNo": "unreachable"
+        },
         "scopeNone": "ไม่ได้เลือก",
         "scopeSeparator": ", ",
         "scopeUpdateApp": "การอัปเดตแอป",
@@ -2877,6 +2903,7 @@
       "pickPathCustom": "เส้นทางที่กำหนดเอง",
       "pickPathTitle": "เลือกโฟลเดอร์บันทึก",
       "queueAdvanceFailed": "เปิดทอร์เรนต์ถัดไปไม่ได้",
+      "insufficientDiskSpace": "The selected folder does not have enough free space for this download.",
       "referer": "Referer",
       "saveDirEmpty": "เลือกโฟลเดอร์…",
       "saveTo": "บันทึกไปยัง",

@@ -14,6 +14,7 @@ export enum ErrorCode {
   TaskOpenAppFailed = 'TASK_OPEN_APP_FAILED',
   TaskNotRetryable = 'TASK_NOT_RETRYABLE',
   TaskPathTooLong = 'TASK_PATH_TOO_LONG',
+  TaskInsufficientDiskSpace = 'TASK_INSUFFICIENT_DISK_SPACE',
   SessionRestoreFailed = 'SESSION_RESTORE_FAILED',
   SettingsInvalid = 'SETTINGS_INVALID',
   PluginNetworkFailed = 'PLUGIN_NETWORK_FAILED',

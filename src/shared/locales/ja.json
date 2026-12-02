@@ -690,6 +690,19 @@
         "error": "エラー"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
+          "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
+          "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
+          "dhtNodes": "DHT node count",
+          "trackerState": "This list shows configured trackers and their last connection check. Live announce results and individual errors are unavailable from the download engine.",
+          "probe": {
+            "healthy": "Probe reachable",
+            "slow": "Probe slow",
+            "unreachable": "Probe failed",
+            "unknown": "Status unavailable"
+          }
+        },
         "overview": {
           "transfer": "転送",
           "progress": "進捗",
@@ -1085,6 +1098,7 @@
       "downloadAllTorrents": "すべてダウンロード（{{count}} 件）",
       "skipTorrent": "スキップ",
       "queueAdvanceFailed": "次のトレントを開けませんでした。",
+      "insufficientDiskSpace": "The selected folder does not have enough free space for this download.",
       "duplicate": {
         "title": "このトレントはすでに存在します",
         "active-info-hash": "{{name}} はすでに実行中です。aria2 では同じトレントのコンテンツを同時に複数実行できません。",
@@ -1841,6 +1855,19 @@
         "noSystemProxy": "システムのプロキシは設定されていません。",
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "scopeHint": "BT ピア、DHT、UDP トラッカーには直接接続します。",
+        "diagnostics": {
+          "test": "Test saved proxy",
+          "testing": "Testing the saved proxy with example.com…",
+          "disabled": "The saved proxy is disabled.",
+          "invalid": "The saved proxy address is invalid.",
+          "reachable": "The HTTPS test request succeeded through the saved proxy.",
+          "unreachable": "Neither IP family could open a TCP connection to the saved proxy.",
+          "requestFailed": "The proxy accepts TCP connections, but the HTTPS request failed. Check the proxy protocol, authentication, and upstream access.",
+          "failed": "The proxy test could not run.",
+          "tcp": "TCP to proxy · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "reachable",
+          "tcpNo": "unreachable"
+        },
         "scopeNone": "未選択",
         "scopeChoose": "選択…",
         "scopeSeparator": "、",

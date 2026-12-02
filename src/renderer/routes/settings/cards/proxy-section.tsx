@@ -36,7 +36,10 @@ import { toast } from '@renderer/components/ui/toast'
 import { transport } from '@renderer/lib/transport'
 import { Queries } from '@shared/protocol/queries'
 import type { ProxySettings } from '@shared/types/settings'
-import type { SystemProxyResult } from '@shared/types/system-proxy'
+import type {
+  ProxyDiagnosticsResult,
+  SystemProxyResult,
+} from '@shared/types/system-proxy'
 import { useEffect, useRef, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -65,6 +68,10 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
   // mirrors AdvancedDialog's RPC-secret reveal pattern.
   const [showAuth, setShowAuth] = useState(false)
   const [revealPassword, setRevealPassword] = useState(false)
+  const [testingProxy, setTestingProxy] = useState(false)
+  const [proxyResult, setProxyResult] = useState<
+    ProxyDiagnosticsResult | 'failed' | null
+  >(null)
 
   // Seed `showAuth` once when settings hydrate proxy.user with a non-empty
   // value. After that, the toggle stays under user control via
@@ -79,6 +86,22 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
   }, [userValue])
 
   const proxyEnabled = form.watch('proxy.enabled')
+
+  const testSavedProxy = async () => {
+    setTestingProxy(true)
+    setProxyResult(null)
+    try {
+      setProxyResult(
+        (await transport.invoke(
+          Queries.GetProxyDiagnostics
+        )) as ProxyDiagnosticsResult
+      )
+    } catch {
+      setProxyResult('failed')
+    } finally {
+      setTestingProxy(false)
+    }
+  }
 
   const updateProtocol = (protocol: ProxySettings['protocol']) => {
     form.setValue('proxy.protocol', protocol, {
@@ -188,6 +211,41 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
           </SettingsFormRow>
         )}
       />
+
+      {transport.platform !== 'web' && (
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={testingProxy}
+            onClick={testSavedProxy}
+          >
+            {t('settings.network.proxy.diagnostics.test')}
+          </Button>
+          <div role="status">
+            {testingProxy && t('settings.network.proxy.diagnostics.testing')}
+            {proxyResult &&
+              t(
+                `settings.network.proxy.diagnostics.${proxyResult === 'failed' ? proxyResult : proxyResult.status}`
+              )}
+            {proxyResult &&
+              proxyResult !== 'failed' &&
+              'ipv4' in proxyResult && (
+                <div>
+                  {t('settings.network.proxy.diagnostics.tcp', {
+                    ipv4: t(
+                      `settings.network.proxy.diagnostics.${proxyResult.ipv4 ? 'tcpYes' : 'tcpNo'}`
+                    ),
+                    ipv6: t(
+                      `settings.network.proxy.diagnostics.${proxyResult.ipv6 ? 'tcpYes' : 'tcpNo'}`
+                    ),
+                  })}
+                </div>
+              )}
+          </div>
+        </div>
+      )}
 
       {/* Body — only when proxy is enabled */}
       {(proxyEnabled || form.formState.errors.proxy) && (

@@ -12,6 +12,7 @@ import type {
   EngineAdapter,
 } from '@core/engine/engine-adapter'
 import { DIRECT_RESOURCE_METADATA_PROFILE } from '@core/engine/engine-adapter'
+import { assertDownloadSpace } from '@core/fs/assert-download-space'
 import { ensureDirectory } from '@core/fs/ensure-directory'
 import { sanitizeFinalizeFilename } from '@core/fs/finalize-path'
 import { newEngineTaskId, newTaskId } from '@core/lib/ids'
@@ -636,6 +637,10 @@ async function handleCreateTaskUnderAdmission(
   // transaction when plugin metadata is staged.
   const now = Date.now()
 
+  if (!useExistingFiles) {
+    await assertDownloadSpace(effectiveSaveDir, parsedBtLayout?.totalBytes)
+  }
+
   // 2. Persist torrent bytes for the re-seed dance (BT with raw .torrent).
   let torrentMetaPath: string | null = null
   if (torrentBytes) {
@@ -1070,6 +1075,12 @@ async function handleCreateTaskUnderAdmission(
         )
       }
     }
+    assertPluginPolicyCurrent?.()
+    await assertDownloadSpace(
+      effectiveSaveDir,
+      resourceMetadata?.validator?.contentLength ??
+        directReplay.resourceValidator?.contentLength
+    )
     assertPluginPolicyCurrent?.()
     canonicalUris = [...params.uris]
     if (opts.handoff) handoffRequest = params

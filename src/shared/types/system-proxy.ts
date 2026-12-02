@@ -6,3 +6,11 @@ export interface SystemProxyResult {
   password?: string
   bypass?: string[]
 }
+
+export type ProxyDiagnosticsResult =
+  | { status: 'disabled' | 'invalid' }
+  | {
+      status: 'reachable' | 'unreachable' | 'requestFailed'
+      ipv4: boolean
+      ipv6: boolean
+    }

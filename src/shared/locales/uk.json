@@ -981,6 +981,19 @@
         "error": "Завантаження з помилками"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
+          "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
+          "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
+          "dhtNodes": "DHT node count",
+          "trackerState": "This list shows configured trackers and their last connection check. Live announce results and individual errors are unavailable from the download engine.",
+          "probe": {
+            "healthy": "Probe reachable",
+            "slow": "Probe slow",
+            "unreachable": "Probe failed",
+            "unknown": "Status unavailable"
+          }
+        },
         "activity": {
           "chart": {
             "accessibleSummary": "{{range}}: від {{start}} до {{end}}. Остання швидкість завантаження — {{download}}, вивантаження — {{upload}}. За весь час: середня швидкість завантаження — {{average}}, пікова — {{peak}}, час активності — {{activeDuration}}. {{sampleLabel}}. {{state}}",
@@ -2774,6 +2787,19 @@
         "scopeDownload": "Завантаження файлів",
         "scopeDownloadDesc": "Для BT проксі використовує лише HTTP(S). Піри, DHT і UDP-трекери підключаються напряму.",
         "scopeHint": "Піри BT, DHT і UDP-трекери підключаються напряму.",
+        "diagnostics": {
+          "test": "Test saved proxy",
+          "testing": "Testing the saved proxy with example.com…",
+          "disabled": "The saved proxy is disabled.",
+          "invalid": "The saved proxy address is invalid.",
+          "reachable": "The HTTPS test request succeeded through the saved proxy.",
+          "unreachable": "Neither IP family could open a TCP connection to the saved proxy.",
+          "requestFailed": "The proxy accepts TCP connections, but the HTTPS request failed. Check the proxy protocol, authentication, and upstream access.",
+          "failed": "The proxy test could not run.",
+          "tcp": "TCP to proxy · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "reachable",
+          "tcpNo": "unreachable"
+        },
         "scopeNone": "Нічого не вибрано",
         "scopeSeparator": ", ",
         "scopeUpdateApp": "Оновлення програми",
@@ -2937,6 +2963,7 @@
       "pickPathCustom": "Власний шлях",
       "pickPathTitle": "Виберіть теку збереження",
       "queueAdvanceFailed": "Не вдалося відкрити наступний торрент.",
+      "insufficientDiskSpace": "The selected folder does not have enough free space for this download.",
       "referer": "Referer",
       "saveDirEmpty": "Виберіть теку…",
       "saveTo": "Зберегти до",

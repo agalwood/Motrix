@@ -74,6 +74,32 @@ describe('<NetworkDialog>', () => {
     })
   })
 
+  it('tests the saved endpoint and reports its IPv4 and IPv6 TCP results', async () => {
+    vi.mocked(transport.invoke).mockImplementation(async (channel) =>
+      channel === Queries.GetProxyDiagnostics
+        ? { status: 'requestFailed', ipv4: true, ipv6: false }
+        : FIXTURE
+    )
+    render(
+      <NetworkDialog
+        open
+        onClose={vi.fn()}
+        labelKey="settings.cards.network.title"
+        descKey="settings.cards.network.desc"
+      />
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Test saved proxy' })
+    )
+    expect(transport.invoke).toHaveBeenCalledWith(Queries.GetProxyDiagnostics)
+    expect(
+      await screen.findByText(/proxy accepts TCP connections/)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/IPv4 reachable · IPv6 unreachable/)
+    ).toBeInTheDocument()
+  })
+
   it('hydrates and saves dirty proxy fields without restart', async () => {
     const onClose = vi.fn()
     render(
@@ -96,7 +122,7 @@ describe('<NetworkDialog>', () => {
       screen.getByPlaceholderText('proxy.example.com'),
       'proxy.example.com'
     )
-    await user.click(screen.getByRole('button', { name: /save/i }))
+    await user.click(screen.getByRole('button', { name: /^save$/i }))
     await waitFor(() => {
       expect(transport.invoke).toHaveBeenCalledWith(
         Commands.UpdateSettings,
@@ -129,7 +155,7 @@ describe('<NetworkDialog>', () => {
     expect(dnsMode).not.toHaveClass('w-35')
     await user.click(dnsMode)
     await user.click(await screen.findByRole('option', { name: /system dns/i }))
-    await user.click(screen.getByRole('button', { name: /save/i }))
+    await user.click(screen.getByRole('button', { name: /^save$/i }))
     await waitFor(() => {
       expect(transport.invoke).toHaveBeenCalledWith(Commands.UpdateSettings, {
         engine: { dnsMode: 'system' },
@@ -220,7 +246,7 @@ describe('<NetworkDialog>', () => {
     await user.click(
       await screen.findByRole('button', { name: /import from system/i })
     )
-    await user.click(screen.getByRole('button', { name: /save/i }))
+    await user.click(screen.getByRole('button', { name: /^save$/i }))
 
     await waitFor(() =>
       expect(transport.invoke).toHaveBeenCalledWith(

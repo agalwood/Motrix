@@ -27,6 +27,7 @@ export const Queries = {
   GetSystemAccentColor: 'query:getSystemAccentColor',
   GetUpdateState: 'query:getUpdateState',
   GetSystemProxy: 'query:getSystemProxy',
+  GetProxyDiagnostics: 'query:getProxyDiagnostics',
   ListPlugins: 'query:listPlugins',
   GetPluginManifest: 'query:getPluginManifest',
   // Spec §10 L2875 — formerly `GetPluginSettings`; renamed for terminology

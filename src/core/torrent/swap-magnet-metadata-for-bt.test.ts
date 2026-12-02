@@ -33,15 +33,17 @@ const sampleTorrentBase64 = storageTorrent([
 
 // Stub node:fs/promises so the swap's `mkdir(diskPath, {recursive:true})`
 // (the final output directory pre-create) doesn't touch the real FS.
-const { mkdirMock, rmMock } = vi.hoisted(() => ({
+const { mkdirMock, rmMock, statfsMock } = vi.hoisted(() => ({
   mkdirMock: vi.fn<(dir: string, options?: unknown) => Promise<void>>(
     async () => {}
   ),
   rmMock: vi.fn(async () => undefined),
+  statfsMock: vi.fn(async () => ({ bavail: 100_000_000n, bsize: 4096n })),
 }))
 vi.mock('node:fs/promises', () => ({
   mkdir: mkdirMock,
   rm: rmMock,
+  statfs: statfsMock,
   default: { mkdir: mkdirMock, rm: rmMock },
 }))
 
@@ -1369,7 +1371,7 @@ describe('swapMagnetMetadataForBt', () => {
       {
         taskId: 'm-mag',
         base64: sampleTorrentBase64,
-        selectedFiles: [0, 2, 3],
+        selectedFiles: [0, 2],
         saveDir: '/Downloads',
       },
       {
@@ -1389,7 +1391,7 @@ describe('swapMagnetMetadataForBt', () => {
     )
 
     expect(adapter.addTorrent).toHaveBeenCalledWith(
-      expect.objectContaining({ selectedFiles: [1, 3, 4] })
+      expect.objectContaining({ selectedFiles: [1, 3] })
     )
   })
 

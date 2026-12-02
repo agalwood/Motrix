@@ -690,6 +690,19 @@
         "error": "错误"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "正在获取种子元数据。Peer 和 Tracker 的可用性会影响等待时间。",
+          "connectedIdle": "已连接 Peer，当前下载速度为零。可在 Peer 页查看传输和做种情况。",
+          "noConnectedPeers": "当前没有已连接的 Peer。可检查 Tracker 列表和 DHT 设置。做种网络是否可用仍未知。",
+          "dhtNodes": "DHT 节点数",
+          "trackerState": "此列表显示已配置的 Tracker 及最近一次连接检查。引擎无法提供每个 Tracker 的实时通告结果和错误。",
+          "probe": {
+            "healthy": "检查可达",
+            "slow": "检查响应慢",
+            "unreachable": "检查失败",
+            "unknown": "状态不可用"
+          }
+        },
         "overview": {
           "transfer": "传输",
           "progress": "进度",
@@ -1085,6 +1098,7 @@
       "downloadAllTorrents": "全部下载（{{count}}）",
       "skipTorrent": "跳过",
       "queueAdvanceFailed": "无法打开下一个种子。",
+      "insufficientDiskSpace": "所选目录的磁盘剩余空间不足，无法容纳此次下载。",
       "duplicate": {
         "title": "此种子已经存在",
         "active-info-hash": "「{{name}}」正在运行。aria2 无法同时运行两个内容相同的种子任务。",
@@ -1840,7 +1854,20 @@
         "importedToast": "已从系统导入代理：{{host}}:{{port}}",
         "noSystemProxy": "未配置系统代理。",
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
-        "scopeHint": "BT 节点、DHT 和 UDP Tracker 仍直接连接。",
+        "scopeHint": "下载代理覆盖受支持的 HTTP(S)、FTP 和 SFTP 请求，并遵循绕过规则。BT Peer、DHT 和 UDP Tracker 仍直接连接。",
+        "diagnostics": {
+          "test": "测试已保存的代理",
+          "testing": "正在通过已保存的代理请求 example.com…",
+          "disabled": "已保存的代理处于关闭状态。",
+          "invalid": "已保存的代理地址无效。",
+          "reachable": "已通过保存的代理完成 HTTPS 测试。",
+          "unreachable": "IPv4 和 IPv6 均无法建立到代理的 TCP 连接。",
+          "requestFailed": "可以连接代理的 TCP 端口，但 HTTPS 请求失败。请检查代理协议、认证和上游网络。",
+          "failed": "代理测试未能执行。",
+          "tcp": "到代理的 TCP 连接 · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "可达",
+          "tcpNo": "不可达"
+        },
         "scopeNone": "未选择",
         "scopeChoose": "选择…",
         "scopeSeparator": "、",

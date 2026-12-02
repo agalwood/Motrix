@@ -121,6 +121,10 @@ function notifyTaskCreateFailure(
   notify: PlatformServices['notify'],
   reason: string | null
 ): void {
+  if (reason === 'task.add.insufficientDiskSpace') {
+    notify('error', reason)
+    return
+  }
   if (
     reason &&
     /^task\.storage\.(incomplete|resumeFailed|errors\.(unavailable|busy|destination|conflict|engine|failed|cancelled))$/.test(

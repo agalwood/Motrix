@@ -123,6 +123,35 @@ function magnetMetadataInstance(taskId: string): DownloadTask['instances'][0] {
 }
 
 describe('OverviewTab', () => {
+  it('distinguishes a stalled connected peer set from no connected peers', () => {
+    const stalled = { ...task, downloadSpeed: 0 }
+    const view = renderOverviewTab(stalled)
+    expect(
+      screen.getByText(
+        /Peers are connected and the current download speed is zero/
+      )
+    ).toBeInTheDocument()
+    view.unmount()
+    renderOverviewTab({ ...stalled, connections: 0, bt: undefined })
+    expect(
+      screen.getByText(/No connected peers are currently reported/)
+    ).toBeInTheDocument()
+    expect(screen.getByText('DHT node count')).toBeInTheDocument()
+  })
+
+  it('shows ongoing metadata resolution separately from zero-speed payload transfer', () => {
+    renderOverviewTab({
+      ...task,
+      type: TaskType.Magnet,
+      status: TaskStatus.FetchingMetadata,
+      downloadSpeed: 0,
+    })
+    expect(screen.getByText(/Fetching torrent metadata/)).toBeInTheDocument()
+    expect(
+      screen.queryByText(/No connected peers are currently reported/)
+    ).not.toBeInTheDocument()
+  })
+
   beforeEach(() => {
     Object.assign(navigator, {
       clipboard: {

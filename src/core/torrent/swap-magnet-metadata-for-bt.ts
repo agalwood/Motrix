@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
+import { assertDownloadSpace } from '@core/fs/assert-download-space'
 import { getLogger } from '@core/logger'
 import type {
   MotrixDatabase,
@@ -202,7 +203,7 @@ async function swapMagnetMetadataForBtUnderMutation(
   // indexed paths when metadata is valid, and durable `.torrent` bytes.
   let parsedBtLayout: ParsedBtFileLayout | null = null
   try {
-    parsedBtLayout = await parseBtFileLayout(torrentBytes)
+    parsedBtLayout = await parseBtFileLayout(torrentBytes, selectedFiles)
   } catch (err) {
     if (err instanceof AppError) throw err
     throw new AppError(
@@ -240,6 +241,8 @@ async function swapMagnetMetadataForBtUnderMutation(
           outputNameIdentity(reserved) ===
             outputNameIdentity(`${desiredName}.aria2`))
     )
+  if (!reuseOutput)
+    await assertDownloadSpace(saveDir, parsedBtLayout?.totalBytes)
   if (
     parsedBtLayout &&
     duplicatePolicy === 'reuse' &&

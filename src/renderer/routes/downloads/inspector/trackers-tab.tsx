@@ -20,6 +20,7 @@ import {
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus } from '@shared/types/task'
 import { hasLegacyImport } from '@shared/types/task-actions'
+import type { TrackerHealth } from '@shared/types/tracker'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TaskTrackerDialog } from './task-tracker-dialog'
@@ -373,6 +374,9 @@ export function TrackersTab({ task }: TrackersTabProps) {
           {t('legacyImport.trackersReadOnly')}
         </p>
       )}
+      <p className="shrink-0 text-xs text-muted-foreground">
+        {t('panel.downloads.inspector.btDiagnostics.trackerState')}
+      </p>
 
       <div className="flex shrink-0 items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
@@ -482,7 +486,12 @@ export function TrackersTab({ task }: TrackersTabProps) {
             rowHeight={ROW_HEIGHT}
             className="max-h-[198px] py-2"
             renderRow={({ item }) => (
-              <TrackerRow row={item} onDelete={handleDelete} t={t} />
+              <TrackerRow
+                row={item}
+                health={list.healthMap?.[item.url]}
+                onDelete={handleDelete}
+                t={t}
+              />
             )}
           />
         </div>
@@ -493,21 +502,34 @@ export function TrackersTab({ task }: TrackersTabProps) {
 
 interface TrackerRowProps {
   row: TrackerRowData
+  health?: TrackerHealth
   onDelete: (url: string) => void | Promise<void>
   t: (key: string) => string
 }
 
-function TrackerRow({ row, onDelete, t }: TrackerRowProps) {
+function TrackerRow({ row, health, onDelete, t }: TrackerRowProps) {
   return (
     <div
       data-row=""
       className={cn(
-        'group grid grid-cols-[minmax(0,1fr)_24px] h-6 items-center gap-2 px-3 text-xs',
+        'group grid grid-cols-[minmax(0,1fr)_auto_24px] h-6 items-center gap-2 px-3 text-xs',
         'border-b border-border/40 last:border-b-0'
       )}
     >
       <span className="truncate text-foreground" title={row.url}>
         {row.url}
+      </span>
+      <span
+        className="text-muted-foreground"
+        title={
+          health?.lastProbeAt != null
+            ? new Date(health.lastProbeAt).toLocaleString()
+            : undefined
+        }
+      >
+        {t(
+          `panel.downloads.inspector.btDiagnostics.probe.${health?.status ?? 'unknown'}`
+        )}
       </span>
       {row.deletable ? (
         <Button

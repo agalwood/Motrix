@@ -693,6 +693,19 @@
         "error": "Hibás"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
+          "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
+          "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
+          "dhtNodes": "DHT node count",
+          "trackerState": "This list shows configured trackers and their last connection check. Live announce results and individual errors are unavailable from the download engine.",
+          "probe": {
+            "healthy": "Probe reachable",
+            "slow": "Probe slow",
+            "unreachable": "Probe failed",
+            "unknown": "Status unavailable"
+          }
+        },
         "overview": {
           "transfer": "Adatforgalom",
           "progress": "Előrehaladás",
@@ -1098,6 +1111,7 @@
       "downloadAllTorrents": "Összes letöltése ({{count}})",
       "skipTorrent": "Kihagyás",
       "queueAdvanceFailed": "Nem sikerült megnyitni a következő torrentet.",
+      "insufficientDiskSpace": "The selected folder does not have enough free space for this download.",
       "duplicate": {
         "title": "Ez a torrent már létezik",
         "active-info-hash": "A(z) {{name}} már aktív. Az aria2 nem tudja ugyanazt a torrenttartalmat egyszerre kétszer futtatni.",
@@ -1855,6 +1869,19 @@
         "noSystemProxy": "Nincs beállított rendszerproxy.",
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "scopeHint": "A BitTorrent-partnerek, a DHT és az UDP-trackerek közvetlenül kapcsolódnak.",
+        "diagnostics": {
+          "test": "Test saved proxy",
+          "testing": "Testing the saved proxy with example.com…",
+          "disabled": "The saved proxy is disabled.",
+          "invalid": "The saved proxy address is invalid.",
+          "reachable": "The HTTPS test request succeeded through the saved proxy.",
+          "unreachable": "Neither IP family could open a TCP connection to the saved proxy.",
+          "requestFailed": "The proxy accepts TCP connections, but the HTTPS request failed. Check the proxy protocol, authentication, and upstream access.",
+          "failed": "The proxy test could not run.",
+          "tcp": "TCP to proxy · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "reachable",
+          "tcpNo": "unreachable"
+        },
         "scopeNone": "Nincs kiválasztva",
         "scopeChoose": "Kiválasztás…",
         "scopeSeparator": ", ",

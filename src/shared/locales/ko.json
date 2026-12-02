@@ -690,6 +690,19 @@
         "error": "오류"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
+          "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
+          "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
+          "dhtNodes": "DHT node count",
+          "trackerState": "This list shows configured trackers and their last connection check. Live announce results and individual errors are unavailable from the download engine.",
+          "probe": {
+            "healthy": "Probe reachable",
+            "slow": "Probe slow",
+            "unreachable": "Probe failed",
+            "unknown": "Status unavailable"
+          }
+        },
         "overview": {
           "transfer": "전송",
           "progress": "진행률",
@@ -1085,6 +1098,7 @@
       "downloadAllTorrents": "모두 다운로드({{count}}개)",
       "skipTorrent": "건너뛰기",
       "queueAdvanceFailed": "다음 토렌트를 열지 못했습니다.",
+      "insufficientDiskSpace": "The selected folder does not have enough free space for this download.",
       "duplicate": {
         "title": "이 토렌트가 이미 있습니다",
         "active-info-hash": "{{name}} 작업이 이미 진행 중입니다. aria2는 같은 토렌트 콘텐츠의 작업을 동시에 두 개 실행할 수 없습니다.",
@@ -1841,6 +1855,19 @@
         "noSystemProxy": "설정된 시스템 프록시가 없습니다.",
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "scopeHint": "BT 피어, DHT 및 UDP 트래커는 직접 연결합니다.",
+        "diagnostics": {
+          "test": "Test saved proxy",
+          "testing": "Testing the saved proxy with example.com…",
+          "disabled": "The saved proxy is disabled.",
+          "invalid": "The saved proxy address is invalid.",
+          "reachable": "The HTTPS test request succeeded through the saved proxy.",
+          "unreachable": "Neither IP family could open a TCP connection to the saved proxy.",
+          "requestFailed": "The proxy accepts TCP connections, but the HTTPS request failed. Check the proxy protocol, authentication, and upstream access.",
+          "failed": "The proxy test could not run.",
+          "tcp": "TCP to proxy · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "reachable",
+          "tcpNo": "unreachable"
+        },
         "scopeNone": "선택한 항목 없음",
         "scopeChoose": "선택…",
         "scopeSeparator": ", ",

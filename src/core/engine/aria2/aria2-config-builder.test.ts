@@ -479,6 +479,20 @@ describe('Aria2ConfigBuilder', () => {
       }
     )
 
+    it('caps SQLite byte checkpoints at aria2’s maximum without changing the session interval', () => {
+      const args = buildArgs(
+        makeEngineSettings({
+          sqlite3Persistence: true,
+          sessionSaveInterval: 3600,
+        }),
+        true,
+        null,
+        { download: 0, upload: 0 }
+      )
+      expect(args).toContain('--auto-save-interval=600')
+      expect(args).toContain('--save-session-interval=3600')
+    })
+
     it('uses a 10-second control-file interval when SQLite is supported but disabled', () => {
       const args = buildArgs(
         makeEngineSettings({ sqlite3Persistence: false }),

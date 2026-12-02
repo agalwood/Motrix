@@ -975,6 +975,19 @@
         "error": "Mislukte downloads"
       },
       "inspector": {
+        "btDiagnostics": {
+          "metadata": "Fetching torrent metadata. Peer and tracker availability may affect how long this takes.",
+          "connectedIdle": "Peers are connected and the current download speed is zero. Check the Peers tab for active transfers and seeders.",
+          "noConnectedPeers": "No connected peers are currently reported. Check the tracker list and DHT settings. Swarm availability is unknown.",
+          "dhtNodes": "DHT node count",
+          "trackerState": "This list shows configured trackers and their last connection check. Live announce results and individual errors are unavailable from the download engine.",
+          "probe": {
+            "healthy": "Probe reachable",
+            "slow": "Probe slow",
+            "unreachable": "Probe failed",
+            "unknown": "Status unavailable"
+          }
+        },
         "activity": {
           "chart": {
             "accessibleSummary": "{{range}} van {{start}} tot {{end}}. Laatste downloadsnelheid {{download}}, uploadsnelheid {{upload}}. Gemiddelde downloadsnelheid over de gehele looptijd {{average}}, piek {{peak}}, actief {{activeDuration}}. {{sampleLabel}}. {{state}}",
@@ -2734,6 +2747,19 @@
         "scopeDownload": "Bestandsdownloads",
         "scopeDownloadDesc": "Bij BT gebruikt alleen HTTP(S) de proxy. Peers, DHT en UDP-trackers verbinden rechtstreeks.",
         "scopeHint": "BT-peers, DHT en UDP-trackers verbinden rechtstreeks.",
+        "diagnostics": {
+          "test": "Test saved proxy",
+          "testing": "Testing the saved proxy with example.com…",
+          "disabled": "The saved proxy is disabled.",
+          "invalid": "The saved proxy address is invalid.",
+          "reachable": "The HTTPS test request succeeded through the saved proxy.",
+          "unreachable": "Neither IP family could open a TCP connection to the saved proxy.",
+          "requestFailed": "The proxy accepts TCP connections, but the HTTPS request failed. Check the proxy protocol, authentication, and upstream access.",
+          "failed": "The proxy test could not run.",
+          "tcp": "TCP to proxy · IPv4 {{ipv4}} · IPv6 {{ipv6}}",
+          "tcpYes": "reachable",
+          "tcpNo": "unreachable"
+        },
         "scopeNone": "Niets geselecteerd",
         "scopeSeparator": ", ",
         "scopeUpdateApp": "Appupdates",
@@ -2897,6 +2923,7 @@
       "pickPathCustom": "Aangepast pad",
       "pickPathTitle": "Opslagmap kiezen",
       "queueAdvanceFailed": "De volgende torrent kon niet worden geopend.",
+      "insufficientDiskSpace": "The selected folder does not have enough free space for this download.",
       "referer": "Referer",
       "saveDirEmpty": "Kies een map…",
       "saveTo": "Opslaan in",
