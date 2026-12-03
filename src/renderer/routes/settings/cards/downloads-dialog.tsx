@@ -182,6 +182,26 @@ export function DownloadsDialog({
                         </SettingsFormRow>
                       )}
                     />
+                    {__MOTRIX_TARGET__ === 'electron' && (
+                      <FormField
+                        control={form.control}
+                        name="app.manualFileRefresh"
+                        render={({ field }) => (
+                          <SettingsFormRow>
+                            <FormLabel>
+                              {t('settings.downloads.manualFileRefresh')}
+                            </FormLabel>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                disabled={disabled}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </SettingsFormRow>
+                        )}
+                      />
+                    )}
                     <Separator className="my-4" />
                     <h3 className="text-sm font-semibold">
                       {t('settings.downloads.saveFolders')}

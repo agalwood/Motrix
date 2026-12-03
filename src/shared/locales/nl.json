@@ -891,6 +891,7 @@
         "queueBoundary": "De selectie staat al aan het begin of einde van de wachtrij",
         "queueMoveFailed": "De wachtrij kon niet worden bijgewerkt.",
         "queueMoveHint": "De positie in de wachtrij bepaalt welke wachtende download als volgende start. Kolomsortering wordt apart opgeslagen.",
+        "refreshFiles": "Bestandsstatus vernieuwen",
         "queueMoved": "Wachtrij bijgewerkt",
         "queueOrder": "Downloadvolgorde",
         "queueTaskStarted": "De taak staat niet meer in de wachtrij.",
@@ -2189,6 +2190,7 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identificeert de app bij websites. Wijzig deze als een website een andere vereist."
       },
+      "manualFileRefresh": "Gedownloade bestanden alleen bij handmatig vernieuwen controleren",
       "openingView": "Bij het openen van downloads tonen",
       "rememberLastSelection": "Laatste keuze onthouden",
       "saveFolders": "Opslagmappen",

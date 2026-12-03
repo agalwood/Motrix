@@ -894,6 +894,7 @@
         "queueBoundary": "La sélection est déjà à l’extrémité de la file",
         "queueMoveFailed": "Impossible de modifier la file d’attente.",
         "queueMoveHint": "La position dans la file détermine le prochain téléchargement à démarrer. Le tri des colonnes est enregistré séparément.",
+        "refreshFiles": "Actualiser l’état des fichiers",
         "queueMoved": "File d’attente mise à jour",
         "queueOrder": "Ordre des téléchargements",
         "queueTaskStarted": "La tâche n’est plus dans la file d’attente.",
@@ -2208,6 +2209,7 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifie l’application auprès des sites. Modifiez-le si un site exige une autre valeur."
       },
+      "manualFileRefresh": "Vérifier les fichiers téléchargés uniquement lors d’une actualisation manuelle",
       "openingView": "À l’ouverture des téléchargements, afficher",
       "rememberLastSelection": "Mémoriser le dernier choix",
       "saveFolders": "Dossiers de destination",

@@ -894,6 +894,7 @@
         "queueBoundary": "La selecció ja és al límit de la cua",
         "queueMoveFailed": "No s'ha pogut actualitzar la cua d'espera.",
         "queueMoveHint": "La posició a la cua determina quina baixada en espera comença a continuació. L'ordenació per columnes es desa per separat.",
+        "refreshFiles": "Actualitza l’estat dels fitxers",
         "queueMoved": "S'ha actualitzat la cua d'espera",
         "queueOrder": "Ordre de baixada",
         "queueTaskStarted": "La tasca ja no és a la cua d'espera.",
@@ -2208,6 +2209,7 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifica l'aplicació als llocs web. Canvieu-lo si un lloc en necessita un de diferent."
       },
+      "manualFileRefresh": "Comprova els fitxers baixats només en actualitzar manualment",
       "openingView": "En obrir les baixades, mostra",
       "rememberLastSelection": "Recorda l’última selecció",
       "saveFolders": "Carpetes de destinació",

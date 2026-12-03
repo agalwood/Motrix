@@ -891,6 +891,7 @@
         "queueBoundary": "Utvalget kan ikke flyttes lenger i denne retningen",
         "queueMoveFailed": "Kunne ikke oppdatere ventekøen.",
         "queueMoveHint": "Plasseringen i køen bestemmer hvilken ventende nedlasting som starter neste gang. Kolonnesortering lagres separat.",
+        "refreshFiles": "Oppdater filstatus",
         "queueMoved": "Ventekøen er oppdatert",
         "queueOrder": "Nedlastingsrekkefølge",
         "queueTaskStarted": "Oppgaven er ikke lenger i ventekøen.",
@@ -2189,6 +2190,7 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifiserer appen overfor nettsteder. Endre verdien hvis et nettsted krever en annen."
       },
+      "manualFileRefresh": "Sjekk nedlastede filer bare ved manuell oppdatering",
       "openingView": "Vis når nedlastinger åpnes",
       "rememberLastSelection": "Husk siste valg",
       "saveFolders": "Lagringsmapper",

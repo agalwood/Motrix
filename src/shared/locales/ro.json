@@ -894,6 +894,7 @@
         "queueBoundary": "Selecția este deja la începutul sau la sfârșitul cozii",
         "queueMoveFailed": "Coada de așteptare nu a putut fi actualizată.",
         "queueMoveHint": "Poziția în coadă determină care descărcare în așteptare pornește următoarea. Sortarea coloanelor se salvează separat.",
+        "refreshFiles": "Reîmprospătează starea fișierelor",
         "queueMoved": "Coada de așteptare a fost actualizată",
         "queueOrder": "Ordinea descărcărilor",
         "queueTaskStarted": "Sarcina nu mai este în coada de așteptare.",
@@ -2208,6 +2209,7 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifică aplicația pentru site-uri. Schimbă-l dacă un site cere altul."
       },
+      "manualFileRefresh": "Verifică fișierele descărcate doar la reîmprospătarea manuală",
       "openingView": "La deschiderea descărcărilor, afișează",
       "rememberLastSelection": "Reține ultima selecție",
       "saveFolders": "Dosare de salvare",

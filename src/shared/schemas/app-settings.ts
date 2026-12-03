@@ -55,6 +55,7 @@ export const appSettingsSchema = z.object({
   // observes '' because settings are loaded before the UI mounts.
   defaultSaveDir: z.string().catch(''),
   downloadsOpeningView: downloadsOpeningViewSchema.catch('remember'),
+  manualFileRefresh: z.boolean().catch(false),
   fileDeletionMode: fileDeletionModeSchema.catch('trash'),
   directoryPreferences: DirectoryPreferencesSchema.catch({
     favorites: [],
