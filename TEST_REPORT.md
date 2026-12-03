@@ -1,8 +1,22 @@
 # MyDownloader 测试与证据索引
 
-整理日期为 2026 年 12 月 4 日（北京时间）。本次交接只读核对历史证据、当前工具和包，并执行静态检查。以下下载、GUI、升级与安装结果来自各自标明的既有验收阶段。
+整理日期为 2026 年 12 月 4 日（北京时间）。Grok 交接批次只读核对历史证据、当前工具和包，并执行静态检查。Cursor 接手后追加同二进制 aria2 公网磁力／DHT 对照（业务代码未改）。以下下载、GUI、升级与安装结果来自各自标明的验收阶段。
 
-本次架构边界、TypeScript、文件命名及 `ba936d79` 同内容 LF 快照的全仓 Biome 通过。Biome 检查 2786 个文件，保留 12 条警告和 3 条提示。首次 LF 验证调用 pnpm 时触发了离线依赖检查和 SQLite 原生模块重建，零包下载、零包添加，随后中止了辅助流程。改用现有工具验证 LF 快照，并复核 Node 和 Electron 都能打开 SQLite 内存数据库。五份根目录交接文件通过本地敏感信息模式和链接扫描，并进行了内容复核。
+Grok 交接时架构边界、TypeScript、文件命名及 `ba936d79` 同内容 LF 快照的全仓 Biome 通过。Biome 检查 2786 个文件，保留 12 条警告和 3 条提示。首次 LF 验证调用 pnpm 时触发了离线依赖检查和 SQLite 原生模块重建，零包下载、零包添加，随后中止了辅助流程。改用现有工具验证 LF 快照，并复核 Node 和 Electron 都能打开 SQLite 内存数据库。五份根目录交接文件通过本地敏感信息模式和链接扫描，并进行了内容复核。
+
+## Cursor 接手对照（2026-12-04）
+
+业务提交仍为 `ba936d79`。引擎 `extra/win32/x64/aria2c.exe`（`1.37.0-motrix.27`）。隔离证据：`output/ci/cursor-bt-phase0/`。本机 WinINet 代理与 `singbox_tun` 保持原样；正式安装实例在跑，未结束。
+
+| 检查 | 结果 |
+| --- | --- |
+| Raspberry Pi 磁力 + HTTP Tracker（独立 aria2） | Tracker 200 bencode；约 5 秒取得元数据 20990 B；connections 峰值 44 |
+| Ubuntu 26.04.1 磁力 + HTTPS Tracker（独立 aria2） | Tracker 200（577 complete）；Peer 可达；120 秒元数据仍为 0 → 种群／对端限制 |
+| Raspberry Pi 纯 DHT（独立 aria2） | 90 秒无可用元数据 |
+| UDP／DHT 探针 | IPv4 环回 KRPC 与 UDP DNS/53 成功；STUN 与各 DHT bootstrap 超时；公网目标路由经 `singbox_tun` |
+| 打包 GUI 隔离磁力 | `win-unpacked` 旁路 `data/` 触发便携配置，且用户正式实例占用中；本轮未强行复测 GUI |
+
+详细叙述见 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
 
 ## 最新 1.0.1 包与现场版本
 

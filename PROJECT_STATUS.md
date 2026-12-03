@@ -1,6 +1,6 @@
 # MyDownloader 项目现状
 
-截至 2026 年 12 月 4 日，`custom-dev` 含 `1.0.1` 源码。交接批次只整理证据和 Git 检查点。
+截至 2026 年 12 月 4 日，`custom-dev` 含 `1.0.1` 源码。Grok 交接批次整理证据和 Git 检查点。Cursor 接手后完成公网磁力／DHT 对照，**未改业务代码**；结论见 [TEST_REPORT.md](TEST_REPORT.md) 与 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
 
 ## 源码、安装和包
 
@@ -22,10 +22,10 @@
 | 磁力与 Torrent | 支持 40 位十六进制和 32 位 Base32 Info Hash、批量磁力、`.torrent`、选文件、多文件及做种。磁力受控元数据阶段有超时、状态保护、重试和同哈希去重。元数据和正式下载可使用不同 GID，界面保留同一应用任务 ID。支持在超时或元数据缺失时使用 Info Hash 匹配的发布者种子恢复。|
 | 旧记录 | `48a6937f` 处理待元数据却按 `bt_download` 落盘的旧记录。确认是零下载字节的占位记录后恢复元数据，如旧 GID 丢失需重新确认丢失的文件选择。现存载荷不得按占位数据处理。|
 | Tracker | 保留磁力本身和用户显式添加的 Tracker，`ba936d79` 验证手动 Tracker 在超时换 GID 与重启重发后收到真实 announce。元数据未确认公开性前遵循现有隐私策略。Tracker 探测缓存与任务 announce 状态分别标注，逐 Tracker 实时错误归因仍有限。|
-| DHT、Peer、Seeder | 引擎可运行 DHT。隔离 IPv4 纯 DHT 历史对照取得元数据并校验真实载荷。现场纯 DHT 公网试验未发现可用 Peer，公网 UDP 丢包点未定位。可展示实际观察到的连接、Seeder、监听、引导地址和上次保存的路由表信息。实时 DHT 节点总数、全种群 Peer 数和不可观测的 Seeder 信息显示未知。|
-| 公网磁力边界 | 早期 Raspberry Pi 有 Tracker 的磁力样本实取并核验分片。最新 1.0.1 包的 Ubuntu 磁力样本有 Tracker 应答和真实 Peer 连接，元数据仍为 0，得到可重试 `DL_TIMEOUT`。同一 aria2 的独立对照观测到该 Peer 未声明 BEP 10，也未交换 BEP 9 元数据。观察限于当次种群。|
+| 公网磁力边界 | 早期 Raspberry Pi 有 Tracker 的磁力样本实取并核验分片。最新 1.0.1 包的 Ubuntu 磁力样本有 Tracker 应答和真实 Peer 连接，元数据仍为 0，得到可重试 `DL_TIMEOUT`。同一 aria2 的独立对照观测到该 Peer 未声明 BEP 10，也未交换 BEP 9 元数据。观察限于当次种群。Cursor 2026-12-04 复测：Raspberry Pi + Tracker 在独立 aria2 约 5 秒取得元数据；Ubuntu 26.04.1 + Tracker 仍为有 Peer 无元数据；不能把二者混用为程序回归。|
+| DHT、Peer、Seeder | 引擎可运行 DHT。隔离 IPv4 纯 DHT 历史对照取得元数据并校验真实载荷。现场纯 DHT 公网试验未发现可用 Peer，公网 UDP 丢包点未定位。可展示实际观察到的连接、Seeder、监听、引导地址和上次保存的路由表信息。实时 DHT 节点总数、全种群 Peer 数和不可观测的 Seeder 信息显示未知。Cursor 复测：IPv4 环回 KRPC 与 UDP DNS/53 成功，DHT bootstrap／STUN 仍超时且路由经 `singbox_tun`；Raspberry 纯 DHT 磁力 90 秒失败。|
 | 下载速度 | 界面使用引擎实际上报的下载、上传、进度和 ETA。支持全局、任务及场景限速。打包 1.0.1 的 Ubuntu Torrent 样本峰值 `168276 B/s`，是单次实测。BT 速度受 Peer、元数据、网络和限速配置共同影响。|
-| 代理 | 支持 HTTP／SOCKS5 配置、绕过和范围说明。Windows 桌面验证了受控 HTTP CONNECT／SOCKS5 握手及拒绝状态。支持分别检查到代理端的 IPv4／IPv6 TCP。BT Peer、DHT 和 UDP Tracker 可走直连，外部代理真实成功转发、纯 BT 路由和公网 IPv6 仍需验证。|
+| 代理 | 支持 HTTP／SOCKS5 配置、绕过和范围说明。Windows 桌面验证了受控 HTTP CONNECT／SOCKS5 握手及拒绝状态。支持分别检查到代理端的 IPv4／IPv6 TCP。BT Peer、DHT 和 UDP Tracker 可走直连，外部代理真实成功转发、纯 BT 路由和公网 IPv6 仍需验证。接手时 WinINet 代理与 `singbox_tun` 仍在，诊断未改动。|
 | 恢复 | 应用任务和 aria2 字节检查点分开持久化，SQLite 模式默认每 15 秒保存，原生间隔上限 600 秒，文本模式沿用 10 秒。已验证正常重启和部分强退场景。最后一次检查点后尚未持久化的数据可能需要重取。断电、磁盘故障、BT 强退的完整矩阵仍未覆盖。|
 
 ## 已交付的界面与日常操作

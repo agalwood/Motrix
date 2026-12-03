@@ -2,6 +2,12 @@
 
 交接日期为 2026 年 12 月 4 日（北京时间）。接手仓库根目录由项目所有者提供。在工作区根目录打开 Windows PowerShell，继续 `custom-dev`。当前业务代码基准为 `ba936d79654563484bda803e5825f1803c2311ec`，源码版本为 `1.0.1`，来源为 Motrix 2.4.8。
 
+## 当前接手状态（Cursor）
+
+Cursor 于 2026-12-04 从 `a7868946`（`refs/checkpoints/mydownloader-grok-handover`）接手。业务代码未改动，仍以 `ba936d79` 为准。优先范围见 [TODO.md](TODO.md) 的「当前接手计划」。隔离证据：`output/ci/cursor-bt-phase0/`。
+
+阶段 0–3 结论：同二进制 aria2 下 Raspberry Pi 带 Tracker 磁力约 5 秒取得元数据；Ubuntu 26.04.1 带 Tracker 磁力有 Peer 但元数据为 0（种群限制）；公网 DHT／STUN 超时且路由经 `singbox_tun`，IPv4 环回 KRPC 与 UDP DNS/53 成功。阶段 4 暂无必须提交的程序缺陷。打包 GUI 复测受便携 `data/` 与正在运行的正式实例限制，未结束用户进程。交回 Codex 时请先读 [TEST_REPORT.md](TEST_REPORT.md) 新增「Cursor 接手对照」与该目录下的 `report.zh-CN.md`。
+
 ## 接手与交回
 
 ```powershell
