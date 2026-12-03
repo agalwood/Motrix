@@ -124,7 +124,11 @@ describe('Aria2ProcessManager', () => {
       expect(mockExecFile).toHaveBeenCalledWith(
         '/usr/bin/aria2c',
         ['--version'],
-        expect.objectContaining({ timeout: 10_000, windowsHide: true }),
+        expect.objectContaining({
+          timeout: 10_000,
+          windowsHide: true,
+          env: expect.objectContaining({ LC_ALL: 'C', LANGUAGE: 'C' }),
+        }),
         expect.any(Function)
       )
       expect(report.version).toBe('1.37.0-motrix.10')
@@ -246,6 +250,47 @@ describe('Aria2ProcessManager', () => {
         message: expect.stringContaining('(ETIMEDOUT)'),
       })
       expect(mockExecFile).toHaveBeenCalledTimes(4)
+    })
+
+    it.each([0xc0000142, 0xc0000142 | 0, 'UNKNOWN'])(
+      'recovers from a Windows launch failure (%s)',
+      async (code) => {
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+        try {
+          mockExecFile
+            .mockImplementationOnce((_file, _args, _opts, cb) =>
+              cb(Object.assign(new Error('launch failed'), { code }), '', '')
+            )
+            .mockImplementationOnce((_file, _args, _opts, cb) =>
+              cb(null, ARIA2_VERSION_OUTPUT, '')
+            )
+          await expect(manager.probe('aria2c.exe')).resolves.toMatchObject({
+            version: '1.37.0-motrix.10',
+          })
+          expect(mockExecFile).toHaveBeenCalledTimes(2)
+        } finally {
+          vi.restoreAllMocks()
+        }
+      }
+    )
+
+    it('preserves a permanent Windows loader status and fails immediately', async () => {
+      vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+      try {
+        mockExecFile.mockImplementation((_file, _args, _opts, cb) =>
+          cb(
+            Object.assign(new Error('launch failed'), { code: 0xc0000135 }),
+            '',
+            ''
+          )
+        )
+        await expect(manager.probe('aria2c.exe')).rejects.toMatchObject({
+          probeCode: '0xC0000135',
+        })
+        expect(mockExecFile).toHaveBeenCalledOnce()
+      } finally {
+        vi.restoreAllMocks()
+      }
     })
 
     it('throws AppError without retrying when output cannot be parsed', async () => {

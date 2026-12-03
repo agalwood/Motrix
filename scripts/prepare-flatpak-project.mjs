@@ -28,6 +28,7 @@ export function parseArgs(argv) {
     ref: 'HEAD',
     version: '',
     'github-output': '',
+    'github-release-cache-key': '',
   }
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -111,6 +112,29 @@ function createArchive(repoRoot, outputPath, ref) {
   }
 }
 
+// GitHub can cache a redirect whose release-asset JWT has expired (HTTP 618).
+// Refresh only digest-pinned release URLs in the generated CI manifest.
+export function refreshGithubReleaseSources(manifest, cacheKey) {
+  for (const module of manifest.modules ?? []) {
+    if (typeof module !== 'object' || module === null) continue
+    for (const source of module.sources ?? []) {
+      if (!source || typeof source.url !== 'string') continue
+      const url = new URL(source.url)
+      if (
+        url.origin !== 'https://github.com' ||
+        !/^\/[^/]+\/[^/]+\/releases\/download\//.test(url.pathname)
+      )
+        continue
+      if (!/^[a-f0-9]{64}$/.test(source.sha256 ?? '')) {
+        throw new Error('GitHub release source must retain its SHA256 pin')
+      }
+      url.searchParams.set('motrix-ci', cacheKey)
+      source.url = url.href
+    }
+    refreshGithubReleaseSources(module, cacheKey)
+  }
+}
+
 export async function prepareFlatpakProject(options, repoRoot = process.cwd()) {
   const manifestPath = path.resolve(repoRoot, options.manifest)
   const outputPath = path.resolve(repoRoot, options.output)
@@ -165,6 +189,9 @@ export async function prepareFlatpakProject(options, repoRoot = process.cwd()) {
       .update(await readFile(archivePath))
       .digest('hex')
   )
+  if (options['github-release-cache-key']) {
+    refreshGithubReleaseSources(prepared, options['github-release-cache-key'])
+  }
   prepared.branch = metadata.channel
   await writeFile(
     outputPath,

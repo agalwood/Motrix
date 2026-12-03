@@ -315,9 +315,22 @@ function retryAfterMs(value) {
 // and size validation failures remain hard failures.
 export async function downloadBytes(url, sizeCap) {
   let lastErr
+  const original = new URL(url)
+  const githubRelease =
+    original.origin === GITHUB &&
+    /^\/[^/]+\/[^/]+\/releases\/download\//.test(original.pathname)
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const res = await fetch(url, {
+      const requestUrl = new URL(original)
+      // A cached GitHub redirect can carry an expired release-asset JWT (618).
+      // Ask for a fresh redirect on retries; content and signature pins still apply.
+      if (githubRelease && attempt > 1) {
+        requestUrl.searchParams.set(
+          'motrix-retry',
+          randomBytes(12).toString('hex')
+        )
+      }
+      const res = await fetch(requestUrl.href, {
         redirect: 'follow',
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
@@ -325,6 +338,7 @@ export async function downloadBytes(url, sizeCap) {
         await res.body?.cancel().catch(() => {})
         throw Object.assign(new Error(`GET ${url} -> ${res.status}`), {
           fatal:
+            !(githubRelease && res.status === 618) &&
             res.status !== 408 &&
             res.status !== 429 &&
             (res.status < 500 || res.status > 599),

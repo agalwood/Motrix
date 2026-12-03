@@ -3,6 +3,7 @@ import {
   useSettingsForm,
   useSettingsSubmit,
 } from '@renderer/components/settings-kit/use-settings-form'
+import { Toaster } from '@renderer/components/ui/toast'
 import { i18n } from '@renderer/lib/i18n'
 import { transport } from '@renderer/lib/transport'
 import { Commands } from '@shared/protocol/commands'
@@ -32,6 +33,32 @@ vi.mock('@renderer/lib/transport', () => ({
   },
 }))
 
+function downloadText(key: string) {
+  return i18n.t(`settings.integration.media.download.${key}`, {
+    tool: 'FFmpeg',
+  })
+}
+
+function notifications() {
+  return within(
+    screen.getByRole('region', {
+      name: i18n.t('notification.center.toastRegionAria'),
+    })
+  )
+}
+
+function detectionText(key: string) {
+  return i18n.t(`settings.integration.media.detection.status.${key}`)
+}
+
+function openAdvanced() {
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: i18n.t('settings.integration.media.advanced'),
+    })
+  )
+}
+
 function TestForm({
   onSave = () => {},
 }: {
@@ -46,12 +73,14 @@ function TestForm({
   })
   const submit = useSettingsSubmit(form, onSave)
   return (
-    <FormProvider {...form}>
-      <MediaToolsSection />
-      <button type="button" onClick={submit}>
-        Save
-      </button>
-    </FormProvider>
+    <Toaster>
+      <FormProvider {...form}>
+        <MediaToolsSection />
+        <button type="button" onClick={submit}>
+          Save
+        </button>
+      </FormProvider>
+    </Toaster>
   )
 }
 
@@ -103,31 +132,41 @@ describe('MediaToolsSection', () => {
       )
       render(<TestForm />)
       fireEvent.click(
-        await screen.findByRole('button', { name: 'Download FFmpeg' })
+        await screen.findByRole('button', { name: downloadText('action') })
       )
       expect(transport.invoke).not.toHaveBeenCalledWith(Commands.InstallFfmpeg)
-      expect(screen.getByText(/Motrix build · GPL/)).toBeInTheDocument()
+      expect(
+        screen.getByText(downloadText('projectDisclosure'))
+      ).toHaveTextContent('FFmpeg')
       fireEvent.click(
-        screen.getByRole('button', { name: 'Download and verify' })
+        screen.getByRole('button', {
+          name: downloadText('verifyInstall'),
+        })
       )
-      await waitFor(() =>
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Verified and installed.'
-        )
-      )
+      expect(
+        await notifications().findByText(downloadText('installed'))
+      ).toBeVisible()
+      expect(screen.queryByText(downloadText('restartPluginHint'))).toBeNull()
+      openAdvanced()
       if (platform === 'web') {
+        expect(screen.queryByText(downloadText('restartPluginHint'))).toBeNull()
+      } else {
         expect(
-          screen.queryByText(
-            'Restart Motrix for active plugins to detect the installation.'
-          )
-        ).not.toBeInTheDocument()
+          screen.getByText(downloadText('restartPluginHint'))
+        ).toBeVisible()
       }
       expect(
-        screen.queryByRole('button', { name: 'Download and verify' })
+        screen.queryByRole('button', {
+          name: downloadText('verifyInstall'),
+        })
       ).not.toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Download FFmpeg' }))
+      fireEvent.click(
+        screen.getByRole('button', { name: downloadText('action') })
+      )
       expect(
-        screen.getByRole('button', { name: 'Download and verify' })
+        screen.getByRole('button', {
+          name: downloadText('verifyInstall'),
+        })
       ).toBeVisible()
       expect(
         vi
@@ -140,19 +179,19 @@ describe('MediaToolsSection', () => {
     mockInstallStatus({})
     render(<TestForm />)
     const progress = await screen.findByRole('progressbar', {
-      name: 'FFmpeg download progress',
+      name: downloadText('progress'),
     })
     expect(progress).toHaveAttribute('aria-valuenow', '50')
     expect(progress).toHaveClass('sr-only', 'absolute!', 'h-px', 'w-px')
     const button = screen.getByRole('button', {
-      name: 'Downloading FFmpeg… 50%',
+      name: `${downloadText('phases.downloading')} 50%`,
     })
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
     expect(button).toHaveAttribute('aria-describedby', progress.id)
     expect(button).toHaveAttribute('title', '50 / 100 bytes')
     expect(button).toHaveTextContent('50%')
-    expect(button).not.toHaveTextContent('Downloading FFmpeg…')
+    expect(button).not.toHaveTextContent(downloadText('phases.downloading'))
     expect(
       button.querySelector('[data-slot="ffmpeg-download-fill"]')
     ).toHaveStyle({ transform: 'scaleX(0.5)' })
@@ -163,6 +202,73 @@ describe('MediaToolsSection', () => {
       expect.any(Function)
     )
   })
+
+  it.each(['metadata', 'downloading'] as const)(
+    'dismisses confirmation locally, cancels an active %s operation, and allows another attempt',
+    async (phase) => {
+      const status = mockInstallStatus({ phase: 'idle', percent: null })
+      const result = Promise.withResolvers<{ ok: false; error: 'cancelled' }>()
+      vi.mocked(transport.invoke).mockImplementation(async (channel) => {
+        if (channel === Queries.GetFfmpegInstallStatus) return { ...status }
+        if (channel === Commands.InstallFfmpeg) {
+          status.phase = phase
+          return result.promise
+        }
+        if (channel === Commands.CancelFfmpegInstall) {
+          status.phase = 'cancelled'
+          return
+        }
+        return { active: null, candidates: [] }
+      })
+      render(<TestForm />)
+      const installName = {
+        name: downloadText('verifyInstall'),
+      }
+      const cancelName = { name: i18n.t('common.cancel') }
+      const start = await screen.findByRole('button', {
+        name: downloadText('action'),
+      })
+      fireEvent.click(start)
+      fireEvent.click(screen.getByRole('button', cancelName))
+      expect(screen.queryByRole('button', installName)).toBeNull()
+      expect(transport.invoke).not.toHaveBeenCalledWith(Commands.InstallFfmpeg)
+      expect(transport.invoke).not.toHaveBeenCalledWith(
+        Commands.CancelFfmpegInstall
+      )
+
+      fireEvent.click(start)
+      fireEvent.click(screen.getByRole('button', installName))
+      expect(transport.invoke).toHaveBeenCalledWith(Commands.InstallFfmpeg)
+      expect(
+        screen.getByRole('button', { name: downloadText('phases.idle') })
+      ).toBeDisabled()
+      const listener = vi
+        .mocked(transport.on)
+        .mock.calls.find(
+          ([event]) => event === Events.FfmpegInstallStatusChanged
+        )?.[1]
+      expect(listener).toBeDefined()
+      await act(async () => listener?.())
+      fireEvent.click(await screen.findByRole('button', cancelName))
+      expect(transport.invoke).toHaveBeenCalledWith(
+        Commands.CancelFfmpegInstall
+      )
+      await act(async () => {
+        listener?.()
+        result.resolve({ ok: false, error: 'cancelled' })
+      })
+      expect(
+        await notifications().findByText(downloadText('cancelled'))
+      ).toBeVisible()
+      await waitFor(() => expect(start).toBeEnabled())
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByText(downloadText('installed'))).toBeNull()
+      expect(screen.queryByRole('button', cancelName)).toBeNull()
+      expect(screen.queryByRole('progressbar')).toBeNull()
+      fireEvent.click(start)
+      expect(screen.getByRole('button', installName)).toBeEnabled()
+    }
+  )
   it.each([
     [0, '0%', 'scaleX(0)'],
     [0.456, '46%', 'scaleX(0.46)'],
@@ -174,7 +280,7 @@ describe('MediaToolsSection', () => {
       mockInstallStatus({ percent })
       render(<TestForm />)
       const button = await screen.findByRole('button', {
-        name: `Downloading FFmpeg… ${label}`,
+        name: `${downloadText('phases.downloading')} ${label}`,
       })
       expect(button).toHaveTextContent(label)
       expect(button).toBeDisabled()
@@ -190,9 +296,11 @@ describe('MediaToolsSection', () => {
         label.replace('%', '')
       )
       expect(
-        screen.queryByText('Verified and installed.')
+        screen.queryByText(downloadText('installed'))
       ).not.toBeInTheDocument()
-      expect(screen.queryByText(/Motrix build · GPL/)).not.toBeInTheDocument()
+      expect(
+        screen.queryByText(downloadText('projectDisclosure'), { exact: false })
+      ).not.toBeInTheDocument()
     }
   )
 
@@ -200,7 +308,7 @@ describe('MediaToolsSection', () => {
     mockInstallStatus({ bytesTotal: 0, percent: null })
     render(<TestForm />)
     const button = await screen.findByRole('button', {
-      name: 'Downloading FFmpeg…',
+      name: downloadText('phases.downloading'),
     })
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
@@ -216,14 +324,15 @@ describe('MediaToolsSection', () => {
   })
 
   it.each([
-    ['metadata', 'Checking the formal release…'],
-    ['verifying', 'Verifying the release signature…'],
-    ['extracting', 'Verifying and extracting files…'],
-    ['systemTrust', 'Checking macOS signing and notarization…'],
-    ['installing', 'Installing FFmpeg…'],
+    'metadata',
+    'verifying',
+    'extracting',
+    'systemTrust',
+    'installing',
   ] as const)(
     'shows the %s phase inside the button without download progress',
-    async (phase, label) => {
+    async (phase) => {
+      const label = downloadText(`phases.${phase}`)
       mockInstallStatus({ phase, percent: 1 })
       render(<TestForm />)
       const button = await screen.findByRole('button', { name: label })
@@ -236,6 +345,15 @@ describe('MediaToolsSection', () => {
         button.querySelector('[data-slot="ffmpeg-download-fill"]')
       ).toBeNull()
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+      if (phase === 'metadata') {
+        expect(
+          screen.getByRole('button', { name: i18n.t('common.cancel') })
+        ).toBeEnabled()
+      } else {
+        expect(
+          screen.queryByRole('button', { name: i18n.t('common.cancel') })
+        ).toBeNull()
+      }
       expect(screen.getByRole('status')).toHaveTextContent(label)
     }
   )
@@ -244,7 +362,7 @@ describe('MediaToolsSection', () => {
     const snapshot = mockInstallStatus({})
     render(<TestForm />)
     const button = await screen.findByRole('button', {
-      name: 'Downloading FFmpeg… 50%',
+      name: `${downloadText('phases.downloading')} 50%`,
     })
     const listener = vi
       .mocked(transport.on)
@@ -256,7 +374,7 @@ describe('MediaToolsSection', () => {
     snapshot.percent = null
     await act(async () => listener?.())
     expect(
-      screen.getByRole('button', { name: 'Verifying the release signature…' })
+      screen.getByRole('button', { name: downloadText('phases.verifying') })
     ).toBe(button)
     expect(button).toBeDisabled()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
@@ -273,15 +391,27 @@ describe('MediaToolsSection', () => {
     expect(manual).toHaveAttribute('rel', 'noopener noreferrer')
     expect(manual).toHaveAttribute('target', '_blank')
     expect(
-      screen.queryByRole('button', { name: 'Download and verify' })
+      screen.queryByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
     ).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Download FFmpeg' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: downloadText('action') })
+    )
     expect(
-      screen.getByRole('button', { name: 'Download and verify' })
+      screen.getByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
     ).toBeVisible()
+    const trigger = screen.getByRole('button', { name: downloadText('action') })
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(
-      screen.queryByRole('button', { name: 'Download FFmpeg' })
-    ).not.toBeInTheDocument()
+      screen.queryByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
+    ).toBeNull()
     expect(manual).toBeInTheDocument()
     expect(transport.invoke).not.toHaveBeenCalledWith(Commands.InstallFfmpeg)
   })
@@ -343,20 +473,46 @@ describe('MediaToolsSection', () => {
     )
     render(<TestForm />)
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Download FFmpeg' })
+      await screen.findByRole('button', { name: downloadText('action') })
     )
     expect(transport.invoke).not.toHaveBeenCalledWith(Commands.InstallFfmpeg)
-    expect(screen.getByText(/not Authenticode/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Download and verify' }))
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Download or verification failed'
-      )
+    expect(
+      screen.getByText(downloadText('projectDisclosure'), { exact: false })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(downloadText('disclosure'), { exact: false })
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
     )
+    expect(
+      await notifications().findByText(downloadText('failed'))
+    ).toBeVisible()
     expect(transport.invoke).toHaveBeenCalledWith(Commands.InstallFfmpeg)
     expect(
-      screen.queryByText('Verified and installed.')
+      screen.queryByText(downloadText('installed'))
     ).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: downloadText('action') })
+    )
+    expect(
+      screen.getByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
+    ).toBeEnabled()
+    expect(
+      within(screen.getByRole('region', { name: 'FFmpeg' })).queryByText(
+        downloadText('failed'),
+        { exact: false }
+      )
+    ).toBeNull()
+    expect(
+      vi
+        .mocked(transport.invoke)
+        .mock.calls.filter(([channel]) => channel === Commands.InstallFfmpeg)
+    ).toHaveLength(1)
   })
 
   it('refreshes detection only after successful verified Windows installation', async () => {
@@ -381,14 +537,16 @@ describe('MediaToolsSection', () => {
     )
     render(<TestForm />)
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Download FFmpeg' })
+      await screen.findByRole('button', { name: downloadText('action') })
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Download and verify' }))
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Verified and installed.'
-      )
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
     )
+    expect(
+      await notifications().findByText(downloadText('installed'))
+    ).toBeVisible()
     expect(
       vi
         .mocked(transport.invoke)
@@ -422,16 +580,21 @@ describe('MediaToolsSection', () => {
     })
     render(<TestForm />)
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Download FFmpeg' })
+      await screen.findByRole('button', { name: downloadText('action') })
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Download and verify' }))
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Verified and installed.'
-      )
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: downloadText('verifyInstall'),
+      })
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Couldn’t refresh FFmpeg detection'
+    expect(
+      await notifications().findByText(downloadText('installed'))
+    ).toBeVisible()
+    expect(await screen.findByText(detectionText('failed'))).toBeVisible()
+    expect(screen.queryByRole('alert')).toBeNull()
+    openAdvanced()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      downloadText('detectionRefreshFailed')
     )
     expect(
       screen.getByText(
@@ -439,7 +602,7 @@ describe('MediaToolsSection', () => {
       )
     ).toBeInTheDocument()
     expect(
-      screen.queryByText(/Download or verification failed/)
+      screen.queryByText(downloadText('failed'), { exact: false })
     ).not.toBeInTheDocument()
   })
 
@@ -456,7 +619,7 @@ describe('MediaToolsSection', () => {
 
     const card = await screen.findByTestId('media-detection-card')
     const download = within(card).getByRole('button', {
-      name: 'Download FFmpeg',
+      name: downloadText('action'),
     })
     const refresh = within(card).getByRole('button', { name: 'Refresh' })
 
@@ -481,7 +644,9 @@ describe('MediaToolsSection', () => {
     })
     const view = render(<TestForm />)
     expect(
-      await screen.findByRole('button', { name: 'Downloading FFmpeg… 50%' })
+      await screen.findByRole('button', {
+        name: `${downloadText('phases.downloading')} 50%`,
+      })
     ).toBeDisabled()
     status.bytesReceived = 80
     status.percent = 0.8
@@ -515,11 +680,32 @@ describe('MediaToolsSection', () => {
     })
     render(<TestForm />)
 
-    expect(screen.queryByText(/Save to use this path/)).not.toBeInTheDocument()
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Show detection details' })
+    expect(
+      await screen.findByRole('heading', { name: 'FFmpeg 9.0.2' })
+    ).toBeVisible()
+    expect(
+      screen.getByText(i18n.t('settings.integration.media.desc'))
+    ).toBeVisible()
+    const source = i18n.t('settings.integration.media.detection.usingSource', {
+      source: i18n.t('settings.integration.media.candidateKind.userData'),
+    })
+    const count = i18n.t(
+      'settings.integration.media.detection.sourcesChecked',
+      { count: 2 }
     )
-    expect(screen.getByText(/Save to use this path/)).toBeVisible()
+    expect(screen.queryByText(source)).toBeNull()
+    expect(screen.queryByText(count)).toBeNull()
+    expect(screen.queryByTitle(managedPath)).toBeNull()
+    expect(
+      screen.queryByText(i18n.t('settings.integration.media.applyHint'))
+    ).not.toBeInTheDocument()
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: i18n.t('settings.integration.media.advanced'),
+      })
+    )
+    expect(screen.getByText(source, { exact: false })).toBeVisible()
+    expect(screen.getByText(count, { exact: false })).toBeVisible()
     const managedPathButton = await screen.findByRole('button', {
       name: 'Copy Motrix FFmpeg path',
     })
@@ -546,9 +732,8 @@ describe('MediaToolsSection', () => {
       '/Users/example/Library/Application Support/Motrix/binaries/ffmpeg-verified/releases/hash-darwin-arm64'
     mockInstallStatus({ phase: 'installed', directory, percent: null })
     render(<TestForm />)
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Download FFmpeg' })
-    )
+    expect(screen.queryByTestId('ffmpeg-installed-directory')).toBeNull()
+    openAdvanced()
     const row = await screen.findByTestId('ffmpeg-installed-directory')
     expect(within(row).getByTitle(directory)).toHaveAttribute(
       'data-slot',
@@ -573,7 +758,9 @@ describe('MediaToolsSection', () => {
       })
       render(<TestForm />)
       fireEvent.click(
-        await screen.findByRole('button', { name: 'Show detection details' })
+        await screen.findByRole('button', {
+          name: i18n.t('settings.integration.media.advanced'),
+        })
       )
       expect(
         within(screen.getByTestId(`candidate-row-${kind}`)).getByTitle(
@@ -594,7 +781,9 @@ describe('MediaToolsSection', () => {
     render(<TestForm />)
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Show detection details' })
+      await screen.findByRole('button', {
+        name: i18n.t('settings.integration.media.advanced'),
+      })
     )
     const manualRow = await screen.findByTestId('candidate-row-manual')
     expect(within(manualRow).queryByRole('textbox')).not.toBeInTheDocument()
@@ -612,6 +801,9 @@ describe('MediaToolsSection', () => {
     expect(input).toHaveAttribute('placeholder', 'Not set')
     fireEvent.change(input, { target: { value: '/opt/ffmpeg/bin/ffmpeg' } })
     expect(input).toHaveValue('/opt/ffmpeg/bin/ffmpeg')
+    expect(
+      screen.getByText(i18n.t('settings.integration.media.applyHint'))
+    ).toBeVisible()
     expect(input).toHaveAttribute('title', '/opt/ffmpeg/bin/ffmpeg')
     fireEvent.keyDown(input, { key: 'Enter' })
     await waitFor(() =>
@@ -633,6 +825,31 @@ describe('MediaToolsSection', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('keeps the tool name and shows only a short status while detection runs or finds no binary', async () => {
+    const checking = Promise.withResolvers<{ active: null; candidates: [] }>()
+    vi.mocked(transport.invoke).mockImplementation(async (channel) =>
+      channel === Queries.GetFfmpegDetection ? checking.promise : null
+    )
+    render(<TestForm />)
+    expect(screen.getByRole('heading', { name: 'FFmpeg' })).toBeVisible()
+    expect(screen.getByText(detectionText('checking'))).toBeVisible()
+    await act(async () => checking.resolve({ active: null, candidates: [] }))
+    expect(screen.getByRole('heading', { name: 'FFmpeg' })).toBeVisible()
+    expect(screen.getByText(detectionText('missing'))).toBeVisible()
+    expect(
+      screen.queryByText(
+        i18n.t('settings.integration.media.detection.unavailableDesc')
+      )
+    ).toBeNull()
+    expect(
+      screen.queryByText(
+        i18n.t('settings.integration.media.detection.sourcesChecked', {
+          count: 0,
+        })
+      )
+    ).toBeNull()
+  })
+
   it('shows a retryable initial detection failure and recovers on Refresh without a macOS blocked warning', async () => {
     let unavailable = true
     vi.mocked(transport.invoke).mockImplementation(async (channel) => {
@@ -646,17 +863,21 @@ describe('MediaToolsSection', () => {
       }
     })
     render(<TestForm />)
-    expect(
-      await screen.findByText(/Couldn’t refresh FFmpeg detection/)
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByText('FFmpeg was blocked by macOS')
-    ).not.toBeInTheDocument()
+    expect(await screen.findByText(detectionText('failed'))).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'FFmpeg' })).toBeVisible()
+    expect(screen.queryByText(detectionText('blocked'))).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    openAdvanced()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      downloadText('detectionRefreshFailed')
+    )
     unavailable = false
     fireEvent.click(screen.getByRole('button', { name: /^Refresh$/ }))
     expect(await screen.findByText('FFmpeg 9.0.2')).toBeInTheDocument()
     expect(
-      screen.queryByText(/Couldn’t refresh FFmpeg detection/)
+      screen.queryByText(downloadText('detectionRefreshFailed'), {
+        exact: false,
+      })
     ).not.toBeInTheDocument()
   })
 
@@ -681,7 +902,9 @@ describe('MediaToolsSection', () => {
     expect(await screen.findByText('FFmpeg 9.0.2')).toBeInTheDocument()
     await act(async () => rejectInitial(new Error('old request timed out')))
     expect(
-      screen.queryByText(/Couldn’t refresh FFmpeg detection/)
+      screen.queryByText(downloadText('detectionRefreshFailed'), {
+        exact: false,
+      })
     ).not.toBeInTheDocument()
   })
 
@@ -705,16 +928,22 @@ describe('MediaToolsSection', () => {
         ],
       })
       render(<TestForm />)
-      expect(
-        await screen.findByText(/Couldn’t refresh FFmpeg detection/)
-      ).toBeInTheDocument()
-      expect(
-        screen.queryByText('FFmpeg was blocked by macOS')
-      ).not.toBeInTheDocument()
-      if (source !== 'none')
-        expect(screen.getByText('FFmpeg 9.0.2')).toBeInTheDocument()
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Show detection details' })
+      if (source === 'none') {
+        expect(await screen.findByText(detectionText('failed'))).toBeVisible()
+        expect(screen.getByRole('heading', { name: 'FFmpeg' })).toBeVisible()
+      } else {
+        expect(
+          await screen.findByRole('heading', { name: 'FFmpeg 9.0.2' })
+        ).toBeVisible()
+        expect(
+          screen.getByText(i18n.t('settings.integration.media.desc'))
+        ).toBeVisible()
+      }
+      expect(screen.queryByText(detectionText('blocked'))).toBeNull()
+      expect(screen.queryByRole('alert')).toBeNull()
+      openAdvanced()
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        downloadText('detectionRefreshFailed')
       )
       expect(
         within(screen.getByTestId('candidate-row-userData')).getByText(
@@ -739,10 +968,12 @@ describe('MediaToolsSection', () => {
     render(<TestForm />)
 
     expect(
-      await screen.findByText('FFmpeg was blocked by macOS')
+      await screen.findByText(detectionText('blocked'))
     ).toBeInTheDocument()
     fireEvent.click(
-      screen.getByRole('button', { name: 'Show detection details' })
+      screen.getByRole('button', {
+        name: i18n.t('settings.integration.media.advanced'),
+      })
     )
     expect(await screen.findByText('Blocked by macOS')).toBeInTheDocument()
     expect(screen.queryByText('Not found')).not.toBeInTheDocument()
@@ -770,12 +1001,20 @@ describe('MediaToolsSection', () => {
       })
       const onSave = vi.fn()
       render(<TestForm onSave={onSave} />)
-      const input = await screen.findByTestId(id)
+      const advanced = await screen.findByRole('button', {
+        name: i18n.t('settings.integration.media.advanced'),
+      })
+      expect(advanced).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(advanced)
+      const input = screen.getByTestId(id)
       fireEvent.change(input, { target: { value } })
+      fireEvent.click(advanced)
+      expect(advanced).toHaveAttribute('aria-expanded', 'false')
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
       expect(await screen.findByText(message)).toBeVisible()
+      expect(advanced).toHaveAttribute('aria-expanded', 'true')
       expect(onSave).not.toHaveBeenCalled()
-      fireEvent.change(input, { target: { value: valid } })
+      fireEvent.change(screen.getByTestId(id), { target: { value: valid } })
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
       await waitFor(() => expect(onSave).toHaveBeenCalledOnce())
     }
@@ -789,7 +1028,9 @@ describe('MediaToolsSection', () => {
     const onSave = vi.fn()
     render(<TestForm onSave={onSave} />)
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Show detection details' })
+      await screen.findByRole('button', {
+        name: i18n.t('settings.integration.media.advanced'),
+      })
     )
     fireEvent.click(
       await screen.findByRole('button', { name: 'Edit custom FFmpeg path' })

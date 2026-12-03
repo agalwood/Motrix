@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   parseArgs,
   prepareFlatpakProject,
+  refreshGithubReleaseSources,
   replaceApplicationSource,
 } from '../../scripts/prepare-flatpak-project.mjs'
 
@@ -40,6 +41,52 @@ const manifest = parseYaml(
 }
 
 describe('prepare-flatpak-project', () => {
+  it('refreshes nested GitHub release URLs without changing content pins or other sources', () => {
+    const release = {
+      type: 'archive',
+      url: 'https://github.com/example/lib/releases/download/v1/lib.tar.gz',
+      sha256: 'a'.repeat(64),
+    }
+    const other = { type: 'archive', url: 'https://example.test/lib.tar.gz' }
+    const git = { type: 'git', url: 'https://github.com/example/lib.git' }
+    const prepared = {
+      modules: [
+        {
+          modules: [
+            { sources: [release, other, git, 'generated-sources.json'] },
+          ],
+        },
+      ],
+    }
+    refreshGithubReleaseSources(prepared, '123-2')
+    expect(release).toEqual({
+      type: 'archive',
+      url: 'https://github.com/example/lib/releases/download/v1/lib.tar.gz?motrix-ci=123-2',
+      sha256: 'a'.repeat(64),
+    })
+    expect(other.url).toBe('https://example.test/lib.tar.gz')
+    expect(git.url).toBe('https://github.com/example/lib.git')
+  })
+
+  it('rejects a release URL without a content digest', () => {
+    expect(() =>
+      refreshGithubReleaseSources(
+        {
+          modules: [
+            {
+              sources: [
+                {
+                  url: 'https://github.com/example/lib/releases/download/v1/lib.tar.gz',
+                },
+              ],
+            },
+          ],
+        },
+        '123-2'
+      )
+    ).toThrow('SHA256 pin')
+  })
+
   it.each(['2.0.0', '2.0.0-beta.40'])(
     'pins the archived commit, version and branch for %s',
     async (version) => {
@@ -169,6 +216,8 @@ describe('prepare-flatpak-project', () => {
         'flatpak/source.tar.gz',
         '--ref',
         'abc123',
+        '--github-release-cache-key',
+        '123-2',
       ])
     ).toEqual({
       manifest: 'flatpak/release.yml',
@@ -177,6 +226,7 @@ describe('prepare-flatpak-project', () => {
       ref: 'abc123',
       version: '',
       'github-output': '',
+      'github-release-cache-key': '123-2',
     })
     expect(() => parseArgs(['--surprise', 'value'])).toThrow('unknown flag')
   })

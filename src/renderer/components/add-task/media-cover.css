@@ -1,0 +1,42 @@
+[data-slot="media-cover"][data-loading] {
+  background-color: color-mix(in oklab, var(--muted) 92%, var(--foreground));
+}
+
+@keyframes media-cover-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  80%,
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"])
+    [data-slot="media-cover"][data-loading]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      var(--background) 50%,
+      transparent 80%
+    );
+    opacity: 0.55;
+    animation: media-cover-shimmer 1.6s ease-in-out infinite;
+  }
+
+  :root.dark:not([data-reduced-motion="true"])
+    [data-slot="media-cover"][data-loading]::before {
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      var(--foreground) 50%,
+      transparent 80%
+    );
+    opacity: 0.09;
+  }
+}

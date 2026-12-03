@@ -58,6 +58,7 @@ describe('server verified FFmpeg installation', () => {
         platform,
         arch: 'arm64',
         onStatus,
+        fetcher: expect.any(Function),
         systemTrust: verifyMacFfmpegTrust,
       })
     }

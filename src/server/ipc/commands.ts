@@ -5,6 +5,7 @@ import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { ENGINE_READY_TIMEOUT_MS } from '@core/engine/engine-supervisor'
 import type { EventBus } from '@core/events/event-bus'
+import { cancelVerifiedFfmpegInstall } from '@core/ffmpeg/verified-install'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createUpdateGeoIPDatabaseHandler } from '@core/geoip/update-geo-ip-database'
 import { getLogger } from '@core/logger'
@@ -121,6 +122,14 @@ import type { ServerDirectoryService } from '../server-directory-service'
 import { unsupportedLegacyImportCommands } from './legacy-import'
 
 export interface ServerCommandContext {
+  bindMediaCreate?: (
+    fn: (
+      req: import('@shared/schemas/add-task').TaskCreateRequest
+    ) => Promise<import('@shared/schemas/add-task').TaskCreateCommandResult>
+  ) => void
+  pageTransfers?: import('@core/media/page-transfers').PageTransfers
+  pageResolver?: import('@core/media/ytdlp/host-resolver').ShellYtdlpResolver
+  mediaSelections?: import('@core/media/media-selection-queue').MediaSelectionQueue
   updateService: Pick<ServerUpdateService, 'check' | 'setChannel'>
   userDataDir: string
   trackAsyncWork?: <T>(operation: () => Promise<T>) => Promise<T>
@@ -288,6 +297,25 @@ export function buildServerCommandHandlers(
     })
 
   const createDeps: CreateTaskDeps = {
+    allowManualPageExtraction: true,
+    ...(ctx.pageResolver
+      ? {
+          resolveMedia: async (url, cookie, opts) => {
+            const resolved = await ctx.pageResolver!.resolve(url, cookie, opts)
+            return (
+              resolved ?? {
+                kind: 'unavailable',
+                message: settingsManager.getMedia().ytdlpEnabled
+                  ? 'errors.task.create.mediaExtractionFailed'
+                  : 'errors.task.create.mediaExtractionDisabled',
+              }
+            )
+          },
+        }
+      : {}),
+    ...(ctx.pageTransfers
+      ? { dispatchMux: (task) => ctx.pageTransfers!.mux.dispatch(task) }
+      : {}),
     adapter,
     directResourceValidator: new DirectResourceValidatorService(),
     directResourceProxyPolicy:
@@ -420,6 +448,9 @@ export function buildServerCommandHandlers(
   // Commands.ReAddTasks so the automatic and user-initiated paths match.
   bindTaskRetry?.((id) => reAddTask(id, reAddDeps))
   const removeDeps = {
+    discardMediaSelection: ctx.mediaSelections
+      ? (id: string) => ctx.mediaSelections?.discardTask(id)
+      : undefined,
     authorizeTaskRemoval: ctx.authorizeTaskRemoval,
     fileCleanupForTask: ctx.fileCleanupForTask,
     cancelMedia: ctx.cancelMedia,
@@ -473,6 +504,18 @@ export function buildServerCommandHandlers(
       directoryPreferences.mutate({ action: 'recordRecent', path }),
   })
 
+  ctx.bindMediaCreate?.(
+    directoryHistory.wrap(async (raw) => {
+      const req = taskCreateRequestSchema.parse(raw)
+      if (req.type !== 'http' || !req.requestId)
+        throw new Error('Missing selection parent')
+      await activatePluginsForTask('http', req.uris[0])
+      return handleCreateTask(req, createDeps, {
+        selectionTaskId: req.requestId,
+      })
+    })
+  )
+
   return {
     ...(ctx.operationService ? operationHandlers(ctx.operationService) : {}),
     ...unsupportedLegacyImportCommands(),
@@ -498,11 +541,17 @@ export function buildServerCommandHandlers(
         'settings.about.webVersionNote'
       )
     },
+    [Commands.CancelFfmpegInstall]: async (payload: unknown) => {
+      z.undefined().parse(payload)
+      cancelVerifiedFfmpegInstall(ctx.userDataDir)
+    },
     [Commands.InstallFfmpeg]: async (payload: unknown) => {
       z.undefined().parse(payload)
       const operation = async () => {
-        const result = await installServerFfmpeg(ctx.userDataDir, (status) =>
-          eventBus.emit(Events.FfmpegInstallStatusChanged, status)
+        const result = await installServerFfmpeg(
+          ctx.userDataDir,
+          (status) => eventBus.emit(Events.FfmpegInstallStatusChanged, status),
+          ctx.settingsManager.getProxy()
         )
         if (result.ok) {
           // Detection failure must not overwrite an already committed install.
@@ -563,6 +612,14 @@ export function buildServerCommandHandlers(
       )
     },
 
+    ...(ctx.mediaSelections
+      ? {
+          [Commands.MediaPreview]: (raw: unknown) =>
+            ctx.mediaSelections!.preview(raw),
+          [Commands.MediaSelection]: (raw: unknown) =>
+            ctx.mediaSelections!.handle(raw),
+        }
+      : {}),
     [Commands.ReopenMagnetFileSelection]: async (taskId: string) => {
       const selection = await magnetTracker.getFileSelection(taskId)
       return { ok: true, selection: selection ?? null }

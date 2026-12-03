@@ -6,6 +6,7 @@ import {
   installVerifiedFfmpeg,
   resolveManagedFfmpegCandidate,
 } from '@core/ffmpeg/verified-install'
+import { withMediaToolFetch } from '@core/media/media-tool-fetch'
 import {
   type FfmpegDetection,
   probeBinary,
@@ -16,10 +17,12 @@ import {
   type FfmpegInstallStatus,
   type FfmpegPlatform,
 } from '@shared/schemas/ffmpeg-release'
+import { DEFAULT_PROXY_SETTINGS } from '@shared/schemas/proxy-settings'
 
 export async function installServerFfmpeg(
   userDataDir: string,
-  onStatus?: (status: FfmpegInstallStatus) => void
+  onStatus?: (status: FfmpegInstallStatus) => void,
+  proxySettings = DEFAULT_PROXY_SETTINGS
 ) {
   if (
     !['darwin', 'linux', 'win32'].includes(process.platform) ||
@@ -27,13 +30,16 @@ export async function installServerFfmpeg(
   )
     return { ok: false as const, error: 'unsupported' as const }
   try {
-    return await installVerifiedFfmpeg({
-      userDataDir,
-      arch: process.arch as 'x64' | 'arm64',
-      platform: process.platform as FfmpegPlatform,
-      onStatus,
-      systemTrust: verifyMacFfmpegTrust,
-    })
+    return await withMediaToolFetch(proxySettings, (fetcher) =>
+      installVerifiedFfmpeg({
+        fetcher,
+        userDataDir,
+        arch: process.arch as 'x64' | 'arm64',
+        platform: process.platform as FfmpegPlatform,
+        onStatus,
+        systemTrust: verifyMacFfmpegTrust,
+      })
+    )
   } catch (error) {
     return {
       ok: false as const,

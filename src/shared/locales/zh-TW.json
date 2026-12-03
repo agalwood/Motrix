@@ -1034,8 +1034,35 @@
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "開啟設定",
+    "enableTool": "若要下載這部影片，請在設定中開啟「網頁影片下載」。",
+    "installTool": "若要下載這部影片，請先在設定中安裝並啟用 yt-dlp。",
+    "installServerTool": "請先在伺服器上安裝 yt-dlp，再到設定中開啟「網頁影片下載」。",
+    "defaultUnavailable": "預設格式無法使用",
+    "noSelection": "不下載字幕",
+    "manual": "人工字幕",
+    "noMatches": "沒有符合的字幕",
+    "choose": "選擇畫質與字幕",
+    "ask": "下載前選擇畫質與字幕",
+    "timeout": "60 秒後依預設值下載",
+    "quality": "畫質",
+    "subtitles": "字幕",
+    "default": "依照設定",
+    "noSubs": "此影片未提供字幕",
+    "automatic": "自動產生",
+    "search": "搜尋字幕語言",
+    "later": "稍後選擇",
+    "remaining": "其餘使用預設值",
+    "waiting": "等待選擇",
+    "failed": "無法準備此影片，請檢查解析器並重試。",
+    "subtitleFailed": "影片已儲存，請重試字幕下載。",
+    "countdown": "將於 {{seconds}} 秒後使用預設值下載，不下載字幕。"
+  },
   "task": {
     "add": {
+      "parseAsVideo": "以影片解析",
+      "parseAsVideoDesc": "僅針對這項任務使用 yt-dlp 從頁面擷取媒體。",
       "extraHeaders": "額外請求標頭",
       "headerName": "標頭名稱",
       "headerValue": "標頭值",
@@ -1833,8 +1860,8 @@
         "scopesDesc": "選擇哪些流量要通過 Proxy。",
         "scopeDownload": "下載檔案",
         "scopeDownloadDesc": "BT 僅代理 HTTP(S)；節點、DHT 和 UDP Tracker 直接連線。",
-        "scopeUpdateApp": "更新應用程式",
-        "scopeUpdateAppDesc": "透過代理檢查 Motrix 更新。",
+        "scopeUpdateApp": "應用程式更新與工具安裝",
+        "scopeUpdateAppDesc": "透過代理伺服器檢查 Motrix 更新，以及下載 yt-dlp 和 FFmpeg。",
         "scopeUpdateTrackers": "更新 Tracker 清單",
         "scopeUpdateTrackersDesc": "透過代理更新 Tracker 清單，不影響 BT 下載連線。",
         "importFromSystem": "從系統匯入",
@@ -2104,51 +2131,49 @@
       },
       "media": {
         "title": "媒體工具",
-        "desc": "使用 FFmpeg 合併或轉換媒體檔案。",
+        "desc": "合併影音或轉換格式。",
         "notDetected": "未偵測到 FFmpeg",
         "refresh": "重新整理",
         "binaryPath": "自訂 FFmpeg 路徑",
         "browse": "瀏覽…",
         "download": {
-          "action": "下載 FFmpeg",
-          "verifyInstall": "下載並驗證",
+          "action": "安裝 {{tool}}",
+          "verifyInstall": "安裝",
+          "manualDownload": "手動下載 {{tool}}",
           "manual": "FFmpeg 手冊",
-          "installing": "正在驗證…",
-          "installed": "已驗證並安裝。",
-          "failed": "下載或驗證失敗，已保留原有安裝。",
-          "disclosure": "使用 Motrix 專案簽章驗證，未採用 Authenticode 簽章。Windows 仍可能顯示安全提示。",
-          "projectDisclosure": "Motrix 組建 · GPL。驗證後安裝至 Motrix 資料目錄。",
-          "macDisclosure": "驗證 Developer ID 簽章及公證，保留系統安全保護。",
-          "progress": "FFmpeg 下載進度",
+          "installed": "{{tool}} 已安裝。",
+          "failed": "無法安裝 {{tool}}。",
+          "cancelled": "已取消安裝 {{tool}}。",
+          "cancelFailed": "無法取消安裝 {{tool}}。",
+          "disclosure": "Windows 可能會提示此版本的發行者不明。",
+          "projectDisclosure": "下載並安裝 {{tool}}？",
+          "progress": "{{tool}} 下載進度",
           "bytes": "{{received}} / {{total}} 位元組",
           "directory": "安裝目錄：{{path}}",
           "detectionRefreshFailed": "無法更新 FFmpeg 偵測結果，請再次點擊「重新整理」。",
           "restartPluginHint": "請重新啟動 Motrix，讓已啟用的外掛程式偵測到此次安裝。",
           "phases": {
-            "idle": "準備下載",
-            "metadata": "正在檢查正式發布…",
-            "downloading": "正在下載 FFmpeg…",
-            "verifying": "正在驗證發布簽章…",
+            "idle": "正在準備下載…",
+            "metadata": "正在尋找 FFmpeg 版本…",
+            "downloading": "正在下載 {{tool}}…",
+            "verifying": "正在檢查檔案…",
             "extracting": "正在驗證並解壓縮檔案…",
-            "systemTrust": "正在檢查 macOS 簽章與公證…",
-            "installing": "正在安裝 FFmpeg…",
+            "systemTrust": "正在透過 macOS 檢查軟體來源…",
+            "installing": "正在安裝 {{tool}}…",
             "installed": "已驗證並安裝。",
             "failed": "安裝失敗。"
           },
           "errors": {
-            "unavailable": "暫時沒有完整且發布後不可修改的正式版本。",
+            "unavailable": "暫時沒有可安裝的版本。請稍後再試。",
             "unsupported": "目前平台不支援一鍵安裝。",
-            "busy": "另一項 FFmpeg 安裝正在進行。",
+            "busy": "已有安裝作業正在進行。",
             "download": "下載失敗或逾時，請檢查網路後重試。",
-            "verification": "簽章、壓縮檔結構或檔案完整性檢查未通過。",
+            "verification": "下載的檔案未通過檢查。請重新下載。",
             "install": "無法安裝檔案，請檢查資料目錄的權限及剩餘空間。",
-            "systemTrust": "macOS 拒絕了簽章身分或公證憑據，未略過系統安全檢查。"
+            "systemTrust": "macOS 無法驗證這份 FFmpeg，安裝已停止。"
           }
         },
         "detection": {
-          "readyTitle": "FFmpeg {{version}}",
-          "unavailableTitle": "無法使用 FFmpeg",
-          "untrustedTitle": "FFmpeg 已被 macOS 阻擋",
           "usingSource": "使用 {{source}}",
           "unavailableDesc": "設定自訂路徑、安裝 FFmpeg 或將其加入 PATH，然後重新整理。",
           "untrustedDesc": "檔案存在，但未通過 macOS 安全驗證。請安裝可信版本，或在「隱私權與安全性」中允許後重新整理。",
@@ -2161,7 +2186,15 @@
           "copyManagedPath": "複製 Motrix FFmpeg 路徑",
           "editCustomPath": "編輯自訂 FFmpeg 路徑",
           "finishEditingCustomPath": "完成編輯自訂 FFmpeg 路徑",
-          "notConfigured": "未設定"
+          "notConfigured": "未設定",
+          "status": {
+            "checking": "正在偵測…",
+            "missing": "找不到",
+            "failed": "偵測失敗",
+            "blocked": "已被系統封鎖",
+            "pending": "待偵測"
+          },
+          "activePath": "目前路徑"
         },
         "candidateKind": {
           "manual": "自訂路徑",
@@ -2179,9 +2212,9 @@
           "verificationUnavailable": "暫時無法驗證"
         },
         "stagingMB": "暫存檔案空間上限（MB）",
-        "stagingMBDesc": "每個外掛、每個任務處理媒體時可用的暫存空間。",
+        "stagingMBDesc": "依外掛程式及任務分別計算。",
         "opTimeoutSec": "FFmpeg 逾時 (秒)",
-        "opTimeoutSecDesc": "單次媒體處理的最長時間，最多 3,600 秒。",
+        "opTimeoutSecDesc": "每次操作可設為 60–3,600 秒。",
         "cleanupStaging": "清理暫存檔案",
         "cleanupConfirm": "要移除所有 FFmpeg 暫存目錄嗎？",
         "restartHint": "已儲存。重新啟動 Motrix 後，已啟用的外掛才能偵測到變更。",
@@ -2189,11 +2222,41 @@
         "validation": {
           "fileMissing": "此路徑不存在檔案。"
         },
-        "applyHint": "儲存後用於新的媒體下載；請在瀏覽器擴充功能中重新掃描以更新支援狀態。",
+        "applyHint": "儲存後，請在瀏覽器擴充功能中重新掃描。",
         "savedTitle": "FFmpeg 設定已儲存",
         "desktopSavedHint": "新的媒體下載會讀取儲存的路徑。已啟用的外掛需要重新啟動 Motrix 才能偵測到此次變更。",
         "pipelineUnavailable": "媒體下載功能目前無法使用。",
-        "ffmpegRequired": "此下載需要 FFmpeg。請在「設定 → 整合 → 媒體工具」中設定並儲存後重試。"
+        "ffmpegRequired": "此下載需要 FFmpeg。請在「設定 → 整合 → 媒體工具」中設定並儲存後重試。",
+        "advanced": "進階選項",
+        "ytdlp": {
+          "title": "網頁影片下載",
+          "description": "從影片頁面擷取影音。",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "儲存後檢查新路徑。",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "留白時，Motrix 會自動尋找 yt-dlp。",
+          "binaryPathPlaceholder": "自動偵測",
+          "format": "下載格式",
+          "formatPresets": {
+            "auto": "自動",
+            "max2160": "最高 4K（2160p）",
+            "max1080": "最高 1080p",
+            "max720": "最高 720p",
+            "single": "最佳單一檔案",
+            "audio": "僅音訊",
+            "custom": "自訂運算式"
+          },
+          "customFormat": "yt-dlp 格式運算式",
+          "formatHints": {
+            "auto": "可用時使用 FFmpeg 合併軌道。",
+            "maxHeight": "選擇 {{height}}p 以下（含）的最佳畫質。沒有 FFmpeg 時僅選單一檔案。",
+            "single": "網站須提供無須合併的單一檔案。",
+            "audio": "儲存獨立音軌，無須轉碼。",
+            "custom": "使用 yt-dlp 的 -f 語法。"
+          },
+          "manual": "yt-dlp 手冊",
+          "pythonUnavailable": "請安裝 CPython 3.11 或更新版本，或在進階選項中選擇現有的 yt-dlp 執行檔。"
+        }
       },
       "pairResolveFailed": "無法提交您的決定，請再試一次。",
       "appimage": {
@@ -2254,6 +2317,7 @@
       "itemCount": "最多可填寫 {{max}} 個位址。",
       "text": "請刪除換行或不可見的控制字元。",
       "directory": "請選擇下載資料夾。",
+      "socksUsername": "使用 SOCKS5 密碼時請填寫使用者名稱。",
       "proxyHost": "請輸入伺服器名稱或 IP 位址，不要包含 http:// 或連接埠。",
       "stunServer": "請依「主機:連接埠」填寫，例如 stun.example.com:3478。連接埠範圍為 1–65535。",
       "httpsUrl": "請輸入以 https:// 開頭的完整位址。",
@@ -2325,6 +2389,9 @@
     "task": {
       "create": {
         "dedupExhausted": "已有太多相同名稱的檔案 (>9999)。",
+        "mediaTaskProxyUnsupported": "影片任務僅支援不需驗證的 HTTP 代理伺服器。請檢查代理位址與略過清單後再試一次。",
+        "mediaExtractionDisabled": "若要下載這部影片，請前往「設定 → 整合」開啟 yt-dlp，儲存後重新提交連結。",
+        "mediaExtractionFailed": "yt-dlp 無法擷取可下載的媒體串流（{{reason}}）。請檢查 yt-dlp 設定後再試一次。",
         "torrentMetaFailed": "無法儲存 Torrent 中繼資料。"
       }
     }
@@ -2553,6 +2620,7 @@
       "title": "{{name}} 已完成下載"
     },
     "engineFailure": {
+      "probeFailed": "無法確認 aria2 版本（{{code}}）。",
       "title": "下載引擎失敗"
     },
     "engineCompatibility": {

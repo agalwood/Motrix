@@ -2,12 +2,14 @@ import type { EventBus } from '@core/events/event-bus'
 import { AsyncWorkTracker } from '@core/inspector-activity/async-work-tracker'
 import type { Logger } from '@core/logger'
 import type { NotifyInput } from '@core/notifications/notification-center'
+import { SelectionTimer } from '@core/task/selection-timer'
 import { Events } from '@shared/protocol/events'
 import type {
   MagnetFileSelectionPayload,
   TaskCreateCommandResult,
   TaskCreateRequest,
 } from '@shared/schemas/add-task'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import type { MotrixAppSettings } from '@shared/types/settings'
 import {
   type DownloadTask,
@@ -53,7 +55,7 @@ export class MagnetSelectionTimeout {
   private readonly work = new AsyncWorkTracker()
   private readonly attempted = new Map<string, number>()
   private readonly running = new Set<string>()
-  private timer: ReturnType<typeof setTimeout> | undefined
+  private readonly timer = new SelectionTimer()
   private started = false
   private stopped = false
 
@@ -69,7 +71,7 @@ export class MagnetSelectionTimeout {
 
   stopAndDrain(): Promise<void> {
     this.stopped = true
-    clearTimeout(this.timer)
+    this.timer.clear()
     for (const event of watchedEvents)
       this.deps.eventBus.off(event, this.refresh)
     return this.work.stopAndDrain()
@@ -82,6 +84,7 @@ export class MagnetSelectionTimeout {
       !settings.magnetFileSelection ||
       !settings.magnetFileSelectionAutoDownload ||
       !this.deps.isEngineReady() ||
+      mediaSelectionPhase(task) ||
       task.status !== TaskStatus.MetadataReady
     )
       return undefined
@@ -93,8 +96,7 @@ export class MagnetSelectionTimeout {
   }
 
   private refresh = (): void => {
-    clearTimeout(this.timer)
-    this.timer = undefined
+    this.timer.clear()
     if (this.stopped) return
     const settings = this.deps.getSettings()
     if (
@@ -133,29 +135,26 @@ export class MagnetSelectionTimeout {
     if (!next) return
     const taskId = next.id
     const timestamp = readyAt(next)
-    this.timer = setTimeout(
-      () => {
-        this.running.add(taskId)
-        void this.work
-          .run(() =>
-            this.deps.runWork
-              ? this.deps.runWork(() => this.advance(taskId, timestamp))
-              : this.advance(taskId, timestamp)
+    this.timer.after(nextDelay, () => {
+      this.running.add(taskId)
+      void this.work
+        .run(() =>
+          this.deps.runWork
+            ? this.deps.runWork(() => this.advance(taskId, timestamp))
+            : this.advance(taskId, timestamp)
+        )
+        .catch((error: unknown) =>
+          this.deps.log.warn(
+            { error, taskId },
+            'Magnet selection timeout failed'
           )
-          .catch((error: unknown) =>
-            this.deps.log.warn(
-              { error, taskId },
-              'Magnet selection timeout failed'
-            )
-          )
-          .finally(() => {
-            this.running.delete(taskId)
-            this.refresh()
-          })
-        this.refresh()
-      },
-      Math.max(0, nextDelay)
-    )
+        )
+        .finally(() => {
+          this.running.delete(taskId)
+          this.refresh()
+        })
+      this.refresh()
+    })
   }
 
   private eligibleTask(

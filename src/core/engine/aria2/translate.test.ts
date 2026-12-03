@@ -64,6 +64,16 @@ describe('BT listening port failures', () => {
 
   it.each([
     ['1', 'Permission denied', DownloadErrorCode.Unknown],
+    [
+      '1',
+      'SSL/TLS handshake failure: protocol error',
+      DownloadErrorCode.NetworkError,
+    ],
+    [
+      '1',
+      'SSL/TLS handshake failure: hostname does not match',
+      DownloadErrorCode.NetworkError,
+    ],
     ['1', 'Failed to bind a socket', DownloadErrorCode.Unknown],
     [
       '1',

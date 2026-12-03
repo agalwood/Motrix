@@ -22,6 +22,7 @@ import { EXTERNAL_URLS } from '@shared/external-urls'
 import { Commands } from '@shared/protocol/commands'
 import { parseProtocolEnvelope } from '@shared/protocol/errors'
 import { Events } from '@shared/protocol/events'
+import { proxySettingsSchema } from '@shared/schemas/proxy-settings'
 import type { AppImageIntegrationView } from '@shared/types/appimage-integration'
 import { CliPackageManager } from '@shared/types/cli-tool'
 import {
@@ -146,6 +147,8 @@ function fakeCtx() {
   // tests (addUri/addTorrent/remove + the three on* subscriptions).
   const adapter = new Aria2Adapter(rpcClient as never)
   const base = {
+    // No site resolver claims playback pages in this fixture.
+    ytdlpResolveMedia: vi.fn(async () => null),
     cliToolService: {
       install: vi.fn().mockResolvedValue({ phase: 'installed' }),
     },
@@ -171,6 +174,14 @@ function fakeCtx() {
       ),
     },
     settingsManager: {
+      getMedia: vi.fn(() => ({ ytdlpEnabled: false })),
+      getProxy: vi.fn(() =>
+        proxySettingsSchema.parse({
+          enabled: true,
+          host: 'proxy.example',
+          scopes: { updateApp: true },
+        })
+      ),
       mutateDirectoryPreferences: vi.fn().mockResolvedValue({
         ok: true,
         value: { favorites: [], recent: [] },
@@ -467,8 +478,20 @@ describe('buildCommandHandlers', () => {
     expect(installManagedFfmpegMock.mock.calls.length).toBe(before + 1)
     expect(installManagedFfmpegMock).toHaveBeenLastCalledWith(
       ctx.userDataDir,
-      expect.any(Function)
+      expect.any(Function),
+      ctx.settingsManager.getProxy()
     )
+  })
+  it('accepts an idempotent FFmpeg install cancellation only without arguments', async () => {
+    const handlers = buildCommandHandlers(
+      fakeCtx() as unknown as CommandContext
+    )
+    await expect(
+      handlers[Commands.CancelFfmpegInstall]?.({ path: '/other' })
+    ).rejects.toThrow()
+    await expect(
+      handlers[Commands.CancelFfmpegInstall]?.()
+    ).resolves.toBeUndefined()
   })
   it('delegates CLI installation to the shared singleton service', async () => {
     const ctx = fakeCtx()
@@ -3231,6 +3254,81 @@ describe('plugin diagnostic mode command', () => {
         ).rejects.toThrow()
       }
       expect(setLogVerbose).not.toHaveBeenCalled()
+    }
+  )
+})
+
+describe('CreateTask media resolution fallback', () => {
+  it.each(['live bridge', 'standalone'])(
+    'keeps a disabled YouTube watch page out of the download engine via %s',
+    async (route) => {
+      const ctx = fakeCtx()
+      const resolver = vi.fn().mockResolvedValue(null)
+      if (route === 'live bridge') {
+        ctx.bridgeManager.current = { resolveMedia: resolver } as never
+      } else {
+        ctx.ytdlpResolveMedia = resolver
+      }
+      const handlers = buildCommandHandlers(ctx as unknown as CommandContext)
+      const url = 'https://www.youtube.com/watch?v=fixture'
+      const request = {
+        type: 'http',
+        uris: [url],
+        saveDir: '/downloads',
+        headers: [],
+      }
+      await expect(
+        handlers[Commands.CreateTask]?.(request)
+      ).rejects.toMatchObject({
+        code: ErrorCode.TaskCreateFailed,
+        message: expect.stringContaining('enable yt-dlp'),
+      })
+      expect(resolver).toHaveBeenCalledExactlyOnceWith(
+        url,
+        undefined,
+        undefined
+      )
+      if (route === 'live bridge')
+        expect(ctx.ytdlpResolveMedia).not.toHaveBeenCalled()
+      expect(ctx.rpcClient.addUri).not.toHaveBeenCalled()
+      expect(ctx.persistTask).not.toHaveBeenCalled()
+      await handlers[Commands.CreateTask]?.({
+        ...request,
+        uris: ['https://example.com/file.zip'],
+      })
+      expect(ctx.rpcClient.addUri).toHaveBeenCalledOnce()
+    }
+  )
+  it.each(['live bridge', 'standalone'])(
+    'forwards explicit extraction for just the current desktop page via %s',
+    async (route) => {
+      const ctx = fakeCtx()
+      ctx.settingsManager.getMedia.mockReturnValue({ ytdlpEnabled: true })
+      const resolver = vi.fn().mockResolvedValue(null)
+      if (route === 'live bridge') {
+        ctx.bridgeManager.current = { resolveMedia: resolver } as never
+      } else {
+        ctx.bridgeManager.current = null
+        ctx.ytdlpResolveMedia = resolver
+      }
+      const handlers = buildCommandHandlers(ctx as unknown as CommandContext)
+      const request = {
+        type: 'http',
+        uris: ['https://example.com/unlisted-video'],
+        saveDir: '/downloads',
+        headers: [],
+      }
+      await expect(
+        handlers[Commands.CreateTask]?.({ ...request, parseAsVideo: true })
+      ).rejects.toMatchObject({
+        code: 'TASK_CREATE_FAILED',
+        message: expect.stringContaining('no-direct-stream'),
+      })
+      expect(resolver).toHaveBeenCalledWith(request.uris[0], undefined, {
+        forcePageExtraction: true,
+      })
+      await handlers[Commands.CreateTask]?.(request)
+      expect(resolver).toHaveBeenCalledTimes(1)
     }
   )
 })

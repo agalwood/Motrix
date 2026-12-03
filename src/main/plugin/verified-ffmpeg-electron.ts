@@ -4,13 +4,14 @@ import {
   installVerifiedFfmpeg,
   resolveManagedFfmpegCandidate,
 } from '@core/ffmpeg/verified-install'
+import { withMediaToolFetch } from '@core/media/media-tool-fetch'
 import { AppError, ErrorCode } from '@shared/errors'
 import type {
   FfmpegInstallStatus,
   FfmpegPlatform,
 } from '@shared/schemas/ffmpeg-release'
+import { DEFAULT_PROXY_SETTINGS } from '@shared/schemas/proxy-settings'
 import { resolveExecutable } from '../cli/shell-environment'
-import { fetchFfmpegAsset } from './ffmpeg-fetch-electron'
 import { verifyMacFfmpegTrust } from './ffmpeg-macos-trust'
 
 export async function resolveVerifiedFfmpeg(
@@ -29,7 +30,8 @@ export async function resolveVerifiedFfmpeg(
 
 export async function installManagedFfmpeg(
   userDataDir: string,
-  onStatus?: (status: FfmpegInstallStatus) => void
+  onStatus?: (status: FfmpegInstallStatus) => void,
+  proxySettings = DEFAULT_PROXY_SETTINGS
 ) {
   if (
     !['darwin', 'linux', 'win32'].includes(process.platform) ||
@@ -37,14 +39,16 @@ export async function installManagedFfmpeg(
   )
     return { ok: false as const, error: 'unsupported' as const }
   try {
-    return await installVerifiedFfmpeg({
-      userDataDir,
-      arch: process.arch as 'x64' | 'arm64',
-      platform: process.platform as FfmpegPlatform,
-      onStatus,
-      systemTrust: verifyMacFfmpegTrust,
-      fetcher: fetchFfmpegAsset,
-    })
+    return await withMediaToolFetch(proxySettings, (fetcher) =>
+      installVerifiedFfmpeg({
+        fetcher,
+        userDataDir,
+        arch: process.arch as 'x64' | 'arm64',
+        platform: process.platform as FfmpegPlatform,
+        onStatus,
+        systemTrust: verifyMacFfmpegTrust,
+      })
+    )
   } catch (error) {
     // No remote error text crosses IPC. Failed installs retain the last verified version.
     return {

@@ -84,6 +84,9 @@ export function formatEngineDiagnostics(
       failure: report.failure
         ? {
             reason: report.failure.reason,
+            ...(report.failure.probeCode && {
+              probeCode: report.failure.probeCode,
+            }),
             occurredAt: new Date(report.failure.occurredAt).toISOString(),
             technicalMessage: report.failure.technicalMessage
               ? redactDiagnosticText(report.failure.technicalMessage)

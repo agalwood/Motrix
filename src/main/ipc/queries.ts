@@ -7,6 +7,8 @@ import { getTuningRecommendation } from '@core/engine/get-tuning-recommendation'
 import { getFfmpegInstallStatus } from '@core/ffmpeg/verified-install'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createGetGeoIPStatusHandler } from '@core/geoip/get-geo-ip-status'
+import type { ManagedYtdlp } from '@core/media/ytdlp/managed-ytdlp'
+import type { YtdlpLocation } from '@core/media/ytdlp/ytdlp-locator'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
 import { readCommandGraph } from '@core/plugin/commands/command-graph'
 import type { GrantsManager } from '@core/plugin/grants/grants-manager'
@@ -75,6 +77,8 @@ const SYSTEM_PROXY_PROBE_PARTITION = 'motrix-system-proxy-probe'
 const SYSTEM_PROXY_PROBE_URL = 'https://example.com'
 
 export interface QueryContext {
+  ytdlpInstaller: Pick<ManagedYtdlp, 'status'>
+  detectYtdlp: () => Promise<YtdlpLocation>
   getResolvedLanguage: () => SupportedLocale
   cliToolService: Pick<CliToolService, 'getStatus'>
   taskManager: TaskManager
@@ -295,6 +299,22 @@ export function buildQueryHandlers(ctx: QueryContext): QueryHandlerMap {
 
     [Queries.GetFfmpegDetection]: async () =>
       capabilityHost.ffmpeg.refreshDetection(detectFfmpeg),
+
+    [Queries.GetYtdlpInstallStatus]: async (payload: unknown) => {
+      if (payload !== undefined)
+        throw new Error('Unexpected yt-dlp status payload')
+      return ctx.ytdlpInstaller.status()
+    },
+    [Queries.GetYtdlpDetection]: async () => {
+      const media = settingsManager.getMedia()
+      const location = await ctx.detectYtdlp()
+      return {
+        enabled: media.ytdlpEnabled,
+        available: location.available,
+        binaryPath: location.binaryPath,
+        version: location.version,
+      }
+    },
 
     [Queries.GetTaskBtTracker]: createGetTaskBtTrackerHandler({
       engineAdapter,

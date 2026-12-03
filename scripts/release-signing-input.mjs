@@ -47,7 +47,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'scripts/sign-macos.mjs':
     '98bda5c77dce2a3e5d9c9a2f8211f4d5594d060bf9d2839326db50dc41f8c58b',
   'electron-builder.signing.json':
-    '2d2b5dea963ab6aea4e450f0cca50b9e54d23d2169504c2bee471e4e16413886',
+    'd70df62b97a88b5660d40820d3216d9f9cad17707fbdf974f4019504dad9b76e',
   'signing-build-resources/256x256.png':
     'dcc14074b89edd296147ccd427e204e592c873cb2710eef539fabf2184ad0031',
   'signing-build-resources/background.tiff':
@@ -71,7 +71,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'signing-tool/package.json':
     'dd3d363d1c432c23ddfd03559745538576a59459e8505c2c519505d383cf0bbb',
   'signing-tool/package-lock.json':
-    '8e5282911c43c6edac449fea2e3d22f6e7663131bcbaf24568a328d33596ea09',
+    '7ce6319116ede5b3e0856d2c20c2d696a790d3f45c812b5207a13a40d5f6e2b6',
   'scripts/electron-package-size-budgets.json':
     'c9a7b04ab93071809f9dca3d5ece6a2e7daa8fd211c34a1c9087eadef9f5fc89',
   'scripts/electron-package-utils.mjs':

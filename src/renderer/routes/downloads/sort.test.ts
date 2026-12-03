@@ -1,8 +1,10 @@
 import {
   makeDefaultBtExtension,
+  TaskKind,
   TaskStatus,
   TaskType,
 } from '@shared/types/task'
+import { makeMediaProgress } from '@test-utils/media-progress'
 import { makeDownloadTask } from '@test-utils/task'
 import { describe, expect, it } from 'vitest'
 import {
@@ -130,6 +132,38 @@ describe('download sorting', () => {
     ).toEqual(['ten', 'two', 'same'])
     expect(sortTasks(tasks, null, 'en-US')).toEqual(tasks)
     expect(tasks.map((task) => task.id)).toEqual(['ten', 'two', 'same'])
+  })
+
+  it('sorts active media by transfer size alongside final file sizes, with unknown sizes last', () => {
+    const media = makeMediaProgress({
+      download: {
+        progress: 0,
+        completedParts: 0,
+        totalParts: 2,
+        totalBytes: 2000,
+      },
+    })
+    const active = makeDownloadTask({
+      id: 'active',
+      kind: TaskKind.Mux,
+      mediaProgress: media,
+    })
+    const tasks = [
+      makeDownloadTask({ id: 'file', sizeWhenDone: 1500 }),
+      { ...active, id: 'missing', mediaProgress: undefined },
+      {
+        ...active,
+        id: 'merged',
+        status: TaskStatus.Completed,
+        mediaProgress: { ...media, outputBytes: 1000 },
+      },
+      active,
+    ]
+    expect(
+      sortTasks(tasks, { column: 'size', direction: 'desc' }, 'en-US').map(
+        (t) => t.id
+      )
+    ).toEqual(['active', 'file', 'merged', 'missing'])
   })
 
   it.each([

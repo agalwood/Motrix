@@ -32,7 +32,7 @@ import { transport } from '@renderer/lib/transport'
 import { DEFAULT_APP_SETTINGS, DEFAULT_MEDIA_SETTINGS } from '@shared/schemas'
 import { supportsClientPairing } from '@shared/schemas/operator-auth'
 import type { AppSettings } from '@shared/types/settings'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
@@ -47,6 +47,8 @@ import { ClientPairingSwitch } from './client-pairing-switch'
 import { MediaToolsSection } from './media-tools-section'
 import { PendingApprovalsSection } from './pending-approvals-section'
 import { SystemProtocolsSection } from './system-protocols-section'
+import { YtdlpSettingsCard } from './ytdlp-settings-card'
+import { YtdlpToolsSection } from './ytdlp-tools-section'
 
 export type IntegrationFormValues = z.infer<typeof integrationFormSchema>
 
@@ -62,6 +64,7 @@ export function IntegrationDialog({
   open,
   onClose,
   labelKey,
+  focusMedia,
 }: SettingsCardDialogProps) {
   const { t } = useTranslation()
   const isWeb = transport.platform === 'web'
@@ -89,7 +92,7 @@ export function IntegrationDialog({
           browserBridgeEnabled: all.app.browserBridgeEnabled,
           protocols: all.app.protocols,
         },
-        media: { ...all.media },
+        media: { ...DEFAULT_MEDIA_SETTINGS, ...all.media },
       })
     }
   })
@@ -130,6 +133,16 @@ export function IntegrationDialog({
     onClose()
   })
 
+  const viewport = useRef<HTMLDivElement>(null)
+  const mediaHeading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if (!open || !focusMedia || !load.ready) return
+    if (viewport.current && mediaHeading.current) {
+      viewport.current.scrollTop = mediaHeading.current.offsetTop
+      mediaHeading.current.focus({ preventScroll: true })
+    }
+  }, [open, focusMedia, load.ready])
+
   return (
     <Dialog
       open={open}
@@ -144,20 +157,21 @@ export function IntegrationDialog({
         className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-[700px]"
         initialFocus={false}
       >
-        <DialogHeader className="shrink-0 px-6 pt-6">
+        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-3">
           <DialogTitle>{t(labelKey)}</DialogTitle>
           <DialogDescription>
             {t('settings.integration.description')}
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <ScrollArea className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
           <ScrollAreaViewport
+            ref={viewport}
             tabIndex={-1}
             className="min-h-0 flex-1 overscroll-contain"
           >
             <ScrollAreaContent
-              className="px-6 py-4"
+              className="relative px-6 py-4"
               style={{ minWidth: '100%' }}
             >
               <SettingsLoadStatus {...load} />
@@ -259,11 +273,18 @@ export function IntegrationDialog({
                     className="flex flex-col gap-3"
                   >
                     <h3
+                      ref={mediaHeading}
+                      tabIndex={-1}
                       id="integration-media"
                       className="text-sm font-semibold text-foreground"
                     >
                       {t('settings.integration.media.title')}
                     </h3>
+                    {__MOTRIX_TARGET__ === 'electron' && !isWeb ? (
+                      <YtdlpToolsSection />
+                    ) : (
+                      <YtdlpSettingsCard />
+                    )}
                     <MediaToolsSection />
                   </section>
                 </fieldset>

@@ -56,8 +56,8 @@ def source(tag, source_run_id=None):
     if manifest.get('version') != version:
         raise ValueError('Tag and package version differ')
     workflow = api('actions/workflows/release.yml')
-    if source_run_id:
-        if not str(source_run_id).isdigit():
+    if source_run_id is not None:
+        if not re.fullmatch(r'[1-9][0-9]*', str(source_run_id)):
             raise ValueError('Invalid release workflow run ID')
         release_run = api(f'actions/runs/{source_run_id}')
         validate_run(release_run, tag, sha, workflow['id'])
@@ -93,7 +93,8 @@ def preflight():
             return {'publish': 'false'}
         result = source(tag, triggering_run['id'])
     elif event_name == 'workflow_dispatch':
-        result = source(event.get('inputs', {}).get('release_tag', ''))
+        inputs = event.get('inputs', {})
+        result = source(inputs.get('release_tag', ''), inputs.get('release_run_id') or None)
     else:
         raise ValueError('Unsupported publication trigger')
     return {'publish': 'true', **result}

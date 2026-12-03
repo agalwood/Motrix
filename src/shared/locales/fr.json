@@ -194,6 +194,9 @@
     "task": {
       "create": {
         "dedupExhausted": "Trop de fichiers portent déjà ce nom (>9999).",
+        "mediaTaskProxyUnsupported": "Les tâches vidéo acceptent les proxys HTTP sans authentification. Vérifiez l’adresse du proxy et les exceptions.",
+        "mediaExtractionDisabled": "Pour télécharger cette vidéo, activez yt-dlp dans Paramètres → Intégration, enregistrez les modifications et soumettez à nouveau le lien.",
+        "mediaExtractionFailed": "yt-dlp n’a pas pu extraire de flux téléchargeable ({{reason}}). Vérifiez les réglages de yt-dlp et réessayez.",
         "torrentMetaFailed": "Impossible d’enregistrer les métadonnées du torrent."
       }
     }
@@ -295,6 +298,7 @@
       "title": "Version d’aria2 différente de celle de Motrix détectée"
     },
     "engineFailure": {
+      "probeFailed": "Impossible de vérifier la version d’aria2 ({{code}}).",
       "title": "Échec du moteur de téléchargement"
     },
     "engineRestartRequired": {
@@ -2567,7 +2571,7 @@
       },
       "description": "Navigateurs, applications par défaut et outils",
       "media": {
-        "applyHint": "Enregistrez pour utiliser ce chemin lors des nouveaux téléchargements multimédias. Relancez l’analyse dans l’extension du navigateur pour actualiser les fonctionnalités disponibles.",
+        "applyHint": "Après l’enregistrement, relancez l’analyse dans l’extension du navigateur.",
         "binaryPath": "Chemin personnalisé de FFmpeg",
         "browse": "Parcourir…",
         "candidateKind": {
@@ -2578,7 +2582,7 @@
         },
         "cleanupConfirm": "Supprimer tous les dossiers temporaires de FFmpeg ?",
         "cleanupStaging": "Nettoyer les fichiers temporaires",
-        "desc": "Fusionner ou convertir des médias avec FFmpeg.",
+        "desc": "Fusionne ou convertit des fichiers multimédias.",
         "desktopSavedHint": "Les nouveaux téléchargements multimédias utilisent le chemin enregistré. Redémarrez Motrix pour que les extensions actives détectent la modification.",
         "detection": {
           "copyManagedPath": "Copier le chemin FFmpeg de Motrix",
@@ -2587,7 +2591,6 @@
           "hideDetails": "Masquer les détails de détection",
           "location": "Emplacement vérifié",
           "notConfigured": "Non défini",
-          "readyTitle": "FFmpeg {{version}}",
           "result": "Résultat",
           "showDetails": "Afficher les détails de détection",
           "source": "Source",
@@ -2595,58 +2598,65 @@
           "sourcesChecked_one": "{{count}} source vérifiée",
           "sourcesChecked_other": "{{count}} sources vérifiées",
           "unavailableDesc": "Définissez un chemin personnalisé, installez FFmpeg ou ajoutez-le au PATH, puis actualisez.",
-          "unavailableTitle": "FFmpeg est indisponible",
           "untrustedDesc": "Le fichier existe, mais n’a pas passé la vérification de sécurité de macOS. Installez une version de confiance ou autorisez-le dans Confidentialité et sécurité, puis actualisez.",
-          "untrustedTitle": "FFmpeg a été bloqué par macOS",
-          "usingSource": "Source utilisée : {{source}}"
+          "usingSource": "Source utilisée : {{source}}",
+          "status": {
+            "checking": "Vérification…",
+            "missing": "Introuvable",
+            "failed": "Échec de la détection",
+            "blocked": "Bloqué par le système",
+            "pending": "En attente de vérification"
+          },
+          "activePath": "Chemin actuel"
         },
         "download": {
-          "action": "Télécharger FFmpeg",
-          "verifyInstall": "Télécharger et vérifier",
+          "action": "Installer {{tool}}",
+          "verifyInstall": "Installer",
+          "manualDownload": "Télécharger {{tool}} manuellement",
           "manual": "Manuel FFmpeg",
-          "installing": "Vérification…",
-          "installed": "Vérifié et installé.",
-          "failed": "Le téléchargement ou la vérification a échoué. L’installation précédente est conservée.",
-          "disclosure": "La signature du projet Motrix est vérifiée, pas Authenticode. Windows peut encore afficher des avertissements.",
-          "projectDisclosure": "Compilation Motrix · GPL. Vérifiée et installée dans le dossier de données de Motrix.",
-          "macDisclosure": "Developer ID et notarisation sont vérifiés. Les protections du système restent activées.",
-          "progress": "Progression du téléchargement de FFmpeg",
+          "installed": "{{tool}} est installé.",
+          "failed": "Impossible d’installer {{tool}}.",
+          "cancelled": "Installation de {{tool}} annulée.",
+          "cancelFailed": "Impossible d’annuler l’installation de {{tool}}.",
+          "disclosure": "Windows peut indiquer que l’éditeur de cette version est inconnu.",
+          "projectDisclosure": "Télécharger et installer {{tool}} ?",
+          "progress": "Progression du téléchargement de {{tool}}",
           "bytes": "{{received}} / {{total}} octets",
           "directory": "Dossier d’installation : {{path}}",
           "detectionRefreshFailed": "Impossible d’actualiser la détection de FFmpeg. Cliquez à nouveau sur Actualiser.",
           "restartPluginHint": "Redémarrez Motrix pour que les plugins actifs détectent l’installation.",
           "phases": {
-            "idle": "Prêt à télécharger",
-            "metadata": "Vérification de la publication officielle…",
-            "downloading": "Téléchargement de FFmpeg…",
-            "verifying": "Vérification de la signature de la publication…",
+            "idle": "Préparation du téléchargement…",
+            "metadata": "Recherche de la version de FFmpeg…",
+            "downloading": "Téléchargement de {{tool}}…",
+            "verifying": "Vérification des fichiers…",
             "extracting": "Vérification et extraction des fichiers…",
-            "systemTrust": "Vérification de la signature et de la notarisation macOS…",
-            "installing": "Installation de FFmpeg…",
+            "systemTrust": "Vérification par macOS…",
+            "installing": "Installation de {{tool}}…",
             "installed": "Vérifié et installé.",
             "failed": "Échec de l’installation."
           },
           "errors": {
-            "unavailable": "Aucune publication officielle complète et immuable n’est encore disponible.",
+            "unavailable": "Aucune version n’est disponible pour le moment. Réessayez plus tard.",
             "unsupported": "L’installation en un clic n’est pas prise en charge sur cette plateforme.",
-            "busy": "Une autre installation de FFmpeg est déjà en cours.",
+            "busy": "Une installation est déjà en cours.",
             "download": "Le téléchargement a échoué ou a expiré. Vérifiez le réseau et réessayez.",
-            "verification": "La vérification de la signature, de la structure du paquet ou de l’intégrité des fichiers a échoué.",
+            "verification": "Les fichiers téléchargés n’ont pas passé la vérification. Téléchargez-les à nouveau.",
             "install": "Impossible d’installer les fichiers. Vérifiez les permissions et l’espace libre du dossier de données.",
-            "systemTrust": "macOS a refusé l’identité de signature ou la notarisation. Les contrôles de sécurité du système n’ont pas été contournés."
+            "systemTrust": "macOS n’a pas pu vérifier cette copie de FFmpeg. L’installation s’est arrêtée."
           }
         },
         "ffmpegRequired": "Ce téléchargement nécessite FFmpeg. Configurez-le dans Paramètres → Intégration → Outils multimédias, enregistrez, puis réessayez.",
         "notDetected": "FFmpeg non détecté",
         "opTimeoutSec": "Délai maximal FFmpeg (secondes)",
-        "opTimeoutSecDesc": "Durée maximale d’une opération multimédia, jusqu’à 3 600 secondes.",
+        "opTimeoutSecDesc": "De 60 à 3 600 secondes par opération.",
         "pipelineUnavailable": "La prise en charge des téléchargements multimédias est indisponible.",
         "refresh": "Actualiser",
         "restartHint": "Enregistré. Redémarrez Motrix pour que les extensions actives détectent les modifications.",
         "restartNow": "Redémarrer maintenant",
         "savedTitle": "Paramètres FFmpeg enregistrés",
         "stagingMB": "Limite des fichiers temporaires (Mo)",
-        "stagingMBDesc": "Espace pour les fichiers intermédiaires, par extension et par tâche.",
+        "stagingMBDesc": "S’applique par extension et par tâche.",
         "state": {
           "active": "Utilisé",
           "available": "Trouvé",
@@ -2659,6 +2669,36 @@
         "title": "Outils multimédias",
         "validation": {
           "fileMissing": "Aucun fichier n’existe à ce chemin."
+        },
+        "advanced": "Options avancées",
+        "ytdlp": {
+          "title": "Téléchargement de vidéos web",
+          "description": "Extrait l’audio et la vidéo des pages vidéo.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Enregistrez pour vérifier le nouveau chemin.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Laissez ce champ vide pour que Motrix détecte automatiquement yt-dlp.",
+          "binaryPathPlaceholder": "Détection automatique",
+          "format": "Format de téléchargement",
+          "formatPresets": {
+            "auto": "Automatique",
+            "max2160": "Jusqu’à 4K (2160p)",
+            "max1080": "Jusqu’à 1080p",
+            "max720": "Jusqu’à 720p",
+            "single": "Meilleur fichier unique",
+            "audio": "Audio uniquement",
+            "custom": "Expression personnalisée"
+          },
+          "customFormat": "Expression de format yt-dlp",
+          "formatHints": {
+            "auto": "Fusionne les pistes avec FFmpeg s’il est disponible.",
+            "maxHeight": "Meilleure vidéo jusqu’à {{height}}p. Sans FFmpeg, seuls les fichiers autonomes sont retenus.",
+            "single": "Le site doit proposer un fichier autonome.",
+            "audio": "Enregistre une piste audio séparée sans conversion.",
+            "custom": "Utilisez la syntaxe de l’option -f de yt-dlp."
+          },
+          "manual": "Manuel yt-dlp",
+          "pythonUnavailable": "Installez CPython 3.11 ou une version ultérieure, ou sélectionnez un exécutable yt-dlp existant dans les options avancées."
         }
       },
       "pairResolveFailed": "Impossible de transmettre votre décision. Réessayez.",
@@ -2757,8 +2797,8 @@
         "scopeHint": "Les pairs BT, DHT et les trackers UDP se connectent directement.",
         "scopeNone": "Aucune sélection",
         "scopeSeparator": ", ",
-        "scopeUpdateApp": "Mises à jour de l’application",
-        "scopeUpdateAppDesc": "Rechercher les mises à jour de Motrix via le proxy.",
+        "scopeUpdateApp": "Mises à jour et installation d’outils",
+        "scopeUpdateAppDesc": "Utiliser le proxy pour rechercher les mises à jour de Motrix et télécharger yt-dlp et FFmpeg.",
         "scopeUpdateTrackers": "Mises à jour des listes de trackers",
         "scopeUpdateTrackersDesc": "Télécharger les listes de trackers via le proxy ; le trafic BT n’est pas affecté.",
         "scopes": "Utiliser le proxy pour",
@@ -2802,6 +2842,7 @@
       "maximum": "Saisissez au plus {{max}}.",
       "minimum": "Saisissez au moins {{min}}.",
       "number": "Saisissez un nombre valide.",
+      "socksUsername": "Saisissez un nom d’utilisateur pour utiliser un mot de passe SOCKS5.",
       "proxyHost": "Saisissez un nom de serveur ou une adresse IP, sans http:// ni numéro de port.",
       "range": "Saisissez un nombre compris entre {{min}} et {{max}}.",
       "rangeHint": "Plage : {{min}}–{{max}}.",
@@ -2855,8 +2896,35 @@
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Ouvrir les paramètres",
+    "enableTool": "Pour télécharger cette vidéo, activez le téléchargement de vidéos web dans les paramètres.",
+    "installTool": "Pour télécharger cette vidéo, installez et activez yt-dlp dans les paramètres.",
+    "installServerTool": "Installez yt-dlp sur le serveur, puis activez le téléchargement de vidéos web dans les paramètres.",
+    "defaultUnavailable": "Format par défaut indisponible",
+    "noSelection": "Sans sous-titres",
+    "manual": "Manuels",
+    "noMatches": "Aucun sous-titre correspondant",
+    "choose": "Choisir la qualité et les sous-titres",
+    "ask": "Choisir la qualité et les sous-titres avant le téléchargement",
+    "timeout": "Utiliser les réglages par défaut après 60 secondes",
+    "quality": "Qualité",
+    "subtitles": "Sous-titres",
+    "default": "Suivre les réglages",
+    "noSubs": "Aucun sous-titre disponible",
+    "automatic": "Générés automatiquement",
+    "search": "Chercher une langue",
+    "later": "Choisir plus tard",
+    "remaining": "Réglages par défaut pour le reste",
+    "waiting": "Choix du média en attente",
+    "failed": "Impossible de préparer la vidéo. Vérifiez l’extracteur.",
+    "subtitleFailed": "Vidéo enregistrée. Réessayez de télécharger les sous-titres.",
+    "countdown": "Téléchargement sans sous-titres dans {{seconds}} s avec les réglages par défaut."
+  },
   "task": {
     "add": {
+      "parseAsVideo": "Analyser comme une vidéo",
+      "parseAsVideoDesc": "Utiliser yt-dlp pour extraire le contenu multimédia de la page uniquement pour cette tâche.",
       "extraHeaders": "En-têtes supplémentaires",
       "headerName": "Nom de l’en-tête",
       "headerValue": "Valeur de l’en-tête",

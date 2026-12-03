@@ -23,8 +23,8 @@ export const ARIA2_SOURCE = Object.freeze({
 })
 
 const PNPM_SOURCE = Object.freeze({
-  url: 'https://registry.npmjs.org/pnpm/-/pnpm-12.23.0.tgz',
-  sha256: '6501a897dcfe072e8df2957c94c46f27f71901b28f2e02a167f91e0ac7905859',
+  url: 'https://registry.npmjs.org/pnpm/-/pnpm-12.25.1.tgz',
+  sha256: 'afbe1c8fc39c80df66d6ae92fb7454ef4849b51396dbdc0d21fd9c09680d6369',
 })
 
 const RUST_SOURCES = Object.freeze({
@@ -282,7 +282,7 @@ export async function verifyFlatpakPackaging(root = REPO_ROOT) {
       'pnpm_root=/run/build/motrix/flatpak-node/pnpm-cli/lib/node_modules/pnpm'
     ) &&
       motrixCommands.includes('node "$pnpm_root/install.js"') &&
-      motrixCommands.includes('test "$(pnpm --version)" = \'12.23.0\'') &&
+      motrixCommands.includes('test "$(pnpm --version)" = \'12.25.1\'') &&
       motrixBuildOptions.includes(
         '/run/build/motrix/flatpak-node/pnpm-cli/bin'
       ),
@@ -442,7 +442,7 @@ export async function verifyFlatpakPackaging(root = REPO_ROOT) {
     'generated pnpm store must use v11'
   )
   for (const arch of ['x64', 'arm64']) {
-    const filename = `@pnpm__exe.linux-${arch}-12.23.0.tgz`
+    const filename = `@pnpm__exe.linux-${arch}-12.25.1.tgz`
     const source = generatedSources.find(
       (candidate) => candidate?.['dest-filename'] === filename
     )
@@ -528,6 +528,11 @@ export async function verifyFlatpakPackaging(root = REPO_ROOT) {
   const builtinLock = record(JSON.parse(builtinLockText), 'builtin lock')
   const builtinSources = objectSources(motrix).filter(
     (source) => source.dest === 'flatpak-builtins'
+  )
+  invariant(
+    builtinSources.length ===
+      Object.keys(record(builtinLock.plugins, 'plugins')).length * 2,
+    'builtin sources must contain only the locked artifacts and signatures'
   )
   for (const plugin of Object.values(record(builtinLock.plugins, 'plugins'))) {
     const entry = record(plugin, 'builtin plugin')

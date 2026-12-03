@@ -223,6 +223,35 @@ describe('formValuesToTaskCreateRequests', () => {
     ).toEqual(reqs[0])
   })
 
+  it('binds video extraction consent to the exact single HTTP page in this draft', () => {
+    const page = 'https://site.example/episode'
+    const form = {
+      tab: 'links' as const,
+      urls: page,
+      saveDir: '/d',
+      parseAsVideoUrl: page,
+    }
+    expect(formValuesToTaskCreateRequests(form)[0]).toMatchObject({
+      type: 'http',
+      uris: [page],
+      parseAsVideo: true,
+    })
+    for (const urls of [
+      'https://other.example/episode',
+      'https://other.example/file.zip',
+      `${page}\nhttps://other.example/episode`,
+      `${page}\nnot-a-valid-link`,
+    ]) {
+      const requests = formValuesToTaskCreateRequests({ ...form, urls })
+      expect(requests.length).toBeGreaterThan(0)
+      for (const request of requests)
+        expect(request).not.toHaveProperty('parseAsVideo')
+      expect(
+        formValuesToTaskCreateRequest({ ...form, urls })
+      ).not.toHaveProperty('parseAsVideo')
+    }
+  })
+
   it('creates one request per link line', () => {
     const reqs = formValuesToTaskCreateRequests({
       tab: 'links',

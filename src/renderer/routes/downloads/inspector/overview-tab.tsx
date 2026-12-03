@@ -1,3 +1,4 @@
+import { SubtitleDownloadStatus } from '@renderer/components/add-task/media-selection-dialog'
 import { CopyButton } from '@renderer/components/desktop-kit/copy-button'
 import { ResetIcon, StatusErrorIcon } from '@renderer/components/icons'
 import {
@@ -174,6 +175,9 @@ export function OverviewTab({
   const isBt = task.type === TaskType.Bt || task.type === TaskType.Magnet
   return (
     <div className="flex flex-col gap-3">
+      {task.status === TaskStatus.Completed && (
+        <SubtitleDownloadStatus taskId={task.id} />
+      )}
       {task.status === TaskStatus.Error && (
         <ErrorPanel key={task.id} task={task} />
       )}

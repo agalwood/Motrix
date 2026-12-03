@@ -1046,8 +1046,35 @@
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Beállítások megnyitása",
+    "enableTool": "A videó letöltéséhez engedélyezze a webes videók letöltését a beállításokban.",
+    "installTool": "A videó letöltéséhez telepítse és engedélyezze a yt-dlp eszközt a beállításokban.",
+    "installServerTool": "Telepítse a yt-dlp eszközt a kiszolgálóra, majd engedélyezze a webes videók letöltését a beállításokban.",
+    "defaultUnavailable": "Az alapértelmezett formátum nem érhető el",
+    "noSelection": "Felirat nélkül",
+    "manual": "Kézi",
+    "noMatches": "Nincs találat",
+    "choose": "Minőség és felirat választása",
+    "ask": "Minőség és feliratok kiválasztása letöltés előtt",
+    "timeout": "Alapbeállítások használata 60 másodperc után",
+    "quality": "Minőség",
+    "subtitles": "Feliratok",
+    "default": "Beállítások követése",
+    "noSubs": "Nincs elérhető felirat",
+    "automatic": "Automatikus",
+    "search": "Nyelv keresése",
+    "later": "Választás később",
+    "remaining": "Alapbeállítás a többihez",
+    "waiting": "Médiaválasztásra vár",
+    "failed": "A videó előkészítése sikertelen. Ellenőrizd a letöltőeszközt.",
+    "subtitleFailed": "A videó mentve. Próbáld újra a felirat letöltését.",
+    "countdown": "Alapértelmezett letöltés felirat nélkül {{seconds}} mp múlva."
+  },
   "task": {
     "add": {
+      "parseAsVideo": "Feldolgozás videóként",
+      "parseAsVideoDesc": "A yt-dlp csak ennél a feladatnál nyeri ki a médiatartalmat az oldalról.",
       "extraHeaders": "További fejlécek",
       "headerName": "Fejléc neve",
       "headerValue": "Fejléc értéke",
@@ -1847,8 +1874,8 @@
         "scopesDesc": "Válaszd ki, mely forgalomtípusok haladjanak át a proxyn.",
         "scopeDownload": "Fájlletöltések",
         "scopeDownloadDesc": "BitTorrent esetén csak a HTTP(S) forgalom használja a proxyt. A partnerek, a DHT és az UDP-trackerek közvetlenül kapcsolódnak.",
-        "scopeUpdateApp": "Alkalmazásfrissítések",
-        "scopeUpdateAppDesc": "Motrix-frissítések keresése a proxyn keresztül.",
+        "scopeUpdateApp": "Alkalmazásfrissítések és eszköztelepítés",
+        "scopeUpdateAppDesc": "Proxy használata a Motrix frissítéseinek kereséséhez, valamint a yt-dlp és az FFmpeg letöltéséhez.",
         "scopeUpdateTrackers": "Trackerlisták frissítése",
         "scopeUpdateTrackersDesc": "Trackerlisták letöltése a proxyn keresztül; a BitTorrent-forgalmat nem érinti.",
         "importFromSystem": "Importálás a rendszerből",
@@ -2118,51 +2145,49 @@
       },
       "media": {
         "title": "Médiaeszközök",
-        "desc": "Médiafájlok egyesítése vagy átalakítása az FFmpeg segítségével.",
+        "desc": "Médiafájlokat egyesít vagy alakít át.",
         "notDetected": "Az FFmpeg nem található",
         "refresh": "Frissítés",
         "binaryPath": "Az FFmpeg egyéni elérési útja",
         "browse": "Tallózás…",
         "download": {
-          "action": "FFmpeg letöltése",
-          "verifyInstall": "Letöltés és ellenőrzés",
+          "action": "{{tool}} telepítése",
+          "verifyInstall": "Telepítés",
+          "manualDownload": "A {{tool}} kézi letöltése",
           "manual": "FFmpeg-kézikönyv",
-          "installing": "Ellenőrzés…",
-          "installed": "Ellenőrizve és telepítve.",
-          "failed": "A letöltés vagy az ellenőrzés sikertelen. A korábbi telepítés megmaradt.",
-          "disclosure": "A Motrix projektaláírását ellenőrzi, nem Authenticode-aláírást. A Windows továbbra is figyelmeztethet.",
-          "projectDisclosure": "Motrix-build · GPL. Ellenőrzés után a Motrix adatkönyvtárába kerül.",
-          "macDisclosure": "Ellenőrzi a Developer ID-t és az Apple hitelesítését. A rendszervédelem bekapcsolva marad.",
-          "progress": "Az FFmpeg letöltésének állapota",
+          "installed": "A(z) {{tool}} telepítve.",
+          "failed": "A(z) {{tool}} telepítése sikertelen.",
+          "cancelled": "A(z) {{tool}} telepítése megszakítva.",
+          "cancelFailed": "Nem sikerült megszakítani a(z) {{tool}} telepítését.",
+          "disclosure": "A Windows ennél a verziónál ismeretlen kiadóra figyelmeztethet.",
+          "projectDisclosure": "Letölti és telepíti a(z) {{tool}} programot?",
+          "progress": "Az {{tool}} letöltésének állapota",
           "bytes": "{{received}} / {{total}} bájt",
           "directory": "Telepítési könyvtár: {{path}}",
           "detectionRefreshFailed": "Nem sikerült frissíteni az FFmpeg észlelését. Kattints újra a Frissítésre.",
           "restartPluginHint": "Indítsd újra a Motrixot, hogy az aktív bővítmények észleljék a telepítést.",
           "phases": {
-            "idle": "Készen áll a letöltésre",
-            "metadata": "A hivatalos kiadás ellenőrzése…",
-            "downloading": "Az FFmpeg letöltése…",
-            "verifying": "A kiadás aláírásának ellenőrzése…",
+            "idle": "Letöltés előkészítése…",
+            "metadata": "FFmpeg-kiadás keresése…",
+            "downloading": "Az {{tool}} letöltése…",
+            "verifying": "Fájlok ellenőrzése…",
             "extracting": "A fájlok ellenőrzése és kibontása…",
-            "systemTrust": "A macOS-aláírás és a notarizáció ellenőrzése…",
-            "installing": "Az FFmpeg telepítése…",
+            "systemTrust": "Ellenőrzés a macOS segítségével…",
+            "installing": "Az {{tool}} telepítése…",
             "installed": "Ellenőrizve és telepítve.",
             "failed": "A telepítés sikertelen."
           },
           "errors": {
-            "unavailable": "Még nincs teljes és megváltoztathatatlan hivatalos kiadás.",
+            "unavailable": "Jelenleg nincs telepíthető kiadás. Próbálja újra később.",
             "unsupported": "Az egykattintásos telepítés ezen a platformon nem támogatott.",
-            "busy": "Már folyamatban van egy másik FFmpeg-telepítés.",
+            "busy": "Már folyamatban van egy telepítés.",
             "download": "A letöltés sikertelen vagy túllépte az időkorlátot. Ellenőrizd a hálózatot, és próbáld újra.",
-            "verification": "Az aláírás, a csomagszerkezet vagy a fájlintegritás ellenőrzése sikertelen.",
+            "verification": "A letöltött fájlok ellenőrzése sikertelen. Töltse le őket újra.",
             "install": "Nem sikerült telepíteni a fájlokat. Ellenőrizd az adatkönyvtár jogosultságait és a szabad tárhelyet.",
-            "systemTrust": "A macOS elutasította az aláíró személyazonosságát vagy a notarizációt. A rendszer biztonsági ellenőrzéseit nem kerültük meg."
+            "systemTrust": "A macOS nem tudta ellenőrizni az FFmpeg ezen példányát. A telepítés leállt."
           }
         },
         "detection": {
-          "readyTitle": "FFmpeg {{version}}",
-          "unavailableTitle": "Az FFmpeg nem érhető el",
-          "untrustedTitle": "A macOS blokkolta az FFmpeg-et",
           "usingSource": "Használt forrás: {{source}}",
           "unavailableDesc": "Adj meg egyéni elérési utat, telepítsd az FFmpeg-et, vagy add hozzá a PATH-hoz, majd frissítsd az állapotot.",
           "untrustedDesc": "A fájl létezik, de nem ment át a macOS biztonsági ellenőrzésén. Telepíts megbízható verziót, vagy engedélyezd az Adatvédelem és biztonság beállításaiban, majd frissítsd az állapotot.",
@@ -2176,7 +2201,15 @@
           "copyManagedPath": "A Motrix által kezelt FFmpeg elérési útjának másolása",
           "editCustomPath": "Az FFmpeg egyéni elérési útjának szerkesztése",
           "finishEditingCustomPath": "Az FFmpeg egyéni elérési útja szerkesztésének befejezése",
-          "notConfigured": "Nincs beállítva"
+          "notConfigured": "Nincs beállítva",
+          "status": {
+            "checking": "Ellenőrzés…",
+            "missing": "Nem található",
+            "failed": "Az észlelés sikertelen",
+            "blocked": "A rendszer letiltotta",
+            "pending": "Ellenőrzésre vár"
+          },
+          "activePath": "Jelenlegi elérési út"
         },
         "candidateKind": {
           "manual": "Egyéni elérési út",
@@ -2194,9 +2227,9 @@
           "verificationUnavailable": "Az ellenőrzés nem érhető el"
         },
         "stagingMB": "Ideiglenes fájlok méretkorlátja (MB)",
-        "stagingMBDesc": "A köztes fájlok számára rendelkezésre álló tárhely bővítményenként és feladatonként.",
+        "stagingMBDesc": "Bővítményenként és feladatonként érvényes.",
         "opTimeoutSec": "FFmpeg időkorlát (másodperc)",
-        "opTimeoutSecDesc": "Egy médiaművelet maximális futási ideje, legfeljebb 3 600 másodperc.",
+        "opTimeoutSecDesc": "Műveletenként 60–3600 másodperc.",
         "cleanupStaging": "Ideiglenes fájlok törlése",
         "cleanupConfirm": "Eltávolítod az összes ideiglenes FFmpeg-mappát?",
         "restartHint": "Mentve. Indítsd újra a Motrixot, hogy az aktív bővítmények észleljék a módosításokat.",
@@ -2204,11 +2237,41 @@
         "validation": {
           "fileMissing": "Ezen az elérési úton nem létezik fájl."
         },
-        "applyHint": "Mentsd a beállítást, hogy az új médialetöltések ezt az elérési utat használják. A támogatás frissítéséhez indíts új keresést a böngészőbővítményben.",
+        "applyHint": "Mentés után indítsa újra a keresést a böngészőbővítményben.",
         "savedTitle": "FFmpeg-beállítások mentve",
         "desktopSavedHint": "Az új médialetöltések a mentett elérési utat használják. Indítsd újra a Motrixot, hogy az aktív bővítmények észleljék a módosítást.",
         "pipelineUnavailable": "A médialetöltési támogatás nem érhető el.",
-        "ffmpegRequired": "Ehhez a letöltéshez FFmpeg szükséges. Állítsd be a Beállítások → Integráció → Médiaeszközök alatt, mentsd, majd próbáld újra."
+        "ffmpegRequired": "Ehhez a letöltéshez FFmpeg szükséges. Állítsd be a Beállítások → Integráció → Médiaeszközök alatt, mentsd, majd próbáld újra.",
+        "advanced": "Speciális beállítások",
+        "ytdlp": {
+          "title": "Webes videók letöltése",
+          "description": "Hangot és videót nyer ki a videóoldalakról.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Mentse a módosításokat az új elérési út ellenőrzéséhez.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Hagyja üresen, hogy a Motrix automatikusan megkeresse a yt-dlp programot.",
+          "binaryPathPlaceholder": "Automatikus felismerés",
+          "format": "Letöltési formátum",
+          "formatPresets": {
+            "auto": "Automatikus",
+            "max2160": "Legfeljebb 4K (2160p)",
+            "max1080": "Legfeljebb 1080p",
+            "max720": "Legfeljebb 720p",
+            "single": "Legjobb egyesített fájl",
+            "audio": "Csak hang",
+            "custom": "Egyéni kifejezés"
+          },
+          "customFormat": "A yt-dlp formátumkifejezése",
+          "formatHints": {
+            "auto": "Az FFmpeg segítségével egyesíti a sávokat, ha elérhető.",
+            "maxHeight": "A legjobb videó legfeljebb {{height}}p felbontásban. FFmpeg nélkül csak önálló fájlok választhatók.",
+            "single": "A webhelynek önálló fájlt kell kínálnia.",
+            "audio": "Külön hangsávot ment átalakítás nélkül.",
+            "custom": "Használja a yt-dlp -f kapcsolójának szintaxisát."
+          },
+          "manual": "yt-dlp-kézikönyv",
+          "pythonUnavailable": "Telepítse a CPython 3.11-es vagy újabb verzióját, vagy válasszon ki egy meglévő yt-dlp futtatható fájlt a speciális beállításokban."
+        }
       },
       "pairResolveFailed": "Nem sikerült elküldeni a döntést — próbáld újra.",
       "appimage": {
@@ -2269,6 +2332,7 @@
       "itemCount": "Legfeljebb {{max}} címet adj meg.",
       "text": "Távolítsd el a sortöréseket és a rejtett vezérlőkaraktereket.",
       "directory": "Válassz letöltési mappát.",
+      "socksUsername": "SOCKS5-jelszó használatához adj meg felhasználónevet.",
       "proxyHost": "Adj meg egy szervernevet vagy IP-címet, http:// és portszám nélkül.",
       "stunServer": "Használd a gépnév:port formátumot, például: stun.example.com:3478. A portszám 1 és 65535 között lehet.",
       "httpsUrl": "Adj meg egy https:// kezdetű teljes címet.",
@@ -2340,6 +2404,9 @@
     "task": {
       "create": {
         "dedupExhausted": "Túl sok azonos nevű fájl létezik már (>9999).",
+        "mediaTaskProxyUnsupported": "A videófeladatok hitelesítés nélküli HTTP-proxyt támogatnak. Ellenőrizd a címet és a kivételeket.",
+        "mediaExtractionDisabled": "A videó letöltéséhez kapcsold be a yt-dlp-t a Beállítások → Integráció alatt, mentsd a módosításokat, és küldd el újra a hivatkozást.",
+        "mediaExtractionFailed": "A yt-dlp nem talált letölthető adatfolyamot ({{reason}}). Ellenőrizze a yt-dlp beállításait, majd próbálja újra.",
         "torrentMetaFailed": "A torrent metaadatainak tartós mentése sikertelen."
       }
     }
@@ -3004,6 +3071,7 @@
       "title": "A(z) {{name}} letöltése befejeződött"
     },
     "engineFailure": {
+      "probeFailed": "Nem sikerült ellenőrizni az aria2 verzióját ({{code}}).",
       "title": "A letöltési motor leállt"
     },
     "engineCompatibility": {

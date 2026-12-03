@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   process: { env: {}, on: vi.fn(), exit: vi.fn() },
 }))
 
-vi.mock('cross-spawn', () => ({ default: mocks.spawn }))
+vi.mock('cross-spawn', () => ({ spawn: mocks.spawn }))
 vi.mock('vite', () => ({
   build: mocks.build,
   createServer: mocks.createServer,

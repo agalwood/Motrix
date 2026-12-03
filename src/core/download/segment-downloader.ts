@@ -18,6 +18,7 @@ export interface SegmentAria2 {
       dir: string
       out: string
       header?: string[]
+      taskProxy?: string
       'max-tries'?: number
       'retry-wait'?: number
     }
@@ -38,9 +39,11 @@ export interface SegmentAria2 {
    * unknown / the query failed. Used by the poll loop to derive real byte
    * progress from aria2's own view of each segment.
    */
-  tellStatus(
-    gid: string
-  ): Promise<{ completedLength: number; totalLength: number } | null>
+  tellStatus(gid: string): Promise<{
+    completedLength: number
+    totalLength: number
+    downloadSpeed?: number
+  } | null>
   onComplete(cb: (gid: string) => void): void
   /**
    * Register a single callback to receive error notifications.
@@ -55,6 +58,8 @@ export interface SegmentAria2 {
 
 /** Byte-accurate progress emitted by {@link SegmentDownloader.run}. */
 export interface SegmentProgress {
+  /** Aggregate engine-reported bytes/s of the active segments. */
+  downloadSpeed?: number
   /** All planned jobs, including partial contributions from active jobs. */
   fraction: number
   completedParts: number
@@ -235,7 +240,8 @@ export class SegmentDownloader {
     plan: SegmentPlan,
     headers: Record<string, string>,
     onProgress: (p: SegmentProgress) => void,
-    onFileProgress?: (p: SegmentFileProgress) => void
+    onFileProgress?: (p: SegmentFileProgress) => void,
+    taskProxy?: string
   ): Promise<{ initPath?: string; partPaths: string[] }> {
     this.cancelled = false
     this.rejectRun = null
@@ -272,7 +278,10 @@ export class SegmentDownloader {
     const total = jobs.length
     let completed = 0
 
-    const lastSeen = new Map<string, { completed: number; total: number }>()
+    const lastSeen = new Map<
+      string,
+      { completed: number; total: number; downloadSpeed?: number }
+    >()
     let finishedBytes = 0
     let knownBytes = 0
     let knownParts = 0
@@ -304,9 +313,12 @@ export class SegmentDownloader {
           if (this.cancelled) return
           let activeCompleted = 0
           let partialParts = 0
+          let downloadSpeed: number | undefined
           // Keep settling jobs here until their contribution is atomically
           // transferred to completed. Work per report is bounded by concurrency.
-          for (const ls of lastSeen.values()) {
+          for (const [gid, ls] of lastSeen) {
+            if (this.activeGids.has(gid) && ls.downloadSpeed !== undefined)
+              downloadSpeed = (downloadSpeed ?? 0) + ls.downloadSpeed
             activeCompleted += ls.completed
             partialParts += segmentFraction(ls.completed, ls.total, false)
           }
@@ -316,6 +328,7 @@ export class SegmentDownloader {
             completedParts: completed,
             totalParts: total,
             downloadedBytes: finishedBytes + activeCompleted,
+            ...(downloadSpeed !== undefined ? { downloadSpeed } : {}),
             totalBytes: knownParts === total ? knownBytes : 0,
           })
         }
@@ -440,7 +453,10 @@ export class SegmentDownloader {
                 // A gid that completed/errored during the await is no longer
                 // active — skip it so we don't resurrect a stale cache entry.
                 if (!this.activeGids.has(gid)) continue
-                if (s) {
+                if (!s) {
+                  const previous = lastSeen.get(gid)
+                  if (previous) previous.downloadSpeed = undefined
+                } else {
                   const job = this.activeJobs.get(gid)
                   if (!job || this.cancelled) continue
                   recordSize(job, s.totalLength)
@@ -452,6 +468,7 @@ export class SegmentDownloader {
                   lastSeen.set(gid, {
                     completed: downloadedBytes,
                     total: totalBytes,
+                    downloadSpeed: s.downloadSpeed,
                   })
                   onFileProgress?.({
                     index: job.jobIndex,
@@ -482,6 +499,7 @@ export class SegmentDownloader {
             let gid: string
             try {
               gid = await this.aria2.addUri([job.part.url], {
+                ...(taskProxy ? { taskProxy } : {}),
                 dir: this.tmpDir,
                 out: path.basename(job.outPath),
                 header: partHeaders.length > 0 ? partHeaders : undefined,

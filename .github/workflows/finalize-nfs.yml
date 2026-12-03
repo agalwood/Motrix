@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.23.0
+          version: 12.25.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -47,8 +47,11 @@ jobs:
           MOTRIX_FINALIZE_FS_TEST_BIN: packages/finalize-fs/target/x86_64-unknown-linux-musl/debug/motrix-finalize-fs
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y nfs-kernel-server nfs-common
+          # The security mirror repeatedly returns 503 for shared pool files.
+          # The official archive also carries noble-security with the same signed indexes.
+          sudo sed -i 's|https\?://security.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y nfs-kernel-server nfs-common
           export_root=$(mktemp -d /tmp/motrix-nfs-export-XXXXXX)
           mount_root=$(mktemp -d /tmp/motrix-nfs-mount-XXXXXX)
           export_file=/etc/exports.d/motrix-finalize.exports

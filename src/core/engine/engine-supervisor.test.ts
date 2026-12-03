@@ -20,7 +20,10 @@ import { EventBus } from '../events/event-bus'
 import type { SettingsManager } from '../settings/settings-manager'
 import type { Aria2Adapter } from './aria2/aria2-adapter'
 import type { Aria2ConfigBuilder } from './aria2/aria2-config-builder'
-import type { Aria2ProcessManager } from './aria2/aria2-process-manager'
+import {
+  Aria2ProbeError,
+  type Aria2ProcessManager,
+} from './aria2/aria2-process-manager'
 import type { Aria2RpcClient } from './aria2/aria2-rpc-client'
 import type { Aria2TrustStore } from './aria2/aria2-trust-store'
 import { DIRECT_RESOURCE_METADATA_PROFILE } from './engine-adapter'
@@ -929,12 +932,16 @@ describe('EngineSupervisor', () => {
   describe('start — probe failure', () => {
     it('transitions to Failed when probe rejects', async () => {
       vi.mocked(processManager.probe).mockRejectedValue(
-        new Error('Binary not found')
+        new Aria2ProbeError('ENOENT', 'Binary not found')
       )
 
       await supervisor.start('/bad/path')
 
       expect(supervisor.getState()).toBe(EngineState.Failed)
+      expect(supervisor.getStatus().failure).toMatchObject({
+        probeCode: 'ENOENT',
+        technicalMessage: 'Binary not found',
+      })
     })
   })
 

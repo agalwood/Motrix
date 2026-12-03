@@ -30,6 +30,13 @@ const STDERR_TAIL_LIMIT = 32 * 1024
 // Windows 上杀软实时扫描或更新覆盖可能短暂锁住 aria2c.exe，设置单次探针超时与短退避重试
 const DEFAULT_PROBE_TIMEOUT_MS = 10_000
 const DEFAULT_PROBE_RETRY_DELAYS_MS = [200, 500, 1000] as const
+const WINDOWS_PROBE_RETRY_DELAYS_MS = [200, 1500, 5000] as const
+const TRANSIENT_WINDOWS_PROBE_CODES = new Set([
+  'UNKNOWN', // Unmapped spawn error from libuv
+  '0xC0000022', // STATUS_ACCESS_DENIED
+  '0xC0000043', // STATUS_SHARING_VIOLATION
+  '0xC0000142', // STATUS_DLL_INIT_FAILED
+])
 const TRANSIENT_PROBE_ERROR_CODES = new Set([
   'EBUSY',
   'EACCES',
@@ -76,25 +83,28 @@ export interface Aria2ProcessManagerOptions {
   probeRetryDelaysMs?: readonly number[]
 }
 
-function getProbeErrorCode(error: unknown): string | undefined {
-  if (!error || typeof error !== 'object') return undefined
-  const details = error as ExecFileException & { code?: string | number }
-  if (typeof details.code === 'string' && details.code.length > 0) {
-    return details.code
+export class Aria2ProbeError extends AppError {
+  constructor(
+    readonly probeCode: string,
+    message: string,
+    cause?: unknown
+  ) {
+    super(ErrorCode.EngineStartFailed, message, cause)
   }
-  if (details.killed) return 'ETIMEDOUT'
-  return undefined
 }
 
-// 区分瞬态锁文件/权限抖动/超时与明确缺失（如 ENOENT），避免杀软短暂扫描误报二进制丢失
-function isTransientProbeError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const details = error as ExecFileException & { code?: string | number }
-  if (details.killed) return true
-  if (typeof details.code === 'string') {
-    return TRANSIENT_PROBE_ERROR_CODES.has(details.code)
+function probeErrorCode(error: unknown): string {
+  const details = error as ExecFileException | null
+  if (typeof details?.code === 'string' && details.code) return details.code
+  if (details?.killed) return 'ETIMEDOUT'
+  if (typeof details?.code === 'number') {
+    const status = details.code >>> 0
+    if (process.platform === 'win32' && status >= 0x80000000) {
+      return `0x${status.toString(16).toUpperCase()}`
+    }
+    return `EXIT_${details.code}`
   }
-  return false
+  return details?.signal || 'NO_EXIT_STATUS'
 }
 
 function delay(ms: number): Promise<void> {
@@ -181,7 +191,10 @@ export class Aria2ProcessManager {
     this.inspector = options.inspector ?? new Aria2ProcessInspector()
     this.probeTimeoutMs = options.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
     this.probeRetryDelaysMs =
-      options.probeRetryDelaysMs ?? DEFAULT_PROBE_RETRY_DELAYS_MS
+      options.probeRetryDelaysMs ??
+      (process.platform === 'win32'
+        ? WINDOWS_PROBE_RETRY_DELAYS_MS
+        : DEFAULT_PROBE_RETRY_DELAYS_MS)
   }
 
   async probe(binaryPath: string): Promise<EngineFeatureReport> {
@@ -194,13 +207,18 @@ export class Aria2ProcessManager {
         break
       } catch (err) {
         const retryDelayMs = this.probeRetryDelaysMs[attempt - 1]
-        if (retryDelayMs !== undefined && isTransientProbeError(err)) {
+        const code = probeErrorCode(err)
+        const retryable =
+          TRANSIENT_PROBE_ERROR_CODES.has(code) ||
+          (process.platform === 'win32' &&
+            TRANSIENT_WINDOWS_PROBE_CODES.has(code))
+        if (retryDelayMs !== undefined && retryable) {
           log.warn(
             {
               binaryPath,
               attempt,
               maxAttempts,
-              code: getProbeErrorCode(err),
+              code,
               retryDelayMs,
             },
             'aria2 binary probe failed transiently; retrying'
@@ -209,12 +227,10 @@ export class Aria2ProcessManager {
           continue
         }
 
-        const code = getProbeErrorCode(err)
-        const codeSuffix = code ? ` (${code})` : ''
         const message = err instanceof Error ? err.message : String(err)
-        throw new AppError(
-          ErrorCode.EngineStartFailed,
-          `Failed to probe aria2 binary at ${binaryPath}${codeSuffix}: ${message}`,
+        throw new Aria2ProbeError(
+          code,
+          `Failed to probe aria2 binary at ${binaryPath} (${code}): ${message}`,
           err
         )
       }
@@ -222,8 +238,8 @@ export class Aria2ProcessManager {
 
     const report = this.parseVersionOutput(versionOutput ?? '')
     if (!report) {
-      throw new AppError(
-        ErrorCode.EngineStartFailed,
+      throw new Aria2ProbeError(
+        'INVALID_VERSION_OUTPUT',
         `Unrecognized aria2 version output from ${binaryPath}`
       )
     }
@@ -234,6 +250,9 @@ export class Aria2ProcessManager {
     const options: ExecFileOptions = {
       timeout: this.probeTimeoutMs,
       windowsHide: true,
+      // Version and feature labels are machine-parsed. Localize only the
+      // interactive engine process, never this short-lived probe.
+      env: { ...process.env, LC_ALL: 'C', LANGUAGE: 'C' },
     }
     return new Promise((resolve, reject) => {
       execFile(binaryPath, args, options, (err, stdout) => {

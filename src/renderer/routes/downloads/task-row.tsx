@@ -3,9 +3,9 @@ import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { resolveFailureReason } from '@renderer/lib/failure-reason'
 import { formatDurationHMS } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus } from '@shared/types/task'
-import { getOutputSize } from '@shared/utils/media-progress'
 import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -19,6 +19,7 @@ import { StatusPill } from './status-pill'
 import {
   getTaskConnections,
   getTaskEta,
+  getTaskSize,
   getTaskSpeed,
   getTaskTimestamp,
   isTaskEtaApplicable,
@@ -54,7 +55,7 @@ function TaskRowBase({
   const missingLabel = outputMissing
     ? t('panel.downloads.status.outputMissing')
     : undefined
-  const outputSize = getOutputSize(task)
+  const size = getTaskSize(task)
   const downloadSpeed = getTaskSpeed(task, 'downloadSpeed')
   const uploadSpeed = getTaskSpeed(task, 'uploadSpeed')
   const eta = getTaskEta(task)
@@ -103,13 +104,21 @@ function TaskRowBase({
         )}
       </span>
     ),
-    size: outputSize === null ? '—' : formatBytes(outputSize),
-    progress: <TaskProgress task={task} />,
+    size: size === null ? '—' : formatBytes(size),
+    progress: mediaSelectionPhase(task) ? (
+      unknownMetric
+    ) : (
+      <TaskProgress
+        task={task}
+        showPhase={!columns.some((column) => column.id === 'status')}
+      />
+    ),
     status: (
       <StatusPill
         status={task.status}
         task={task}
         outputMissing={outputMissing}
+        actionable
         compact
       />
     ),

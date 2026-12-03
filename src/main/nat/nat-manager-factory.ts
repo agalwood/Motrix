@@ -44,6 +44,7 @@ export interface NatStack {
 }
 
 export function createNatManager(args: {
+  networkMonitor?: NetworkMonitor
   eventBus: EventBus
   settingsManager: SettingsManager
   isEngineReady: () => boolean
@@ -60,7 +61,7 @@ export function createNatManager(args: {
   // requires one at construction; we use a placeholder and let NatManager
   // re-instantiate when a real gateway is discovered. For Phase 1 we
   // pass the network-monitor snapshot as initial best-effort.
-  const networkMonitor = new NetworkMonitor()
+  const networkMonitor = args.networkMonitor ?? new NetworkMonitor()
   const initialSnap = networkMonitor.snapshot()
   const gatewayIp = initialSnap.gatewayIp || '192.168.1.1'
 

@@ -17,10 +17,43 @@ import {
   artifactIdentityEquals,
   readArtifactIdentity,
   readRenameFileIdentity,
+  renameFileIdentityMatches,
 } from './artifact-identity'
 import * as hashing from './hash-opened-file'
 
 describe('artifact identity', () => {
+  it('allows tunneled creation times only across a protected rename', () => {
+    const source = {
+      kind: 'rename-file' as const,
+      platformFileId: '123:4503599627756592',
+      size: 43310941,
+      mtimeNs: '1796104701458402600',
+      ctimeNs: '1796104701458402600',
+      birthtimeNs: '1796104696783191000',
+    }
+    const target = {
+      ...source,
+      ctimeNs: '1796104701500000000',
+      birthtimeNs: '1796104696290070000',
+    }
+    expect(renameFileIdentityMatches(source, target)).toBe(true)
+    expect(artifactIdentityEquals(source, target)).toBe(false)
+    expect(
+      artifactIdentityEquals(source, {
+        ...source,
+        birthtimeNs: target.birthtimeNs,
+      })
+    ).toBe(false)
+    for (const change of [
+      { size: source.size + 1 },
+      { platformFileId: '123:4503599627756593' },
+      { mtimeNs: '1796104701458402601' },
+    ])
+      expect(renameFileIdentityMatches(source, { ...target, ...change })).toBe(
+        false
+      )
+  })
+
   it('hashes regular files with a held no-follow descriptor', async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'motrix-identity-'))
     const artifact = path.join(root, 'artifact.bin')

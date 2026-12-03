@@ -331,7 +331,7 @@ export class FinalizeCommitter {
       if (plan.sourceIdentity.kind === 'rename-file') {
         if (publishedIdentity?.kind !== 'rename-file')
           throw new Error('native rename omitted the installed file stamp')
-        // Persist the observed post-rename ctime before any further operation.
+        // Persist the observed post-rename timestamps before any further operation.
         // A crash before this checkpoint preserves the target but cannot authorize rollback.
         await this.options.repository.checkpoint(record.journalId, {
           targetIdentity: publishedIdentity,

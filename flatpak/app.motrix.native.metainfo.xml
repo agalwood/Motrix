@@ -68,6 +68,21 @@
   </screenshots>
 
   <releases>
+    <release version="2.5.2" date="2026-12-03">
+      <description>
+        <p>Improves Windows engine probe recovery and diagnostics, refreshes stale aria2 DNS entries after network changes, and checks video tools before showing previews. Makes media setup and quality/subtitle preferences easier to find.</p>
+      </description>
+    </release>
+    <release version="2.5.1" date="2026-12-02">
+      <description>
+        <p>Updates runtime glob matching to fix excessive compilation time, retained pattern-cache memory and literal escaping issues. Includes the video-page download, Synology cleanup and NTFS recovery improvements from 2.5.0.</p>
+      </description>
+    </release>
+    <release version="2.5.0" date="2026-12-02">
+      <description>
+        <p>Adds video-page previews, quality and subtitle selection with optional yt-dlp integration on Desktop and Server. Improves Synology task-file removal and Windows NTFS finalization recovery, and updates core dependencies.</p>
+      </description>
+    </release>
     <release version="2.4.8" date="2026-11-27">
       <description>
         <p>Bundles aria2 1.37.0-motrix.27 with runtime DNS cache clearing and UP-interface IPv6 filtering, adds auto DNS fallback on unreachable route errors, fixes direct magnet metadata naming and finalization, fixes Synology DSM 7 directory identity and symlinked desktop saveDir finalization, and cleans up failed media temp directories by default.</p>

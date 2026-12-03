@@ -194,6 +194,9 @@
     "task": {
       "create": {
         "dedupExhausted": "Există deja prea multe fișiere cu acest nume (>9999).",
+        "mediaTaskProxyUnsupported": "Sarcinile video acceptă proxy HTTP fără autentificare. Verifică adresa proxy și lista de excepții.",
+        "mediaExtractionDisabled": "Pentru a descărca acest videoclip, activează yt-dlp în Setări → Integrare, salvează modificările și trimite din nou linkul.",
+        "mediaExtractionFailed": "yt-dlp nu a putut extrage un flux descărcabil ({{reason}}). Verificați setările yt-dlp și încercați din nou.",
         "torrentMetaFailed": "Metadatele torrentului nu au putut fi salvate."
       }
     }
@@ -295,6 +298,7 @@
       "title": "A fost detectată o versiune aria2 care nu aparține Motrix"
     },
     "engineFailure": {
+      "probeFailed": "Nu s-a putut verifica versiunea aria2 ({{code}}).",
       "title": "Motorul de descărcare a eșuat"
     },
     "engineRestartRequired": {
@@ -2567,7 +2571,7 @@
       },
       "description": "Browsere, aplicații implicite și instrumente",
       "media": {
-        "applyHint": "Salvează pentru a folosi această cale la descărcările media noi. Scanează din nou în extensia de browser pentru a actualiza funcțiile disponibile.",
+        "applyHint": "După salvare, scanați din nou în extensia browserului.",
         "binaryPath": "Cale FFmpeg personalizată",
         "browse": "Răsfoiește…",
         "candidateKind": {
@@ -2578,7 +2582,7 @@
         },
         "cleanupConfirm": "Elimini toate dosarele temporare FFmpeg?",
         "cleanupStaging": "Curăță fișierele temporare",
-        "desc": "Combină sau convertește fișiere media cu FFmpeg.",
+        "desc": "Combină sau convertește fișiere media.",
         "desktopSavedHint": "Descărcările media noi folosesc calea salvată. Repornește Motrix pentru ca modulele active să detecteze modificarea.",
         "detection": {
           "copyManagedPath": "Copiază calea FFmpeg din Motrix",
@@ -2587,7 +2591,6 @@
           "hideDetails": "Ascunde detaliile detectării",
           "location": "Locație verificată",
           "notConfigured": "Nesetat",
-          "readyTitle": "FFmpeg {{version}}",
           "result": "Rezultat",
           "showDetails": "Arată detaliile detectării",
           "source": "Sursă",
@@ -2595,58 +2598,65 @@
           "sourcesChecked_one": "{{count}} sursă verificată",
           "sourcesChecked_other": "{{count}} de surse verificate",
           "unavailableDesc": "Setează o cale personalizată, instalează FFmpeg sau adaugă-l în PATH, apoi reîmprospătează.",
-          "unavailableTitle": "FFmpeg nu este disponibil",
           "untrustedDesc": "Fișierul există, dar nu a trecut verificarea de securitate macOS. Instalează o versiune de încredere sau aprob-o în Intimitate și securitate, apoi reîmprospătează.",
-          "untrustedTitle": "FFmpeg a fost blocat de macOS",
-          "usingSource": "Se folosește {{source}}"
+          "usingSource": "Se folosește {{source}}",
+          "status": {
+            "checking": "Se verifică…",
+            "missing": "Nu a fost găsit",
+            "failed": "Detectarea a eșuat",
+            "blocked": "Blocat de sistem",
+            "pending": "În așteptarea verificării"
+          },
+          "activePath": "Calea actuală"
         },
         "download": {
-          "action": "Descarcă FFmpeg",
-          "verifyInstall": "Descarcă și verifică",
+          "action": "Instalează {{tool}}",
+          "verifyInstall": "Instalează",
+          "manualDownload": "Descarcă manual {{tool}}",
           "manual": "Manual FFmpeg",
-          "installing": "Se verifică…",
-          "installed": "Verificat și instalat.",
-          "failed": "Descărcarea sau verificarea a eșuat. Instalarea anterioară a fost păstrată.",
-          "disclosure": "Se verifică semnătura proiectului Motrix, nu Authenticode. Windows poate afișa în continuare avertismente.",
-          "projectDisclosure": "Compilare Motrix · GPL. Verificată și instalată în directorul de date Motrix.",
-          "macDisclosure": "Se verifică Developer ID și notarizarea. Protecțiile sistemului rămân active.",
-          "progress": "Progresul descărcării FFmpeg",
+          "installed": "{{tool}} a fost instalat.",
+          "failed": "Nu s-a putut instala {{tool}}.",
+          "cancelled": "Instalarea {{tool}} a fost anulată.",
+          "cancelFailed": "Nu s-a putut anula instalarea {{tool}}.",
+          "disclosure": "Windows poate afișa un avertisment privind un editor necunoscut pentru această versiune.",
+          "projectDisclosure": "Descărcați și instalați {{tool}}?",
+          "progress": "Progresul descărcării {{tool}}",
           "bytes": "{{received}} / {{total}} octeți",
           "directory": "Director de instalare: {{path}}",
           "detectionRefreshFailed": "Detectarea FFmpeg nu a putut fi reîmprospătată. Apasă din nou Reîmprospătare.",
           "restartPluginHint": "Repornește Motrix pentru ca extensiile active să detecteze instalarea.",
           "phases": {
-            "idle": "Pregătit pentru descărcare",
-            "metadata": "Se verifică versiunea oficială…",
-            "downloading": "Se descarcă FFmpeg…",
-            "verifying": "Se verifică semnătura versiunii…",
+            "idle": "Se pregătește descărcarea…",
+            "metadata": "Se caută versiunea FFmpeg…",
+            "downloading": "Se descarcă {{tool}}…",
+            "verifying": "Se verifică fișierele…",
             "extracting": "Se verifică și se extrag fișierele…",
-            "systemTrust": "Se verifică semnarea și notarizarea macOS…",
-            "installing": "Se instalează FFmpeg…",
+            "systemTrust": "Se verifică prin macOS…",
+            "installing": "Se instalează {{tool}}…",
             "installed": "Verificat și instalat.",
             "failed": "Instalarea a eșuat."
           },
           "errors": {
-            "unavailable": "Nu este încă disponibilă o versiune oficială completă și imuabilă.",
+            "unavailable": "Nu există încă o versiune disponibilă pentru instalare. Încercați din nou mai târziu.",
             "unsupported": "Instalarea cu un clic nu este acceptată pe această platformă.",
-            "busy": "O altă instalare FFmpeg este deja în curs.",
+            "busy": "O instalare este deja în curs.",
             "download": "Descărcarea a eșuat sau a expirat. Verifică rețeaua și încearcă din nou.",
-            "verification": "Verificarea semnăturii, a structurii pachetului sau a integrității fișierelor a eșuat.",
+            "verification": "Fișierele descărcate nu au trecut verificarea. Descărcați-le din nou.",
             "install": "Fișierele nu au putut fi instalate. Verifică permisiunile și spațiul liber din directorul de date.",
-            "systemTrust": "macOS a respins identitatea de semnare sau notarizarea. Verificările de securitate ale sistemului nu au fost ocolite."
+            "systemTrust": "macOS nu a putut verifica această copie de FFmpeg. Instalarea a fost oprită."
           }
         },
         "ffmpegRequired": "Această descărcare necesită FFmpeg. Configurează-l în Setări → Integrare → Instrumente media, salvează, apoi încearcă din nou.",
         "notDetected": "FFmpeg nu a fost detectat",
         "opTimeoutSec": "Timp-limită FFmpeg (secunde)",
-        "opTimeoutSecDesc": "Timp maxim pentru o operație media, până la 3.600 de secunde.",
+        "opTimeoutSecDesc": "Între 60 și 3.600 de secunde pe operație.",
         "pipelineUnavailable": "Suportul pentru descărcări media nu este disponibil.",
         "refresh": "Reîmprospătează",
         "restartHint": "Salvat. Repornește Motrix pentru ca modulele active să detecteze modificările.",
         "restartNow": "Repornește acum",
         "savedTitle": "Setări FFmpeg salvate",
         "stagingMB": "Limită pentru fișiere temporare (MO)",
-        "stagingMBDesc": "Spațiu pentru fișiere intermediare, per modul și sarcină.",
+        "stagingMBDesc": "Se aplică separat fiecărui modul și fiecărei sarcini.",
         "state": {
           "active": "În uz",
           "available": "Găsit",
@@ -2659,6 +2669,36 @@
         "title": "Instrumente media",
         "validation": {
           "fileMissing": "Fișierul nu există la această cale."
+        },
+        "advanced": "Opțiuni avansate",
+        "ytdlp": {
+          "title": "Descărcarea videoclipurilor de pe web",
+          "description": "Extrage sunet și imagine din paginile video.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Salvați pentru a verifica noua cale.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Lasă câmpul gol pentru ca Motrix să găsească automat yt-dlp.",
+          "binaryPathPlaceholder": "Detectare automată",
+          "format": "Format de descărcare",
+          "formatPresets": {
+            "auto": "Automat",
+            "max2160": "Până la 4K (2160p)",
+            "max1080": "Până la 1080p",
+            "max720": "Până la 720p",
+            "single": "Cel mai bun fișier unic",
+            "audio": "Doar audio",
+            "custom": "Expresie personalizată"
+          },
+          "customFormat": "Expresie de format yt-dlp",
+          "formatHints": {
+            "auto": "Combină pistele cu FFmpeg, dacă este disponibil.",
+            "maxHeight": "Cel mai bun material video de până la {{height}}p. Fără FFmpeg, doar fișiere individuale.",
+            "single": "Site-ul trebuie să ofere un fișier individual.",
+            "audio": "Salvează o pistă audio separată fără conversie.",
+            "custom": "Folosiți sintaxa -f din yt-dlp."
+          },
+          "manual": "Manual yt-dlp",
+          "pythonUnavailable": "Instalează CPython 3.11 sau o versiune mai nouă ori selectează un executabil yt-dlp existent în opțiunile avansate."
         }
       },
       "pairResolveFailed": "Decizia ta nu a putut fi trimisă — încearcă din nou.",
@@ -2757,8 +2797,8 @@
         "scopeHint": "Partenerii BT, DHT și trackerele UDP se conectează direct.",
         "scopeNone": "Nimic selectat",
         "scopeSeparator": ", ",
-        "scopeUpdateApp": "Actualizările aplicației",
-        "scopeUpdateAppDesc": "Caută actualizări Motrix prin proxy.",
+        "scopeUpdateApp": "Actualizări și instalare de instrumente",
+        "scopeUpdateAppDesc": "Folosește proxy-ul pentru a căuta actualizări Motrix și a descărca yt-dlp și FFmpeg.",
         "scopeUpdateTrackers": "Actualizări ale listelor de trackere",
         "scopeUpdateTrackersDesc": "Descarcă listele de trackere prin proxy; traficul BT nu este afectat.",
         "scopes": "Folosește proxy-ul pentru",
@@ -2802,6 +2842,7 @@
       "maximum": "Introdu {{max}} sau mai puțin.",
       "minimum": "Introdu {{min}} sau mai mult.",
       "number": "Introdu un număr valid.",
+      "socksUsername": "Introdu un nume de utilizator pentru parola SOCKS5.",
       "proxyHost": "Introdu un nume de server sau o adresă IP, fără http:// sau port.",
       "range": "Introdu un număr între {{min}} și {{max}}.",
       "rangeHint": "Interval: {{min}}–{{max}}.",
@@ -2855,8 +2896,35 @@
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Deschide setările",
+    "enableTool": "Pentru a descărca acest videoclip, activează descărcarea videoclipurilor de pe web în setări.",
+    "installTool": "Pentru a descărca acest videoclip, instalează și activează yt-dlp în setări.",
+    "installServerTool": "Instalează yt-dlp pe server, apoi activează descărcarea videoclipurilor de pe web în setări.",
+    "defaultUnavailable": "Formatul implicit nu este disponibil",
+    "noSelection": "Fără subtitrări",
+    "manual": "Manuale",
+    "noMatches": "Nicio potrivire",
+    "choose": "Alege calitatea și subtitrările",
+    "ask": "Alege calitatea și subtitrările înainte de descărcare",
+    "timeout": "Folosește valorile implicite după 60 de secunde",
+    "quality": "Calitate",
+    "subtitles": "Subtitrări",
+    "default": "Urmează setările",
+    "noSubs": "Nu există subtitrări",
+    "automatic": "Generate automat",
+    "search": "Caută o limbă",
+    "later": "Alege mai târziu",
+    "remaining": "Valori implicite pentru restul",
+    "waiting": "Se așteaptă selecția",
+    "failed": "Videoclipul nu a putut fi pregătit. Verifică extractorul.",
+    "subtitleFailed": "Videoclip salvat. Reîncearcă descărcarea subtitrărilor.",
+    "countdown": "Descărcare implicită fără subtitrări peste {{seconds}} s."
+  },
   "task": {
     "add": {
+      "parseAsVideo": "Procesează ca videoclip",
+      "parseAsVideoDesc": "Folosește yt-dlp pentru a extrage conținutul media din pagină doar pentru această sarcină.",
       "extraHeaders": "Antete suplimentare",
       "headerName": "Numele antetului",
       "headerValue": "Valoarea antetului",

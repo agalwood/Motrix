@@ -4,6 +4,7 @@ import type {
   NotificationBadgeStyle,
 } from '@shared/schemas/app-settings'
 import type { ByteUnitPreference } from '@shared/schemas/byte-unit-system'
+import type { YtdlpMaxHeight } from '@shared/schemas/media-settings'
 import type { SidebarColor } from '@shared/schemas/sidebar-color'
 import type { SpeedLimitUnits } from '@shared/schemas/speed-limit-units'
 import type { TrayIconColor } from '@shared/schemas/tray-icon-color'
@@ -305,6 +306,17 @@ export interface MediaSettings {
   ffmpegStagingMB: number
   // Hard timeout (seconds) for a single ffmpeg invocation.
   ffmpegOpTimeoutSec: number
+  // Optional on snapshots written before Add Task offered media selection.
+  selectBeforeDownload?: boolean
+  autoDownloadAfterSelectionTimeout?: boolean
+  // Master switch for yt-dlp backed media resolution.
+  ytdlpEnabled: boolean
+  // Path to yt-dlp; empty string means auto-detect.
+  ytdlpBinaryPath: string
+  // yt-dlp `-f` selector; empty string means the built-in default.
+  ytdlpFormat: string
+  // A default video cap takes precedence over the retained custom selector.
+  ytdlpMaxHeight: YtdlpMaxHeight
 }
 
 export interface ProxySettings {
