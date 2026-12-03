@@ -120,8 +120,7 @@ function args(): Parameters<typeof bootstrapBridge>[0] {
     publishTaskUpdate: vi.fn(),
     publishTaskUpdateNow: vi.fn(),
     removeTask: vi.fn(async () => {}),
-    submitMagnetForFileSelection: vi.fn(async () => 'magnet'),
-    isMagnetFileSelectionEnabled: vi.fn(() => false),
+    submitMagnet: vi.fn(async () => 'magnet'),
     finalNamePicker: { pick: vi.fn(async (_dir, desired) => desired) },
     getDefaultSaveDir: () => '/downloads',
     readHandlerDeps: {

@@ -971,7 +971,7 @@ async function handlePolledTasks(
     if (followedResult.skippedGids.has(raw.gid)) {
       continue
     }
-    if (shouldSkipForPendingMagnetMetadata(raw, magnetTracker)) {
+    if (shouldSkipForPendingMagnetMetadata(raw, magnetTracker, taskManager)) {
       continue
     }
     // Segment downloads run on the shared aria2 daemon. Skip phantom
@@ -3007,13 +3007,11 @@ async function initializeMainProcess(): Promise<void> {
       // Bridge magnet → MagnetTracker metadata-only fetch (file dialog + no
       // duplicate BT record), attributed source='bridge' so progress
       // notifications still reach the extension. Mirrors Commands.CreateTask.
-      submitMagnetForFileSelection: (uri, saveDir, sourceMeta) =>
+      submitMagnet: (uri, saveDir, sourceMeta) =>
         activeMagnetTracker.submit(uri, saveDir, {
           source: 'bridge',
           sourceMeta,
         }),
-      isMagnetFileSelectionEnabled: () =>
-        settingsManager.getApp().magnetFileSelection,
       finalNamePicker,
       getDefaultSaveDir: () => settingsManager.getApp().defaultSaveDir,
       resolveSaveDir: downloadDirectories.resolveSelection,
@@ -3035,7 +3033,22 @@ async function initializeMainProcess(): Promise<void> {
           resumeTaskAction(taskId, mediaActionDeps),
         removeTask: (taskId: string, { deleteFiles }) =>
           removeTask(taskId, { deleteWithFiles: deleteFiles }, removeTaskDeps),
-        createTask: (req) => handleCreateTask(req, createTaskDeps),
+        createTask: async (req) => {
+          if (
+            req.type === 'bt' &&
+            req.payload.kind === 'magnet' &&
+            !req.selectedFiles?.length
+          ) {
+            const saveDir = await canonicalizeSaveDir(req.saveDir)
+            const taskId = await activeMagnetTracker.submit(
+              req.payload.uri,
+              saveDir,
+              { downloadAllAfterMetadata: true }
+            )
+            return { taskId }
+          }
+          return handleCreateTask(req, createTaskDeps)
+        },
         parseTorrentFileCount: async (base64: string) =>
           (await torrentParser.parse(base64)).files.length,
         revealTask: (taskId) => revealInFolder({ taskId }),

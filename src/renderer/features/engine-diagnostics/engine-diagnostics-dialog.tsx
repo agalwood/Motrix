@@ -576,6 +576,77 @@ export function EngineDiagnosticsDialogHost() {
                               }
                             />
                           </dl>
+                          {report.bitTorrent && (
+                            <dl className="my-3 divide-y divide-border/50">
+                              {(['ipv4', 'ipv6'] as const).map((family) => {
+                                const reportFamily = report.bitTorrent?.[family]
+                                if (!reportFamily) return null
+                                const table = reportFamily.savedRoutingTable
+                                return (
+                                  <div key={family}>
+                                    <CheckRow
+                                      label={
+                                        family === 'ipv4' ? 'IPv4' : 'IPv6'
+                                      }
+                                      value={t(`${key}.bt.addressFamily`, {
+                                        tcp:
+                                          reportFamily.tcpPort ??
+                                          t(`${key}.bt.unknown`),
+                                        udp:
+                                          reportFamily.udpPort ??
+                                          t(`${key}.bt.unknown`),
+                                        dht: t(
+                                          `${key}.bt.${reportFamily.dhtEnabled === null ? 'unknown' : reportFamily.dhtEnabled ? 'enabled' : 'disabled'}`
+                                        ),
+                                      })}
+                                    />
+                                    <CheckRow
+                                      label={t(`${key}.bt.bootstrap`)}
+                                      value={
+                                        reportFamily.bootstrap ??
+                                        t(`${key}.bt.unknown`)
+                                      }
+                                    />
+                                    <CheckRow
+                                      label={t(`${key}.bt.routingTable`)}
+                                      value={
+                                        table
+                                          ? t(`${key}.bt.savedNodes`, {
+                                              nodes: table.nodeCount,
+                                              savedAt: new Date(
+                                                table.savedAt
+                                              ).toLocaleString(),
+                                            })
+                                          : t(`${key}.bt.unknown`)
+                                      }
+                                    />
+                                  </div>
+                                )
+                              })}
+                              <CheckRow
+                                label="PEX / LSD"
+                                value={[
+                                  report.bitTorrent.peerExchangeEnabled,
+                                  report.bitTorrent.localDiscoveryEnabled,
+                                ]
+                                  .map((state) =>
+                                    t(
+                                      `${key}.bt.${state === null ? 'unknown' : state ? 'enabled' : 'disabled'}`
+                                    )
+                                  )
+                                  .join(' / ')}
+                              />
+                              {report.bitTorrent.recentDiagnostics.length >
+                                0 && (
+                                <CheckRow
+                                  label={t(`${key}.bt.recentErrors`)}
+                                  value={report.bitTorrent.recentDiagnostics.join(
+                                    ' · '
+                                  )}
+                                />
+                              )}
+                            </dl>
+                          )}
                           {report.failure?.technicalMessage && (
                             <div className="mt-3 space-y-1.5">
                               <p className="text-xs text-muted-foreground">

@@ -62,12 +62,7 @@ export interface BridgeReceiverDeps {
   pickName: AdapterDeps['pickName']
   createTask: ConstructorParameters<typeof DirectPipeline>[0]['createTask']
   removeTask: ConstructorParameters<typeof DirectPipeline>[0]['removeTask']
-  submitMagnetForFileSelection: ConstructorParameters<
-    typeof MagnetPipeline
-  >[0]['submitMagnetForFileSelection']
-  isMagnetFileSelectionEnabled: ConstructorParameters<
-    typeof MagnetPipeline
-  >[0]['isMagnetFileSelectionEnabled']
+  submitMagnet: ConstructorParameters<typeof MagnetPipeline>[0]['submitMagnet']
   eventBus: {
     on(event: string, listener: (payload: unknown) => void): unknown
     off(event: string, listener: (payload: unknown) => void): unknown
@@ -207,10 +202,8 @@ export class BridgeReceiver {
       removeTask: deps.removeTask,
     })
     this.magnet = new MagnetPipeline({
-      createTask: deps.createTask,
       removeTask: deps.removeTask,
-      submitMagnetForFileSelection: deps.submitMagnetForFileSelection,
-      isMagnetFileSelectionEnabled: deps.isMagnetFileSelectionEnabled,
+      submitMagnet: deps.submitMagnet,
     })
     this.publisher = new ProgressPublisher(deps.bridgeBus, deps.localize)
 

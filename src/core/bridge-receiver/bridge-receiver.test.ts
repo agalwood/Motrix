@@ -32,8 +32,7 @@ function fakeDeps(
     pickName: async (_d: string, n: string) => n,
     createTask: vi.fn(async () => ({ gid: 'gid-1', taskId: 'task-abc' })),
     removeTask: vi.fn(async () => {}),
-    submitMagnetForFileSelection: vi.fn(async () => 'magnet-task-1'),
-    isMagnetFileSelectionEnabled: () => false,
+    submitMagnet: vi.fn(async () => 'magnet-task-1'),
     eventBus: {
       on: vi.fn(),
       off: vi.fn(),
@@ -220,9 +219,9 @@ describe('BridgeReceiver', () => {
     await r.restoreInflight()
   })
 
-  it('routes a magnet submit to a bt createTask', async () => {
-    const createTask = vi.fn(async () => ({ gid: 'g', taskId: 'mt1' }))
-    const deps = fakeDeps({ createTask })
+  it('routes a magnet submit to the managed metadata fetch', async () => {
+    const submitMagnet = vi.fn(async () => 'mt1')
+    const deps = fakeDeps({ submitMagnet })
     const receiver = new BridgeReceiver(deps as never)
     const out = await receiver.handle(
       {
@@ -242,13 +241,12 @@ describe('BridgeReceiver', () => {
       } as never
     )
     expect(out).toEqual({ taskId: 'mt1' })
-    expect((createTask.mock.calls as unknown[][])[0]?.[0]).toMatchObject({
-      type: 'bt',
-      payload: {
-        kind: 'magnet',
-        uri: 'magnet:?xt=urn:btih:a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc',
-      },
-    })
+    expect(submitMagnet).toHaveBeenCalledWith(
+      'magnet:?xt=urn:btih:a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc',
+      expect.any(String),
+      expect.objectContaining({ kind: 'magnet' })
+    )
+    expect(deps.createTask).not.toHaveBeenCalled()
   })
 
   // ---------------------------------------------------------------------------

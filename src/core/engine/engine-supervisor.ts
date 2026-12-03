@@ -924,6 +924,13 @@ export class EngineSupervisor {
             : canRetry
               ? EngineRecoveryRecommendation.Retry
               : EngineRecoveryRecommendation.None
+    const bitTorrent =
+      this.state === EngineState.Ready && this.processManager.getBtDiagnostics
+        ? await this.rpcClient
+            .getGlobalOption()
+            .catch(() => ({}))
+            .then((options) => this.processManager.getBtDiagnostics(options))
+        : undefined
 
     return {
       ...this.getStatus(),
@@ -955,6 +962,7 @@ export class EngineSupervisor {
       canForceTerminate,
       canSwitchPort: canSwitchPort && suggestedRpcPort !== null,
       recommendation,
+      ...(bitTorrent ? { bitTorrent } : {}),
     }
   }
 

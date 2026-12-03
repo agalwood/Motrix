@@ -1,9 +1,19 @@
 import { randomBytes } from 'node:crypto'
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, parse, resolve } from 'node:path'
 import type { Aria2RpcClient } from '@core/engine/aria2/aria2-rpc-client'
-import { classifyTerminalError } from '@core/engine/aria2/translate'
+import {
+  classifyTerminalError,
+  translateBtExtension,
+} from '@core/engine/aria2/translate'
 import type { Aria2TaskStatus } from '@core/engine/aria2/types'
 import type { EventBus } from '@core/events/event-bus'
 import { AsyncWorkTracker } from '@core/inspector-activity/async-work-tracker'
@@ -73,6 +83,11 @@ const METADATA_TIMEOUT_MULTIPLIER_PAYLOAD_KEY =
   'metadataTimeoutMultiplier' as const
 const INITIAL_METADATA_TIMEOUT_MULTIPLIER = 1
 const RETRY_METADATA_TIMEOUT_MULTIPLIER = 2
+type MagnetSubmission = {
+  source?: TaskSource
+  sourceMeta?: SourceMeta
+  downloadAllAfterMetadata?: boolean
+}
 
 /** Outcome of magnet metadata cleanup attempt. `removed` means aria2
  *  has confirmed the GID is no longer alive — safe for callers to
@@ -165,7 +180,7 @@ interface MetadataInstanceCache {
   hiddenTombstone: boolean
   restoreGraph?: TaskWithInstancesAndFiles
   timeoutMultiplier: number
-  timer: ReturnType<typeof setTimeout>
+  timer?: ReturnType<typeof setTimeout>
   cleanupAttempts: number
   cleanupFirstFailureAt?: number
   // Quarantine tombstone flag (Codex finding #6). When cleanup gives
@@ -410,8 +425,8 @@ export class MagnetTracker {
   /** Submit a magnet for metadata-only fetch. Returns the motrixId of
    *  the task that owns the pending instance — callers (commands.ts)
    *  surface this to the renderer so the resolved-magnet confirmation
-   *  can reference the same task. Returns '' when magnetFileSelection
-   *  is disabled (callers fall through to a normal create-task).
+   *  can reference the same task. A submit that skips the file picker
+   *  still uses the same timed metadata fetch before starting the payload.
    *
    *  `provenance` attributes the metadata task to its origin. Defaults to
    *  `{ source: 'user', sourceMeta: null }` so the renderer/UI path is
@@ -421,7 +436,7 @@ export class MagnetTracker {
   async submit(
     uri: string,
     saveDir: string,
-    provenance?: { source?: TaskSource; sourceMeta?: SourceMeta }
+    provenance?: MagnetSubmission
   ): Promise<string> {
     uri = admitDownloadSources([uri], 'input', ['magnet'])[0].sourceUrl
     const requestedInfoHash = extractInfoHash(uri)
@@ -440,23 +455,12 @@ export class MagnetTracker {
   private async submitUnderAdmission(
     uri: string,
     saveDir: string,
-    provenance?: { source?: TaskSource; sourceMeta?: SourceMeta }
+    provenance?: MagnetSubmission
   ): Promise<string> {
     if (this.stopped) {
       throw new Error('MagnetTracker is stopped')
     }
     const { magnetFileSelection } = this.settingsManager.getApp()
-
-    if (!magnetFileSelection) {
-      const gid = await this.rpcClient.addUri([uri], {
-        dir: saveDir,
-        // The automatically followed BT payload inherits these options.
-        'max-file-not-found': '0',
-      })
-      if (this.stopped) return ''
-      log.info({ gid }, 'magnet added (file selection disabled)')
-      return ''
-    }
 
     const requestedInfoHash = extractInfoHash(uri)
     if (requestedInfoHash !== UNKNOWN_INFO_HASH) {
@@ -564,7 +568,14 @@ export class MagnetTracker {
       uris: [uri],
       uriHash: null,
       payload: withMagnetCleanupTombstoneHidden(
-        withMagnetCleanupQuarantined({ metadataDir }, false),
+        withMagnetCleanupQuarantined(
+          {
+            metadataDir,
+            downloadAllAfterMetadata:
+              provenance?.downloadAllAfterMetadata ?? !magnetFileSelection,
+          },
+          false
+        ),
         false
       ),
       createdAt: now,
@@ -829,7 +840,8 @@ export class MagnetTracker {
       transitionPhase: TransitionPhase.Idle,
       payload: metadataFetchPayload(
         metadataDir,
-        RETRY_METADATA_TIMEOUT_MULTIPLIER
+        RETRY_METADATA_TIMEOUT_MULTIPLIER,
+        metaInst.payload.downloadAllAfterMetadata === true
       ),
       updatedAt: now,
     }
@@ -948,9 +960,8 @@ export class MagnetTracker {
     // skip it" is the cache Map. Returning true here makes the
     // PollingScheduler's shouldSkipForPendingMagnetMetadata helper
     // bypass adoption — the metadata fetch row is owned by
-    // MagnetTracker, not the generic task list. No fields read from
-    // `raw` because onComplete sources its meta from the parsed
-    // .torrent file (see Bug 2 regression test).
+    // MagnetTracker, not the generic task list. The raw row only supplies
+    // connection metrics. onComplete reads the actual torrent file.
     const entry = this.cache.get(raw.gid)
     if (!entry) return false
 
@@ -974,6 +985,27 @@ export class MagnetTracker {
       }
     }
 
+    const owner = this.taskManager.getById(entry.taskId)
+    if (
+      owner?.engineTaskId === raw.gid &&
+      owner.status === TaskStatus.FetchingMetadata &&
+      raw.status === 'active' &&
+      /^\d+$/.test(raw.connections ?? '')
+    ) {
+      const observed = translateBtExtension(raw, true)
+      if (
+        observed &&
+        (owner.bt?.peers !== observed.peers ||
+          owner.bt?.seeds !== observed.seeds ||
+          owner.bt?.seedsKnown !== observed.seedsKnown)
+      ) {
+        this.taskManager.set(owner.id, {
+          ...owner,
+          bt: { ...observed, selectedFiles: [] },
+        })
+        this.lifecycle.publishTaskUpdate()
+      }
+    }
     return true
   }
 
@@ -1050,6 +1082,152 @@ export class MagnetTracker {
     if (!selection) return
     this.eventBus.emit(Events.MagnetFileSelection, selection)
     log.info({ taskId }, 'magnet file selection reopened')
+  }
+
+  /** Recover a pending magnet from a user-selected torrent with the same v1 hash. */
+  async recoverWithTorrent(
+    taskId: string,
+    torrentBase64: string
+  ): Promise<void> {
+    await this.runTaskMutation(taskId, async () => {
+      const pair = this.db.getTask(taskId)
+      const instance =
+        pair?.instances.length === 1 ? pair.instances[0] : undefined
+      const gid = instance?.gid
+      const magnetUri = instance?.uris.find((uri) =>
+        uri.toLowerCase().startsWith('magnet:?')
+      )
+      if (
+        this.stopped ||
+        !pair ||
+        pair.task.taskType !== TaskType.Magnet ||
+        ![TaskStatus.FetchingMetadata, TaskStatus.Error].includes(
+          pair.task.aggStatus
+        ) ||
+        !instance ||
+        !gid ||
+        instance.phase !== TaskInstancePhase.MagnetMetadataResolution ||
+        !magnetUri ||
+        pair.task.torrentMetaPath ||
+        isMagnetCleanupTombstoneHidden(instance) ||
+        this.hasPendingSwapCleanup(taskId)
+      ) {
+        throw new AppError(
+          ErrorCode.InvalidSelection,
+          'The magnet is no longer awaiting metadata'
+        )
+      }
+      const meta = await this.torrentParser.parse(torrentBase64)
+      const expected = extractInfoHash(magnetUri)
+      if (
+        expected === UNKNOWN_INFO_HASH ||
+        meta.infoHash.toLowerCase() !== expected
+      ) {
+        throw new AppError(
+          ErrorCode.InvalidSelection,
+          'The torrent info hash does not match the magnet'
+        )
+      }
+      const metadataDir = await mkdtemp(
+        join(
+          this.lifecycle.metadataWorkDir ?? tmpdir(),
+          'motrix-magnet-metadata-'
+        )
+      )
+      let persisted = false
+      try {
+        await writeFile(
+          join(metadataDir, `${expected}.torrent`),
+          Buffer.from(torrentBase64, 'base64'),
+          { flag: 'wx' }
+        )
+        const cached = this.findCacheEntryByTaskId(taskId)
+        if (cached) {
+          await this.cleanupCacheEntryUnderMutation(cached)
+          if (this.cache.has(cached.gid)) {
+            throw new AppError(
+              ErrorCode.MagnetCleanupPending,
+              'The engine still owns the previous metadata request'
+            )
+          }
+        } else if (!(await this.tryRemoveFromAria2(gid))) {
+          throw new AppError(
+            ErrorCode.MagnetCleanupPending,
+            'The engine still owns the previous metadata request'
+          )
+        }
+        if (this.stopped)
+          throw new AppError(
+            ErrorCode.InvalidSelection,
+            'The magnet tracker is shutting down'
+          )
+        const now = Date.now()
+        const task = {
+          ...pair.task,
+          name: meta.name,
+          aggStatus: TaskStatus.MetadataReady,
+          errorCode: null,
+          errorMessage: null,
+          errorDetailKey: null,
+          errorDetailParams: null,
+          finishedAt: null,
+          updatedAt: now,
+        }
+        const instances = [
+          {
+            ...instance,
+            status: TaskStatus.MetadataReady,
+            diskPath: metadataDir,
+            payload: {
+              ...metadataFetchPayload(
+                metadataDir,
+                INITIAL_METADATA_TIMEOUT_MULTIPLIER,
+                false
+              ),
+              fileSelectionReadyAt: now,
+            },
+            updatedAt: now,
+          },
+        ]
+        const downloadTask = taskRowToDownloadTask(task, instances)
+        await this.runExclusivePersistence(async () => {
+          this.db.saveTaskWithInstances({ task, instances })
+          persisted = true
+          await this.recordExactTransition(
+            taskRowToDownloadTask(pair.task, pair.instances),
+            downloadTask,
+            now
+          )
+          this.cache.set(gid, {
+            gid,
+            taskId,
+            instanceId: instance.instanceId,
+            magnetUri,
+            saveDir: task.finalPath,
+            metadataDir,
+            torrentMetaPath: null,
+            torrentMetaDir: this.lifecycle.torrentMetaDir ?? null,
+            cleanupArtifactPaths: [],
+            failedSwapCleanup: false,
+            hiddenTombstone: false,
+            timeoutMultiplier: INITIAL_METADATA_TIMEOUT_MULTIPLIER,
+            cleanupAttempts: 0,
+            quarantined: false,
+          })
+          this.taskManager.set(taskId, downloadTask)
+          this.lifecycle.publishTaskUpdate()
+        })
+        this.eventBus.emit(Events.MagnetFileSelection, {
+          taskId,
+          meta,
+          magnetUri,
+          torrentBase64,
+          saveDir: task.finalPath,
+        })
+      } finally {
+        if (!persisted) await this.cleanupMetadataDir(metadataDir)
+      }
+    })
   }
 
   /** Read the selection for one caller without broadcasting a dialog to
@@ -1552,13 +1730,19 @@ export class MagnetTracker {
     })
     if (this.stopped) return
 
-    this.eventBus.emit(Events.MagnetFileSelection, {
-      taskId: entry.taskId,
-      meta,
-      magnetUri: entry.magnetUri,
-      torrentBase64,
-      saveDir: entry.saveDir,
-    })
+    if (
+      !updatedInstances.some(
+        (instance) => instance.payload.downloadAllAfterMetadata === true
+      )
+    ) {
+      this.eventBus.emit(Events.MagnetFileSelection, {
+        taskId: entry.taskId,
+        meta,
+        magnetUri: entry.magnetUri,
+        torrentBase64,
+        saveDir: entry.saveDir,
+      })
+    }
 
     log.info(
       { gid, taskId: entry.taskId, name: meta.name },
@@ -2181,13 +2365,15 @@ export class MagnetTracker {
 
 function metadataFetchPayload(
   metadataDir: string,
-  timeoutMultiplier: number
+  timeoutMultiplier: number,
+  downloadAllAfterMetadata: boolean
 ): Record<string, unknown> {
   return withMagnetCleanupTombstoneHidden(
     withMagnetCleanupQuarantined(
       {
         metadataDir,
         [METADATA_TIMEOUT_MULTIPLIER_PAYLOAD_KEY]: timeoutMultiplier,
+        downloadAllAfterMetadata,
       },
       false
     ),

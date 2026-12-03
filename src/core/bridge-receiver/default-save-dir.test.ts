@@ -219,35 +219,25 @@ describe('bridge default save directory', () => {
     expect(createTask.mock.calls[0]?.[0]).toMatchObject({ saveDir: oldDir })
   })
 
-  for (const enabled of [false, true]) {
-    it(`passes the changed directory to magnets with file selection ${enabled}`, async () => {
-      const deps = makeBridgeReceiverDeps({
-        getDefaultSaveDir: () => settings.getApp().defaultSaveDir,
-        isMagnetFileSelectionEnabled: () => enabled,
-      })
-      const createTask = vi.spyOn(deps, 'createTask')
-      const selectFiles = vi.spyOn(deps, 'submitMagnetForFileSelection')
-      const receiver = new BridgeReceiver(deps)
-      await settings.update({ app: { defaultSaveDir: newDir } })
-      const params = makeDirectSubmit()
-      params.selection = {
-        kind: 'magnet',
-        uri: 'magnet:?xt=urn:btih:0123456789012345678901234567890123456789',
-      }
-      await receiver.handle(params, makeExtensionContext())
-      if (enabled) {
-        expect(selectFiles).toHaveBeenCalledWith(
-          params.selection.uri,
-          newDir,
-          expect.any(Object)
-        )
-        expect(createTask).not.toHaveBeenCalled()
-      } else {
-        expect(createTask.mock.calls[0]?.[0]).toMatchObject({ saveDir: newDir })
-        expect(selectFiles).not.toHaveBeenCalled()
-      }
+  it('passes the changed directory to the managed magnet fetch', async () => {
+    const deps = makeBridgeReceiverDeps({
+      getDefaultSaveDir: () => settings.getApp().defaultSaveDir,
     })
-  }
+    const submit = vi.spyOn(deps, 'submitMagnet')
+    const receiver = new BridgeReceiver(deps)
+    await settings.update({ app: { defaultSaveDir: newDir } })
+    const params = makeDirectSubmit()
+    params.selection = {
+      kind: 'magnet',
+      uri: 'magnet:?xt=urn:btih:0123456789012345678901234567890123456789',
+    }
+    await receiver.handle(params, makeExtensionContext())
+    expect(submit).toHaveBeenCalledWith(
+      params.selection.uri,
+      newDir,
+      expect.any(Object)
+    )
+  })
 
   it('retains the chosen directory when an async direct resolver reroutes to mux', async () => {
     const resolveStarted = Promise.withResolvers<void>()

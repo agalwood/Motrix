@@ -21,6 +21,11 @@ const torrentMetaSchema = z.object({
 
 export { torrentMetaSchema }
 
+export const recoverMagnetWithTorrentSchema = z.object({
+  taskId: z.string().min(1),
+  torrentBase64: z.string().min(1).max(MAX_TORRENT_BASE64_SIZE),
+})
+
 const httpHeaderSchema = z.object({
   name: z.string().min(1, { message: 'task.add.errors.headerNameRequired' }),
   value: z.string(),

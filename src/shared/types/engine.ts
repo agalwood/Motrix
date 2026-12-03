@@ -129,6 +129,23 @@ export interface EngineDiagnosticReport extends EngineStatusSnapshot {
   canForceTerminate: boolean
   canSwitchPort: boolean
   recommendation: EngineRecoveryRecommendation
+  bitTorrent?: BitTorrentEngineDiagnostics
+}
+
+export interface BitTorrentEngineDiagnostics {
+  ipv4: BitTorrentAddressFamilyDiagnostics
+  ipv6: BitTorrentAddressFamilyDiagnostics
+  peerExchangeEnabled: boolean | null
+  localDiscoveryEnabled: boolean | null
+  recentDiagnostics: string[]
+}
+
+export interface BitTorrentAddressFamilyDiagnostics {
+  dhtEnabled: boolean | null
+  bootstrap: string | null
+  tcpPort: number | null
+  udpPort: number | null
+  savedRoutingTable: { nodeCount: number; savedAt: number } | null
 }
 
 export interface EngineRecoveryRequest {

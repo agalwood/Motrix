@@ -1124,7 +1124,7 @@ describe('MagnetTracker', () => {
 
   // ── 3. submit with magnetFileSelection OFF ────────────────────
 
-  it('starts direct download when magnetFileSelection is OFF', async () => {
+  it('retains a managed metadata deadline when magnetFileSelection is off', async () => {
     settings = createMockSettingsManager({ magnetFileSelection: false })
     const tracker = createMagnetTracker(
       rpc as never,
@@ -1135,18 +1135,18 @@ describe('MagnetTracker', () => {
       torrentParser
     )
 
-    await tracker.submit(
+    const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
       '/downloads'
     )
 
     expect(rpc.addUri).toHaveBeenCalledWith(
       ['magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee'],
-      {
-        dir: '/downloads',
-        'max-file-not-found': '0',
-      }
+      expect.objectContaining({ 'bt-metadata-only': 'true' })
     )
+    expect(
+      db.getTask(taskId)?.instances[0]?.payload.downloadAllAfterMetadata
+    ).toBe(true)
   })
 
   // ── 4. onComplete for known gid ──────────────────────────────

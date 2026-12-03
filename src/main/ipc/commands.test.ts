@@ -150,6 +150,7 @@ function fakeCtx() {
       install: vi.fn().mockResolvedValue({ phase: 'installed' }),
     },
     supervisor: {
+      getState: vi.fn(() => 'stopped'),
       restart: vi.fn(),
       applyEngineSettings: vi.fn().mockResolvedValue(undefined),
       applyAsyncDns: vi.fn().mockResolvedValue(undefined),

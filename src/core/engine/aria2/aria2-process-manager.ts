@@ -16,6 +16,7 @@ import {
 } from '@shared/types/engine'
 import writeFileAtomic from 'write-file-atomic'
 import { z } from 'zod'
+import { Aria2BtDiagnostics } from './aria2-bt-diagnostics'
 import {
   Aria2ProcessInspector,
   type InspectedProcess,
@@ -171,6 +172,7 @@ export class Aria2ProcessManager {
   private readonly probeTimeoutMs: number
   private readonly probeRetryDelaysMs: readonly number[]
   private recentStderr = ''
+  private btDiagnostics = new Aria2BtDiagnostics()
   private outputGeneration = 0
 
   onExit: ((code: number | null, signal: string | null) => void) | null = null
@@ -252,6 +254,7 @@ export class Aria2ProcessManager {
     env?: NodeJS.ProcessEnv
   ): Promise<void> {
     this.recentStderr = ''
+    this.btDiagnostics = new Aria2BtDiagnostics()
     const outputGeneration = ++this.outputGeneration
     const options: SpawnOptions = {
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -280,6 +283,9 @@ export class Aria2ProcessManager {
       const output = new Aria2ProcessOutput(
         stream,
         ({ level, fields, message }) => {
+          if (this.outputGeneration === outputGeneration) {
+            this.btDiagnostics.observe(fields.data, level)
+          }
           if (
             stream === 'stderr' &&
             this.outputGeneration === outputGeneration
@@ -356,6 +362,10 @@ export class Aria2ProcessManager {
   /** Last bounded stderr tail from the current or most recent spawn attempt. */
   getRecentStderr(): string {
     return this.recentStderr
+  }
+
+  getBtDiagnostics(options: Record<string, string>) {
+    return this.btDiagnostics.report(options)
   }
 
   async inspectPort(

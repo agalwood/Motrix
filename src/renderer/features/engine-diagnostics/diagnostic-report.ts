@@ -73,6 +73,13 @@ export function formatEngineDiagnostics(
           : null,
       },
       process: processSnapshot(report.process),
+      ...(report.bitTorrent && {
+        bitTorrent: {
+          ...report.bitTorrent,
+          recentDiagnostics:
+            report.bitTorrent.recentDiagnostics.map(redactDiagnosticText),
+        },
+      }),
       defaultRpc: {
         port: report.defaultRpc.port,
         isCurrent: report.defaultRpc.isCurrent,

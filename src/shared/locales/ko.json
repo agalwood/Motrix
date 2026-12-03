@@ -172,6 +172,16 @@
         "rpcPort": "RPC 포트",
         "listenPort": "수신 포트",
         "diagnostics": {
+          "bt": {
+            "addressFamily": "TCP listener {{tcp}}, UDP listener {{udp}}, DHT {{dht}}",
+            "bootstrap": "Bootstrap host",
+            "routingTable": "Saved DHT nodes",
+            "savedNodes": "{{nodes}} at {{savedAt}}",
+            "enabled": "enabled",
+            "disabled": "disabled",
+            "unknown": "unavailable",
+            "recentErrors": "Recent BT logs"
+          },
           "title": "엔진 진단",
           "description": "엔진을 점검하고 Motrix의 RPC 포트를 사용하는 프로세스를 확인하여 안전하게 복구합니다.",
           "open": "진단",
@@ -707,6 +717,14 @@
       "fileSummary": "Files total {{total}}",
       "inspector": {
         "btDiagnostics": {
+          "metadataConnected": "Peers are connected. Waiting for a peer to send the torrent metadata.",
+          "metadataTimeout": "The magnet metadata request timed out.",
+          "recoverWithTorrent": "Use matching torrent file",
+          "torrentHashMismatch": "This torrent does not match the magnet’s Info Hash.",
+          "torrentRecoveryFailed": "Could not recover this magnet with the torrent file. Check the file and try again.",
+          "discoveredPeers": "Discovered peers",
+          "swarmDownloaders": "Downloaders in the swarm",
+          "dhtInEngineReport": "See the engine diagnostics for the last saved routing table.",
           "metadataError": "Metadata stage failed",
           "metadataRecoveryFailed": "The download could not be restored from the magnet metadata stage.",
           "metadataRecoveryHint": "Check whether the download already exists. To try again, add the original magnet link or torrent file and keep any existing files.",

@@ -108,6 +108,7 @@ export const Commands = {
   // Re-open the file-selection dialog for a magnet that already resolved its
   // metadata (status=metadata_ready) but whose dialog was dismissed.
   ReopenMagnetFileSelection: 'command:reopenMagnetFileSelection',
+  RecoverMagnetWithTorrent: 'command:recoverMagnetWithTorrent',
   HandleDroppedTorrent: 'command:handleDroppedTorrent',
   // NAT
   EnableNat: 'command:enableNat',

@@ -1148,7 +1148,7 @@ async function main() {
     for (const raw of rawTasks) {
       if (followedResult.skippedGids.has(raw.gid)) continue
       if (mediaRuntime.isSegmentTask(raw)) continue
-      if (shouldSkipForPendingMagnetMetadata(raw, magnetTracker)) {
+      if (shouldSkipForPendingMagnetMetadata(raw, magnetTracker, taskManager)) {
         continue
       }
       // A remove/GID swap can complete after this poll's RPC captured the old
@@ -2382,7 +2382,7 @@ async function main() {
                 removeTaskDeps
               )
             },
-            submitMagnetForFileSelection: async (uri, saveDir, sourceMeta) =>
+            submitMagnet: async (uri, saveDir, sourceMeta) =>
               magnetTracker.submit(
                 uri,
                 await downloadPathPolicy.prepareSaveDir(saveDir),
@@ -2391,8 +2391,6 @@ async function main() {
                   sourceMeta,
                 }
               ),
-            isMagnetFileSelectionEnabled: () =>
-              settingsManager.getApp().magnetFileSelection,
             eventBus,
             bridgeBus,
             localize: (code) => code,
@@ -2439,7 +2437,24 @@ async function main() {
               { deleteWithFiles: deleteFiles },
               removeTaskDeps
             ),
-          createTask: (req) => handleCreateTask(req, createTaskDeps),
+          createTask: async (req) => {
+            if (
+              req.type === 'bt' &&
+              req.payload.kind === 'magnet' &&
+              !req.selectedFiles?.length
+            ) {
+              const saveDir = await downloadPathPolicy.prepareSaveDir(
+                req.saveDir
+              )
+              const taskId = await magnetTracker.submit(
+                req.payload.uri,
+                saveDir,
+                { downloadAllAfterMetadata: true }
+              )
+              return { taskId }
+            }
+            return handleCreateTask(req, createTaskDeps)
+          },
           parseTorrentFileCount: async (base64) =>
             (await torrentParser.parse(base64)).files.length,
         },

@@ -86,7 +86,10 @@ import { AppError, ErrorCode } from '@shared/errors'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import type { CommandHandlerMap } from '@shared/protocol/handler-types'
-import { taskCreateRequestSchema } from '@shared/schemas/add-task'
+import {
+  recoverMagnetWithTorrentSchema,
+  taskCreateRequestSchema,
+} from '@shared/schemas/add-task'
 import { btStorageRequestSchema } from '@shared/schemas/bt-storage'
 import {
   reAddTaskPayloadSchema,
@@ -567,6 +570,12 @@ export function buildServerCommandHandlers(
       const selection = await magnetTracker.getFileSelection(taskId)
       return { ok: true, selection: selection ?? null }
     },
+    [Commands.RecoverMagnetWithTorrent]: async (payload: unknown) => {
+      const { taskId, torrentBase64 } =
+        recoverMagnetWithTorrentSchema.parse(payload)
+      await magnetTracker.recoverWithTorrent(taskId, torrentBase64)
+      return { ok: true }
+    },
 
     [Commands.CreateTask]: directoryHistory.wrap(async (request: unknown) => {
       try {
@@ -584,10 +593,7 @@ export function buildServerCommandHandlers(
             await activatePluginsForTask('http', req.uris[0] ?? '')
         } else if (req.payload.kind === 'magnet') {
           await activatePluginsForTask('magnet', req.payload.uri)
-          if (
-            req.selectedFiles.length === 0 &&
-            settingsManager.getApp().magnetFileSelection
-          ) {
+          if (req.selectedFiles.length === 0) {
             const saveDir = await downloadPathPolicy.prepareSaveDir(
               req.saveDir || settingsManager.getApp().defaultSaveDir
             )
@@ -607,7 +613,11 @@ export function buildServerCommandHandlers(
               existing?.status === TaskStatus.Completed ||
               existing?.status === TaskStatus.Error
             ) {
-              await reAddTask(taskId, reAddDeps)
+              if (canRetryMagnetMetadata(existing)) {
+                await magnetTracker.retryMetadata(taskId)
+              } else {
+                await reAddTask(taskId, reAddDeps)
+              }
               const owner = taskManager.getById(taskId) ?? existing
               return {
                 outcome: 'rechecked',

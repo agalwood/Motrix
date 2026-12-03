@@ -287,9 +287,10 @@ export function extractUris(raw: Aria2TaskStatus): string[] {
 // ─── BT Extension ────────────────────────────────────────────
 
 export function translateBtExtension(
-  raw: Aria2TaskStatus
+  raw: Aria2TaskStatus,
+  metadataOnly = false
 ): BtExtension | undefined {
-  if (!raw.bittorrent) return undefined
+  if (!raw.bittorrent && !metadataOnly) return undefined
 
   const seeds = raw.numSeeders?.trim() ? Number(raw.numSeeders) : Number.NaN
   const seedsKnown = Number.isSafeInteger(seeds) && seeds >= 0
@@ -298,7 +299,7 @@ export function translateBtExtension(
     seeds: seedsKnown ? seeds : 0,
     seedsKnown,
     ratio: shareRatio(Number(raw.uploadLength), Number(raw.totalLength)),
-    trackers: (raw.bittorrent.announceList ?? []).flat(),
+    trackers: (raw.bittorrent?.announceList ?? []).flat(),
     selectedFiles:
       'fileMetadata' in raw
         ? raw.fileMetadata.selectedFiles
@@ -310,8 +311,8 @@ export function translateBtExtension(
             .map((f) => Number(f.index) - 1),
     peersInSwarm: 0,
     seedsInSwarm: 0,
-    announceList: raw.bittorrent.announceList ?? [],
-    comment: raw.bittorrent.comment ?? null,
+    announceList: raw.bittorrent?.announceList ?? [],
+    comment: raw.bittorrent?.comment ?? null,
     isPrivate: false,
     magnetUri: null,
     sequentialDownload: false,

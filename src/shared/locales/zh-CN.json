@@ -172,6 +172,16 @@
         "rpcPort": "RPC 端口",
         "listenPort": "监听端口",
         "diagnostics": {
+          "bt": {
+            "addressFamily": "TCP 监听 {{tcp}}，UDP 监听 {{udp}}，DHT {{dht}}",
+            "bootstrap": "引导主机",
+            "routingTable": "已保存 DHT 节点",
+            "savedNodes": "{{nodes}} 个，保存于 {{savedAt}}",
+            "enabled": "已启用",
+            "disabled": "已禁用",
+            "unknown": "未知",
+            "recentErrors": "近期 BT 日志"
+          },
           "title": "引擎诊断",
           "description": "检查引擎、识别占用 Motrix RPC 端口的进程，并安全恢复引擎。",
           "open": "诊断",
@@ -707,6 +717,14 @@
       "fileSummary": "文件总数 {{total}}",
       "inspector": {
         "btDiagnostics": {
+          "metadataConnected": "已连接 Peer，正在等待对方发送种子元数据。",
+          "metadataTimeout": "磁力元数据获取超时。",
+          "recoverWithTorrent": "使用匹配的种子文件",
+          "torrentHashMismatch": "这个种子与磁力链接的 Info Hash 不匹配。",
+          "torrentRecoveryFailed": "无法使用这个种子恢复磁力任务。请检查文件后重试。",
+          "discoveredPeers": "已发现的 Peer",
+          "swarmDownloaders": "种群中的下载者",
+          "dhtInEngineReport": "上次保存的路由表见引擎诊断。",
           "metadataError": "元数据阶段失败",
           "metadataRecoveryFailed": "未能从磁力元数据阶段恢复正式下载。",
           "metadataRecoveryHint": "先检查是否已有下载文件。如需重试，可重新添加原磁力链接或种子文件，并保留现有文件。",

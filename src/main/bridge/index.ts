@@ -427,17 +427,7 @@ export async function bootstrapBridge(args: {
   createTaskDeps: Parameters<typeof handleCreateTask>[1]
   activityRecorder: TaskActivityRecorder
   removeTask: (taskId: string) => Promise<void>
-  // Bridge magnet submits route through MagnetTracker's metadata-only fetch
-  // when file selection is on — mirroring the renderer's Commands.CreateTask
-  // path — so the file dialog opens and aria2 doesn't auto-follow into a
-  // duplicate BT record. Bound to MagnetTracker.submit (source='bridge') by
-  // the caller. isMagnetFileSelectionEnabled is read live per submit.
-  submitMagnetForFileSelection: ConstructorParameters<
-    typeof BridgeReceiver
-  >[0]['submitMagnetForFileSelection']
-  isMagnetFileSelectionEnabled: ConstructorParameters<
-    typeof BridgeReceiver
-  >[0]['isMagnetFileSelectionEnabled']
+  submitMagnet: BridgeReceiverDeps['submitMagnet']
   finalNamePicker: { pick(saveDir: string, desired: string): Promise<string> }
   getDefaultSaveDir: BridgeReceiverDeps['getDefaultSaveDir']
   resolveSaveDir?: BridgeReceiverDeps['resolveSaveDir']
@@ -618,8 +608,7 @@ export async function bootstrapBridge(args: {
       createTask: (req, _deps, options) =>
         handleCreateTask(req, args.createTaskDeps, options),
       removeTask: args.removeTask,
-      submitMagnetForFileSelection: args.submitMagnetForFileSelection,
-      isMagnetFileSelectionEnabled: args.isMagnetFileSelectionEnabled,
+      submitMagnet: args.submitMagnet,
       eventBus: args.eventBus,
       bridgeBus: bus,
       localize,

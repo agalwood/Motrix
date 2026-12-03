@@ -113,6 +113,7 @@ import { Events } from '@shared/protocol/events'
 import type { CommandHandlerMap } from '@shared/protocol/handler-types'
 import { OPERATION_CHANNELS } from '@shared/protocol/operation-channels'
 import {
+  recoverMagnetWithTorrentSchema,
   type TaskCreateCommandResult,
   taskCreateRequestSchema,
   torrentBatchCreateOptionsSchema,
@@ -955,6 +956,12 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       await magnetTracker.reopenFileSelection(taskId)
       return { ok: true }
     },
+    [Commands.RecoverMagnetWithTorrent]: async (payload: unknown) => {
+      const { taskId, torrentBase64 } =
+        recoverMagnetWithTorrentSchema.parse(payload)
+      await magnetTracker.recoverWithTorrent(taskId, torrentBase64)
+      return { ok: true }
+    },
 
     ...torrentCreatorHandlers(
       (sender) =>
@@ -984,10 +991,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
             await activatePluginsForTask('http', req.uris[0] ?? '')
         } else if (req.payload.kind === 'magnet') {
           await activatePluginsForTask('magnet', req.payload.uri)
-          if (
-            req.selectedFiles.length === 0 &&
-            settingsManager.getApp().magnetFileSelection
-          ) {
+          if (req.selectedFiles.length === 0) {
             let taskId: string
             try {
               const targetSaveDir = await canonicalizeSaveDir(
@@ -1010,7 +1014,11 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
               existing?.status === TaskStatus.Completed ||
               existing?.status === TaskStatus.Error
             ) {
-              await reAddTask(taskId, reAddDeps)
+              if (canRetryMagnetMetadata(existing)) {
+                await magnetTracker.retryMetadata(taskId)
+              } else {
+                await reAddTask(taskId, reAddDeps)
+              }
               const owner = taskManager.getById(taskId) ?? existing
               return {
                 outcome: 'rechecked',

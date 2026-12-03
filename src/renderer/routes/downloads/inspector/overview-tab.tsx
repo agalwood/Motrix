@@ -8,6 +8,7 @@ import {
 } from '@renderer/components/ui/alert'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
+import { toast } from '@renderer/components/ui/toast'
 import {
   Tooltip,
   TooltipContent,
@@ -17,8 +18,11 @@ import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import type { TaskInspectorActivitySnapshotCache } from '@renderer/hooks/use-task-inspector-activity'
 import { resolveFailureReason } from '@renderer/lib/failure-reason'
 import { formatDurationHMS, formatProgressPercent } from '@renderer/lib/format'
+import { readTorrentFile } from '@renderer/lib/parse-torrent-file'
+import { transport } from '@renderer/lib/transport'
+import { Commands } from '@shared/protocol/commands'
 import type { DownloadTask } from '@shared/types/task'
-import { TaskStatus, TaskType } from '@shared/types/task'
+import { TaskInstancePhase, TaskStatus, TaskType } from '@shared/types/task'
 import { canOfferRetry } from '@shared/types/task-actions'
 import {
   getDownloadProgress,
@@ -28,7 +32,7 @@ import {
   isMediaTask,
   mediaProgressPercent,
 } from '@shared/utils/media-progress'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusPill } from '../status-pill'
 import {
@@ -99,7 +103,9 @@ function ErrorPanel({ task }: { task: DownloadTask }) {
     task.errorDetailKey === 'task.recovery.startup.torrentMetaMissing'
   const reason = metadataRecoveryFailed
     ? t('panel.downloads.inspector.btDiagnostics.metadataRecoveryFailed')
-    : failure.reason
+    : metadataStage && task.errorCode === 'DL_TIMEOUT'
+      ? t('panel.downloads.inspector.btDiagnostics.metadataTimeout')
+      : failure.reason
   const hint =
     failure.hint ??
     (metadataStage
@@ -167,6 +173,60 @@ function ErrorPanel({ task }: { task: DownloadTask }) {
           </AlertAction>
         )}
       </Alert>
+      {metadataStage && showRetry && <RecoverMagnetButton task={task} />}
+    </div>
+  )
+}
+
+function RecoverMagnetButton({ task }: { task: DownloadTask }) {
+  const { t } = useTranslation()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const key = 'panel.downloads.inspector.btDiagnostics'
+  return (
+    <div>
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={busy}
+        onClick={() => fileInput.current?.click()}
+      >
+        {t(`${key}.recoverWithTorrent`)}
+      </Button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".torrent"
+        hidden
+        aria-label={t(`${key}.recoverWithTorrent`)}
+        onChange={async (event) => {
+          const file = event.currentTarget.files?.[0]
+          event.currentTarget.value = ''
+          if (!file || busy) return
+          setBusy(true)
+          try {
+            const torrent = await readTorrentFile(file)
+            if (torrent.meta.infoHash !== task.infoHash?.toLowerCase()) {
+              toast.add({
+                title: t(`${key}.torrentHashMismatch`),
+                type: 'error',
+              })
+              return
+            }
+            await transport.invoke(Commands.RecoverMagnetWithTorrent, {
+              taskId: task.id,
+              torrentBase64: torrent.base64,
+            })
+          } catch {
+            toast.add({
+              title: t(`${key}.torrentRecoveryFailed`),
+              type: 'error',
+            })
+          } finally {
+            setBusy(false)
+          }
+        }}
+      />
     </div>
   )
 }
@@ -195,7 +255,11 @@ export function OverviewTab({
   const btDiagnosis = !isBt
     ? null
     : task.status === TaskStatus.FetchingMetadata
-      ? t('panel.downloads.inspector.btDiagnostics.metadata')
+      ? t(
+          connections !== null && connections > 0
+            ? 'panel.downloads.inspector.btDiagnostics.metadataConnected'
+            : 'panel.downloads.inspector.btDiagnostics.metadata'
+        )
       : task.status === TaskStatus.Downloading &&
           downSpeed === 0 &&
           connections !== null
@@ -213,6 +277,12 @@ export function OverviewTab({
           <AlertDescription>{btDiagnosis}</AlertDescription>
         </Alert>
       )}
+      {task.status === TaskStatus.FetchingMetadata &&
+        metadataStage &&
+        task.instances.some(
+          (instance) =>
+            instance.phase === TaskInstancePhase.MagnetMetadataResolution
+        ) && <RecoverMagnetButton key={task.id} task={task} />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card title={t('panel.downloads.inspector.overview.transfer')}>
           <Row
@@ -358,8 +428,26 @@ export function OverviewTab({
           {isBt && (
             <Row
               label={t('panel.downloads.inspector.btDiagnostics.dhtNodes')}
-              value={unavailable}
+              value={t(
+                'panel.downloads.inspector.btDiagnostics.dhtInEngineReport'
+              )}
             />
+          )}
+          {isBt && (
+            <>
+              <Row
+                label={t(
+                  'panel.downloads.inspector.btDiagnostics.discoveredPeers'
+                )}
+                value={unavailable}
+              />
+              <Row
+                label={t(
+                  'panel.downloads.inspector.btDiagnostics.swarmDownloaders'
+                )}
+                value={unavailable}
+              />
+            </>
           )}
         </Card>
         <Card title={t('panel.downloads.inspector.overview.general')}>

@@ -48,6 +48,14 @@ function readyAt(task: DownloadTask): number {
     : task.updatedAt
 }
 
+function downloadAllAfterMetadata(task: DownloadTask): boolean {
+  return task.instances.some(
+    (instance) =>
+      instance.phase === TaskInstancePhase.MagnetMetadataResolution &&
+      instance.payload.downloadAllAfterMetadata === true
+  )
+}
+
 /** Host-owned countdowns keep working without an open renderer. */
 export class MagnetSelectionTimeout {
   private readonly work = new AsyncWorkTracker()
@@ -79,10 +87,14 @@ export class MagnetSelectionTimeout {
     const settings = this.deps.getSettings()
     if (
       this.stopped ||
-      !settings.magnetFileSelection ||
-      !settings.magnetFileSelectionAutoDownload ||
       !this.deps.isEngineReady() ||
       task.status !== TaskStatus.MetadataReady
+    )
+      return undefined
+    if (downloadAllAfterMetadata(task)) return 0
+    if (
+      !settings.magnetFileSelection ||
+      !settings.magnetFileSelectionAutoDownload
     )
       return undefined
     return (
@@ -96,13 +108,7 @@ export class MagnetSelectionTimeout {
     clearTimeout(this.timer)
     this.timer = undefined
     if (this.stopped) return
-    const settings = this.deps.getSettings()
-    if (
-      !settings.magnetFileSelection ||
-      !settings.magnetFileSelectionAutoDownload ||
-      !this.deps.isEngineReady()
-    )
-      return
+    if (!this.deps.isEngineReady()) return
     const tasks = this.deps.getTasks()
     for (const [id, timestamp] of this.attempted) {
       if (
