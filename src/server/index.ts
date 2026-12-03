@@ -1322,6 +1322,7 @@ async function main() {
     torrentParser,
     taskActivityService,
     {
+      createMagnetMetadata: (params) => adapter.createMagnetMetadata(params),
       publishTaskUpdate,
       publishTaskUpdateNow,
       parentTaskCreated: (task, persistParent) =>

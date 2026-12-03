@@ -2582,6 +2582,7 @@ async function initializeMainProcess(): Promise<void> {
     torrentParser,
     activeTaskActivityService,
     {
+      createMagnetMetadata: (params) => adapter.createMagnetMetadata(params),
       publishTaskUpdate,
       publishTaskUpdateNow,
       parentTaskCreated: (task, persistParent) =>

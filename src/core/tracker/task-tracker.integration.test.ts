@@ -219,6 +219,46 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
           (await service.plan('magnet', magnet.engineTaskId)).protected
         ).toBe(true)
         expect(actions.pauseTask).not.toHaveBeenCalled()
+
+        // The managed metadata path must override the ambient Tracker list and
+        // use the durable application task ID even before the new GID is live.
+        await wired.rpc.changeGlobalOption({ 'bt-tracker': fresh })
+        const pending = make('metadata', '6234567890abcdef')
+        const uri =
+          'magnet:?xt=urn:btih:234567890abcdef1234567890abcdef123456789&tr=' +
+          encodeURIComponent(native)
+        await wired.adapter.createMagnetMetadata({
+          owner: pending,
+          uri,
+          metadataDir: root,
+          gid: pending.engineTaskId,
+        })
+        expect(
+          await wired.adapter.getTaskBtTracker(pending.engineTaskId)
+        ).toEqual([])
+        await wired.rpc.forcePause(pending.engineTaskId)
+        await expect
+          .poll(() => wired.rpc.tellStatus(pending.engineTaskId))
+          .toMatchObject({ status: 'paused' })
+        await service.edit(pending.id, pending.engineTaskId, [manual])
+        await wired.adapter.forceRemoveTask(pending.engineTaskId)
+
+        const replacement = '7234567890abcdef'
+        await wired.adapter.createMagnetMetadata({
+          owner: pending,
+          uri,
+          metadataDir: root,
+          gid: replacement,
+        })
+        expect(await wired.adapter.getTaskBtTracker(replacement)).toEqual([
+          manual,
+        ])
+        expect(repository.get(pending.id)).toMatchObject({
+          engineGid: replacement,
+          original: [native],
+          manual: [manual],
+          managed: [],
+        })
       } finally {
         await service.stopAndDrain()
         wired.disconnect()

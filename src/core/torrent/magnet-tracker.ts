@@ -15,6 +15,7 @@ import {
   translateBtExtension,
 } from '@core/engine/aria2/translate'
 import type { Aria2TaskStatus } from '@core/engine/aria2/types'
+import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EventBus } from '@core/events/event-bus'
 import { AsyncWorkTracker } from '@core/inspector-activity/async-work-tracker'
 import { newTaskId } from '@core/lib/ids'
@@ -98,6 +99,7 @@ type MagnetSubmission = {
 export type CleanupResult = 'removed' | 'quarantined'
 
 export interface MagnetTrackerLifecycle {
+  createMagnetMetadata: EngineAdapter['createMagnetMetadata']
   canRestoreTask?: (task: TaskRow) => boolean
   /**
    * Coalesced / immediate TaskUpdated publication (TaskUpdatePublisher).
@@ -660,12 +662,10 @@ export class MagnetTracker {
           this.cache.set(reservedGid, entry)
 
           engineDispatchStarted = true
-          const returnedGid = await this.rpcClient.addUri([uri], {
-            'max-file-not-found': '0',
-            'bt-load-saved-metadata': 'false',
-            'bt-metadata-only': 'true',
-            dir: metadataDir,
-            'follow-torrent': 'false',
+          const returnedGid = await this.lifecycle.createMagnetMetadata({
+            owner: downloadTask,
+            uri,
+            metadataDir,
             gid: reservedGid,
           })
           if (returnedGid !== entry.gid) {
@@ -892,12 +892,10 @@ export class MagnetTracker {
       this.cache.set(reservedGid, entry)
 
       engineDispatchStarted = true
-      const returnedGid = await this.rpcClient.addUri([magnetUri], {
-        'max-file-not-found': '0',
-        'bt-load-saved-metadata': 'false',
-        'bt-metadata-only': 'true',
-        dir: metadataDir,
-        'follow-torrent': 'false',
+      const returnedGid = await this.lifecycle.createMagnetMetadata({
+        owner: retryTask,
+        uri: magnetUri,
+        metadataDir,
         gid: reservedGid,
       })
       if (returnedGid !== entry.gid) {

@@ -18,6 +18,7 @@ import { makeLegacyHttpTask } from '@test-utils/legacy-http-activation'
 import { makeMediaProgress } from '@test-utils/media-progress'
 import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Aria2Adapter } from '../engine/aria2/aria2-adapter'
 import type { Aria2RpcClient } from '../engine/aria2/aria2-rpc-client'
 import { PollingScheduler } from '../engine/aria2/polling-scheduler'
 import type { Aria2RawStatus } from '../engine/aria2/types'
@@ -171,6 +172,9 @@ function createMockRpc(
     tellActive: vi.fn().mockResolvedValue(opts.activeTasks ?? []),
     tellWaiting: vi.fn().mockResolvedValue([]),
     tellStopped: vi.fn().mockResolvedValue(opts.stoppedTasks ?? []),
+    onDownloadComplete: vi.fn(() => vi.fn()),
+    onBtDownloadComplete: vi.fn(() => vi.fn()),
+    onDownloadError: vi.fn(() => vi.fn()),
     multicall: vi.fn().mockResolvedValue([[], [], []]),
   } as unknown as Aria2RpcClient
 }
@@ -365,7 +369,8 @@ function seedAsPair(
   })
 }
 
-function createMockAdapter(): EngineAdapter {
+function createMockAdapter(rpc?: Aria2RpcClient): EngineAdapter {
+  const metadataAdapter = rpc ? new Aria2Adapter(rpc) : null
   return {
     connect: vi.fn(),
     disconnect: vi.fn(),
@@ -375,6 +380,11 @@ function createMockAdapter(): EngineAdapter {
       () => DIRECT_RESOURCE_METADATA_PROFILE
     ),
     createDownload: vi.fn(async ({ gid }) => gid ?? 'gid-mock'),
+    createMagnetMetadata: vi.fn(
+      (params) =>
+        metadataAdapter?.createMagnetMetadata(params) ??
+        Promise.resolve(params.gid)
+    ),
     pauseTask: vi.fn(),
     resumeTask: vi.fn(),
     removeTask: vi.fn(),
@@ -4413,8 +4423,7 @@ describe('restore() with task_instances (Plan A Task 7)', () => {
     const taskManager = new TaskManager()
     const db = createMockDb()
     const rpc = createMockRpc({ activeTasks: [] })
-    const adapter = createMockAdapter()
-    // The metadata re-issue calls rpc.addUri directly (not adapter).
+    const adapter = createMockAdapter(rpc)
     ;(rpc as unknown as { addUri: ReturnType<typeof vi.fn> }).addUri = vi
       .fn()
       .mockResolvedValue('g-meta-new')
@@ -4490,8 +4499,8 @@ describe('restore() with task_instances (Plan A Task 7)', () => {
     function fixture(previous?: Aria2RawStatus) {
       const taskManager = new TaskManager()
       const db = createMockDb()
-      const adapter = createMockAdapter()
       const rpc = createMockRpc({ activeTasks: previous ? [previous] : [] })
+      const adapter = createMockAdapter(rpc)
       const addUri = vi.fn(
         async (_uris: string[], options: { gid: string }) => {
           expect(db.getTask(taskId)?.instances[0].gid).toBe(options.gid)
@@ -4700,7 +4709,7 @@ describe('restore() with task_instances (Plan A Task 7)', () => {
     const rpc = createMockRpc({ activeTasks: [] })
     const addUri = vi.fn().mockRejectedValue(new Error('engine unavailable'))
     ;(rpc as unknown as { addUri: typeof addUri }).addUri = addUri
-    const adapter = createMockAdapter()
+    const adapter = createMockAdapter(rpc)
     const sm = new SessionManager(taskManager, rpc, db, adapter)
 
     db.saveTaskWithInstances({
@@ -4756,7 +4765,7 @@ describe('restore() with task_instances (Plan A Task 7)', () => {
     const taskManager = new TaskManager()
     const db = createMockDb()
     const rpc = createMockRpc({ activeTasks: [] })
-    const adapter = createMockAdapter()
+    const adapter = createMockAdapter(rpc)
     ;(rpc as unknown as { addUri: ReturnType<typeof vi.fn> }).addUri = vi
       .fn()
       .mockResolvedValue('g-meta-new')

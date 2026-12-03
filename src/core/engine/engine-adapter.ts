@@ -167,12 +167,20 @@ export interface CreateDownloadParams {
   minSplitSize?: number
 }
 
-/** Host-owned policy, invoked after a durable GID owner exists and before dispatch. */
+export interface MagnetMetadataDownloadParams {
+  owner: Pick<DownloadTask, 'id' | 'instances'>
+  uri: string
+  metadataDir: string
+  gid: string
+}
+
+/** Host-owned policy, invoked after a durable task owner exists and before dispatch. */
 export type BtTrackerPolicy = (input: {
   engineGid?: string
   metadata?: Uint8Array
   manual: string[]
   isPrivate?: boolean
+  magnet?: Pick<MagnetMetadataDownloadParams, 'owner' | 'uri'>
 }) => Promise<{ trackers: string[]; isPrivate: boolean }>
 
 export interface LegacyBtBindingProof {
@@ -225,6 +233,7 @@ export interface EngineAdapter {
   getDirectResourceMetadataProfile?(): DirectResourceMetadataProfile | null
 
   createDownload(params: CreateDownloadParams): Promise<string>
+  createMagnetMetadata(params: MagnetMetadataDownloadParams): Promise<string>
   /** Side-effect-free credential adaptation. Diagnostics must never contain credentials. */
   prepareDownloadCookies?(
     cookies: readonly DownloadCookie[]

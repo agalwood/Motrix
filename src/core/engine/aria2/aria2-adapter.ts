@@ -42,6 +42,7 @@ import type {
   EngineAdapter,
   LegacyBtBindingProof,
   LegacyHttpBindingProof,
+  MagnetMetadataDownloadParams,
 } from '../engine-adapter'
 import { DIRECT_RESOURCE_METADATA_PROFILE } from '../engine-adapter'
 import { Aria2LegacyCheckpoint } from './aria2-legacy-checkpoint'
@@ -161,9 +162,7 @@ export class Aria2Adapter implements EngineAdapter {
   }
   private async applyBtTrackerPolicy(
     options: Record<string, string | string[]>,
-    gid?: string,
-    metadata?: Uint8Array,
-    isPrivate?: boolean
+    input: Omit<Parameters<BtTrackerPolicy>[0], 'manual'>
   ): Promise<void> {
     if (!this.btTrackerPolicy) return
     const raw = options['bt-tracker']
@@ -171,15 +170,37 @@ export class Aria2Adapter implements EngineAdapter {
       Boolean
     )
     const policy = await this.btTrackerPolicy({
-      engineGid: gid,
-      metadata,
-      isPrivate,
+      ...input,
       manual,
     })
     options['bt-tracker'] = policy.trackers.join(',')
     // Subscription exclusions select supplements; never exclude native trackers.
     options['bt-exclude-tracker'] = ''
     if (policy.isPrivate) options['enable-peer-exchange'] = 'false'
+  }
+
+  async createMagnetMetadata({
+    owner,
+    uri,
+    metadataDir,
+    gid,
+  }: MagnetMetadataDownloadParams): Promise<string> {
+    const options = {
+      'max-file-not-found': '0',
+      'bt-load-saved-metadata': 'false',
+      'bt-metadata-only': 'true',
+      // Unknown swarms must not inherit ambient supplemental trackers.
+      'bt-tracker': '',
+      'bt-exclude-tracker': '',
+      dir: metadataDir,
+      'follow-torrent': 'false',
+      gid,
+    }
+    await this.applyBtTrackerPolicy(options, {
+      engineGid: gid,
+      magnet: { owner, uri },
+    })
+    return await this.rpc.addUri([uri], options)
   }
 
   private readonly log = getLogger('aria2-adapter')
@@ -638,7 +659,7 @@ export class Aria2Adapter implements EngineAdapter {
     // not halt the entire torrent before a healthy source sends any data.
     if (params.uris.some((uri) => /^magnet:/i.test(uri))) {
       options['max-file-not-found'] = '0'
-      await this.applyBtTrackerPolicy(options, requestedGid)
+      await this.applyBtTrackerPolicy(options, { engineGid: requestedGid })
     }
 
     if (params.retainRequestContext) {
@@ -1008,12 +1029,11 @@ export class Aria2Adapter implements EngineAdapter {
         'bt-enable-lpd': 'false',
       })
     } else
-      await this.applyBtTrackerPolicy(
-        opts,
-        requestedGid,
-        params.metadata,
-        params.isPrivate
-      )
+      await this.applyBtTrackerPolicy(opts, {
+        engineGid: requestedGid,
+        metadata: params.metadata,
+        isPrivate: params.isPrivate,
+      })
     if (params.isPrivate && !params.legacyCheckpointActivation) {
       // Apply after extra options: private torrents keep their own trackers.
       // A configured policy can restore explicitly owned private-task edits.

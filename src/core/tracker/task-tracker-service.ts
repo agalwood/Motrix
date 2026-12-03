@@ -109,6 +109,7 @@ export class TaskTrackerService {
     metadata,
     manual,
     isPrivate,
+    magnet,
   }) => {
     if (this.stopped) throw new Error('Tracker service stopped')
     let privacy: boolean | null = isPrivate === true ? true : null
@@ -122,10 +123,13 @@ export class TaskTrackerService {
         /* Invalid metadata is rejected by the engine; never expand it. */
       }
     }
-    const task = engineGid
+    const current = engineGid
       ? this.deps.tasks.getByEngineTaskId(engineGid)
       : undefined
-    if (!task || task.engineTaskId !== engineGid)
+    const task =
+      magnet?.owner ??
+      (current?.engineTaskId === engineGid ? current : undefined)
+    if (!task || !engineGid)
       return { trackers: manual, isPrivate: privacy === true }
     // A re-add keeps the reserved owner's terminal status until the engine
     // accepts its new GID. Creation owns that GID; live-edit eligibility does
@@ -136,6 +140,10 @@ export class TaskTrackerService {
         'legacyImport.trackersReadOnly'
       )
     const saved = this.deps.repository.get(task.id)
+    if (magnet) {
+      original = unique(new URL(magnet.uri).searchParams.getAll('tr'))
+      if (saved?.isPrivate === true) privacy = true
+    }
     const retainedManual =
       privacy === true
         ? saved?.isPrivate === true

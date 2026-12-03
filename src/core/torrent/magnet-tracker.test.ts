@@ -2,6 +2,7 @@ import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { NOOP_TASK_ACTIVITY_RECORDER } from '@core/activity'
+import { Aria2Adapter } from '@core/engine/aria2/aria2-adapter'
 import { EventBus } from '@core/events/event-bus'
 import type {
   MotrixDatabase,
@@ -254,6 +255,7 @@ function createMagnetTracker(
   torrentParser: TorrentParser,
   activityRecorder = NOOP_TASK_ACTIVITY_RECORDER,
   lifecycle?: {
+    createMagnetMetadata?: Aria2Adapter['createMagnetMetadata']
     canRestoreTask?: () => boolean
     parentTaskCreated?: (
       task: DownloadTask,
@@ -282,6 +284,13 @@ function createMagnetTracker(
     occurrenceDispatcher?: Pick<OccurrenceDispatcher, 'dispatch'>
   }
 ): MagnetTracker {
+  const ignoreSubscription = () => () => {}
+  const adapter = new Aria2Adapter({
+    ...rpcClient,
+    onDownloadComplete: ignoreSubscription,
+    onBtDownloadComplete: ignoreSubscription,
+    onDownloadError: ignoreSubscription,
+  } as never)
   return new MagnetTracker(
     rpcClient as never,
     eventBus as never,
@@ -291,6 +300,7 @@ function createMagnetTracker(
     torrentParser,
     activityRecorder,
     {
+      createMagnetMetadata: (params) => adapter.createMagnetMetadata(params),
       // Pass-throughs keep the legacy eventBus.emit assertions valid.
       publishTaskUpdate: () =>
         (eventBus as EventBus).emit(Events.TaskUpdated, taskManager.getAll()),
@@ -416,6 +426,8 @@ describe('MagnetTracker', () => {
         'max-file-not-found': '0',
         'bt-load-saved-metadata': 'false',
         'bt-metadata-only': 'true',
+        'bt-tracker': '',
+        'bt-exclude-tracker': '',
         dir: metadataDir,
         'follow-torrent': 'false',
         gid: expect.stringMatching(/^[a-f0-9]{16}$/),

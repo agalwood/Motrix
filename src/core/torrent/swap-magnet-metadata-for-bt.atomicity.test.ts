@@ -414,6 +414,7 @@ describe('swapMagnetMetadataForBt atomic commit', () => {
         { parse: vi.fn() } as never,
         NOOP_TASK_ACTIVITY_RECORDER,
         {
+          createMagnetMetadata: vi.fn(),
           torrentMetaDir,
           publishTaskUpdate: () => {},
           publishTaskUpdateNow: () => {},
@@ -594,6 +595,7 @@ describe('swapMagnetMetadataForBt atomic commit', () => {
       { parse: parseTorrent } as never,
       NOOP_TASK_ACTIVITY_RECORDER,
       {
+        createMagnetMetadata: vi.fn(),
         torrentMetaDir,
         publishTaskUpdate: () => {},
         publishTaskUpdateNow: () => {},

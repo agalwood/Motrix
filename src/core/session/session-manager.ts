@@ -2548,16 +2548,13 @@ export class SessionManager {
     }
 
     try {
-      const uris = admitDownloadSources([magnetUri], 'recovery', [
-        'magnet',
-      ]).map((source) => source.requestUrl)
-      const newGid = await this.rpc.addUri(uris, {
-        'max-file-not-found': '0',
-        'bt-load-saved-metadata': 'false',
-        'bt-metadata-only': 'true',
-        dir: metadataDir,
-        'follow-torrent': 'false',
-        ...(reservedGid && { gid: reservedGid }),
+      const [source] = admitDownloadSources([magnetUri], 'recovery', ['magnet'])
+      const newGid = await this.adapter.createMagnetMetadata({
+        owner: taskRowToDownloadTask(taskPart, pair.instances),
+        uri: source.requestUrl,
+        metadataDir,
+        gid:
+          reservedGid ?? newEngineTaskId(undefined, 'magnet metadata restore'),
       })
 
       const updatedInstance: TaskInstanceRow = {
