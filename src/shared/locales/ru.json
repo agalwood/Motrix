@@ -1602,6 +1602,9 @@
       "details": {
         "author": "Автор",
         "createdBy": "Разработчик",
+        "buildTime": "Время сборки (UTC)",
+        "gitCommit": "Коммит Git",
+        "buildUnavailable": "Недоступно",
         "license": "Лицензия",
         "licenseValue": "Лицензия {{license}}"
       },

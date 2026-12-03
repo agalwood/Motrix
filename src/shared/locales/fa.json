@@ -1837,6 +1837,9 @@
       "details": {
         "author": "نویسنده",
         "createdBy": "ساخته‌شده توسط",
+        "buildTime": "زمان ساخت (UTC)",
+        "gitCommit": "شناسهٔ کامیت Git",
+        "buildUnavailable": "در دسترس نیست",
         "license": "مجوز",
         "licenseValue": "مجوز {{license}}"
       },

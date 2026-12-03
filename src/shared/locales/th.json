@@ -1818,6 +1818,9 @@
       "details": {
         "author": "ผู้เขียน",
         "createdBy": "สร้างโดย",
+        "buildTime": "เวลาบิลด์ (UTC)",
+        "gitCommit": "คอมมิต Git",
+        "buildUnavailable": "ไม่พร้อมใช้งาน",
         "license": "สัญญาอนุญาต",
         "licenseValue": "สัญญาอนุญาต {{license}}"
       },

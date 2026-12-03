@@ -1574,6 +1574,9 @@
       "details": {
         "author": "Author",
         "createdBy": "Created by",
+        "buildTime": "Build time (UTC)",
+        "gitCommit": "Git commit",
+        "buildUnavailable": "Unavailable",
         "license": "License",
         "licenseValue": "{{license}} License"
       },

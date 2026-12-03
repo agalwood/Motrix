@@ -1913,6 +1913,9 @@
       "details": {
         "author": "المؤلف",
         "createdBy": "تطوير",
+        "buildTime": "وقت البناء (UTC)",
+        "gitCommit": "معرّف إيداع Git",
+        "buildUnavailable": "غير متاح",
         "license": "الترخيص",
         "licenseValue": "ترخيص {{license}}"
       },

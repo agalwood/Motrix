@@ -1560,6 +1560,9 @@
       "details": {
         "author": "Pembuat",
         "createdBy": "Dibuat oleh",
+        "buildTime": "Waktu build (UTC)",
+        "gitCommit": "Komit Git",
+        "buildUnavailable": "Tidak tersedia",
         "license": "Lisensi",
         "licenseValue": "Lisensi {{license}}"
       },

@@ -1875,6 +1875,9 @@
       "details": {
         "author": "Автор",
         "createdBy": "Розробник",
+        "buildTime": "Час збирання (UTC)",
+        "gitCommit": "Коміт Git",
+        "buildUnavailable": "Недоступно",
         "license": "Ліцензія",
         "licenseValue": "Ліцензія {{license}}"
       },

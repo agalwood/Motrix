@@ -1526,6 +1526,9 @@
       "details": {
         "author": "作者",
         "createdBy": "开发者",
+        "buildTime": "构建时间（UTC）",
+        "gitCommit": "Git 提交",
+        "buildUnavailable": "无法确认",
         "license": "开源许可证",
         "licenseValue": "{{license}} 许可证"
       },

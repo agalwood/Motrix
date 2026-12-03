@@ -76,6 +76,14 @@ describe('<AboutDialog>', () => {
     expect(
       screen.getByText(`Version ${packageJson.version}`)
     ).toBeInTheDocument()
+    const { build } = __MOTRIX_APP_METADATA__
+    expect(screen.getByText('Build time (UTC)')).toBeInTheDocument()
+    expect(screen.getByText(build?.time ?? '')).toHaveAttribute(
+      'datetime',
+      build?.time
+    )
+    expect(screen.getByText('Git commit')).toBeInTheDocument()
+    expect(screen.getByText(build?.commit ?? '')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: packageJson.author.name })
     ).toHaveAttribute('href', EXTERNAL_URLS.github.author)

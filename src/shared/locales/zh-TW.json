@@ -1560,6 +1560,9 @@
       "details": {
         "author": "作者",
         "createdBy": "建立者",
+        "buildTime": "建置時間（UTC）",
+        "gitCommit": "Git 提交",
+        "buildUnavailable": "無法確認",
         "license": "授權條款",
         "licenseValue": "{{license}} 授權條款"
       },

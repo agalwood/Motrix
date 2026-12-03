@@ -1560,6 +1560,9 @@
       "details": {
         "author": "Tác giả",
         "createdBy": "Tạo bởi",
+        "buildTime": "Thời gian bản dựng (UTC)",
+        "gitCommit": "Git commit",
+        "buildUnavailable": "Không có thông tin",
         "license": "Giấy phép",
         "licenseValue": "Giấy phép {{license}}"
       },

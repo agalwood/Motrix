@@ -1,9 +1,34 @@
+import {
+  type ExecFileSyncOptionsWithStringEncoding,
+  execFileSync,
+} from 'node:child_process'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import packageJson from './package.json' with { type: 'json' }
 import { appLocaleProjection } from './scripts/vite-app-locales'
 import { PRODUCTION_OUTPUT } from './scripts/vite-production-output'
+
+function getGitCommit(): string | null {
+  const options: ExecFileSyncOptionsWithStringEncoding = {
+    cwd: import.meta.dirname,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    timeout: 5000,
+  }
+  try {
+    if (execFileSync('git', ['status', '--porcelain'], options).trim()) {
+      return null
+    }
+    return execFileSync(
+      'git',
+      ['rev-parse', '--verify', 'HEAD'],
+      options
+    ).trim()
+  } catch {
+    return null
+  }
+}
 
 export default defineConfig(({ command }) => ({
   // Electron file:// + asar needs relative asset paths; the default
@@ -28,6 +53,9 @@ export default defineConfig(({ command }) => ({
       version: packageJson.version,
       author: packageJson.author,
       license: packageJson.license,
+      ...(command === 'build' && {
+        build: { time: new Date().toISOString(), commit: getGitCommit() },
+      }),
     }),
   },
   build: {

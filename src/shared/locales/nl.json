@@ -1837,6 +1837,9 @@
       "details": {
         "author": "Auteur",
         "createdBy": "Gemaakt door",
+        "buildTime": "Buildtijd (UTC)",
+        "gitCommit": "Git-commit",
+        "buildUnavailable": "Niet beschikbaar",
         "license": "Licentie",
         "licenseValue": "{{license}}-licentie"
       },

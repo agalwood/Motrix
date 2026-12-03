@@ -127,6 +127,30 @@ export function AboutDialog({
                   })}
                 </span>
               </div>
+              {metadata.build && (
+                <dl className="mt-3 space-y-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt>{t('settings.about.details.buildTime')}</dt>
+                    <dd className="font-mono text-foreground">
+                      <time dateTime={metadata.build.time}>
+                        {metadata.build.time}
+                      </time>
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt>{t('settings.about.details.gitCommit')}</dt>
+                    <dd className="min-w-0 [overflow-wrap:anywhere]">
+                      {metadata.build.commit ? (
+                        <code className="text-foreground">
+                          {metadata.build.commit}
+                        </code>
+                      ) : (
+                        t('settings.about.details.buildUnavailable')
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              )}
             </div>
           </div>
 

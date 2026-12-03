@@ -1856,6 +1856,9 @@
       "details": {
         "author": "Autor",
         "createdBy": "Creat per",
+        "buildTime": "Hora de compilació (UTC)",
+        "gitCommit": "Commit de Git",
+        "buildUnavailable": "No disponible",
         "license": "Llicència",
         "licenseValue": "Llicència {{license}}"
       },

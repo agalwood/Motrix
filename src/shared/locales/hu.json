@@ -1574,6 +1574,9 @@
       "details": {
         "author": "Szerző",
         "createdBy": "Készítette",
+        "buildTime": "A fordítás időpontja (UTC)",
+        "gitCommit": "Git-commit",
+        "buildUnavailable": "Nem érhető el",
         "license": "Licenc",
         "licenseValue": "{{license}} licenc"
       },

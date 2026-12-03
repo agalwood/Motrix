@@ -1837,6 +1837,9 @@
       "details": {
         "author": "Автор",
         "createdBy": "Създадено от",
+        "buildTime": "Време на компилация (UTC)",
+        "gitCommit": "Git запис",
+        "buildUnavailable": "Недостъпно",
         "license": "Лиценз",
         "licenseValue": "Лиценз {{license}}"
       },

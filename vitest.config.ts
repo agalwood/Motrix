@@ -12,6 +12,10 @@ export default defineConfig({
       version: packageJson.version,
       author: packageJson.author,
       license: packageJson.license,
+      build: {
+        time: '2026-01-01T00:00:00.000Z',
+        commit: '8d93599467a6df0674a8c89ad54377b74ef1ddf4',
+      },
     }),
   },
   test: {

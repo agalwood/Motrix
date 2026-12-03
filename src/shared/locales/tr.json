@@ -1574,6 +1574,9 @@
       "details": {
         "author": "Yazar",
         "createdBy": "Geliştiren",
+        "buildTime": "Derleme zamanı (UTC)",
+        "gitCommit": "Git kaydı",
+        "buildUnavailable": "Kullanılamıyor",
         "license": "Lisans",
         "licenseValue": "{{license}} Lisansı"
       },

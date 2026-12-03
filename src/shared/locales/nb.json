@@ -1837,6 +1837,9 @@
       "details": {
         "author": "Utvikler",
         "createdBy": "Laget av",
+        "buildTime": "Byggetid (UTC)",
+        "gitCommit": "Git-commit",
+        "buildUnavailable": "Ikke tilgjengelig",
         "license": "Lisens",
         "licenseValue": "{{license}}-lisens"
       },

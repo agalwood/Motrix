@@ -1837,6 +1837,9 @@
       "details": {
         "author": "Δημιουργός",
         "createdBy": "Δημιουργήθηκε από",
+        "buildTime": "Ώρα δημιουργίας (UTC)",
+        "gitCommit": "Αναγνωριστικό Git commit",
+        "buildUnavailable": "Μη διαθέσιμο",
         "license": "Άδεια χρήσης",
         "licenseValue": "Άδεια χρήσης {{license}}"
       },

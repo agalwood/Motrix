@@ -12,4 +12,8 @@ declare const __MOTRIX_APP_METADATA__: {
     readonly email: string
   }
   readonly license: string
+  readonly build?: {
+    readonly time: string
+    readonly commit: string | null
+  }
 }
