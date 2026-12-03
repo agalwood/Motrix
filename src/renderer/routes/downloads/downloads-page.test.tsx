@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import '@renderer/lib/i18n'
+import { transport } from '@renderer/lib/transport'
 import {
   type PlatformServices,
   PlatformServicesProvider,
@@ -198,6 +199,78 @@ beforeEach(() => {
 })
 
 describe('DownloadsPage', () => {
+  it.each([false, true])(
+    'respects manual-only file refresh (%s) on entry and focus',
+    async (manualOnly) => {
+      const height = vi
+        .spyOn(Element.prototype, 'clientHeight', 'get')
+        .mockReturnValue(400)
+      let fileExists = true
+      const check = vi.fn(() => ({ exists: fileExists }))
+      const invoke = vi.mocked(transport.invoke)
+      const original = invoke.getMockImplementation()
+      invoke.mockImplementation(async (channel, ...args) => {
+        if (channel === Queries.GetSettings)
+          return { app: { manualFileRefresh: manualOnly } }
+        if (channel === Queries.CheckTaskFileExists) return check()
+        return original?.(channel, ...args)
+      })
+      vi.useFakeTimers()
+      try {
+        setTaskList({
+          tasks: [
+            task('file', TaskStatus.Completed),
+            task('active', TaskStatus.Downloading),
+          ],
+        })
+        const enter = async () => {
+          const page = renderAt('/downloads/all')
+          await act(async () => {})
+          return page
+        }
+        const first = await enter()
+        expect(check).toHaveBeenCalledTimes(manualOnly ? 0 : 1)
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(30_000)
+        })
+        expect(check).toHaveBeenCalledTimes(manualOnly ? 0 : 1)
+        fileExists = false
+        await act(async () => {
+          window.dispatchEvent(new Event('focus'))
+        })
+        expect(check).toHaveBeenCalledTimes(manualOnly ? 0 : 2)
+        const refresh = () =>
+          screen.getByRole('button', { name: 'Refresh file status' })
+        await act(async () => {
+          fireEvent.click(refresh())
+        })
+        expect(check).toHaveBeenCalledTimes(manualOnly ? 1 : 3)
+        expect(
+          screen.getByRole('row', { name: 'task file' })
+        ).toHaveAccessibleDescription('File missing')
+        first.unmount()
+        fileExists = true
+        await enter()
+        expect(check).toHaveBeenCalledTimes(manualOnly ? 1 : 4)
+        if (manualOnly) {
+          expect(
+            screen.getByRole('row', { name: 'task file' })
+          ).toHaveAccessibleDescription('File missing')
+          await act(async () => {
+            fireEvent.click(refresh())
+          })
+        }
+        expect(
+          screen.getByRole('row', { name: 'task file' })
+        ).not.toHaveAccessibleDescription('File missing')
+      } finally {
+        height.mockRestore()
+        if (original) invoke.mockImplementation(original)
+        vi.useRealTimers()
+      }
+    }
+  )
+
   it('updates inspector scroll space when the grid or footer resizes independently', () => {
     const observers = new Set<{
       targets: Set<Element>

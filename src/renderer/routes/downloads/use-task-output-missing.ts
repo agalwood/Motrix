@@ -2,62 +2,88 @@ import { transport } from '@renderer/lib/transport'
 import { Queries } from '@shared/protocol/queries'
 import { checkTaskFileExistsResultSchema } from '@shared/schemas/check-task-file'
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-const CHECK_INTERVAL_MS = 10_000
+// Keep the last scan across navigation, including in manual-only mode.
+let lastMissing = new Map<string, string>()
 
-export function useTaskOutputMissing(task: DownloadTask): boolean {
-  const outputPath = task.finalPath || task.diskPath
-  const key =
-    __MOTRIX_TARGET__ === 'electron' &&
-    task.status === TaskStatus.Completed &&
+export function taskOutputPath(task: DownloadTask) {
+  const path = task.finalPath || task.diskPath
+  return task.status === TaskStatus.Completed &&
     !task.storageOperation &&
-    outputPath &&
-    outputPath !== task.saveDir
-      ? JSON.stringify([task.id, outputPath])
-      : null
-  const [missingKey, setMissingKey] = useState<string | null>(null)
-  const taskId = task.id
+    path &&
+    path !== task.saveDir
+    ? path
+    : null
+}
 
-  // Task rows are virtualized, so only mounted completed rows check disk.
+export function useTaskOutputMissing(
+  tasks: readonly DownloadTask[],
+  ready: boolean,
+  manualOnly: boolean | null,
+  view: string
+) {
+  const [missing, setMissing] = useState(lastMissing)
+  const [checking, setChecking] = useState(false)
+  const currentTasks = useRef(tasks)
+  currentTasks.current = tasks
+  const run = useRef<(() => void) | null>(null)
+  const refresh = useCallback(() => run.current?.(), [])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: entering another list view starts a new scan, while live progress updates do not.
   useEffect(() => {
-    setMissingKey(null)
-    if (!key) return
-
+    setChecking(false)
+    if (__MOTRIX_TARGET__ !== 'electron' || !ready) return
     let disposed = false
     let pending = false
     const check = async () => {
       if (pending || document.hidden) return
       pending = true
-      try {
-        const result = checkTaskFileExistsResultSchema.safeParse(
-          await transport.invoke(Queries.CheckTaskFileExists, { taskId })
-        )
-        if (!disposed) {
-          setMissingKey(
-            result.success && !result.data.exists && !result.data.unavailable
-              ? key
-              : null
-          )
+      setChecking(true)
+      const next = new Map(lastMissing)
+      const items = currentTasks.current.values()
+      const worker = async () => {
+        for (const task of items) {
+          if (disposed) return
+          const path = taskOutputPath(task)
+          next.delete(task.id)
+          if (!path) continue
+          try {
+            const result = checkTaskFileExistsResultSchema.safeParse(
+              await transport.invoke(Queries.CheckTaskFileExists, {
+                taskId: task.id,
+              })
+            )
+            if (
+              result.success &&
+              !result.data.exists &&
+              !result.data.unavailable
+            )
+              next.set(task.id, path)
+          } catch {
+            // An unavailable path cannot be confirmed missing.
+          }
         }
-      } catch {
-        if (!disposed) setMissingKey(null)
-      } finally {
-        pending = false
       }
+      // Bound simultaneous disk/IPC requests even for a long download history.
+      await Promise.all(Array.from({ length: 4 }, worker))
+      if (disposed) return
+      lastMissing = next
+      setMissing(next)
+      pending = false
+      setChecking(false)
     }
-
-    void check()
-    const interval = window.setInterval(check, CHECK_INTERVAL_MS)
-    window.addEventListener('focus', check)
-    document.addEventListener('visibilitychange', check)
+    run.current = check
+    if (manualOnly === false) {
+      window.addEventListener('focus', check)
+      void check()
+    }
     return () => {
       disposed = true
-      window.clearInterval(interval)
+      run.current = null
       window.removeEventListener('focus', check)
-      document.removeEventListener('visibilitychange', check)
     }
-  }, [key, taskId])
+  }, [ready, manualOnly, view])
 
-  return key !== null && missingKey === key
+  return { missing, checking, refresh }
 }

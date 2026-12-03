@@ -27,10 +27,10 @@ import {
 } from './task-column-values'
 import { TaskProgress } from './task-progress'
 import { TaskTimestamp } from './task-timestamp'
-import { useTaskOutputMissing } from './use-task-output-missing'
 
 export interface TaskRowProps {
   task: DownloadTask
+  outputMissing?: boolean
   columns?: TaskColumn[]
   index?: number
   id?: string
@@ -44,6 +44,7 @@ export interface TaskRowProps {
 
 function TaskRowBase({
   task,
+  outputMissing = false,
   rowProps,
   columns = defaultTaskColumns(),
   index = 0,
@@ -52,7 +53,6 @@ function TaskRowBase({
   const { formatBytes, formatSpeed } = useByteFormat()
   const { t, i18n } = useTranslation()
   const size = getTaskSize(task)
-  const outputMissing = useTaskOutputMissing(task)
   const missingLabel = outputMissing
     ? t('panel.downloads.status.outputMissing')
     : undefined

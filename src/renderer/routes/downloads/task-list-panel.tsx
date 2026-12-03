@@ -22,6 +22,7 @@ import { useDownloadsSort } from './store'
 import { TaskActionsMenu } from './task-actions-menu'
 import { TaskColumnHeader } from './task-column-header'
 import { TaskRow } from './task-row'
+import { taskOutputPath } from './use-task-output-missing'
 import { useDownloadsView } from './view-preferences'
 
 const TASK_LIST_CONTROL_SELECTOR =
@@ -29,6 +30,7 @@ const TASK_LIST_CONTROL_SELECTOR =
 
 export interface TaskListPanelProps {
   tasks: readonly DownloadTask[]
+  missingOutputs?: ReadonlyMap<string, string>
   hasAnyTasks: boolean
   selection: SelectionStore<DownloadTask>
   filter: DownloadsTab
@@ -47,6 +49,7 @@ export function TaskListPanel({
   search,
   onClearSearch,
   bottomInset = 0,
+  missingOutputs,
 }: TaskListPanelProps) {
   const { t, i18n } = useTranslation()
   const sort = useDownloadsSort((state) => state.sort)
@@ -341,6 +344,9 @@ export function TaskListPanel({
             <TaskRow
               id={`${prefix}-${encodeURIComponent(item.id)}`}
               task={item}
+              outputMissing={
+                missingOutputs?.get(item.id) === taskOutputPath(item)
+              }
               columns={columns}
               index={index}
               rowProps={getRowProps(index)}
