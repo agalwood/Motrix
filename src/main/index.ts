@@ -2452,6 +2452,7 @@ async function initializeMainProcess(): Promise<void> {
         : null
     }
   )
+  sessionManager.setMagnetMetadataWorkDirectory(portableProfile?.workDir)
   completedEngineTaskCleanup = new CompletedEngineTaskCleanup({
     taskManager,
     adapter,

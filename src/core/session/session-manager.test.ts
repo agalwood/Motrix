@@ -4470,6 +4470,230 @@ describe('restore() with task_instances (Plan A Task 7)', () => {
     expect(adapter.createDownload).not.toHaveBeenCalled()
   })
 
+  describe('upgrading native magnets awaiting metadata', () => {
+    const taskId = 'legacy-metadata'
+    const oldGid = '8cc144b741305ab8'
+    const infoHash = 'a9993e364706816aba3e25717850c26c9cd0d89d'
+    const magnet = `magnet:?xt=urn:btih:${infoHash}`
+    let directory: string
+
+    beforeEach(() => {
+      directory = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'motrix-legacy-magnet-')
+      )
+    })
+
+    afterEach(() => {
+      fs.rmSync(directory, { recursive: true, force: true })
+    })
+
+    function fixture(previous?: Aria2RawStatus) {
+      const taskManager = new TaskManager()
+      const db = createMockDb()
+      const adapter = createMockAdapter()
+      const rpc = createMockRpc({ activeTasks: previous ? [previous] : [] })
+      const addUri = vi.fn(
+        async (_uris: string[], options: { gid: string }) => {
+          expect(db.getTask(taskId)?.instances[0].gid).toBe(options.gid)
+          return options.gid
+        }
+      )
+      Object.assign(rpc, {
+        addUri,
+        forcePause: vi.fn().mockResolvedValue(oldGid),
+        unpause: vi.fn().mockResolvedValue(oldGid),
+        getOption: vi.fn().mockResolvedValue({}),
+      })
+      if (previous) {
+        vi.mocked(rpc.tellStatus).mockResolvedValue({
+          ...previous,
+          status: 'paused',
+        })
+      }
+      const session = new SessionManager(taskManager, rpc, db, adapter)
+      session.setMagnetMetadataWorkDirectory(directory)
+      const pair = {
+        task: {
+          ...makeTaskRow(taskId, TaskKind.Bt),
+          taskType: TaskType.Magnet,
+          aggStatus: TaskStatus.FetchingMetadata,
+          infoHash,
+          finalPath: path.join(directory, 'downloads'),
+          pieceLength: 16 * 1024,
+        },
+        instances: [
+          {
+            ...makeInstanceRow(
+              'primary',
+              taskId,
+              oldGid,
+              TaskInstancePhase.BtDownload
+            ),
+            uris: [magnet],
+            payload: btStoragePayload(
+              createBtDirectStoragePlan(path.join(directory, 'downloads'), null)
+                .layout
+            ),
+          },
+        ],
+      }
+      db.saveTaskWithInstances(pair)
+      return { addUri, adapter, db, pair, rpc, session, taskManager }
+    }
+
+    function nativeMetadataRow() {
+      return makeAria2Status({ gid: oldGid, infoHash })
+    }
+
+    it.each(['orphan', 'active'] as const)(
+      'restarts an %s magnet in the metadata phase under its original task identity',
+      async (state) => {
+        const f = fixture(state === 'active' ? nativeMetadataRow() : undefined)
+        await f.session.restore()
+
+        const stored = f.db.getTask(taskId)
+        const instance = stored?.instances[0]
+        expect(stored?.task.finalPath).toBe(f.pair.task.finalPath)
+        expect(stored?.task.pieceLength).toBe(0)
+        expect(instance?.phase).toBe(TaskInstancePhase.MagnetMetadataResolution)
+        expect(instance?.gid).not.toBe(oldGid)
+        expect(instance?.status).toBe(TaskStatus.FetchingMetadata)
+        expect(instance?.diskPath).not.toBe(stored?.task.finalPath)
+        expect(path.dirname(instance?.diskPath ?? '')).toBe(directory)
+        expect(fs.existsSync(instance?.diskPath ?? '')).toBe(true)
+        expect(f.addUri).toHaveBeenCalledWith(
+          [magnet],
+          expect.objectContaining({
+            gid: instance?.gid,
+            dir: instance?.diskPath,
+            'bt-metadata-only': 'true',
+            'follow-torrent': 'false',
+          })
+        )
+        expect(f.taskManager.getById(taskId)).toMatchObject({
+          engineTaskId: instance?.gid,
+          status: TaskStatus.FetchingMetadata,
+        })
+        if (state === 'active') {
+          expect(f.rpc.forcePause).toHaveBeenCalledWith(oldGid)
+          expect(f.adapter.forceRemoveTask).toHaveBeenCalledWith(oldGid)
+          expect(f.adapter.removeDownloadResult).toHaveBeenCalledWith(oldGid)
+        } else {
+          expect(f.rpc.forcePause).not.toHaveBeenCalled()
+          expect(f.adapter.forceRemoveTask).not.toHaveBeenCalled()
+        }
+      }
+    )
+
+    it('retains a confirmed user pause and does not reissue the magnet', async () => {
+      const f = fixture({ ...nativeMetadataRow(), status: 'paused' })
+      await f.session.restore()
+
+      expect(f.taskManager.getById(taskId)?.status).toBe(TaskStatus.Paused)
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.rpc.forcePause).not.toHaveBeenCalled()
+      expect(f.adapter.forceRemoveTask).not.toHaveBeenCalled()
+    })
+
+    it('retains the native task if the paused snapshot shows a real payload', async () => {
+      const f = fixture(nativeMetadataRow())
+      vi.mocked(f.rpc.tellStatus).mockResolvedValue({
+        ...nativeMetadataRow(),
+        status: 'paused',
+        totalLength: '1024',
+        completedLength: '512',
+      })
+      await f.session.restore()
+
+      expect(f.rpc.unpause).toHaveBeenCalledWith(oldGid)
+      expect(f.adapter.forceRemoveTask).not.toHaveBeenCalled()
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.db.getTask(taskId)?.instances[0].gid).toBe(oldGid)
+    })
+
+    it('does not restart a magnet that already followed a real payload during the pause', async () => {
+      const f = fixture(nativeMetadataRow())
+      vi.mocked(f.rpc.tellStatus).mockResolvedValue({
+        ...nativeMetadataRow(),
+        status: 'complete',
+        followedBy: ['abcdef1234567890'],
+      })
+      await f.session.restore()
+
+      expect(f.rpc.unpause).not.toHaveBeenCalled()
+      expect(f.adapter.forceRemoveTask).not.toHaveBeenCalled()
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.db.getTask(taskId)?.instances[0].gid).toBe(oldGid)
+    })
+
+    it('keeps the original GID in a retryable error if purging the retired native row fails', async () => {
+      const f = fixture(nativeMetadataRow())
+      vi.mocked(f.adapter.removeDownloadResult).mockRejectedValue(
+        new Error('engine result purge failed')
+      )
+      await f.session.restore()
+
+      expect(f.adapter.forceRemoveTask).toHaveBeenCalledWith(oldGid)
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.taskManager.getById(taskId)).toMatchObject({
+        engineTaskId: oldGid,
+        status: TaskStatus.Error,
+      })
+      expect(f.db.getTask(taskId)?.instances[0].phase).toBe(
+        TaskInstancePhase.MagnetMetadataResolution
+      )
+    })
+
+    it('makes the old missing-metadata error retryable without restarting it automatically', async () => {
+      const f = fixture()
+      f.pair.task.aggStatus = TaskStatus.Error
+      Object.assign(f.pair.task, {
+        errorDetailKey: 'task.recovery.startup.torrentMetaMissing',
+      })
+      f.pair.instances[0].status = TaskStatus.Error
+      f.db.saveTaskWithInstances(f.pair)
+      await f.session.restore()
+
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.taskManager.getById(taskId)).toMatchObject({
+        engineTaskId: oldGid,
+        status: TaskStatus.Error,
+        instances: [{ phase: TaskInstancePhase.MagnetMetadataResolution }],
+      })
+    })
+
+    it('does not reinterpret a persisted magnet with file data as metadata-only', async () => {
+      const f = fixture()
+      f.pair.task.downloadedBytes = 128
+      f.pair.instances[0].downloadedBytes = 128
+      f.db.saveTaskWithInstances(f.pair)
+      await f.session.restore()
+
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.db.getTask(taskId)?.instances[0].phase).toBe(
+        TaskInstancePhase.BtDownload
+      )
+    })
+
+    it('does not reinterpret a resolved layout even when no file bytes were downloaded', async () => {
+      const f = fixture()
+      f.pair.instances[0].payload = btStoragePayload({
+        version: 2,
+        strategy: 'direct',
+        torrentRootName: 'payload.bin',
+        multiFile: false,
+        finalized: false,
+      })
+      f.db.saveTaskWithInstances(f.pair)
+      await f.session.restore()
+
+      expect(f.addUri).not.toHaveBeenCalled()
+      expect(f.db.getTask(taskId)?.instances[0].phase).toBe(
+        TaskInstancePhase.BtDownload
+      )
+    })
+  })
+
   it('persists a failed magnet metadata re-issue before restore resolves', async () => {
     const taskManager = new TaskManager()
     const db = createMockDb()

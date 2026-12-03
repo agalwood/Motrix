@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import {
   getLegacyQuarantinedGids,
@@ -64,6 +65,7 @@ import {
   applyTerminalTransition,
   terminalFieldsFromRow,
 } from '../task/apply-terminal-transition'
+import { extractMagnetInfoHash } from '../task/bt-duplicate-policy'
 import {
   buildBtDirectOutputPaths,
   buildFinalOutputFilePaths,
@@ -78,6 +80,7 @@ import { isCompletedDirectOutput } from '../task/completed-direct-task-policy'
 import {
   buildDirectMagnetIdentityPatch,
   extractResolvedBtNameFromRaw,
+  isMagnetPlaceholderName,
   needsDirectMagnetIdentityResolution,
 } from '../task/direct-magnet-identity'
 import { updateDirectReplayRetention } from '../task/direct-replay-recipe'
@@ -111,6 +114,77 @@ import type {
 } from './motrix-database'
 
 const log = getLogger('SessionManager')
+
+function pendingDirectMagnetHash(pair: TaskWithInstances): string | null {
+  const { task, instances } = pair
+  const [instance] = instances
+  const missingMetadataError =
+    task.aggStatus === TaskStatus.Error &&
+    task.errorDetailKey === 'task.recovery.startup.torrentMetaMissing'
+  const placeholderLayout = getBtDirectStorageLayout(pair)
+  const hasOnlyPlaceholderLayout =
+    placeholderLayout?.torrentRootName === null &&
+    !placeholderLayout.finalized &&
+    Object.keys(instance.payload).length === 1
+  if (
+    task.kind !== TaskKind.Bt ||
+    task.taskType !== TaskType.Magnet ||
+    (task.aggStatus !== TaskStatus.FetchingMetadata && !missingMetadataError) ||
+    !task.finalPath ||
+    task.finalName ||
+    task.torrentMetaPath ||
+    task.totalBytes !== 0 ||
+    task.downloadedBytes !== 0 ||
+    task.sizeWhenDone !== 0 ||
+    task.uploadedBytesBaseline !== 0 ||
+    task.fileCount > 1 ||
+    (task.pieceLength !== 0 &&
+      // aria2's native metadata exchange reports its 16 KiB pieces before it
+      // learns the torrent's actual piece length.
+      !(hasOnlyPlaceholderLayout && task.pieceLength === 16 * 1024)) ||
+    instances.length !== 1 ||
+    !instance.gid ||
+    instance.phase !== TaskInstancePhase.BtDownload ||
+    (instance.status !== TaskStatus.Queued &&
+      instance.status !== TaskStatus.FetchingMetadata &&
+      !(missingMetadataError && instance.status === TaskStatus.Error)) ||
+    instance.transitionPhase !== TransitionPhase.Idle ||
+    instance.progress !== 0 ||
+    instance.totalBytes !== 0 ||
+    instance.downloadedBytes !== 0 ||
+    instance.uploadedBytes !== 0 ||
+    (instance.diskPath && instance.diskPath !== task.finalPath) ||
+    instance.uris.length !== 1 ||
+    (!hasOnlyPlaceholderLayout && Object.keys(instance.payload).length !== 0)
+  ) {
+    return null
+  }
+  const hash = extractMagnetInfoHash(instance.uris[0])
+  return hash === task.infoHash?.toLowerCase() ? hash : null
+}
+
+function isUnresolvedMagnetEngineRow(
+  row: Aria2RawStatus,
+  gid: string,
+  infoHash: string
+): boolean {
+  const name = row.bittorrent?.info?.name
+  return (
+    row.gid === gid &&
+    row.infoHash?.toLowerCase() === infoHash &&
+    row.totalLength === '0' &&
+    row.completedLength === '0' &&
+    row.uploadLength === '0' &&
+    !row.following &&
+    !row.followedBy?.length &&
+    !row.belongsTo &&
+    (!name || isMagnetPlaceholderName(name, { infoHash, engineTaskId: gid })) &&
+    row.files.length <= 1 &&
+    row.files.every((file) =>
+      isMagnetPlaceholderName(path.basename(file.path), { infoHash })
+    )
+  )
+}
 
 async function fetchAll(
   fetcher: (offset: number, num: number) => Promise<Aria2RawStatus[]>,
@@ -312,6 +386,11 @@ export class SessionManager {
   ) {}
 
   private authorizeRecoveryWrite?: (task: DownloadTask) => Promise<void>
+  private magnetMetadataWorkDir?: string
+
+  setMagnetMetadataWorkDirectory(directory: string | undefined): void {
+    this.magnetMetadataWorkDir = directory
+  }
 
   /** Host grants apply to automatic reconstruction as well as explicit resume. */
   setRecoveryWriteAuthorization(
@@ -983,6 +1062,7 @@ export class SessionManager {
       )
     }
     const aria2GidSet = new Set(aria2Tasks.map((t) => t.gid))
+    const magnetParentGids = new Set(aria2Tasks.map((task) => task.following))
     // 预处理已完成并跟进到真实 BT 子任务的磁力元数据行，将父任务归属接力至子 GID 并清理旧元数据行 (#2552)
     const followedMetadataGids = new Set<string>()
     for (const aria2 of aria2Tasks) {
@@ -1120,6 +1200,17 @@ export class SessionManager {
           // hidden cleanup tombstone, not a download to merge or adopt.
           consumedMotrixIds.add(parent.task.motrixId)
           continue
+        }
+        if (
+          direct?.instance.gid === aria2.gid &&
+          !magnetParentGids.has(aria2.gid)
+        ) {
+          const upgraded = await this.promotePendingDirectMagnet(parent, aria2)
+          if (upgraded) {
+            this.taskManager.set(upgraded.id, upgraded)
+            consumedMotrixIds.add(upgraded.id)
+            continue
+          }
         }
         if (
           hasLegacyImport(parent) &&
@@ -1304,6 +1395,18 @@ export class SessionManager {
         }
         this.taskManager.set(task.id, task)
         continue
+      }
+
+      if (
+        primary?.gid &&
+        !followedMetadataGids.has(primary.gid) &&
+        !magnetParentGids.has(primary.gid)
+      ) {
+        const upgraded = await this.promotePendingDirectMagnet(pair)
+        if (upgraded) {
+          this.taskManager.set(upgraded.id, upgraded)
+          continue
+        }
       }
 
       if (
@@ -2286,6 +2389,131 @@ export class SessionManager {
     return pair.task.aggStatus
   }
 
+  private async promotePendingDirectMagnet(
+    pair: TaskWithInstances,
+    previous?: Aria2RawStatus
+  ): Promise<DownloadTask | null> {
+    const infoHash = pendingDirectMagnetHash(pair)
+    const [primary] = pair.instances
+    const gid = primary?.gid
+    const id = pair.task.motrixId
+    if (
+      !infoHash ||
+      !gid ||
+      this.db.getTaskFiles(id).length > 0 ||
+      (previous &&
+        (pair.task.aggStatus !== TaskStatus.FetchingMetadata ||
+          (previous.status !== 'active' && previous.status !== 'waiting') ||
+          !isUnresolvedMagnetEngineRow(previous, gid, infoHash))) ||
+      !(await this.canRecoverWrite(pair))
+    ) {
+      return null
+    }
+
+    let metadataDir: string | undefined
+    let pausedForMigration = false
+    let persisted = false
+    try {
+      if (pair.task.aggStatus === TaskStatus.Error) {
+        const upgraded = {
+          task: { ...pair.task, fileCount: 0, pieceLength: 0 },
+          instances: [
+            {
+              ...primary,
+              phase: TaskInstancePhase.MagnetMetadataResolution,
+              diskPath: '',
+              payload: {},
+            },
+          ],
+        }
+        await this.runExclusivePersistence(() =>
+          this.db.saveTaskWithInstances(upgraded)
+        )
+        return taskRowToDownloadTask(upgraded.task, upgraded.instances)
+      }
+      const options = previous ? await this.rpc.getOption(gid) : null
+      if (options?.['select-file']) return null
+      // Allocate a fresh application-owned directory. Old direct magnets used
+      // the download directory, which must never enter metadata cleanup.
+      metadataDir = await fs.promises.mkdtemp(
+        path.join(
+          this.magnetMetadataWorkDir ?? os.tmpdir(),
+          'motrix-magnet-metadata-'
+        )
+      )
+      let cleanupPending = false
+      if (previous) {
+        pausedForMigration = true
+        await this.rpc.forcePause(gid)
+        const settled = await this.rpc.tellStatus(gid)
+        pausedForMigration = settled.status === 'paused'
+        // Metadata can resolve between list/pause. Recheck the paused owner
+        // before retiring anything and leave an auto-followed child alone.
+        if (
+          settled.status !== 'paused' ||
+          !isUnresolvedMagnetEngineRow(settled, gid, infoHash)
+        ) {
+          return null
+        }
+        await this.adapter.forceRemoveTask(gid)
+        pausedForMigration = false
+        try {
+          await this.adapter.removeDownloadResult(gid)
+        } catch (err) {
+          cleanupPending = true
+          log.warn({ err, gid }, 'legacy magnet metadata result cleanup failed')
+        }
+      }
+
+      const newGid = cleanupPending
+        ? gid
+        : newEngineTaskId(undefined, 'legacy magnet metadata restore')
+      const now = Date.now()
+      const upgraded = {
+        task: { ...pair.task, fileCount: 0, pieceLength: 0, updatedAt: now },
+        instances: [
+          {
+            ...primary,
+            gid: newGid,
+            phase: TaskInstancePhase.MagnetMetadataResolution,
+            status: TaskStatus.FetchingMetadata,
+            diskPath: metadataDir,
+            // Without the old GID there is no surviving select-file option.
+            // Let the user confirm their file selection in that case.
+            payload: {
+              metadataDir,
+              downloadAllAfterMetadata: options !== null,
+            },
+            updatedAt: now,
+          },
+        ],
+      }
+      await this.runExclusivePersistence(() =>
+        this.db.saveTaskWithInstances(upgraded)
+      )
+      persisted = true
+      return cleanupPending
+        ? await this.markRecoverErrorFromPair(
+            upgraded,
+            'task.recovery.startup.reAddFailed'
+          )
+        : await this.recoverMagnetMetadata(upgraded, newGid)
+    } catch (err) {
+      log.warn(
+        { err, taskId: id, gid },
+        'legacy magnet metadata upgrade failed'
+      )
+      return null
+    } finally {
+      if (pausedForMigration) {
+        await this.rpc.unpause(gid).catch(() => undefined)
+      }
+      if (metadataDir && !persisted) {
+        await fs.promises.rmdir(metadataDir).catch(() => undefined)
+      }
+    }
+  }
+
   /** Re-issue the aria2 metadata-only fetch for a persisted
    *  magnet_metadata_resolution instance. The metadata directory
    *  (recorded in `instance.payload.metadataDir`) is re-used so the
@@ -2295,7 +2523,8 @@ export class SessionManager {
    *  DownloadTask to install in TaskManager so the Downloads list
    *  shows the task in fetching_metadata state immediately. */
   private async recoverMagnetMetadata(
-    pair: TaskWithInstances
+    pair: TaskWithInstances,
+    reservedGid?: string
   ): Promise<DownloadTask> {
     if (!(await this.canRecoverWrite(pair)))
       return this.markRecoverErrorFromPair(
@@ -2328,6 +2557,7 @@ export class SessionManager {
         'bt-metadata-only': 'true',
         dir: metadataDir,
         'follow-torrent': 'false',
+        ...(reservedGid && { gid: reservedGid }),
       })
 
       const updatedInstance: TaskInstanceRow = {
