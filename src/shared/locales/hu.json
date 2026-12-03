@@ -1682,6 +1682,8 @@
             "desc": "A kapcsolatok, a szegmensméret és a gyorsítótár beállítása."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Párhuzamos letöltések",
         "maxConcurrentDownloadsDesc": "A további feladatok a várólistára kerülnek.",
         "maxConnectionPerServer": "Szerverenkénti maximális kapcsolatszám",

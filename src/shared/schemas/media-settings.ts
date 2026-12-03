@@ -5,6 +5,7 @@ export const ytdlpMaxHeightSchema = z.literal([2160, 1080, 720]).nullable()
 export type YtdlpMaxHeight = z.infer<typeof ytdlpMaxHeightSchema>
 
 export const mediaSettingsSchema = z.object({
+  hlsMaxConcurrentSegments: z.number().int().min(1).max(128).catch(16),
   ffmpegBinaryPath: z.string().catch(''),
   ffmpegStagingMB: z.number().int().min(256).max(65536).catch(4096),
   ffmpegOpTimeoutSec: z.number().int().min(60).max(3600).catch(1800),

@@ -33,6 +33,7 @@ const forms: Record<string, { schema: z.ZodType; values: object }> = {
       app: { ...DEFAULT_APP_SETTINGS, defaultSaveDir: '/downloads' },
       engine: DEFAULT_ENGINE_SETTINGS,
       speedLimit: DEFAULT_SPEED_LIMIT_SETTINGS,
+      media: DEFAULT_MEDIA_SETTINGS,
     },
   },
   general: {
@@ -112,6 +113,10 @@ describe('Settings form schemas', () => {
     ['bittorrent', 'tracker.minSuccessRate', 1.1],
     ['integration', 'app.protocols.magnet', 'yes'],
     ['integration', 'media.ffmpegStagingMB', 65537],
+    ['downloads', 'media.hlsMaxConcurrentSegments', 0],
+    ['downloads', 'media.hlsMaxConcurrentSegments', 129],
+    ['downloads', 'media.hlsMaxConcurrentSegments', 1.5],
+    ['downloads', 'media.hlsMaxConcurrentSegments', NaN],
     ['integration', 'media.ffmpegOpTimeoutSec', 3601],
     ['integration', 'media.ffmpegBinaryPath', '/tmp/\0ffmpeg'],
     ['geoip', 'customUrl', 'x'.repeat(2049)],

@@ -138,6 +138,7 @@ export interface BridgeReceiverDeps {
    * Defaults to the startup path for shells/tests without dynamic resolution.
    */
   resolveFfmpegBinaryPath?: () => Promise<string | null>
+  getHlsMaxConcurrentSegments?: () => number | undefined
   taskManager: TaskManager
   activityRecorder: TaskActivityRecorder
   /** Coalesced / immediate TaskUpdated publication (TaskUpdatePublisher),
@@ -288,6 +289,7 @@ export class BridgeReceiver {
           publishTaskUpdate: deps.publishTaskUpdate,
           publishTaskUpdateNow: deps.publishTaskUpdateNow,
           resolveFfmpegBinaryPath,
+          getHlsMaxConcurrentSegments: deps.getHlsMaxConcurrentSegments,
           pickName: deps.pickName,
           persist: deps.persistTask,
           persistTaskWithOccurrence: deps.persistTaskWithOccurrence,
@@ -334,6 +336,20 @@ export class BridgeReceiver {
    */
   getMediaSegmentGids(taskId: string): string[] {
     return this.coordinator?.getActiveSegmentGids(taskId) ?? []
+  }
+
+  pauseMedia(
+    taskId: string,
+    pauseGid: (gid: string) => Promise<void>
+  ): Promise<boolean> {
+    return this.coordinator?.pause(taskId, pauseGid) ?? Promise.resolve(false)
+  }
+
+  resumeMedia(
+    taskId: string,
+    resumeGid: (gid: string) => Promise<void>
+  ): Promise<boolean> {
+    return this.coordinator?.resume(taskId, resumeGid) ?? Promise.resolve(false)
   }
 
   /** SubmitDownloadHandler: the bridge dispatcher injects this. */

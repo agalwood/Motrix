@@ -2209,6 +2209,8 @@
       "performance": {
         "customParameters": "معاملات أداء مخصصة",
         "learnMore": "معرفة المزيد",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "التنزيلات المتزامنة",
         "maxConcurrentDownloadsDesc": "تنتظر المهام الإضافية في قائمة الانتظار.",
         "maxConnectionPerServer": "أقصى عدد اتصالات لكل خادم",

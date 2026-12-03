@@ -6,11 +6,104 @@ import enUS from '../src/shared/locales/en-US.json' with { type: 'json' }
 import {
   expect,
   findAddTaskWindow,
+  launchMotrix,
   test,
   waitForEngineReady,
 } from './fixtures/electron-app'
 
 test.describe('media settings', () => {
+  test('saves the HLS segment limit across restarts and discards cancelled edits', async ({
+    mainWindow,
+    electronApp,
+    userDataDir,
+    rpcPort,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    await mainWindow
+      .getByRole('link', { name: 'Settings', exact: true })
+      .click()
+    await mainWindow.getByRole('button', { name: /\bDownloads\b/ }).click()
+    const input = mainWindow.getByRole('spinbutton', {
+      name: 'Max concurrent HLS segments',
+    })
+    await expect(input).toHaveValue('16')
+    const hlsRow = input.locator('xpath=ancestor::*[@data-slot="form-item"]')
+    await expect(
+      hlsRow.getByRole('button', { name: '16', exact: true })
+    ).toHaveAttribute('data-variant', 'default')
+    for (const width of [1440, 768, 390]) {
+      await mainWindow.setViewportSize({ width, height: 900 })
+      await input.scrollIntoViewIfNeeded()
+      await expect(input).toBeInViewport()
+      const row = input.locator('xpath=ancestor::*[@data-slot="form-item"]')
+      expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+        true
+      )
+      await mainWindow.screenshot({
+        path: testInfo.outputPath(`hls-setting-${width}.png`),
+      })
+    }
+    await mainWindow.setViewportSize({ width: 1440, height: 900 })
+    await hlsRow.scrollIntoViewIfNeeded()
+    await mainWindow.evaluate(() =>
+      document.documentElement.classList.add('dark')
+    )
+    await hlsRow.screenshot({
+      path: testInfo.outputPath('hls-presets-dark.png'),
+    })
+    await mainWindow.evaluate(() =>
+      document.documentElement.classList.remove('dark')
+    )
+    for (const preset of [1, 4, 8, 16, 32, 64]) {
+      const chip = hlsRow.getByRole('button', {
+        name: String(preset),
+        exact: true,
+      })
+      await chip.click()
+      await expect(input).toHaveValue(String(preset))
+      await expect(chip).toHaveAttribute('data-variant', 'default')
+    }
+    await input.fill('129')
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await input.fill('128')
+    await expect(hlsRow.locator('button[data-variant="default"]')).toHaveCount(
+      0
+    )
+    await mainWindow.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(input).toBeHidden()
+    await expect
+      .poll(
+        async () =>
+          JSON.parse(
+            await readFile(path.join(userDataDir, 'settings.json'), 'utf8')
+          ).media.hlsMaxConcurrentSegments
+      )
+      .toBe(128)
+    await electronApp.close()
+    const restarted = await launchMotrix({ userDataDir, rpcPort })
+    try {
+      const page = await restarted.firstWindow()
+      await page.getByRole('link', { name: 'Settings', exact: true }).click()
+      await page.getByRole('button', { name: /\bDownloads\b/ }).click()
+      const savedInput = page.getByRole('spinbutton', {
+        name: 'Max concurrent HLS segments',
+      })
+      await expect(savedInput).toHaveValue('128')
+      await savedInput.fill('8')
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await page.getByRole('button', { name: /\bDownloads\b/ }).click()
+      await expect(savedInput).toHaveValue('128')
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await page.getByText('Integration', { exact: true }).first().click()
+      await expect(
+        page.getByRole('spinbutton', { name: 'Max concurrent HLS segments' })
+      ).toHaveCount(0)
+    } finally {
+      await restarted.close()
+    }
+  })
+
   test('the media settings shortcut scrolls the dialog body and keeps its scrollbar in place', async ({
     mainWindow,
     electronApp,

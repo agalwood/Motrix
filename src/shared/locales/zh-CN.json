@@ -1668,6 +1668,8 @@
             "desc": "设置连接数、分段大小和缓存。"
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "同时下载任务数",
         "maxConcurrentDownloadsDesc": "超出的任务会排队等待。",
         "maxConnectionPerServer": "单服务器最大连接数",

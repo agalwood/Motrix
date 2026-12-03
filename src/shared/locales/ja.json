@@ -1668,6 +1668,8 @@
             "desc": "接続数、セグメントサイズ、キャッシュを設定します。"
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "同時ダウンロード数",
         "maxConcurrentDownloadsDesc": "上限を超えるタスクはキューで待機します。",
         "maxConnectionPerServer": "サーバーあたりの最大接続数",

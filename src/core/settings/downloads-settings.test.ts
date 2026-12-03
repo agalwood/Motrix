@@ -31,6 +31,31 @@ async function fixture() {
   return { root, file, change, manager, request }
 }
 describe('Downloads atomic settings save', () => {
+  it('preserves the existing HLS limit in Downloads and persists edits without changing sibling media settings', async () => {
+    const { manager, file, request } = await fixture()
+    await manager.update({
+      media: { hlsMaxConcurrentSegments: 7, ytdlpEnabled: true },
+    })
+    expect(
+      manager.getDownloadsSettingsSnapshot().settings.media
+        .hlsMaxConcurrentSegments
+    ).toBe(7)
+    const result = await createSaveDownloadsSettingsHandler(manager)({
+      ...request(),
+      settings: { media: { hlsMaxConcurrentSegments: 128 } },
+    })
+    expect(result).toMatchObject({
+      ok: true,
+      value: { settings: { media: { hlsMaxConcurrentSegments: 128 } } },
+    })
+    const restored = new SettingsManager(file)
+    await restored.load()
+    expect(restored.getMedia()).toMatchObject({
+      hlsMaxConcurrentSegments: 128,
+      ytdlpEnabled: true,
+    })
+  })
+
   it('persists independent unit preferences across reloads without changing byte limits', async () => {
     const { manager, file, request } = await fixture()
     const limits = structuredClone(manager.get().speedLimit)
@@ -182,6 +207,11 @@ describe('Downloads atomic settings save', () => {
     })
   })
   it.each([
+    { media: { hlsMaxConcurrentSegments: 0 } },
+    { media: { hlsMaxConcurrentSegments: 129 } },
+    { media: { hlsMaxConcurrentSegments: 1.5 } },
+    { media: { hlsMaxConcurrentSegments: undefined } },
+    { media: { ytdlpEnabled: true } },
     { engine: { split: undefined } },
     { speedLimit: { base: { download: undefined } } },
     { app: { runMode: 2 } },

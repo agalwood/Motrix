@@ -2133,6 +2133,8 @@
       "performance": {
         "customParameters": "Aangepaste prestatieparameters",
         "learnMore": "Meer informatie",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Gelijktijdige downloads",
         "maxConcurrentDownloadsDesc": "Extra taken wachten in de wachtrij.",
         "maxConnectionPerServer": "Maximaal aantal verbindingen per server",

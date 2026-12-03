@@ -78,6 +78,14 @@ export async function pauseTask(
   // no single aria2 handle, so pause the real, in-flight segment gids instead.
   // Calling the engine with '' is exactly the "Invalid GID" crash we're fixing.
   if (!task.engineTaskId) {
+    if (
+      await deps.pauseMedia?.(taskId, (gid) =>
+        pauseEngineTask(gid, deps.adapter)
+      )
+    ) {
+      await commitTaskUpdate(task, optimistic, deps)
+      return
+    }
     const gids = deps.getMediaSegmentGids?.(taskId) ?? []
     if (gids.length === 0) {
       // No segments in flight (ffmpeg mux phase, or the brief window before the

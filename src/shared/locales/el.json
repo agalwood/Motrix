@@ -2133,6 +2133,8 @@
       "performance": {
         "customParameters": "Προσαρμοσμένες παράμετροι επιδόσεων",
         "learnMore": "Μάθετε περισσότερα",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Ταυτόχρονες λήψεις",
         "maxConcurrentDownloadsDesc": "Οι επιπλέον εργασίες περιμένουν στην ουρά.",
         "maxConnectionPerServer": "Μέγιστες συνδέσεις ανά διακομιστή",
