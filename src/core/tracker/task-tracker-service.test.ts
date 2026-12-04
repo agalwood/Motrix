@@ -383,15 +383,28 @@ describe('task tracker ownership and journal', () => {
     expect(f.state()?.managed).toEqual([])
   })
 
-  it('unknown magnets and malformed metadata never inherit public supplements', async () => {
+  it('unresolved magnets inherit curated supplements while malformed metadata stays empty', async () => {
     const f = fixture([])
     f.setState(null)
+    f.select([c])
     expect(
       await f.service.prepareCreation({
         engineGid: f.task.engineTaskId,
         manual: [],
       })
     ).toEqual({ trackers: [], isPrivate: false })
+    expect(
+      await f.service.prepareCreation({
+        engineGid: f.task.engineTaskId,
+        manual: [],
+        magnet: {
+          owner: f.task,
+          uri: 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567',
+        },
+      })
+    ).toEqual({ trackers: [c], isPrivate: false })
+    expect(f.state()?.managed).toEqual([c])
+    expect(f.state()?.isPrivate).toBeNull()
     vi.mocked(parseTorrent).mockRejectedValueOnce(new Error('invalid'))
     expect(
       (

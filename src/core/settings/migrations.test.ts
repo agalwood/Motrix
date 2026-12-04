@@ -169,6 +169,61 @@ describe('migration v13 → v14', () => {
   })
 })
 
+describe('migration v14 → v15 (enable CDN tracker mirrors)', () => {
+  it('enables the built-in CDN mirrors once without changing other sources', () => {
+    const sources = [
+      {
+        id: 'ngosang-best',
+        enabled: true,
+        cdn: false,
+        url: 'https://example.test/best.txt',
+      },
+      {
+        id: 'ngosang-best-cdn',
+        enabled: false,
+        cdn: true,
+        url: 'https://cdn.jsdelivr.net/gh/ngosang/trackerslist/trackers_best.txt',
+      },
+      {
+        id: 'xiu2-best-cdn',
+        enabled: false,
+        cdn: true,
+        url: 'https://cdn.jsdelivr.net/gh/XIU2/TrackersListCollection/best.txt',
+      },
+      {
+        id: 'custom',
+        enabled: false,
+        cdn: false,
+        url: 'https://example.test/custom.txt',
+      },
+    ]
+    const result = migrate({
+      version: 14,
+      tracker: { autoSync: false, sources },
+    })
+    expect(result).toEqual({
+      version: CURRENT_SETTINGS_VERSION,
+      tracker: {
+        autoSync: false,
+        sources: [
+          sources[0],
+          { ...sources[1], enabled: true },
+          { ...sources[2], enabled: true },
+          sources[3],
+        ],
+      },
+    })
+    expect(migrate(result)).toEqual(result)
+  })
+
+  it('leaves missing tracker lists to schema defaults', () => {
+    expect(migrate({ version: 14, tracker: { autoSync: true } })).toEqual({
+      version: CURRENT_SETTINGS_VERSION,
+      tracker: { autoSync: true },
+    })
+  })
+})
+
 describe('migration v4 → v5 (sqlite3 persistence)', () => {
   it('populates default sqlite3 fields on legacy settings without them', () => {
     const legacy = {

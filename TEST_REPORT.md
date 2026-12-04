@@ -16,6 +16,15 @@ Grok 交接时架构边界、TypeScript、文件命名及 `ba936d79` 同内容 L
 | UDP／DHT 探针 | IPv4 环回 KRPC 与 UDP DNS/53 成功；STUN 与各 DHT bootstrap 超时；公网目标路由经 `singbox_tun` |
 | 打包 GUI 隔离磁力 | `win-unpacked` 旁路 `data/` 触发便携配置，且用户正式实例占用中；本轮未强行复测 GUI |
 
+### 磁力可用性修复验证（同日稍后）
+
+| 检查 | 结果 |
+| --- | --- |
+| 根因 | ① 未解析磁力不附加策展 Tracker；② 启动 `reselect()` 在无 snapshot 时清空已保存 Tracker；③ GitHub raw Tracker 源易失败而 CDN 默认关闭 |
+| 单元／集成 | `task-tracker-service`、`tracker-selector`、`migrations`、`tracker-settings`、aria2 集成相关用例通过 |
+| 独立 aria2 | 仅 `openbittorrent` 原生 Tracker + 策展 `tracker.raspberrypi.org` → 约 34 秒取得元数据 |
+| 隔离 Electron（修复后构建） | HTTPS Ubuntu manifest `completed` 22250 B；死 Tracker Raspberry 磁力约 28 秒进入 `downloading`，session 含 `bt-tracker=http://tracker.raspberrypi.org:6969/announce` |
+
 详细叙述见 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
 
 ## 最新 1.0.1 包与现场版本

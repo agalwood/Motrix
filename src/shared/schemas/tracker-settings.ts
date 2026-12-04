@@ -63,7 +63,7 @@ const BUILTIN_SOURCES = [
     label: 'ngosang/trackerslist (best, CDN)',
     url: 'https://cdn.jsdelivr.net/gh/ngosang/trackerslist/trackers_best.txt',
     builtin: true,
-    enabled: false,
+    enabled: true,
     cdn: true,
   },
   {
@@ -79,7 +79,7 @@ const BUILTIN_SOURCES = [
     label: 'XIU2/TrackersListCollection (best, CDN)',
     url: 'https://cdn.jsdelivr.net/gh/XIU2/TrackersListCollection/best.txt',
     builtin: true,
-    enabled: false,
+    enabled: true,
     cdn: true,
   },
   ANIME_TRACKER_DIRECT_SOURCE,

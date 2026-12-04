@@ -103,7 +103,9 @@ export class TaskTrackerService {
   }
 
   /** Called after a durable reserved owner exists, before every engine add/re-add.
-   * Unknown magnets get no global supplements until metadata confirms public BT. */
+   * Private torrents never receive curated supplements. Confirmed-public torrents
+   * and unresolved magnets (metadata-only) may, so dead native trackers plus a
+   * blocked DHT path can still discover peers. Malformed metadata stays empty. */
   readonly prepareCreation: BtTrackerPolicy = async ({
     engineGid,
     metadata,
@@ -114,6 +116,7 @@ export class TaskTrackerService {
     if (this.stopped) throw new Error('Tracker service stopped')
     let privacy: boolean | null = isPrivate === true ? true : null
     let original: string[] = []
+    let metadataParseFailed = false
     if (metadata) {
       try {
         const parsed = await parseTorrent(metadata)
@@ -121,6 +124,7 @@ export class TaskTrackerService {
         original = unique(parsed.announce ?? [])
       } catch {
         /* Invalid metadata is rejected by the engine; never expand it. */
+        metadataParseFailed = true
       }
     }
     const current = engineGid
@@ -151,12 +155,18 @@ export class TaskTrackerService {
           : []
         : unique([...(saved?.manual ?? []), ...manual])
     const excluded = saved?.excluded ?? []
-    const managed =
-      privacy === false
-        ? this.deps
-            .selected()
-            .filter((url) => !excluded.includes(url) && !original.includes(url))
-        : []
+    // Unresolved magnets need curated reachability before privacy is known.
+    // Confirmed-public torrents keep the same supplements. Private and
+    // unparsable metadata never expand the announce set.
+    const allowManaged =
+      !metadataParseFailed &&
+      privacy !== true &&
+      (privacy === false || Boolean(magnet))
+    const managed = allowManaged
+      ? this.deps
+          .selected()
+          .filter((url) => !excluded.includes(url) && !original.includes(url))
+      : []
     const trackers = unique([...retainedManual, ...managed])
     const next: TaskTrackerOwnership = {
       engineGid,

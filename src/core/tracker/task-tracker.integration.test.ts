@@ -235,7 +235,7 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
         })
         expect(
           await wired.adapter.getTaskBtTracker(pending.engineTaskId)
-        ).toEqual([])
+        ).toEqual([fresh])
         await wired.rpc.forcePause(pending.engineTaskId)
         await expect
           .poll(() => wired.rpc.tellStatus(pending.engineTaskId))
@@ -250,6 +250,8 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
           metadataDir: root,
           gid: replacement,
         })
+        // Manual edit removed the curated supplement, so it stays excluded on
+        // the replacement metadata GID while the explicit manual URL is kept.
         expect(await wired.adapter.getTaskBtTracker(replacement)).toEqual([
           manual,
         ])
@@ -258,6 +260,7 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
           original: [native],
           manual: [manual],
           managed: [],
+          excluded: [fresh],
         })
       } finally {
         await service.stopAndDrain()

@@ -161,6 +161,17 @@ export function selectTrackers(input: {
     if (effective.length >= target) break
     if (c.reason !== 'selected') add(c)
   }
+  // Keep the last curated set when snapshots are still empty (first launch,
+  // CDN sync in flight, or seed fixtures). Magnets must not lose reachability
+  // between store.load() and the first successful source fetch.
+  if (effective.length === 0) {
+    for (const url of previous) {
+      if (blocked.has(url) || /^wss?:/.test(url)) continue
+      if (!normalizeTrackerUrl(url)) continue
+      effective.push(url)
+      if (effective.length >= settings.maxTrackerCount) break
+    }
+  }
   return {
     effective,
     blacklist: [...blocked],

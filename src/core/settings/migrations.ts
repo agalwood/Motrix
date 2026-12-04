@@ -6,7 +6,7 @@ import {
 } from '@shared/schemas/tracker-settings'
 import type { TrackerSource } from '@shared/types/tracker'
 
-export const CURRENT_SETTINGS_VERSION = 14
+export const CURRENT_SETTINGS_VERSION = 15
 
 interface Migration {
   version: number
@@ -345,6 +345,38 @@ function migrateV13ToV14(
   }
 }
 
+const MAGNET_CDN_TRACKER_SOURCE_IDS = new Set([
+  'ngosang-best-cdn',
+  'xiu2-best-cdn',
+])
+
+function migrateV14ToV15(
+  data: Record<string, unknown>
+): Record<string, unknown> {
+  const tracker = (data.tracker ?? {}) as Record<string, unknown>
+  const sources = tracker.sources
+  if (!Array.isArray(sources)) return { ...data, version: 15 }
+  // GitHub raw tracker lists often fail behind regional filters; enable the
+  // existing jsDelivr mirrors once so magnet metadata can still sync peers.
+  const nextSources = sources.map((source) => {
+    if (
+      source === null ||
+      typeof source !== 'object' ||
+      !('id' in source) ||
+      typeof source.id !== 'string' ||
+      !MAGNET_CDN_TRACKER_SOURCE_IDS.has(source.id)
+    ) {
+      return source
+    }
+    return { ...source, enabled: true }
+  })
+  return {
+    ...data,
+    version: 15,
+    tracker: { ...tracker, sources: nextSources },
+  }
+}
+
 const migrations: Migration[] = [
   { version: 1, migrate: migrateV0ToV1 },
   { version: 2, migrate: migrateV1ToV2 },
@@ -360,6 +392,7 @@ const migrations: Migration[] = [
   { version: 12, migrate: migrateV11ToV12 },
   { version: 13, migrate: migrateV12ToV13 },
   { version: 14, migrate: migrateV13ToV14 },
+  { version: 15, migrate: migrateV14ToV15 },
 ]
 
 export function migrate(

@@ -247,4 +247,17 @@ describe('per-source snapshot commits', () => {
       contentChangedAt: now,
     })
   })
+
+  it('keeps previous curated trackers while source snapshots are still empty', () => {
+    const input = base()
+    input.previous = [
+      'http://tracker.example/announce',
+      'udp://dead.example:80/announce',
+    ]
+    const result = selectTrackers(input)
+    expect(result.effective).toEqual([
+      'http://tracker.example/announce',
+      'udp://dead.example:80/announce',
+    ])
+  })
 })

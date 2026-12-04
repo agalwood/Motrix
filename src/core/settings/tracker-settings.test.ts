@@ -42,7 +42,12 @@ describe('trackerSettingsSchema', () => {
     })
     expect(
       sources.filter((source) => source.enabled).map((source) => source.id)
-    ).toEqual(['ngosang-best', 'xiu2-best'])
+    ).toEqual([
+      'ngosang-best',
+      'ngosang-best-cdn',
+      'xiu2-best',
+      'xiu2-best-cdn',
+    ])
   })
 
   it('includes both enabled CDN blacklist sources in fresh defaults', () => {

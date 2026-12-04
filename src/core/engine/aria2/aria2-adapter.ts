@@ -189,7 +189,8 @@ export class Aria2Adapter implements EngineAdapter {
       'max-file-not-found': '0',
       'bt-load-saved-metadata': 'false',
       'bt-metadata-only': 'true',
-      // Unknown swarms must not inherit ambient supplemental trackers.
+      // Clear ambient global trackers first; prepareCreation then decides
+      // owned supplements (including curated lists for unresolved magnets).
       'bt-tracker': '',
       'bt-exclude-tracker': '',
       dir: metadataDir,

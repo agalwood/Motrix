@@ -6,7 +6,13 @@
 
 Cursor 于 2026-12-04 从 `a7868946`（`refs/checkpoints/mydownloader-grok-handover`）接手。业务代码未改动，仍以 `ba936d79` 为准。优先范围见 [TODO.md](TODO.md) 的「当前接手计划」。隔离证据：`output/ci/cursor-bt-phase0/`。
 
-阶段 0–3 结论：同二进制 aria2 下 Raspberry Pi 带 Tracker 磁力约 5 秒取得元数据；Ubuntu 26.04.1 带 Tracker 磁力有 Peer 但元数据为 0（种群限制）；公网 DHT／STUN 超时且路由经 `singbox_tun`，IPv4 环回 KRPC 与 UDP DNS/53 成功。阶段 4 暂无必须提交的程序缺陷。打包 GUI 复测受便携 `data/` 与正在运行的正式实例限制，未结束用户进程。交回 Codex 时请先读 [TEST_REPORT.md](TEST_REPORT.md) 新增「Cursor 接手对照」与该目录下的 `report.zh-CN.md`。
+阶段 0–3 结论见上文与 `output/ci/cursor-bt-phase0/`。随后定位并修复导致磁力长期超时的程序缺陷（设置版本现为 **15**）：
+
+1. 未解析磁力在元数据阶段可使用策展 Tracker（私有种子仍不附加）。
+2. 默认启用 jsDelivr CDN Tracker 源，并对既有配置做 v14→v15 迁移。
+3. `reselect()` 在尚无 source snapshot 时保留上一轮有效 Tracker，避免启动同步清空列表。
+
+隔离 Electron 实测：HTTPS 清单完成；仅含失效 Tracker 的 Raspberry Pi 磁力约 28 秒取得元数据并转入下载（`bt-tracker` 已写入策展项）。用户可用 `pnpm.cmd run build:electron` 后的 `Start-MyDownloader.cmd` 或 `pnpm.cmd start` 运行修复版；勿覆盖未备份的正式安装目录。
 
 ## 接手与交回
 
