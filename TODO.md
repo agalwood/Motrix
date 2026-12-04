@@ -13,7 +13,7 @@
 | 2 公网磁力对照 | 合法样本分层测 Tracker → Peer → 元数据；同二进制 aria2 独立对照 | 每样本限速/限时；结论标明程序/网络/种群 | 完成（引擎对照） |
 | 3 DHT／UDP | IPv4 环回 vs 公网引导；DNS/STUN 对照 | 不改防火墙/系统代理/VPN | 完成（本机路径） |
 | 4 最小修复 | 磁力元数据策展 Tracker + CDN 源 + reselect 保留 | 定向单测 + 隔离 Electron HTTPS/磁力通过 | 完成 |
-| 5 检查点 | 更新交接文档并打 `refs/checkpoints/` | `refs/checkpoints/mydownloader-cursor-magnet-fix` | 进行中 |
+| 5 检查点 | 更新交接文档并打 `refs/checkpoints/` | `refs/checkpoints/mydownloader-cursor-magnet-fix`（`c207ece7`） | 完成 |
 
 阶段 2/3 摘要：Raspberry + Tracker 元数据成功；Ubuntu + Tracker 有 Peer 无元数据；公网 DHT／STUN 超时且经 `singbox_tun`；IPv4 环回 KRPC 与 UDP DNS 成功。打包 GUI 因便携 `data/` 与用户正式实例未复测。详见 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
 
