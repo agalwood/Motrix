@@ -2902,6 +2902,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Last ned alle filer fra magnetlenkene denne gangen",
       "parseAsVideo": "Behandle som video",
       "parseAsVideoDesc": "Bruk yt-dlp til å hente medieinnhold fra siden bare for denne oppgaven.",
       "extraHeaders": "Ekstra headere",

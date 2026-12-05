@@ -1060,6 +1060,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "今回はマグネットリンクの全ファイルをダウンロードする",
       "parseAsVideo": "動画として解析",
       "parseAsVideoDesc": "このタスクだけ yt-dlp を使ってページからメディアを抽出します。",
       "extraHeaders": "追加ヘッダー",

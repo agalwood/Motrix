@@ -185,6 +185,7 @@ export function AddTaskForm({
   const bodyRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [askMagnetFiles, setAskMagnetFiles] = useState(false)
   const [askMedia, setAskMedia] = useState(false)
   const [pickerIds, setPickerIds] = useState<string[] | null>(() =>
     defaultValues?.tab === 'links' && defaultValues.mediaSelectionId
@@ -229,7 +230,7 @@ export function AddTaskForm({
     refreshOnSettingsSave: true,
     load: async (stale, read) => {
       const settings = (await read(Queries.GetSettings)) as {
-        app?: { defaultSaveDir?: string }
+        app?: { defaultSaveDir?: string; magnetFileSelection?: boolean }
         media?: { ytdlpEnabled?: boolean; selectBeforeDownload?: boolean }
       }
       if (!stale()) {
@@ -242,6 +243,7 @@ export function AddTaskForm({
             shouldValidate: false,
           })
         }
+        setAskMagnetFiles(settings?.app?.magnetFileSelection === true)
         setMediaExtractionEnabled(settings?.media?.ytdlpEnabled === true)
         setAskMedia(settings?.media?.selectBeforeDownload === true)
       }
@@ -1007,6 +1009,7 @@ export function AddTaskForm({
                     setPickerIds(null)
                   }}
                   onTorrentFilesLoaded={handleLocalTorrentFilesLoaded}
+                  allowMagnetDownloadOption={askMagnetFiles}
                   allowVideoPageOption={mediaExtractionEnabled}
                 />
               )}
@@ -1136,6 +1139,7 @@ function TabsSection({
   onLeavePending,
   onTorrentFilesLoaded,
   allowVideoPageOption,
+  allowMagnetDownloadOption,
 }: {
   pending: ReactNode
   preview: ReactNode
@@ -1143,6 +1147,7 @@ function TabsSection({
   onLeavePending: () => void
   onTorrentFilesLoaded: (files: ParsedTorrentFile[]) => void
   allowVideoPageOption: boolean
+  allowMagnetDownloadOption: boolean
 }) {
   const { t } = useTranslation()
   const { setValue } = useFormContext<AddTaskFormValues>()
@@ -1169,6 +1174,7 @@ function TabsSection({
       >
         {pending || (
           <LinksTabPanel
+            allowMagnetDownloadOption={allowMagnetDownloadOption}
             allowVideoPageOption={allowVideoPageOption}
             preview={preview}
           />

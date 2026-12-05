@@ -822,6 +822,23 @@ describe('buildCommandHandlers', () => {
     expect(ctx.rpcClient.addUri).not.toHaveBeenCalled()
   })
 
+  it('downloads a magnet directly for one submission with file selection enabled', async () => {
+    const ctx = fakeCtx()
+    // @ts-expect-error partial ctx
+    const handlers = buildCommandHandlers(ctx)
+    const uri = `magnet:?xt=urn:btih:${'a'.repeat(40)}`
+    const result = await handlers[Commands.CreateTask]?.({
+      type: 'bt',
+      payload: { kind: 'magnet', uri, skipFileSelection: true },
+      selectedFiles: [],
+      saveDir: '/downloads',
+    })
+    expect(result).toMatchObject({ outcome: 'created' })
+    expect(ctx.magnetTracker.submit).not.toHaveBeenCalled()
+    expect(ctx.rpcClient.addUri).toHaveBeenCalled()
+    expect(ctx.settingsManager.update).not.toHaveBeenCalled()
+  })
+
   it('admits a magnet selection swap through the canonical task lock', async () => {
     const ctx = fakeCtx()
     ctx.motrixDatabase = {

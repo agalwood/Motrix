@@ -53,11 +53,11 @@ describe('RendererIntents', () => {
       show: vi.fn(),
       broadcast: vi.fn(),
     } as unknown as WindowManager
-    setupEventForwarding(bus, windows, () => [], f.intents)
+    setupEventForwarding(bus, windows, vi.fn(), () => [], f.intents)
     f.ready()
     const payload = { taskId: 'metadata-task' }
     f.setTaskStatus(payload.taskId, TaskStatus.MetadataReady)
-    bus.emit(Events.MagnetFileSelection, payload)
+    f.intents.deliver('add-task', Events.MagnetFileSelection, payload)
     expect(f.send).toHaveBeenCalledOnce()
     const first = f.send.mock.calls[0][1]
     f.intents.acknowledge('add-task', f.generation(), first.id)

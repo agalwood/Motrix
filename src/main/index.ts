@@ -274,6 +274,7 @@ import {
   LiquidGlassController,
   shouldEnableLiquidGlassByDefault,
 } from './window/liquid-glass'
+import { MagnetSelectionQueue } from './window/magnet-selection-queue'
 import { createRendererRecoveryRuntime } from './window/renderer-recovery-runtime'
 import { initializeRendererUrlPolicy } from './window/renderer-url-policy'
 import { WindowManager } from './window/window-manager'
@@ -1902,6 +1903,26 @@ async function initializeMainProcess(): Promise<void> {
     isMagnetSelectionPending: (taskId) =>
       taskManager.getById(taskId)?.status === TaskStatus.MetadataReady,
   })
+  const magnetSelections = new MagnetSelectionQueue({
+    canOpen: () =>
+      mainProcessWork.isAccepting() &&
+      gate.isAccepted() &&
+      !rendererRecovery?.supervisor.isWindowOpen('add-task'),
+    isPending: (id) =>
+      taskManager.getById(id)?.status === TaskStatus.MetadataReady,
+    read: async (id) => magnetTracker?.getFileSelection(id),
+    show: (selection) => {
+      windowManager.show('add-task')
+      rendererRecovery?.intents.deliver(
+        'add-task',
+        Events.MagnetFileSelection,
+        selection,
+        () => selection
+      )
+    },
+    onReadError: (taskId, error) =>
+      log.warn({ taskId, error }, 'Could not reopen queued magnet selection'),
+  })
   windowManager = new WindowManager({
     lifecycle: rendererRecovery.supervisor,
     canPrewarm: () => rendererRecovery?.supervisor.canPrewarm ?? true,
@@ -1915,7 +1936,16 @@ async function initializeMainProcess(): Promise<void> {
     onUserDismiss: (id) => {
       rendererRecovery?.intents.clear(id)
       rendererRecovery?.submissions.dismiss(id)
-      if (id === 'add-task') protocolManager.resetDialogState()
+      if (id === 'add-task') {
+        protocolManager.resetDialogState()
+        magnetSelections.dismiss()
+        // Let closeAndRecycle finish prewarming and handing focus back to main.
+        setImmediate(() =>
+          runShellAsyncWork('queued magnet selection', () =>
+            magnetSelections.openNext()
+          )
+        )
+      }
       if (id === 'onboarding' && !gate.isAccepted())
         requestForcedQuit('onboarding-window-closed')
     },
@@ -1960,6 +1990,7 @@ async function initializeMainProcess(): Promise<void> {
   setupEventForwarding(
     eventBus,
     windowManager,
+    (selection) => magnetSelections.offer(selection),
     () => getHiddenNotificationKinds(settingsManager.getApp()),
     rendererRecovery.intents
   )

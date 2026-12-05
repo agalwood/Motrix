@@ -2902,6 +2902,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Deze keer alle bestanden van magnetlinks downloaden",
       "parseAsVideo": "Verwerken als video",
       "parseAsVideoDesc": "Gebruik yt-dlp alleen voor deze taak om media uit de pagina te halen.",
       "extraHeaders": "Extra headers",

@@ -1,16 +1,20 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import type { Page } from '@playwright/test'
 import { ADD_TASK_COLLAPSED_HEIGHT } from '../src/shared/constants/add-task'
+import { Commands } from '../src/shared/protocol/commands'
 import { Queries } from '../src/shared/protocol/queries'
 import {
   type DownloadTask,
+  TaskInstancePhase,
   TaskStatus,
   TaskType,
 } from '../src/shared/types/task'
 import {
   expect,
   findAddTaskWindow,
+  launchMotrix,
   test,
   waitForEngineReady,
 } from './fixtures/electron-app'
@@ -358,6 +362,125 @@ test.describe('add task', () => {
       ).toBeDisabled()
     } finally {
       await removeAllTasks(mainWindow).catch(() => undefined)
+    }
+  })
+
+  test('queued magnet selections preserve an open draft and survive native window dismissal', async ({
+    userDataDir,
+    rpcPort,
+  }) => {
+    const setup = await launchMotrix({ userDataDir, rpcPort })
+    try {
+      await waitForEngineReady(await setup.firstWindow())
+    } finally {
+      await setup.close()
+    }
+    const names = ['first.bin', 'second.bin']
+    const paths = await writeTorrentFixtures(userDataDir, names)
+    const db = new DatabaseSync(path.join(userDataDir, 'motrix.db'))
+    try {
+      for (const [index, name] of names.entries()) {
+        const hash = String(index + 1).repeat(40)
+        db.prepare(`INSERT INTO tasks (motrix_id, name, task_type, created_at, updated_at, final_path, info_hash, torrent_meta_path, agg_status)
+          VALUES (?, ?, 'magnet', 1000, 1000, ?, ?, ?, ?)`).run(
+          name,
+          name,
+          userDataDir,
+          hash,
+          paths[index],
+          TaskStatus.MetadataReady
+        )
+        db.prepare(`INSERT INTO task_instances (instance_id, motrix_id, phase, status, uris, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, 1000, 1000)`).run(
+          `meta-${name}`,
+          name,
+          TaskInstancePhase.MagnetMetadataResolution,
+          TaskStatus.MetadataReady,
+          JSON.stringify([`magnet:?xt=urn:btih:${hash}`])
+        )
+      }
+    } finally {
+      db.close()
+    }
+
+    const app = await launchMotrix({ userDataDir, rpcPort })
+    try {
+      const main = await app.firstWindow()
+      await waitForEngineReady(main)
+      await main.getByRole('button', { name: 'New task' }).click()
+      const draft = await findAddTaskWindow(app)
+      const urls = draft.getByRole('textbox', { name: 'URLs' })
+      await urls.fill('https://example.com/unfinished')
+      // Reopening saved metadata emits the same host event as a fresh resolution.
+      await main.evaluate(
+        async ({ channel, names }) => {
+          for (const id of names) await window.motrix.invoke(channel, id)
+        },
+        { channel: Commands.ReopenMagnetFileSelection, names }
+      )
+      await expect(urls).toHaveValue('https://example.com/unfinished')
+      await Promise.all([
+        draft.waitForEvent('close'),
+        draft.getByRole('button', { name: 'Cancel', exact: true }).click(),
+      ])
+      const first = await findAddTaskWindow(app)
+      await expect(
+        first.getByText(names[0], { exact: true }).first()
+      ).toBeVisible()
+      const file = first.getByRole('checkbox', { name: names[0], exact: true })
+      await file.uncheck()
+      await main.evaluate(
+        ({ channel, id }) => window.motrix.invoke(channel, id),
+        { channel: Commands.ReopenMagnetFileSelection, id: names[0] }
+      )
+      await expect(file).not.toBeChecked()
+      const native = await app.browserWindow(first)
+      await Promise.all([
+        first.waitForEvent('close'),
+        native.evaluate((win) => win.close()),
+      ])
+      const second = await findAddTaskWindow(app)
+      await expect(
+        second.getByText(names[1], { exact: true }).first()
+      ).toBeVisible()
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('downloads two magnets directly for one batch and restores the default on reopen', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    const hashes = ['1'.repeat(40), '2'.repeat(40)]
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const page = await findAddTaskWindow(electronApp)
+    await page.getByRole('textbox', { name: 'URLs' }).fill(hashes.join('\n'))
+    await page
+      .getByRole('checkbox', { name: /all files from magnet links/i })
+      .check()
+    await page.getByRole('button', { name: 'Download', exact: true }).click()
+    try {
+      await expect
+        .poll(async () => {
+          const tasks = (await mainWindow.evaluate(
+            (channel) => window.motrix.invoke(channel),
+            Queries.ListTasks
+          )) as DownloadTask[]
+          return tasks
+            .filter((task) => hashes.includes(task.infoHash ?? ''))
+            .map((task) => task.instances[0]?.phase)
+        })
+        .toEqual([TaskInstancePhase.BtDownload, TaskInstancePhase.BtDownload])
+      await mainWindow.getByRole('button', { name: 'New task' }).click()
+      const reopened = await findAddTaskWindow(electronApp)
+      await reopened.getByRole('textbox', { name: 'URLs' }).fill('3'.repeat(40))
+      await expect(
+        reopened.getByRole('checkbox', { name: /all files from magnet links/i })
+      ).not.toBeChecked()
+    } finally {
+      await removeAllTasks(mainWindow)
     }
   })
 

@@ -359,6 +359,15 @@ export class RendererSupervisor implements WindowLifecycle {
     // business rejection or a bad route into an automatic document restart.
   }
 
+  isWindowOpen(id: WindowId): boolean {
+    const slot = this.slots.get(id)
+    return Boolean(
+      slot?.win &&
+        !slot.win.isDestroyed() &&
+        (slot.requestedShow || slot.win.isVisible() || slot.win.isMinimized())
+    )
+  }
+
   hasCapability(id: WindowId, capability: RendererCapability): boolean {
     const slot = this.slots.get(id)
     return Boolean(

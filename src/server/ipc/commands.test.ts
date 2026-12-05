@@ -1421,6 +1421,40 @@ describe('server Commands.CreateTask magnet metadata selection', () => {
       selection: null,
     })
   })
+
+  it('applies duplicate admission when a request skips file selection', async () => {
+    const ctx = makeFakeCtx()
+    const infoHash = 'a'.repeat(40)
+    const active = makeDownloadTask({
+      id: 'existing',
+      type: TaskType.Bt,
+      infoHash,
+    })
+    ctx.taskManager.getAll = vi.fn(() => [active])
+    const handlers = buildServerCommandHandlers(
+      ctx as unknown as ServerCommandContext
+    )
+    const result = await handlers[Commands.CreateTask]?.({
+      type: 'bt',
+      payload: {
+        kind: 'magnet',
+        uri: `magnet:?xt=urn:btih:${infoHash}`,
+        skipFileSelection: true,
+      },
+      selectedFiles: [],
+      saveDir: '/downloads',
+    })
+    expect(result).toMatchObject({
+      outcome: 'conflict',
+      conflict: { existingTaskId: active.id, reason: 'active-info-hash' },
+    })
+    expect(ctx.downloadPathPolicy.prepareSaveDir).toHaveBeenCalledWith(
+      '/downloads'
+    )
+    expect(ctx.magnetTracker.submit).not.toHaveBeenCalled()
+    expect(ctx.settingsManager.update).not.toHaveBeenCalled()
+  })
+
   it('submits bare magnet to metadata selection when enabled', async () => {
     const ctx = makeFakeCtx()
     const handlers = buildServerCommandHandlers(

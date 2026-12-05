@@ -40,6 +40,7 @@ const linksTabSchema = z.object({
   // Bound to the selected page so editing the URL cannot transfer the opt-in.
   parseAsVideoUrl: z.string().optional(),
   parseAsVideoUrls: z.array(z.string()).optional(),
+  downloadAllMagnetFiles: z.boolean().optional(),
   mediaSelectionId: z.uuid().optional(),
   saveDir: z.string().min(1, { message: 'task.add.errors.saveDirRequired' }),
   filename: z.string().optional(),
@@ -115,6 +116,7 @@ const btTaskRequestSchema = z
       z.object({
         kind: z.literal('magnet'),
         uri: z.string().startsWith('magnet:?'),
+        skipFileSelection: z.literal(true).optional(),
       }),
     ]),
     selectedFiles: z.array(z.number().int().nonnegative()).default([]),
@@ -356,7 +358,11 @@ export function formValuesToTaskCreateRequest(
     if (uris.length === 1 && uris[0]?.startsWith('magnet:?')) {
       return {
         type: 'bt',
-        payload: { kind: 'magnet', uri: uris[0] },
+        payload: {
+          kind: 'magnet',
+          uri: uris[0],
+          ...(v.downloadAllMagnetFiles && { skipFileSelection: true }),
+        },
         selectedFiles: [],
         saveDir: v.saveDir,
         dlLimit: undefined,

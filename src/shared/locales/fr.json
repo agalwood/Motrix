@@ -2922,6 +2922,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Télécharger tous les fichiers des liens magnet cette fois-ci",
       "parseAsVideo": "Analyser comme une vidéo",
       "parseAsVideoDesc": "Utiliser yt-dlp pour extraire le contenu multimédia de la page uniquement pour cette tâche.",
       "extraHeaders": "En-têtes supplémentaires",

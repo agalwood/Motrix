@@ -1060,6 +1060,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Unduh semua berkas dari tautan magnet kali ini",
       "parseAsVideo": "Proses sebagai video",
       "parseAsVideoDesc": "Gunakan yt-dlp untuk mengekstrak media dari halaman hanya untuk tugas ini.",
       "extraHeaders": "Header tambahan",
