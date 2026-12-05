@@ -610,6 +610,7 @@
         "seeding": "做种中",
         "paused": "已暂停",
         "completed": "已完成",
+        "outputMissing": "文件不存在",
         "error": "错误"
       },
       "column": {
@@ -893,6 +894,7 @@
         "queueTaskStarted": "任务已不在等待队列中。",
         "queueMoveHint": "队列位置决定等待任务的启动顺序，列排序单独保存。",
         "queueBoundary": "所选任务已到达队列边界",
+        "refreshFiles": "刷新文件状态",
         "queueMoved": "已调整等待队列",
         "moveQueueDown": "在队列中下移",
         "moveQueueUp": "在队列中上移",
@@ -1824,6 +1826,7 @@
       "defaultDownloadFolder": "默认保存位置",
       "autofillFromClipboard": "自动填入剪贴板链接",
       "fillInLinksWhenOpeningNewTask": "新建任务时，自动填入已复制的链接。",
+      "manualFileRefresh": "仅在手动刷新时检查已下载文件",
       "openingView": "打开下载页时显示",
       "rememberLastSelection": "记住上次选择",
       "saveFolders": "保存位置",

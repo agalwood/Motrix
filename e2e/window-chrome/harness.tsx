@@ -140,6 +140,8 @@ function MainWindow() {
               tasks={[]}
               selection={useDownloadsSelection}
               onHideInspector={() => {}}
+              onRefresh={() => {}}
+              refreshDisabled={false}
               query={query}
               onQueryChange={setQuery}
               types={types}

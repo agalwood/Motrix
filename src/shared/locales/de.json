@@ -613,6 +613,7 @@
         "seeding": "Seeding",
         "paused": "Pausiert",
         "completed": "Abgeschlossen",
+        "outputMissing": "Datei fehlt",
         "error": "Fehler"
       },
       "column": {
@@ -905,6 +906,7 @@
         "queueTaskStarted": "Die Aufgabe befindet sich nicht mehr in der Warteschlange.",
         "queueMoveHint": "Die Position in der Warteschlange bestimmt, welcher wartende Download als Nächstes startet. Die Spaltensortierung wird separat gespeichert.",
         "queueBoundary": "Die Auswahl befindet sich bereits am Ende oder Anfang der Warteschlange",
+        "refreshFiles": "Dateistatus aktualisieren",
         "queueMoved": "Warteschlange aktualisiert",
         "moveQueueDown": "In Warteschlange nach unten",
         "moveQueueUp": "In Warteschlange nach oben",
@@ -1838,6 +1840,7 @@
       "defaultDownloadFolder": "Standard-Download-Ordner",
       "autofillFromClipboard": "Links aus der Zwischenablage automatisch einfügen",
       "fillInLinksWhenOpeningNewTask": "Kopierte Links beim Öffnen einer neuen Aufgabe einfügen.",
+      "manualFileRefresh": "Heruntergeladene Dateien nur beim manuellen Aktualisieren prüfen",
       "openingView": "Beim Öffnen der Downloads anzeigen",
       "rememberLastSelection": "Letzte Auswahl merken",
       "saveFolders": "Speicherordner",

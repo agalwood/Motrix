@@ -610,6 +610,7 @@
         "seeding": "シード中",
         "paused": "一時停止中",
         "completed": "完了",
+        "outputMissing": "ファイルが見つかりません",
         "error": "エラー"
       },
       "column": {
@@ -893,6 +894,7 @@
         "queueTaskStarted": "このタスクは待機キューにありません。",
         "queueMoveHint": "待機キュー内の位置によって、次に開始するダウンロードが決まります。列による並べ替えは別に保存されます。",
         "queueBoundary": "選択したタスクはすでにキューの端にあります",
+        "refreshFiles": "ファイルの状態を更新",
         "queueMoved": "待機キューを更新しました",
         "moveQueueDown": "キュー内で下へ移動",
         "moveQueueUp": "キュー内で上へ移動",
@@ -1824,6 +1826,7 @@
       "defaultDownloadFolder": "既定のダウンロードフォルダー",
       "autofillFromClipboard": "クリップボードからリンクを自動入力",
       "fillInLinksWhenOpeningNewTask": "新規タスクを開くと、コピーしたリンクを貼り付けます。",
+      "manualFileRefresh": "手動で更新したときだけダウンロード済みファイルを確認する",
       "openingView": "ダウンロード画面を開いたときの表示",
       "rememberLastSelection": "前回の選択を記憶",
       "saveFolders": "保存フォルダー",

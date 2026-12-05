@@ -613,6 +613,7 @@
         "seeding": "Visszaosztás",
         "paused": "Szüneteltetve",
         "completed": "Befejezve",
+        "outputMissing": "A fájl hiányzik",
         "error": "Hiba"
       },
       "column": {
@@ -905,6 +906,7 @@
         "queueTaskStarted": "A feladat már nincs a várakozási sorban.",
         "queueMoveHint": "A várakozási sorban elfoglalt hely határozza meg, melyik letöltés indul el következőként. Az oszlopok rendezése ettől függetlenül kerül mentésre.",
         "queueBoundary": "A kijelölés már a várakozási sor szélén van",
+        "refreshFiles": "Fájlállapot frissítése",
         "queueMoved": "A várakozási sor frissítve",
         "moveQueueDown": "Lejjebb a várakozási sorban",
         "moveQueueUp": "Feljebb a várakozási sorban",
@@ -1838,6 +1840,7 @@
       "defaultDownloadFolder": "Alapértelmezett letöltési mappa",
       "autofillFromClipboard": "Hivatkozások automatikus beillesztése a vágólapról",
       "fillInLinksWhenOpeningNewTask": "Másolt hivatkozások beillesztése új feladat megnyitásakor.",
+      "manualFileRefresh": "Letöltött fájlok ellenőrzése csak kézi frissítéskor",
       "openingView": "A letöltések megnyitásakor megjelenő nézet",
       "rememberLastSelection": "Legutóbbi választás megjegyzése",
       "saveFolders": "Mentési mappák",

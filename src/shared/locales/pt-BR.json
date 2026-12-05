@@ -616,6 +616,7 @@
         "seeding": "Semeando",
         "paused": "Pausado",
         "completed": "Concluído",
+        "outputMissing": "Arquivo não encontrado",
         "error": "Erro"
       },
       "column": {
@@ -917,6 +918,7 @@
         "queueTaskStarted": "A tarefa não está mais na fila de espera.",
         "queueMoveHint": "A posição na fila determina qual download em espera será iniciado a seguir. A ordenação das colunas é salva separadamente.",
         "queueBoundary": "A seleção já está no limite da fila nessa direção",
+        "refreshFiles": "Atualizar o status dos arquivos",
         "queueMoved": "Fila de espera atualizada",
         "moveQueueDown": "Descer na fila",
         "moveQueueUp": "Subir na fila",
@@ -1852,6 +1854,7 @@
       "defaultDownloadFolder": "Pasta de download padrão",
       "autofillFromClipboard": "Preencher links da área de transferência",
       "fillInLinksWhenOpeningNewTask": "Cola os links copiados ao abrir uma nova tarefa.",
+      "manualFileRefresh": "Verificar os arquivos baixados apenas ao atualizar manualmente",
       "openingView": "Ao abrir os downloads, mostrar",
       "rememberLastSelection": "Lembrar a última seleção",
       "saveFolders": "Pastas de destino",

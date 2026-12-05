@@ -240,6 +240,7 @@ export interface MotrixAppSettings {
   directoryPreferences: DirectoryPreferences
   defaultSaveDir: string
   downloadsOpeningView: DownloadsOpeningView
+  manualFileRefresh: boolean
   /** Desktop task file deletion only; the server always deletes directly. */
   fileDeletionMode: FileDeletionMode
   notifyOnComplete: boolean

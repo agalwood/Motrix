@@ -613,6 +613,7 @@
         "seeding": "Paylaşılıyor",
         "paused": "Duraklatıldı",
         "completed": "Tamamlandı",
+        "outputMissing": "Dosya bulunamadı",
         "error": "Hata"
       },
       "column": {
@@ -905,6 +906,7 @@
         "queueTaskStarted": "Görev artık bekleme kuyruğunda değil.",
         "queueMoveHint": "Kuyruk konumu, bekleyen indirmelerden hangisinin önce başlayacağını belirler. Sütun sıralaması ayrıca kaydedilir.",
         "queueBoundary": "Seçim zaten kuyruğun sınırında",
+        "refreshFiles": "Dosya durumunu yenile",
         "queueMoved": "Bekleme kuyruğu güncellendi",
         "moveQueueDown": "Kuyrukta Aşağı Taşı",
         "moveQueueUp": "Kuyrukta Yukarı Taşı",
@@ -1838,6 +1840,7 @@
       "defaultDownloadFolder": "Varsayılan indirme klasörü",
       "autofillFromClipboard": "Panodaki bağlantıları otomatik doldur",
       "fillInLinksWhenOpeningNewTask": "Yeni görev açılırken kopyalanan bağlantılar otomatik olarak yapıştırılır.",
+      "manualFileRefresh": "İndirilen dosyaları yalnızca elle yenileme sırasında denetle",
       "openingView": "İndirmeler açıldığında göster",
       "rememberLastSelection": "Son seçimi hatırla",
       "saveFolders": "Kayıt klasörleri",
