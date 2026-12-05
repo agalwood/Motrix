@@ -2922,6 +2922,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Descarcă de această dată toate fișierele din linkurile magnet",
       "parseAsVideo": "Procesează ca videoclip",
       "parseAsVideoDesc": "Folosește yt-dlp pentru a extrage conținutul media din pagină doar pentru această sarcină.",
       "extraHeaders": "Antete suplimentare",

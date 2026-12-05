@@ -630,6 +630,47 @@ describe('AddTaskForm', () => {
     )
   })
 
+  it('applies the download-all choice to just the magnet lines in this submission', async () => {
+    const user = userEvent.setup()
+    const hash = 'a'.repeat(40)
+    invokeMock.mockImplementation(async (channel) =>
+      channel === Queries.GetSettings
+        ? { app: { magnetFileSelection: true } }
+        : { gid: 'test-gid' }
+    )
+    renderForm({
+      defaultValues: {
+        tab: 'links',
+        urls: `${hash}\nhttps://example.com/file`,
+        saveDir: '/d',
+      },
+    })
+    const choice = await screen.findByRole('checkbox', {
+      name: /all files from magnet links/i,
+    })
+    expect(choice).not.toBeChecked()
+    await user.click(choice)
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    await waitFor(() => {
+      const requests = invokeMock.mock.calls
+        .filter(([channel]) => channel === Commands.CreateTask)
+        .map(([, payload]) => payload)
+      expect(requests).toEqual([
+        expect.objectContaining({
+          payload: {
+            kind: 'magnet',
+            uri: `magnet:?xt=urn:btih:${hash}`,
+            skipFileSelection: true,
+          },
+        }),
+        expect.objectContaining({
+          type: 'http',
+          uris: ['https://example.com/file'],
+        }),
+      ])
+    })
+  })
+
   it('submits a typed hash as a BT task even without a blur or paste event', async () => {
     const user = userEvent.setup()
     const hash = 'a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc'

@@ -1072,6 +1072,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Bu sefer magnet bağlantılarındaki tüm dosyaları indir",
       "parseAsVideo": "Video olarak işle",
       "parseAsVideoDesc": "Yalnızca bu görev için sayfadaki medyayı yt-dlp ile ayıkla.",
       "extraHeaders": "Ek üstbilgiler",

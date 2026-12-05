@@ -2982,6 +2982,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "تنزيل كل ملفات روابط المغناطيس هذه المرة",
       "parseAsVideo": "تحليل الرابط كفيديو",
       "parseAsVideoDesc": "استخدم yt-dlp لاستخراج الوسائط من الصفحة لهذه المهمة فقط.",
       "extraHeaders": "ترويسات إضافية",

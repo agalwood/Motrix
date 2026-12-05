@@ -1072,6 +1072,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Ezúttal a magnet hivatkozások összes fájljának letöltése",
       "parseAsVideo": "Feldolgozás videóként",
       "parseAsVideoDesc": "A yt-dlp csak ennél a feladatnál nyeri ki a médiatartalmat az oldalról.",
       "extraHeaders": "További fejlécek",

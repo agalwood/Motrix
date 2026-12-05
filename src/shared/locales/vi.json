@@ -1060,6 +1060,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Lần này tải tất cả tệp từ liên kết magnet",
       "parseAsVideo": "Xử lý như video",
       "parseAsVideoDesc": "Chỉ dùng yt-dlp để trích xuất nội dung đa phương tiện từ trang cho tác vụ này.",
       "extraHeaders": "Tiêu đề bổ sung",

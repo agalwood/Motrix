@@ -77,13 +77,42 @@ function VideoPageOption({ enabled }: { enabled: boolean }) {
   )
 }
 
+function MagnetDownloadOption() {
+  const { t } = useTranslation()
+  const id = useId()
+  const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
+  const { field } = useController<AddTaskFormValues, 'downloadAllMagnetFiles'>({
+    name: 'downloadAllMagnetFiles',
+  })
+  const hasMagnet = useMemo(
+    () =>
+      analyzeDownloadInput(urls ?? '').some(
+        (line) => line.valid && line.url.startsWith('magnet:?')
+      ),
+    [urls]
+  )
+  if (!hasMagnet) return null
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={field.value === true}
+        onCheckedChange={field.onChange}
+      />
+      <Label htmlFor={id}>{t('task.add.downloadAllMagnetFiles')}</Label>
+    </div>
+  )
+}
+
 export function LinksTabPanel({
   advancedDefaultOpen = false,
   allowVideoPageOption = false,
+  allowMagnetDownloadOption = false,
   preview,
 }: {
   advancedDefaultOpen?: boolean
   allowVideoPageOption?: boolean
+  allowMagnetDownloadOption?: boolean
   preview?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -116,6 +145,7 @@ export function LinksTabPanel({
         </Alert>
       )}
       <UrlTextarea name="urls" autoFocus />
+      {allowMagnetDownloadOption && <MagnetDownloadOption />}
       <VideoPageOption enabled={allowVideoPageOption} />
       {preview}
       <DirectoryPicker

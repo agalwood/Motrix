@@ -1096,6 +1096,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Tym razem pobierz wszystkie pliki z linków magnet",
       "parseAsVideo": "Przetwórz jako wideo",
       "parseAsVideoDesc": "Użyj yt-dlp do wyodrębnienia multimediów ze strony tylko dla tego zadania.",
       "extraHeaders": "Dodatkowe nagłówki",

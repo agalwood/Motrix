@@ -2922,6 +2922,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Baixa tots els fitxers dels enllaços magnet aquesta vegada",
       "parseAsVideo": "Interpreta com a vídeo",
       "parseAsVideoDesc": "Utilitza el yt-dlp per extreure el contingut multimèdia de la pàgina només per a aquesta tasca.",
       "extraHeaders": "Capçaleres addicionals",

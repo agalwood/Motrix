@@ -1060,6 +1060,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "本次下载磁力链接中的全部文件",
       "parseAsVideo": "作为视频解析",
       "parseAsVideoDesc": "仅此任务使用 yt-dlp 从页面提取媒体。",
       "extraHeaders": "额外请求头",

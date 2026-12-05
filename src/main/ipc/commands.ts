@@ -1077,6 +1077,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
         } else if (req.payload.kind === 'magnet') {
           await activatePluginsForTask('magnet', req.payload.uri)
           if (
+            !req.payload.skipFileSelection &&
             req.selectedFiles.length === 0 &&
             settingsManager.getApp().magnetFileSelection
           ) {

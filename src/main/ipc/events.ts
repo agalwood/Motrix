@@ -1,7 +1,11 @@
 import type { EventBus } from '@core/events/event-bus'
 import { subscribeForwardableEvents } from '@core/events/forward-events'
 import { Events } from '@shared/protocol/events'
-import { magnetFileSelectionSettledPayloadSchema } from '@shared/schemas/add-task'
+import {
+  type MagnetFileSelectionPayload,
+  magnetFileSelectionPayloadSchema,
+  magnetFileSelectionSettledPayloadSchema,
+} from '@shared/schemas/add-task'
 import type { AppNotification } from '@shared/types/notification'
 import type { RendererIntents } from '../window/renderer-intents'
 import type { WindowManager } from '../window/window-manager'
@@ -9,10 +13,18 @@ import type { WindowManager } from '../window/window-manager'
 export function setupEventForwarding(
   eventBus: EventBus,
   windowManager: WindowManager,
+  offerMagnetSelection: (selection: MagnetFileSelectionPayload) => void,
   getHiddenNotificationKinds: () => readonly string[] = () => [],
   intents?: Pick<RendererIntents, 'deliver' | 'settleMagnetSelection'>
 ): void {
   subscribeForwardableEvents(eventBus, (channel, args) => {
+    // Web clients consume the raw event. On desktop only the queued window
+    // intent may hydrate a form, including when a hidden window is prewarmed.
+    if (channel === Events.MagnetFileSelection) {
+      const parsed = magnetFileSelectionPayloadSchema.safeParse(args[0])
+      if (parsed.success) offerMagnetSelection(parsed.data)
+      return
+    }
     if (channel === Events.MagnetFileSelectionSettled) {
       const settled = magnetFileSelectionSettledPayloadSchema.safeParse(args[0])
       if (settled.success) intents?.settleMagnetSelection(settled.data.taskId)
@@ -39,26 +51,6 @@ export function setupEventForwarding(
         const win = windowManager.get('main')
         if (win && !win.isDestroyed())
           win.webContents.send(Events.NavigateTo, ...args)
-      }
-    }
-  )
-
-  // Torrent — MagnetFileSelection opens AddTaskWindow with file selection
-  eventBus.on(
-    Events.MagnetFileSelection as Parameters<typeof eventBus.on>[0],
-    (...args) => {
-      windowManager.show('add-task')
-      if (intents)
-        intents.deliver(
-          'add-task',
-          Events.MagnetFileSelection,
-          args[0],
-          () => args[0]
-        )
-      else {
-        const win = windowManager.get('add-task')
-        if (win && !win.isDestroyed())
-          win.webContents.send(Events.MagnetFileSelection, ...args)
       }
     }
   )

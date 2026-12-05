@@ -28,6 +28,7 @@ describe.each([NotificationKinds.TaskComplete, NotificationKinds.TaskError])(
         setupEventForwarding(
           eventBus,
           { broadcast } as unknown as WindowManager,
+          vi.fn(),
           () => getHiddenNotificationKinds(settings)
         )
         const bridge = createOsNotificationBridge({
