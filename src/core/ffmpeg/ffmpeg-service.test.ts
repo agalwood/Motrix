@@ -58,6 +58,7 @@ describe('FfmpegService', () => {
     ).mock.calls[0] as [string, string[]]
 
     expect(bin).toBe('ffmpeg')
+    expect(args.slice(0, 4)).toEqual(['-f', 'mpegts', '-i', '/tmp/all.ts'])
     expect(args).toContain('-i')
     expect(args).toContain('/tmp/all.ts')
     expect(args).toContain('-c')
@@ -98,6 +99,26 @@ describe('FfmpegService', () => {
     const svc = new FfmpegService()
     const args = svc.buildArgs(NON_MPEGTS_JOB)
     expect(args.join(' ')).not.toContain('aac_adtstoasc')
+    expect(args.slice(0, 2)).toEqual(['-i', '/tmp/combined.mp4'])
+  })
+
+  it('scopes the MPEG-TS input format to video without overriding separate audio or output formats', () => {
+    const args = new FfmpegService().buildArgs({
+      ...VIDEO_ONLY_TS_JOB,
+      audioPath: '/tmp/audio.mp4',
+      format: 'mp4',
+    })
+    expect(args.slice(0, 6)).toEqual([
+      '-f',
+      'mpegts',
+      '-i',
+      '/tmp/all.ts',
+      '-i',
+      '/tmp/audio.mp4',
+    ])
+    expect(
+      args.slice(args.lastIndexOf('-f'), args.lastIndexOf('-f') + 2)
+    ).toEqual(['-f', 'mp4'])
   })
 
   it('(c2) extractAudio re-encodes the input to MP3: -vn, libmp3lame, no copy, no movflags', () => {

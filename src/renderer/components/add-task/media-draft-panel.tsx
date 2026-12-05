@@ -69,8 +69,12 @@ export function MediaDraftPanel({
     ask ||
     expanded ||
     draft.catalog?.defaultAvailable === false ||
+    !!draft.choice.sourceId ||
     draft.choice.height != null ||
     !!draft.choice.subtitles.length
+  const defaultSourceLabel = draft.catalog?.sources?.find(
+    (source) => source.id === draft.catalog?.defaultSourceId
+  )?.label
   const items = rows.map((row, index) => ({
     value: row.key,
     label: `${index + 1}. ${drafts.get(row.key)?.catalog?.title || row.url}`,
@@ -104,9 +108,11 @@ export function MediaDraftPanel({
           >
             <span>
               {t('mediaPicker.default')}
-              {draft.catalog?.defaultHeight
-                ? ` (${draft.catalog.defaultHeight}p)`
-                : ''}
+              {defaultSourceLabel
+                ? ` (${defaultSourceLabel})`
+                : draft.catalog?.defaultHeight
+                  ? ` (${draft.catalog.defaultHeight}p)`
+                  : ''}
             </span>
             <span>{t('mediaPicker.noSelection')}</span>
             <ChevronDownIcon className="size-3 shrink-0 opacity-60" />

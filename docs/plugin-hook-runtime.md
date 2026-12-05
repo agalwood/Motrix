@@ -1057,3 +1057,112 @@ implementation risk is platform support for held no-follow handles, directory
 durability, and atomic no-replace primitives; the specification requires an
 unsupported platform to fail closed. The design-review gate is therefore
 closed and implementation planning may begin.
+
+## 21. Resolved native HLS input
+
+An enabled `site-resolver` with required permission `http` may return an HLS
+result from its public `<pluginId>.resolve` command. Desktop and Server use
+the process-lifetime media coordinator, including when the browser bridge or
+Server remote Extension access is disabled. This contract
+is an addition to the host and is unavailable in releases through Motrix 2.5.2.
+
+The resolve command receives `url` and, when supplied by the caller, `cookies`.
+The host passes its configured `userAgent` only when the command's `argsSchema`
+declares that property. A selected preview height or source is forwarded as
+`height` or `sourceId` only to a resolve command that declares the corresponding
+property. Commands without these selection properties remain eligible for
+automatic resolution. Resolve invocations have a 35-second host timeout.
+
+```json
+{
+  "kind": "hls",
+  "playlist": "#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n",
+  "baseUrl": "https://media.example/episode/playlist.m3u8",
+  "headers": { "Referer": "https://page.example/episode" },
+  "keyHeaders": { "Authorization": "Bearer example-key-session" },
+  "container": "mp4",
+  "title": "Episode"
+}
+```
+
+`playlist` is decoded text in memory; the host never fetches `baseUrl`.
+Relative media, initialization and key references resolve against that URL.
+An optional `audio: { playlist, baseUrl }` supplies a separate audio rendition.
+Both inputs must be complete VOD media playlists with `#EXT-X-ENDLIST`;
+the plugin resolves master playlists before handoff. The native parser retains
+standard byte ranges and AES-128 key references. `container` defaults to
+`mp4`, with `mkv` and `ts` also accepted.
+
+Automatic plugin HLS handoff accepts one URL. Explicit yt-dlp format hints, manual
+page extraction and per-task proxy choices retain their existing extraction
+path; a plugin HLS result cannot override those selections.
+
+### Optional media preview and source selection
+
+A resolver may also expose a public `<pluginId>.preview` command. The host
+discovers it only on an enabled `site-resolver` with required permission `http`,
+a public resolve command and matching `hostPermissions`. Preview receives `url`
+and the configured `userAgent` when its own `argsSchema` declares that property.
+It may return `null` to decline the URL. Plugin previews use the existing media
+preview and selection queue independently of whether yt-dlp is installed or
+enabled; a per-task proxy excludes this plugin preview path.
+
+The result uses `MediaCatalog` metadata with `thumbnailUrl` instead of `cover`.
+It requires a non-empty `title`, `heights`, an empty `subtitles` array and a
+nullable `defaultHeight`. Optional fields are `duration`, `defaultAvailable`,
+`thumbnailUrl`, `sources` and `defaultSourceId`. For example:
+
+```json
+{
+  "title": "Episode",
+  "heights": [1080],
+  "subtitles": [],
+  "defaultHeight": 1080,
+  "thumbnailUrl": "https://media.example/episode/cover.jpg",
+  "sources": [
+    { "id": "primary", "label": "Source A", "height": 1080 },
+    { "id": "alternate", "label": "Source B", "height": 1080 }
+  ],
+  "defaultSourceId": "primary"
+}
+```
+
+`defaultHeight` must be present in `heights` unless it is `null`.
+`sources` contains at most 64 entries with unique IDs, non-empty labels and
+optional heights. IDs use 1-64 ASCII letters, digits, `_` or `-`, starting with
+a letter or digit; `defaultSourceId`, when supplied, must identify an entry.
+The host validates thumbnail URLs against the plugin's `hostPermissions` and
+fetches the image through its existing cover path.
+
+A source choice retains its exact ID even when multiple sources share a
+height. The host sends that ID to resolve without replacing it with a height;
+an unavailable explicit source does not fall back to another source or yt-dlp.
+Height-only choices remain available when the catalog has no named sources.
+
+### Native request authority and lifecycle
+
+The host derives request authority from the enabled plugin's `hostPermissions`
+and validates every base, init, segment and key URL before creating a task.
+Malformed or unauthorized HLS output rejects creation rather than falling
+back to downloading the source page. Headers are bounded and validated;
+protocol-controlled headers are removed, while explicit Cookie/Authorization
+can be supplied within the granted URL scope. `keyHeaders` defaults to
+`headers`. Browser cookies passed to the resolver are not automatically
+replayed to media hosts.
+
+Plugin segment and key redirects are rejected. Segment requests require an
+engine reporting `HttpRedirectPolicyV1` and use `max-http-redirect=0`; engines
+without this feature fail before a segment request. Optional `expiresAt` is a
+Unix millisecond timestamp, checked before new requests, retries and Resume.
+Already accepted requests may finish after expiry. There is no automatic
+credential refresh: expired input or exhausted retries becomes a native task
+error; resolve and submit again.
+
+One native HLS parent owns downloads, progress, queueing, bounded retry,
+Pause/Resume, decryption and FFmpeg finalization. Pause freezes scheduling,
+including pending engine admissions, before acknowledging. The decoded
+playlists and per-file progress are persisted as normal media metadata;
+headers, keys and request policy are not a durable replay recipe. Existing
+startup policy applies: unfinished media tasks become Error after restart
+and must be resolved/submitted again. This does not change `beforeCreate`
+or expose extension-only `download/submit` to plugins.

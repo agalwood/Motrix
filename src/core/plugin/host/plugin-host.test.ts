@@ -847,6 +847,75 @@ parentPort.on('message', (msg) => {
     await host.shutdown()
   })
 
+  it('applies a host-selected command budget without changing the default for other commands', async () => {
+    const host = new PluginHost({
+      registry,
+      stateStore,
+      capabilityHost: capHost,
+      workerScriptPath: workerPath,
+      appVersion: '2.5.0',
+      runtime: 'server',
+      hostLanguage: 'en-US',
+    })
+    try {
+      await host.activate('alice.demo')
+      const bridge = host.allActive()[0].bridge
+      const call = vi
+        .spyOn(bridge, 'callPlugin')
+        .mockResolvedValue({ ok: true })
+      await host.invokeCommand(
+        'alice.demo',
+        'alice.demo.resolve',
+        {},
+        { timeoutMs: 35_000 }
+      )
+      expect(call).toHaveBeenLastCalledWith('alice.demo.resolve', {}, 35_000)
+      await host.invokeCommand('alice.demo', 'alice.demo.preview', {})
+      expect(call).toHaveBeenLastCalledWith('alice.demo.preview', {})
+    } finally {
+      await host.shutdown()
+    }
+  })
+
+  it('allows a resolver to finish after ten seconds and still enforces its selected deadline', async () => {
+    const host = new PluginHost({
+      registry,
+      stateStore,
+      capabilityHost: capHost,
+      workerScriptPath: workerPath,
+      appVersion: '2.5.0',
+      runtime: 'server',
+      hostLanguage: 'en-US',
+    })
+    try {
+      await host.activate('alice.demo')
+      vi.useFakeTimers()
+      const resolve = host.invokeCommand(
+        'alice.demo',
+        'alice.demo.resolve',
+        {},
+        { timeoutMs: 35_000 }
+      )
+      const rejected = expect(resolve).rejects.toThrow(
+        'timed out after 35000ms'
+      )
+      let settled = false
+      void resolve
+        .finally(() => {
+          settled = true
+        })
+        .catch(() => {})
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(5_000)
+      await rejected
+      expect(settled).toBe(true)
+    } finally {
+      vi.useRealTimers()
+      await host.shutdown()
+    }
+  })
+
   // -------------------------------------------------------------------------
   // M5 — idle disposal (spec §7 L2149)
   // -------------------------------------------------------------------------

@@ -3,7 +3,7 @@
  *
  * A media resolver turns a page URL (a watch page, a post, an article with an
  * embedded player) into something the download engine can actually transfer.
- * Successful resolutions use one of two download paths:
+ * Kết quả dùng một trong ba đường tải:
  *
  *   - `mux`   — the media is delivered as separate video and audio streams
  *               (the normal case for adaptive streaming sites such as
@@ -12,9 +12,13 @@
  *   - `direct`— a single self-contained stream. The URL is swapped for the
  *               resolved stream URL and the normal HTTP download path runs.
  *
+ *   - `hls` — playlist đã giải mã được bàn giao cho native HLS coordinator.
+ *
  * A resolver returns null when it declines a URL. Once a media page has been
  * identified, an unavailable result stops submission and describes the failure.
  */
+
+import type { ResolvedHls } from '@core/plugin/resolve-to-hls'
 
 export interface MuxResolution {
   kind: 'mux'
@@ -36,7 +40,7 @@ export interface DirectResolution {
   durationSec?: number
 }
 
-export type MediaResolution = MuxResolution | DirectResolution
+export type MediaResolution = MuxResolution | DirectResolution | ResolvedHls
 
 /**
  * Quality requested by the submitter (parsed from `meta.qualityLabel` by the
@@ -59,6 +63,8 @@ export interface MediaResolveOptions {
   pageIntent?: boolean
   qualityHint?: MediaQualityHint
   signal?: AbortSignal
+  sourceId?: string
+  sourceKind?: 'hls'
 }
 
 export type MediaResolver = (

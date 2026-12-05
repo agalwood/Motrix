@@ -1,4 +1,8 @@
 import path from 'node:path'
+import {
+  admitMediaRequest,
+  type MediaRequestPolicy,
+} from '@core/media/media-request-policy'
 import type {
   InitSegment,
   MediaPart,
@@ -21,6 +25,7 @@ export interface SegmentAria2 {
       taskProxy?: string
       'max-tries'?: number
       'retry-wait'?: number
+      'max-http-redirect'?: number
     }
   ): Promise<string>
   forceRemove(gid: string): Promise<void>
@@ -173,6 +178,16 @@ export class SegmentDownloader {
   private rejectRun: ((err: Error) => void) | null = null
   /** Flag to guard against cancel-during-retry race: set when cancel() is called. */
   private cancelled = false
+  private paused = false
+  private pauseRequested = false
+  private queuedPauses = 0
+  private controlTail: Promise<void> = Promise.resolve()
+  private pauseGid: ((gid: string) => Promise<void>) | null = null
+  private readonly pausedGids = new Set<string>()
+  private readonly pendingPauses = new Map<string, Promise<void>>()
+  private continueRun: (() => void) | null = null
+  private requestPolicy: MediaRequestPolicy | undefined
+  private requestUrl: string | undefined
 
   private readonly pollScheduler: PollScheduler
   /** Stops the active byte-poll loop; null when no run is in flight. */
@@ -198,6 +213,94 @@ export class SegmentDownloader {
   /** Count of in-flight segment gids (allocation-free — for progress polling). */
   getActiveGidCount(): number {
     return this.activeGids.size
+  }
+
+  private async pauseActiveGid(gid: string): Promise<void> {
+    if (this.pausedGids.has(gid) || !this.activeGids.has(gid)) return
+    const pending = this.pendingPauses.get(gid)
+    if (pending) return pending
+    const operation = Promise.resolve()
+      .then(() => this.pauseGid?.(gid))
+      .then(() => {
+        if (this.activeGids.has(gid)) this.pausedGids.add(gid)
+      })
+      .catch((error) => {
+        if (this.activeGids.has(gid)) throw error
+      })
+      .finally(() => this.pendingPauses.delete(gid))
+    this.pendingPauses.set(gid, operation)
+    return operation
+  }
+
+  private enqueueControl(operation: () => Promise<void>): Promise<void> {
+    const pending = this.controlTail.then(operation)
+    this.controlTail = pending.catch(() => {})
+    return pending
+  }
+
+  pause(controlGid: (gid: string) => Promise<void>): Promise<void> {
+    // Đóng scheduler ngay khi nhận yêu cầu, trước khi chờ control trước đó.
+    this.pauseRequested = true
+    this.paused = true
+    this.queuedPauses++
+    return this.enqueueControl(async () => {
+      try {
+        await this.pauseNow(controlGid)
+      } finally {
+        this.queuedPauses--
+      }
+    })
+  }
+
+  private async pauseNow(
+    controlGid: (gid: string) => Promise<void>
+  ): Promise<void> {
+    if (this.cancelled) return
+    this.pauseGid = controlGid
+    await Promise.all(
+      [...this.activeGids].map((gid) => this.pauseActiveGid(gid))
+    )
+    // Đợi cả addUri đang pending; continuation của nó cũng phải pause GID mới.
+    while (this.pendingOperations.size > 0) {
+      await Promise.all([...this.pendingOperations])
+    }
+    await Promise.all(
+      [...this.activeGids].map((gid) => this.pauseActiveGid(gid))
+    )
+  }
+
+  resume(controlGid: (gid: string) => Promise<void>): Promise<void> {
+    this.pauseRequested = false
+    return this.enqueueControl(() => this.resumeNow(controlGid))
+  }
+
+  private async resumeNow(
+    controlGid: (gid: string) => Promise<void>
+  ): Promise<void> {
+    if (this.cancelled) return
+    if (this.requestPolicy) {
+      try {
+        if (this.requestUrl)
+          admitMediaRequest(this.requestUrl, this.requestPolicy)
+      } catch (error) {
+        this.rejectRun?.(error as Error)
+        throw error
+      }
+    }
+    await Promise.all(
+      [...this.pausedGids].map(async (gid) => {
+        if (!this.activeGids.has(gid)) return
+        try {
+          await controlGid(gid)
+        } catch (error) {
+          if (this.activeGids.has(gid)) throw error
+        }
+      })
+    )
+    this.pausedGids.clear()
+    this.paused = this.pauseRequested || this.queuedPauses > 0
+    this.pauseGid = null
+    if (!this.paused) this.continueRun?.()
   }
 
   /** Stop the byte-poll loop; idempotent, safe on every exit path. */
@@ -241,9 +344,16 @@ export class SegmentDownloader {
     headers: Record<string, string>,
     onProgress: (p: SegmentProgress) => void,
     onFileProgress?: (p: SegmentFileProgress) => void,
-    taskProxy?: string
+    taskProxy?: string,
+    requestPolicy?: MediaRequestPolicy
   ): Promise<{ initPath?: string; partPaths: string[] }> {
     this.cancelled = false
+    this.paused = false
+    this.pauseRequested = false
+    this.pauseGid = null
+    this.pausedGids.clear()
+    this.requestPolicy = requestPolicy
+    this.requestUrl = plan.init?.url ?? plan.segments[0]?.url
     this.rejectRun = null
     this.activeJobs.clear()
     this.activeGids.clear()
@@ -304,6 +414,7 @@ export class SegmentDownloader {
         this.rejectRun = reject
 
         const fail = (err: Error) => {
+          this.cancelled = true
           this.stopPolling()
           this.rejectRun = null
           reject(err)
@@ -345,7 +456,7 @@ export class SegmentDownloader {
         }
 
         const resolveWhenDone = () => {
-          if (completed !== total) return
+          if (completed !== total || this.paused) return
           this.stopPolling()
           this.rejectRun = null
           report()
@@ -358,6 +469,7 @@ export class SegmentDownloader {
           if (!job) return
           this.activeJobs.delete(gid)
           this.activeGids.delete(gid)
+          this.pausedGids.delete(gid)
           this.settlingGids.add(gid)
           const operation = (async () => {
             const ls = lastSeen.get(gid)
@@ -400,6 +512,7 @@ export class SegmentDownloader {
           if (!job) return
           this.activeJobs.delete(gid)
           this.activeGids.delete(gid)
+          this.pausedGids.delete(gid)
           this.settlingGids.add(gid)
           // A retry restarts this segment from zero; drop its cached bytes so
           // the active sum reflects only live in-flight segments.
@@ -421,7 +534,8 @@ export class SegmentDownloader {
               // Re-submit only after the failed durable row is gone. This also
               // keeps the semaphore count stable across retries.
               job.retriesLeft--
-              submitJob(job)
+              retryJobs.push(job)
+              drain()
             } else {
               fail(
                 new Error(`Segment download failed permanently: ${job.outPath}`)
@@ -488,6 +602,7 @@ export class SegmentDownloader {
         // Semaphore implementation
         let running = 0
         let nextJob = 0
+        const retryJobs: Job[] = []
 
         const submitJob = (job: Job) => {
           if (this.cancelled) {
@@ -498,13 +613,15 @@ export class SegmentDownloader {
           const operation = (async () => {
             let gid: string
             try {
+              if (requestPolicy) admitMediaRequest(job.part.url, requestPolicy)
               gid = await this.aria2.addUri([job.part.url], {
                 ...(taskProxy ? { taskProxy } : {}),
                 dir: this.tmpDir,
                 out: path.basename(job.outPath),
                 header: partHeaders.length > 0 ? partHeaders : undefined,
-                'max-tries': MAX_TRIES,
+                'max-tries': requestPolicy ? 1 : MAX_TRIES,
                 'retry-wait': RETRY_WAIT,
+                ...(requestPolicy ? { 'max-http-redirect': 0 } : {}),
               })
             } catch (err) {
               running--
@@ -519,6 +636,7 @@ export class SegmentDownloader {
             }
             this.activeJobs.set(gid, job)
             this.activeGids.add(gid)
+            if (this.paused) await this.pauseActiveGid(gid)
           })().catch((err: Error) => {
             // At this point addUri succeeded and cancellation owns the gid.
             // Keep run() cancelled; cancel() drains this rejected operation and
@@ -534,10 +652,19 @@ export class SegmentDownloader {
         }
 
         const drain = () => {
-          while (running < this.concurrency && nextJob < jobs.length) {
-            const next = jobs[nextJob++]
+          while (
+            !this.cancelled &&
+            !this.paused &&
+            running < this.concurrency &&
+            (retryJobs.length > 0 || nextJob < jobs.length)
+          ) {
+            const next = retryJobs.shift() ?? jobs[nextJob++]
             if (next !== undefined) submitJob(next)
           }
+        }
+        this.continueRun = () => {
+          drain()
+          resolveWhenDone()
         }
 
         // Start the byte poll and kick off the initial batch.

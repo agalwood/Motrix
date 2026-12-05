@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { SecretStore } from '@core/plugin/capabilities/secret-store'
+import type { PluginMediaPreview } from '@core/plugin/resolve-to-hls'
 import { LibsodiumSecretStore } from '@core/plugin/secret-store-libsodium'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { taskPersistenceGraph } from '@core/session/session-manager'
@@ -57,6 +58,7 @@ function fixture(auto = true) {
       inspect: vi.fn<ShellYtdlpResolver['inspect']>(async () => catalog),
       subtitles: vi.fn(async () => {}),
     },
+    pluginPreview: undefined as PluginMediaPreview | undefined,
     settings: () => ({
       ...DEFAULT_MEDIA_SETTINGS,
       ytdlpEnabled: true,
@@ -116,6 +118,164 @@ function fixture(auto = true) {
   }
 }
 describe('host-owned media selection', () => {
+  it('keeps same-height named sources distinct through a deferred selection and rejects missing sources', async () => {
+    const f = fixture(false)
+    const url = 'https://plugin.example/episode.html'
+    const pluginCatalog = {
+      title: 'Episode',
+      heights: [1080],
+      defaultHeight: 1080,
+      subtitles: [],
+      sources: [
+        { id: 'v1', label: 'Source V1', height: 1080 },
+        { id: 'v2', label: 'Source V2', height: 1080 },
+      ],
+    }
+    f.deps.pluginPreview = {
+      supports: (value) => value === url,
+      inspect: vi.fn(async () => pluginCatalog),
+    }
+    const q = f.start(),
+      previewId = randomUUID(),
+      id = randomUUID()
+    await q.preview({ action: 'inspect', id: previewId, url, explicit: false })
+    await q.handle({
+      action: 'prepare',
+      requests: [
+        {
+          type: 'http',
+          requestId: id,
+          uris: [url],
+          parseAsVideo: true,
+          saveDir: dir,
+        },
+      ],
+      options: {
+        [id]: {
+          previewId,
+          choice: { height: null, sourceId: 'v2', subtitles: [] },
+          mode: 'later',
+        },
+      },
+    })
+    expect(await q.handle({ action: 'list', catalogId: id })).toMatchObject([
+      { choice: { height: null, sourceId: 'v2' } },
+    ])
+    await expect(
+      q.handle({
+        action: 'confirm',
+        id,
+        choice: { height: null, sourceId: 'missing', subtitles: [] },
+      })
+    ).rejects.toThrow()
+    expect(f.deps.create).not.toHaveBeenCalled()
+    await q.handle({
+      action: 'confirm',
+      id,
+      choice: { height: null, sourceId: 'v2', subtitles: [] },
+    })
+    await vi.advanceTimersByTimeAsync(5)
+    expect(f.deps.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ mediaSourceId: 'v2' })
+    )
+    expect(f.deps.create.mock.calls[0][0]).not.toHaveProperty('mediaHeight')
+    expect(f.deps.tool.inspect).not.toHaveBeenCalled()
+  })
+
+  it('uses plugin metadata and selected height with yt-dlp disabled, without creating a task during preview', async () => {
+    const f = fixture(false)
+    const settings = f.deps.settings()
+    f.deps.settings = () => ({ ...settings, ytdlpEnabled: false })
+    const url = 'https://plugin.example/episode.html'
+    const pluginCatalog = {
+      title: 'Episode',
+      heights: [1080, 2160],
+      defaultHeight: 1080,
+      subtitles: [],
+    }
+    const inspect = vi.fn(async () => pluginCatalog)
+    f.deps.pluginPreview = { supports: (value) => value === url, inspect }
+    const q = f.start(),
+      previewId = randomUUID(),
+      id = randomUUID()
+    await expect(
+      q.preview({ action: 'supports', urls: [url, 'https://youtu.be/test'] })
+    ).resolves.toEqual([url])
+    expect(inspect).not.toHaveBeenCalled()
+    await expect(
+      q.preview({ action: 'inspect', id: previewId, url, explicit: false })
+    ).resolves.toEqual(pluginCatalog)
+    expect(f.tasks.getAll()).toHaveLength(0)
+    expect(f.deps.tool.inspect).not.toHaveBeenCalled()
+    await q.handle({
+      action: 'prepare',
+      requests: [
+        {
+          type: 'http',
+          requestId: id,
+          uris: [url],
+          parseAsVideo: true,
+          saveDir: dir,
+        },
+      ],
+      options: {
+        [id]: {
+          previewId,
+          choice: { height: 2160, subtitles: [] },
+          mode: 'download',
+        },
+      },
+    })
+    await vi.advanceTimersByTimeAsync(5)
+    expect(f.deps.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ mediaHeight: 2160, uris: [url] })
+    )
+    await expect(
+      q.preview({
+        action: 'inspect',
+        id: randomUUID(),
+        url: 'https://youtu.be/test',
+        explicit: false,
+      })
+    ).rejects.toThrow('disabled')
+  })
+
+  it('rejects a plugin disabled after preview instead of falling back to yt-dlp', async () => {
+    const f = fixture(false)
+    f.deps.settings = () => ({ ...DEFAULT_MEDIA_SETTINGS, ytdlpEnabled: false })
+    let enabled = true
+    const url = 'https://plugin.example/episode.html'
+    f.deps.pluginPreview = {
+      supports: () => enabled,
+      inspect: vi.fn(async () => ({
+        title: 'Episode',
+        heights: [1080],
+        defaultHeight: 1080,
+        subtitles: [],
+      })),
+    }
+    const q = f.start(),
+      previewId = randomUUID()
+    await q.preview({ action: 'inspect', id: previewId, url, explicit: false })
+    enabled = false
+    await expect(
+      q.handle({
+        action: 'prepare',
+        requests: [
+          {
+            type: 'http',
+            requestId: randomUUID(),
+            uris: [url],
+            parseAsVideo: true,
+            saveDir: dir,
+          },
+        ],
+      })
+    ).rejects.toThrow('disabled')
+    expect(f.deps.tool.inspect).not.toHaveBeenCalled()
+    expect(f.deps.create).not.toHaveBeenCalled()
+  })
+
   it('previews without a task, transfers the trusted choices on defer, and never starts a draft deadline', async () => {
     const f = fixture(),
       q = f.start(),

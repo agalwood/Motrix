@@ -53,6 +53,7 @@ import { newTaskId } from '@core/lib/ids'
 import { getLogger } from '@core/logger'
 import { MediaSelectionQueue } from '@core/media/media-selection-queue'
 import { MediaSelectionRecords } from '@core/media/media-selection-records'
+import { makeResolveMedia } from '@core/media/page-resolver'
 import {
   createPageTransfers,
   type PageTransfers,
@@ -78,6 +79,7 @@ import { PluginInstaller } from '@core/plugin/install/plugin-installer'
 import { PluginHttpClient } from '@core/plugin/network/plugin-http-client'
 import { PluginRegistry } from '@core/plugin/plugin-registry'
 import { RegistryClient } from '@core/plugin/registry/registry-client'
+import { makePluginMediaPreview } from '@core/plugin/resolve-to-hls'
 import type { PluginHookRuntime } from '@core/plugin/runtime/plugin-hook-runtime'
 import { createPluginRuntime } from '@core/plugin/runtime/runtime-factory'
 import { PluginRuntimeStartupCoordinator } from '@core/plugin/runtime/startup-coordinator'
@@ -2972,6 +2974,18 @@ async function initializeMainProcess(): Promise<void> {
       directResourceProxyPolicy: appliedDownloadProxyPolicy,
     }
     const createTaskDeps = {
+      resolveMedia: makeResolveMedia(
+        pluginRegistry,
+        activePluginHost,
+        ytdlpResolveMedia,
+        'desktop',
+        () => settingsManager.getEngine().userAgent
+      ),
+      dispatchHls: async (
+        adapted: import('@core/bridge-receiver/pipelines/hls-dash-pipeline').AdaptedResolvedHls
+      ) => {
+        return transfers.hls.dispatchResolved(adapted)
+      },
       adapter,
       directResourceValidator: new DirectResourceValidatorService(),
       directResourceProxyPolicy: appliedDownloadProxyPolicy,
@@ -3075,6 +3089,12 @@ async function initializeMainProcess(): Promise<void> {
         activeTaskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
       getMediaSegmentGids: (id: string) =>
         transfers.coordinator.getActiveSegmentGids(id),
+      pauseMedia: (taskId: string, pauseGid: (gid: string) => Promise<void>) =>
+        transfers.coordinator.pause(taskId, pauseGid),
+      resumeMedia: (
+        taskId: string,
+        resumeGid: (gid: string) => Promise<void>
+      ) => transfers.coordinator.resume(taskId, resumeGid),
       publishTaskUpdate,
       publishTaskUpdateNow,
     }
@@ -3290,6 +3310,11 @@ async function initializeMainProcess(): Promise<void> {
     events: eventBus,
     userDataDir: platform.userDataDir,
     tool: shellYtdlpResolver,
+    pluginPreview: makePluginMediaPreview(
+      pluginRegistry,
+      activePluginHost,
+      () => settingsManager.getEngine().userAgent
+    ),
     validateRoute: (proxy) => {
       if (
         proxy?.trim() &&

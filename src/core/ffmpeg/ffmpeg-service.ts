@@ -61,6 +61,8 @@ export class FfmpegService {
   buildArgs(job: RemuxJob): string[] {
     const args: string[] = []
 
+    // Chọn demuxer theo media plan để PNG prefix không làm sai nhận diện TS.
+    if (job.fromMpegts) args.push('-f', 'mpegts')
     args.push('-i', job.videoPath)
     if (job.audioPath) {
       args.push('-i', job.audioPath)

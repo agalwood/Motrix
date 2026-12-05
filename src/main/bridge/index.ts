@@ -149,6 +149,15 @@ export interface BridgeRuntime {
   muxPipeline:
     | import('@core/bridge-receiver/pipelines/mux-pipeline').MuxPipeline
     | undefined
+  hlsPipeline?: import('@core/bridge-receiver/pipelines/hls-dash-pipeline').HlsDashPipeline
+  pauseMedia?: (
+    taskId: string,
+    pauseGid: (gid: string) => Promise<void>
+  ) => Promise<boolean>
+  resumeMedia?: (
+    taskId: string,
+    resumeGid: (gid: string) => Promise<void>
+  ) => Promise<boolean>
   /**
    * Tear down a coordinator-managed media task's in-flight run (segment
    * downloaders + ffmpeg + temp). Used by the remove path so removing a media
@@ -502,7 +511,8 @@ export async function bootstrapBridge(args: {
         args.pluginRegistry,
         args.pluginHost,
         args.ytdlpResolveMedia,
-        origin
+        origin,
+        () => args.createTaskDeps.settingsManager.getEngine().userAgent
       )
     const receiver = new BridgeReceiver({
       mediaMetaStore: args.mediaMetaStore,
@@ -1020,6 +1030,10 @@ export async function bootstrapBridge(args: {
       degraded,
       shutdown: () => ownership.dispose(),
       muxPipeline: receiver.muxPipeline,
+      hlsPipeline: receiver.hlsPipeline,
+      pauseMedia: (taskId, pauseGid) => receiver.pauseMedia(taskId, pauseGid),
+      resumeMedia: (taskId, resumeGid) =>
+        receiver.resumeMedia(taskId, resumeGid),
       getMediaSegmentGids: (taskId: string) =>
         receiver.getMediaSegmentGids(taskId),
       cancelMedia: (taskId: string) => receiver.cancelMedia(taskId),

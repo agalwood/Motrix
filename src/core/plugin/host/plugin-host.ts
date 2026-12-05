@@ -272,6 +272,7 @@ export class PluginHost {
     options: {
       callChain?: PluginCallChain
       operation?: OperationExecution
+      timeoutMs?: number
     } = {}
   ): Promise<unknown> {
     return this.laneFor(pluginId).run(
@@ -298,7 +299,9 @@ export class PluginHost {
         }
 
         return raceWithAdmissionAbort(
-          a.bridge.callPlugin(commandId, args),
+          options.timeoutMs === undefined
+            ? a.bridge.callPlugin(commandId, args)
+            : a.bridge.callPlugin(commandId, args, options.timeoutMs),
           a.admissionAbort.signal,
           pluginId
         )

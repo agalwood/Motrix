@@ -1,20 +1,90 @@
 import { mediaPreview } from '@renderer/lib/media-selection'
 import { analyzeDownloadInput } from '@shared/lib/download-source-input'
 import { classifyMediaUrl } from '@shared/lib/media-url'
+import { Events } from '@shared/protocol/events'
 import {
   type MediaCatalog,
   type MediaChoice,
   mediaCatalogSchema,
 } from '@shared/schemas/media-selection'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { v7 as uuidv7 } from 'uuid'
+import { useTransportMirror } from './use-transport-mirror'
 
 export const defaultMediaChoice: MediaChoice = { height: null, subtitles: [] }
+const noPluginUrls: ReadonlySet<string> = new Set()
+
+export function usePluginMediaSupport(
+  text: string,
+  proxy: string,
+  active: boolean
+) {
+  const urls = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          analyzeDownloadInput(text)
+            .filter(
+              (line) =>
+                line.valid &&
+                /^https?:\/\//i.test(line.url) &&
+                classifyMediaUrl(line.url) !== 'direct-file'
+            )
+            .map((line) => line.url)
+        )
+      ),
+    [text]
+  )
+  const key = JSON.stringify([urls, proxy])
+  const refreshKey = JSON.stringify([key, active])
+  const [snapshot, setSnapshot] = useState({ key: '', urls: noPluginUrls })
+  const { refresh } = useTransportMirror({
+    events: [
+      Events.PluginStatusChanged,
+      Events.PluginSecurityChanged,
+      Events.PluginGrantsChanged,
+    ],
+    load: async (stale) => {
+      if (!active) return
+      const result = urls.length
+        ? await mediaPreview({
+            action: 'supports',
+            urls,
+            proxy: proxy || undefined,
+          })
+        : []
+      if (stale()) return
+      const supported = new Set<string>(
+        Array.isArray(result)
+          ? result.filter(
+              (url): url is string =>
+                typeof url === 'string' && urls.includes(url)
+            )
+          : []
+      )
+      setSnapshot((previous) =>
+        previous.key === key &&
+        previous.urls.size === supported.size &&
+        Array.from(supported).every((url) => previous.urls.has(url))
+          ? previous
+          : { key, urls: supported }
+      )
+    },
+  })
+  const previousKey = useRef(refreshKey)
+  useEffect(() => {
+    if (previousKey.current === refreshKey) return
+    previousKey.current = refreshKey
+    void refresh()
+  }, [refreshKey, refresh])
+  return snapshot.key === key ? snapshot.urls : noPluginUrls
+}
 
 export function videoDraftRows(
   text: string,
   explicit: string[] | undefined,
-  proxy: string
+  proxy: string,
+  pluginUrls: ReadonlySet<string> = noPluginUrls
 ) {
   const seen = new Map<string, number>()
   return analyzeDownloadInput(text).flatMap((line) => {
@@ -23,6 +93,7 @@ export function videoDraftRows(
     if (
       !line.valid ||
       (kind !== 'video-page' &&
+        !pluginUrls.has(url) &&
         !(
           kind === 'unknown' &&
           explicit?.includes(url) &&
@@ -52,26 +123,46 @@ interface Draft {
 export function useMediaDrafts(
   rows: ReturnType<typeof videoDraftRows>,
   proxy: string,
-  enabled: boolean,
-  active: boolean
+  enabled: boolean | ((url: string) => boolean),
+  active: boolean,
+  canInspect?: (url: string) => boolean
 ) {
   const map = useRef(new Map<string, Draft>()).current
   const [snapshot, setSnapshot] = useState(() => new Map(map))
   const update = useCallback(() => setSnapshot(new Map(map)), [map])
   const [selection, select] = useState('')
-  const current = rows.find((row) => row.key === selection) ?? rows[0]
+  const current =
+    rows.find((row) => row.key === selection) ??
+    rows.find(
+      (row) =>
+        (typeof enabled === 'boolean' ? enabled : enabled(row.url)) &&
+        (canInspect?.(row.url) ?? true)
+    ) ??
+    rows[0]
   useEffect(() => {
-    const keep = new Set(rows.map((row) => row.key))
+    const ready = (url: string) =>
+      typeof enabled === 'boolean' ? enabled : enabled(url)
+    const keep = new Set(
+      rows.filter((row) => ready(row.url)).map((row) => row.key)
+    )
+    const inspectable = new Set(
+      rows
+        .filter((row) => ready(row.url) && (canInspect?.(row.url) ?? true))
+        .map((row) => row.key)
+    )
     let removed = false
     for (const [key, draft] of map) {
-      if (keep.has(key) && enabled && (active || draft.status === 'ready'))
+      if (
+        keep.has(key) &&
+        ((active && inspectable.has(key)) || draft.status === 'ready')
+      )
         continue
       map.delete(key)
       removed = true
       void mediaPreview({ action: 'cancel', id: draft.id }).catch(() => {})
     }
     if (removed) update()
-    if (!enabled || !active || !current) return
+    if (!active || !current || inspectable.size === 0) return
     const start = () => {
       const previousSize = map.size
       let slots =
@@ -79,7 +170,7 @@ export function useMediaDrafts(
         Array.from(map.values()).filter((d) => d.status === 'loading').length
       for (const row of [current, ...rows]) {
         if (slots <= 0) break
-        if (map.has(row.key)) continue
+        if (!inspectable.has(row.key) || map.has(row.key)) continue
         slots--
         const draft: Draft = {
           id: uuidv7(),
@@ -111,6 +202,7 @@ export function useMediaDrafts(
     const timer = setTimeout(start, 500)
     const draft = snapshot.get(current.key)
     if (
+      inspectable.has(current.key) &&
       draft &&
       map.get(current.key) === draft &&
       draft.catalog &&
@@ -135,7 +227,7 @@ export function useMediaDrafts(
         })
     }
     return () => clearTimeout(timer)
-  }, [rows, map, current, proxy, enabled, active, snapshot, update])
+  }, [rows, map, current, proxy, enabled, active, canInspect, snapshot, update])
   useEffect(() => {
     const clear = () => {
       for (const draft of map.values())

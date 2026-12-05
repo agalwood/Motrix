@@ -76,10 +76,13 @@ describe('makeResolveMedia — generalized multi-resolver routing', () => {
     expect(fallback).toHaveBeenLastCalledWith(YT, undefined, undefined)
   })
 
-  it('keeps plain files and unrequested unknown pages out of pre-resolution', async () => {
+  it('keeps plain files and unclaimed unknown pages out of pre-resolution', async () => {
     const host = { activate: vi.fn(), invokeCommand: vi.fn() }
     const registry = fakeRegistry(
-      plugin({ id: 'community.site', hostPermissions: ['*://*.example.com/*'] })
+      plugin({
+        id: 'community.site',
+        hostPermissions: ['https://media.example.com/*'],
+      })
     )
     const fallback = vi.fn().mockResolvedValue(null)
     const desktop = makeResolveMedia(registry, host as never, fallback)
@@ -180,7 +183,8 @@ describe('makeResolveMedia — generalized multi-resolver routing', () => {
     expect(invokeCommand).toHaveBeenCalledWith(
       'community.bilibili-resolver',
       'community.bilibili-resolver.resolve',
-      { url: BILI }
+      { url: BILI },
+      { timeoutMs: 35_000 }
     )
   })
 
@@ -381,7 +385,8 @@ describe('makeResolveMedia — generalized multi-resolver routing', () => {
     expect(invokeCommand).toHaveBeenCalledWith(
       'community.bilibili-resolver',
       'community.bilibili-resolver.resolve',
-      { url: BILI, cookies: 'SESSDATA=x' }
+      { url: BILI, cookies: 'SESSDATA=x' },
+      { timeoutMs: 35_000 }
     )
   })
 })

@@ -58,6 +58,147 @@ function fakeDeps(
 }
 
 describe('BridgeReceiver', () => {
+  it.each([
+    { extensionId: 'e', qualityLabel: 'HD' },
+    { extensionId: 'lggbokfckofcgjndaboioakcmincinpo', qualityLabel: 'HD' },
+    { extensionId: 'e', qualityLabel: 'page-auto' },
+  ])(
+    'routes a custom-site plugin HLS submission from $extensionId ($qualityLabel) and preserves its bridge source',
+    async ({ extensionId, qualityLabel }) => {
+      const resolved = {
+        kind: 'hls' as const,
+        playlist: '#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n',
+        baseUrl: 'https://media.example/video.m3u8',
+        container: 'mp4' as const,
+        title: 'Episode',
+        requestPolicy: { hostPermissions: ['https://media.example/*'] },
+      }
+      const resolveMedia = vi.fn(async () => resolved)
+      const deps = fakeDeps({
+        ffmpegBinaryPath: '/configured/ffmpeg',
+        resolveMedia,
+      })
+      const receiver = new BridgeReceiver(deps as never)
+      const pipeline = receiver.hlsPipeline
+      if (!pipeline) throw new Error('HLS pipeline unavailable')
+      const dispatch = vi
+        .spyOn(pipeline, 'dispatchResolved')
+        .mockResolvedValue({ taskId: 'native-hls' })
+      await expect(
+        receiver.handle(
+          {
+            source: {
+              pageUrl: 'https://page.example/episode',
+              pageTitle: 'Page',
+              detectedAt: 1,
+            },
+            selection: {
+              kind: 'direct',
+              primary: {
+                url: 'https://page.example/episode',
+                headers: {},
+                cookies: [
+                  {
+                    name: 'session',
+                    value: 'value',
+                    domain: 'page.example',
+                    path: '/',
+                    secure: true,
+                    httpOnly: true,
+                    sameSite: 'lax',
+                  },
+                ],
+                refererPolicy: 'strict-origin-when-cross-origin',
+              },
+            },
+            meta: { suggestedFilename: 'episode', qualityLabel },
+          },
+          {
+            identity: {
+              kind: 'extension',
+              browser: 'chromium',
+              extensionId,
+            },
+          } as never
+        )
+      ).resolves.toEqual({ taskId: 'native-hls' })
+      expect(resolveMedia).toHaveBeenCalledWith(
+        'https://page.example/episode',
+        'session=value',
+        qualityLabel === 'page-auto' ? { pageIntent: true } : undefined
+      )
+      expect(dispatch.mock.calls[0][0]).toMatchObject({
+        finalName: 'Episode.mp4',
+        sourceMeta: { extensionId, pageUrl: 'https://page.example/episode' },
+        resolved,
+      })
+      expect(deps.createTask).not.toHaveBeenCalled()
+    }
+  )
+
+  it('uses the shared HLS pipeline and leaves its coordinator running when the receiver stops', async () => {
+    const resolved = {
+      kind: 'hls' as const,
+      playlist: '#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n',
+      baseUrl: 'https://media.example/video.m3u8',
+      container: 'mp4' as const,
+      requestPolicy: { hostPermissions: ['https://media.example/*'] },
+    }
+    const sharedHls = {
+      dispatchResolved: vi.fn(async () => ({ taskId: 'shared-hls' })),
+    }
+    const stopSharedCoordinator = vi.fn(async () => {})
+    const deps = fakeDeps({
+      ffmpegBinaryPath: '/configured/ffmpeg',
+      resolveMedia: async () => resolved,
+      sharedMedia: {
+        hls: sharedHls,
+        mux: {},
+        coordinator: { stopAndDrain: stopSharedCoordinator },
+      } as never,
+    })
+    const receiver = new BridgeReceiver(deps as never)
+    expect(receiver.hlsPipeline).toBe(sharedHls)
+    await expect(
+      receiver.handle(
+        {
+          source: {
+            pageUrl: 'https://page.example/episode',
+            pageTitle: 'Page',
+            detectedAt: 1,
+          },
+          selection: {
+            kind: 'direct',
+            primary: {
+              url: 'https://page.example/episode',
+              headers: {},
+              cookies: [],
+              refererPolicy: 'strict-origin-when-cross-origin',
+            },
+          },
+          meta: { suggestedFilename: 'episode', qualityLabel: 'file' },
+        },
+        {
+          identity: {
+            kind: 'extension',
+            browser: 'chromium',
+            extensionId: 'e',
+          },
+        } as never
+      )
+    ).resolves.toEqual({ taskId: 'shared-hls' })
+    expect(sharedHls.dispatchResolved).toHaveBeenCalledWith(
+      expect.objectContaining({ resolved })
+    )
+    receiver.start()
+    await receiver.stopAndDrain()
+    expect(deps.eventBus.off).toHaveBeenCalledWith(
+      Events.TaskUpdated,
+      expect.any(Function)
+    )
+    expect(stopSharedCoordinator).not.toHaveBeenCalled()
+  })
+
   it('handle: direct submit returns taskId and calls createTask', async () => {
     const deps = fakeDeps()
     const r = new BridgeReceiver(deps as never)
@@ -298,6 +439,93 @@ describe('BridgeReceiver', () => {
       meta: { suggestedFilename: 'out.mp4', qualityLabel: '1080p' },
     }
 
+    it.each([true, false])(
+      'offers the original captured HLS manifest to plugins (resolved: %s)',
+      async (claimed) => {
+        const resolved = {
+          kind: 'hls' as const,
+          playlist: '#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n',
+          baseUrl: 'https://media.example/list.m3u8',
+          container: 'mp4' as const,
+          requestPolicy: { hostPermissions: ['https://media.example/*'] },
+        }
+        const resolveMedia = vi.fn(async () => (claimed ? resolved : null))
+        const deps = fakeDeps({
+          ffmpegBinaryPath: '/configured/ffmpeg',
+          resolveMedia,
+        })
+        const receiver = new BridgeReceiver(deps as never)
+        const pipeline = receiver.hlsPipeline
+        if (!pipeline) throw new Error('HLS pipeline unavailable')
+        const raw = vi
+          .spyOn(pipeline, 'dispatch')
+          .mockResolvedValue({ taskId: 'raw-hls' })
+        const native = vi
+          .spyOn(pipeline, 'dispatchResolved')
+          .mockResolvedValue({ taskId: 'plugin-hls' })
+        const params = {
+          ...hlsSubmitParams,
+          selection: {
+            ...hlsSubmitParams.selection,
+            primary: {
+              ...hlsSubmitParams.selection.primary,
+              cookies: [
+                {
+                  name: 'session',
+                  value: 'captured-session',
+                  domain: 'example.com',
+                  path: '/',
+                  secure: false,
+                  httpOnly: true,
+                  sameSite: 'lax' as const,
+                },
+              ],
+            },
+          },
+        }
+        await expect(receiver.handle(params, extCtx)).resolves.toEqual({
+          taskId: claimed ? 'plugin-hls' : 'raw-hls',
+        })
+        expect(resolveMedia).toHaveBeenCalledWith(
+          hlsSubmitParams.selection.primary.url,
+          'session=captured-session',
+          { sourceKind: 'hls' }
+        )
+        expect(raw).toHaveBeenCalledTimes(claimed ? 0 : 1)
+        expect(native).toHaveBeenCalledTimes(claimed ? 1 : 0)
+        if (claimed) {
+          expect(native.mock.calls[0]?.[0].resolved).toBe(resolved)
+          expect(native.mock.calls[0]?.[0].sourceMeta).toMatchObject({
+            kind: 'hls',
+            extensionId: 'e',
+            browser: 'chromium',
+            pageUrl: params.source.pageUrl,
+            pageTitle: params.source.pageTitle,
+            qualityLabel: params.meta.qualityLabel,
+          })
+        }
+      }
+    )
+
+    it('does not fetch a raw manifest or create a task after HLS resolver failure', async () => {
+      const resolveMedia = vi.fn(async () => {
+        throw new Error('Resolution unavailable')
+      })
+      const deps = fakeDeps({
+        ffmpegBinaryPath: '/configured/ffmpeg',
+        resolveMedia,
+      })
+      const receiver = new BridgeReceiver(deps as never)
+      const pipeline = receiver.hlsPipeline
+      if (!pipeline) throw new Error('HLS pipeline unavailable')
+      const raw = vi.spyOn(pipeline, 'dispatch')
+      await expect(receiver.handle(hlsSubmitParams, extCtx)).rejects.toThrow(
+        'Resolution unavailable'
+      )
+      expect(raw).not.toHaveBeenCalled()
+      expect(deps.createTask).not.toHaveBeenCalled()
+    })
+
     const extCtx = {
       identity: {
         kind: 'extension' as const,
@@ -524,7 +752,8 @@ describe('BridgeReceiver', () => {
     } as never
 
     it('enforces store identity before submission and preserves ordinary file downloads', async () => {
-      const deps = fakeDeps()
+      const resolveMedia = vi.fn(async () => null)
+      const deps = fakeDeps({ resolveMedia })
       const receiver = new BridgeReceiver(deps as never)
       const store = {
         identity: {
@@ -542,6 +771,7 @@ describe('BridgeReceiver', () => {
         ).rejects.toMatchObject({ code: ErrorCodes.CapabilityNotSupported })
       }
       expect(deps.createTask).not.toHaveBeenCalled()
+      expect(resolveMedia).not.toHaveBeenCalled()
       await receiver.handle(
         {
           ...directParams,
@@ -591,11 +821,11 @@ describe('BridgeReceiver', () => {
       }))
 
       const deps = fakeDeps({
+        resolveMedia,
         ffmpegBinaryPath: '/usr/bin/ffmpeg',
         fetchManifest: vi.fn(async () => ''),
         taskManager: new TaskManager(),
         segmentAria2: fakeSegmentAria2,
-        resolveMedia,
       })
       const r = new BridgeReceiver(deps as never)
 
@@ -649,11 +879,11 @@ describe('BridgeReceiver', () => {
       }))
       const picked: string[] = []
       const deps = fakeDeps({
+        resolveMedia,
         ffmpegBinaryPath: '/usr/bin/ffmpeg',
         fetchManifest: vi.fn(async () => ''),
         taskManager: new TaskManager(),
         segmentAria2: fakeSegmentAria2,
-        resolveMedia,
         pickName: async (_d: string, n: string) => {
           picked.push(n)
           return n
@@ -700,9 +930,7 @@ describe('BridgeReceiver', () => {
     it('resolveMedia returning null falls through to direct dispatch (no regression)', async () => {
       const resolveMedia = vi.fn(async (_url: string) => null)
 
-      const deps = fakeDeps({
-        resolveMedia,
-      })
+      const deps = fakeDeps({ resolveMedia })
       const r = new BridgeReceiver(deps as never)
 
       const result = await r.handle(
@@ -888,19 +1116,29 @@ describe('BridgeReceiver', () => {
       meta: { suggestedFilename: 'vid', qualityLabel },
     })
 
-    it('forwards a parsed height hint to resolveMedia as the options arg', async () => {
-      const resolveMedia = vi.fn(async () => null)
-      const deps = fakeDeps({ resolveMedia })
-      const r = new BridgeReceiver(deps as never)
-      await expect(r.handle(pageParams('1080p'), extCtx)).rejects.toMatchObject(
-        { name: 'BridgeReceiverError', code: 'unsupported-kind' }
-      )
-      expect(resolveMedia).toHaveBeenCalledWith(
-        'https://x.example/watch?v=1',
-        undefined,
-        { qualityHint: { height: 1080 } }
-      )
-    })
+    it.each([
+      { qualityLabel: '1080p', qualityHint: { height: 1080 } },
+      { qualityLabel: 'mp3', qualityHint: { audioOnly: true } },
+    ])(
+      'preserves upstream quality $qualityLabel instead of invoking HLS',
+      async ({ qualityLabel, qualityHint }) => {
+        const resolveMedia = vi.fn(async () => null)
+        const deps = fakeDeps({ resolveMedia })
+        const r = new BridgeReceiver(deps as never)
+        await expect(
+          r.handle(pageParams(qualityLabel), extCtx)
+        ).rejects.toMatchObject({
+          name: 'BridgeReceiverError',
+          code: 'unsupported-kind',
+        })
+        expect(resolveMedia).toHaveBeenCalledWith(
+          'https://x.example/watch?v=1',
+          undefined,
+          { qualityHint }
+        )
+        expect(deps.createTask).not.toHaveBeenCalled()
+      }
+    )
 
     it('aborts with unsupported-kind when a picked quality cannot be resolved', async () => {
       // A picker row only exists because the desktop listed this URL's own
@@ -943,10 +1181,10 @@ describe('BridgeReceiver', () => {
         durationSec: 42,
       }))
       const deps = fakeDeps({
+        resolveMedia,
         ffmpegBinaryPath: '/usr/bin/ffmpeg',
         taskManager: new TaskManager(),
         segmentAria2: fakeSegmentAria2,
-        resolveMedia,
       })
       const r = new BridgeReceiver(deps as never)
       const mux = (
