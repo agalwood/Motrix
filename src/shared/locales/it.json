@@ -1207,6 +1207,9 @@
       "seeds": "Seeder: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Cerca file",
+      "noMatchingFiles": "Nessun file corrispondente",
+      "selectMatching": "Seleziona i file corrispondenti",
       "column": {
         "name": "Nome file",
         "type": "Tipo di file",

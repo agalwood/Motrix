@@ -3075,6 +3075,9 @@
       "title": "นำงานออกหรือไม่"
     },
     "torrent": {
+      "searchFiles": "ค้นหาไฟล์",
+      "noMatchingFiles": "ไม่พบไฟล์ที่ตรงกัน",
+      "selectMatching": "เลือกไฟล์ที่ตรงกัน",
       "audio": "เสียง",
       "column": {
         "name": "ชื่อไฟล์",

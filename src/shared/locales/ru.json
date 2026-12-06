@@ -1220,6 +1220,9 @@
       "seeds": "Сиды: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Поиск файлов",
+      "noMatchingFiles": "Подходящих файлов нет",
+      "selectMatching": "Выбрать подходящие файлы",
       "column": {
         "name": "Имя файла",
         "type": "Тип файла",

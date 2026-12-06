@@ -3117,6 +3117,9 @@
       "title": "Supprimer la tâche ?"
     },
     "torrent": {
+      "searchFiles": "Rechercher des fichiers",
+      "noMatchingFiles": "Aucun fichier correspondant",
+      "selectMatching": "Sélectionner les fichiers correspondants",
       "audio": "Audio",
       "column": {
         "name": "Nom du fichier",

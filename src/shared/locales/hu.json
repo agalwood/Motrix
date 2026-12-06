@@ -1194,6 +1194,9 @@
       "seeds": "Seederek: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Fájlok keresése",
+      "noMatchingFiles": "Nincs megfelelő fájl",
+      "selectMatching": "A megfelelő fájlok kijelölése",
       "column": {
         "name": "Fájlnév",
         "type": "Fájltípus",

@@ -60,6 +60,63 @@ async function removeAllTasks(page: Page): Promise<void> {
 }
 
 test.describe('add task', () => {
+  test('searches and sorts torrent files without changing hidden selections', async ({
+    electronApp,
+    mainWindow,
+  }, testInfo) => {
+    const files = [
+      { path: ['Video', 'Episode 10.mp4'], size: 2_048 },
+      { path: ['Extras', 'Notes.txt'], size: 512 },
+      { path: ['Video', 'Episode 2.mp4'], size: 4_096 },
+      { path: ['Extras', 'Cover.jpg'], size: 1_024 },
+    ]
+    const entries = files.map(({ path: segments, size }) => {
+      const encodedPath = segments
+        .map((name) => `${name.length}:${name}`)
+        .join('')
+      return `d6:lengthi${size}e4:pathl${encodedPath}ee`
+    })
+    const torrent = Buffer.from(
+      `d8:announce${TORRENT_ANNOUNCE.length}:${TORRENT_ANNOUNCE}4:infod5:filesl${entries.join('')}e4:name13:Sample bundle12:piece lengthi16384e6:pieces20:00000000000000000000ee`
+    )
+
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const page = await findAddTaskWindow(electronApp)
+    await page.getByRole('tab', { name: 'Torrent' }).click()
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-bundle.torrent',
+      mimeType: 'application/x-bittorrent',
+      buffer: torrent,
+    })
+
+    const search = page.getByRole('textbox', { name: 'Search files' })
+    await search.fill('video/')
+    const episode2 = page.getByRole('checkbox', { name: 'Video/Episode 2.mp4' })
+    const episode10 = page.getByRole('checkbox', {
+      name: 'Video/Episode 10.mp4',
+    })
+    const extras = page.getByRole('checkbox', { name: 'Extras/Notes.txt' })
+    await expect(extras).toHaveCount(0)
+    await page.getByRole('button', { name: 'File name', exact: true }).click()
+    await expect(episode2).toHaveAttribute('aria-checked', 'true')
+    await expect(episode10).toHaveAttribute('aria-checked', 'true')
+    const list = page.getByTestId('virtual-list-container')
+    await expect(list.locator('[data-index="0"]')).toContainText(
+      'Episode 2.mp4'
+    )
+    await list.screenshot({
+      path: testInfo.outputPath('torrent-search-sort.png'),
+    })
+
+    await page.getByRole('checkbox', { name: 'Select matching files' }).click()
+    await expect(episode2).toHaveAttribute('aria-checked', 'false')
+    await search.press('Enter')
+    await expect(search).toBeVisible()
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await expect(extras).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByText(/2 files selected/)).toBeVisible()
+  })
+
   test('blank input stays idle and URL editing preserves the collapsed window height', async ({
     electronApp,
     mainWindow,

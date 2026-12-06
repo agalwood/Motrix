@@ -1,12 +1,42 @@
 import { MiddleEllipsis } from '@renderer/components/desktop-kit/middle-ellipsis'
+import type { VirtualListHandle } from '@renderer/components/desktop-kit/virtual-list/types'
 import { VirtualList } from '@renderer/components/desktop-kit/virtual-list/virtual-list'
+import {
+  ChevronDownIcon,
+  ChevronsUpDownIcon,
+  ChevronUpIcon,
+  SearchIcon,
+  StatusFailedIcon,
+} from '@renderer/components/icons'
 import { Checkbox } from '@renderer/components/ui/checkbox'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@renderer/components/ui/input-group'
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { cn } from '@renderer/lib/utils'
 import { extractExtension } from '@shared/lib/path-ext'
 import type { BaseFileRow } from '@shared/types/file-row'
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+const columns = [
+  { id: 'name', className: 'min-w-0 flex-1' },
+  { id: 'type', className: 'w-14 shrink-0' },
+  { id: 'size', className: 'w-18 shrink-0 justify-end text-end' },
+] as const
+type FileSortColumn = (typeof columns)[number]['id']
+type FileSort = { column: FileSortColumn; direction: 'asc' | 'desc' }
+
+function searchablePath(path: string) {
+  return path.replaceAll('\\', '/').normalize('NFC').toLowerCase()
+}
+
+function fileName(path: string) {
+  return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+}
 
 interface FileListProps<T extends BaseFileRow = BaseFileRow> {
   files: T[]
@@ -19,6 +49,7 @@ interface FileListProps<T extends BaseFileRow = BaseFileRow> {
   headerSlot?: ReactNode
   headerClassName?: string
   showColumnHeaders?: boolean
+  searchAndSort?: boolean
   /** Optional trailing renderer per row (e.g. progress percent in detail). */
   renderRowTrailing?: (file: T) => ReactNode
   rowTrailingLabel?: string
@@ -35,19 +66,56 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
   headerSlot,
   headerClassName,
   showColumnHeaders = true,
+  searchAndSort = false,
   renderRowTrailing,
   rowTrailingLabel,
   renderRowSize,
 }: FileListProps<T>) {
   const { formatBytes } = useByteFormat()
 
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const minWidth = renderRowTrailing ? 'min-w-[384px]' : 'min-w-[320px]'
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<FileSort | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<VirtualListHandle>(null)
+  const filter = searchAndSort ? searchablePath(query.trim()) : ''
+  const collator = useMemo(
+    () =>
+      new Intl.Collator(i18n.resolvedLanguage, {
+        numeric: true,
+        sensitivity: 'base',
+      }),
+    [i18n.resolvedLanguage]
+  )
+  const visibleFiles = useMemo(() => {
+    const filtered = filter
+      ? files.filter((file) => searchablePath(file.path).includes(filter))
+      : files
+    if (!searchAndSort || !sort) return filtered
+
+    const direction = sort.direction === 'asc' ? 1 : -1
+    return filtered.toSorted((a, b) => {
+      if (sort.column === 'size') return direction * (a.size - b.size)
+      if (sort.column === 'type') {
+        return (
+          direction *
+          collator.compare(extractExtension(a.path), extractExtension(b.path))
+        )
+      }
+      return direction * collator.compare(fileName(a.path), fileName(b.path))
+    })
+  }, [collator, files, filter, searchAndSort, sort])
 
   const selectedSet = useMemo(() => new Set(selectedIndices), [selectedIndices])
   const allSelected =
-    files.length > 0 && files.every((f) => selectedSet.has(f.index))
-  const someSelected = selectedIndices.length > 0 && !allSelected
+    visibleFiles.length > 0 &&
+    visibleFiles.every((file) => selectedSet.has(file.index))
+  const someSelected =
+    !allSelected &&
+    (filter
+      ? visibleFiles.some((file) => selectedSet.has(file.index))
+      : selectedIndices.length > 0)
 
   const totalSelectedSize = useMemo(
     () =>
@@ -63,11 +131,17 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
 
   function toggleSelectAll() {
     if (readOnly || !onSelectionChange) return
-    if (allSelected) {
-      onSelectionChange([])
-    } else {
-      onSelectionChange(files.map((f) => f.index))
+    if (!filter) {
+      onSelectionChange(allSelected ? [] : files.map((file) => file.index))
+      return
     }
+
+    const visibleIndices = new Set(visibleFiles.map((file) => file.index))
+    onSelectionChange(
+      allSelected
+        ? selectedIndices.filter((index) => !visibleIndices.has(index))
+        : [...new Set([...selectedIndices, ...visibleIndices])]
+    )
   }
 
   function toggleFile(index: number) {
@@ -79,10 +153,25 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
     }
   }
 
+  function updateQuery(value: string) {
+    setQuery(value)
+    listRef.current?.scrollToOffset(0)
+  }
+
+  function toggleSort(column: FileSortColumn) {
+    setSort((current) => {
+      if (current?.column !== column) return { column, direction: 'asc' }
+      if (current.direction === 'asc') return { column, direction: 'desc' }
+      return null
+    })
+    listRef.current?.scrollToOffset(0)
+  }
+
   return (
     <VirtualList<T>
+      ref={listRef}
       scrollbar={scrollbar}
-      items={files}
+      items={visibleFiles}
       getId={(f) => String(f.index)}
       rowHeight={32}
       className={cn('h-full w-full', className)}
@@ -94,13 +183,61 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
             headerClassName
           )}
         >
+          {searchAndSort && (
+            <InputGroup className="mb-2 h-7">
+              <InputGroupAddon className="ps-2">
+                <SearchIcon aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                ref={searchRef}
+                type="text"
+                inputMode="search"
+                aria-label={t('task.torrent.searchFiles')}
+                placeholder={t('task.torrent.searchFiles')}
+                autoComplete="off"
+                spellCheck={false}
+                className="h-full text-xs md:text-xs"
+                value={query}
+                onChange={(event) => updateQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault()
+                  }
+                }}
+              />
+              {query && (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    aria-label={t('common.clearSearch')}
+                    onClick={() => {
+                      updateQuery('')
+                      searchRef.current?.focus()
+                    }}
+                  >
+                    <StatusFailedIcon aria-hidden="true" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          )}
           <div className="flex items-center gap-2">
             {!readOnly && (
               <Checkbox
                 checked={allSelected}
                 indeterminate={someSelected}
+                disabled={Boolean(filter) && visibleFiles.length === 0}
                 onCheckedChange={toggleSelectAll}
-                aria-label={t('task.torrent.selectAll')}
+                aria-label={t(
+                  filter
+                    ? 'task.torrent.selectMatching'
+                    : 'task.torrent.selectAll'
+                )}
               />
             )}
             <span className="min-w-0 flex-1 tabular-nums">{summary}</span>
@@ -109,15 +246,47 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
           {showColumnHeaders && (
             <div className="mt-2 flex items-center gap-2 font-medium">
               <span className="size-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">
-                {t('task.torrent.column.name')}
-              </span>
-              <span className="w-14 shrink-0 truncate">
-                {t('task.torrent.column.type')}
-              </span>
-              <span className="w-18 shrink-0 truncate text-end">
-                {t('task.torrent.column.size')}
-              </span>
+              {columns.map(({ id, className }) => {
+                const label = t(`task.torrent.column.${id}`)
+                if (!searchAndSort) {
+                  return (
+                    <span key={id} className={cn('truncate', className)}>
+                      {label}
+                    </span>
+                  )
+                }
+                const direction = sort?.column === id ? sort.direction : null
+                const SortIcon =
+                  direction === 'asc'
+                    ? ChevronUpIcon
+                    : direction === 'desc'
+                      ? ChevronDownIcon
+                      : ChevronsUpDownIcon
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={direction !== null}
+                    aria-label={
+                      direction
+                        ? t(`panel.downloads.sort.${direction}`, {
+                            column: label,
+                          })
+                        : label
+                    }
+                    onClick={() => toggleSort(id)}
+                    className={cn(
+                      'flex min-w-0 items-center gap-0.5 rounded-sm text-start hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                      className,
+                      id === 'type' && 'w-22',
+                      direction && 'text-foreground'
+                    )}
+                  >
+                    <span className="truncate">{label}</span>
+                    <SortIcon aria-hidden="true" className="size-3 shrink-0" />
+                  </button>
+                )
+              })}
               {renderRowTrailing && (
                 <span className="w-14 shrink-0 truncate text-end">
                   {rowTrailingLabel}
@@ -127,6 +296,18 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
           )}
         </div>
       )}
+      renderEmpty={
+        filter
+          ? () => (
+              <p
+                role="status"
+                className="p-3 text-center text-xs text-muted-foreground"
+              >
+                {t('task.torrent.noMatchingFiles')}
+              </p>
+            )
+          : undefined
+      }
       renderRow={({ item: file }) => {
         const isSelected = selectedSet.has(file.index)
         const extension = extractExtension(file.path)
@@ -153,7 +334,10 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
               className="min-w-0 flex-1 font-sans! text-xs"
             />
             <span
-              className="w-14 shrink-0 truncate text-xs text-muted-foreground"
+              className={cn(
+                'shrink-0 truncate text-xs text-muted-foreground',
+                searchAndSort ? 'w-22' : 'w-14'
+              )}
               dir="ltr"
               title={fileType}
             >

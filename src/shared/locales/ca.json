@@ -3117,6 +3117,9 @@
       "title": "Voleu suprimir la tasca?"
     },
     "torrent": {
+      "searchFiles": "Cerca fitxers",
+      "noMatchingFiles": "No hi ha fitxers que coincideixin",
+      "selectMatching": "Selecciona els fitxers que coincideixen",
       "audio": "Àudio",
       "column": {
         "name": "Nom del fitxer",

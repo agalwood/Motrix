@@ -1181,6 +1181,9 @@
       "seeds": "種子：{{count}}"
     },
     "torrent": {
+      "searchFiles": "搜尋檔案",
+      "noMatchingFiles": "沒有符合的檔案",
+      "selectMatching": "選取符合的檔案",
       "column": {
         "name": "檔案名稱",
         "type": "檔案類型",

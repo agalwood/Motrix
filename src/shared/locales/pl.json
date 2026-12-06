@@ -1220,6 +1220,9 @@
       "seeds": "Seedy: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Szukaj plików",
+      "noMatchingFiles": "Brak pasujących plików",
+      "selectMatching": "Zaznacz pasujące pliki",
       "column": {
         "name": "Nazwa pliku",
         "type": "Typ pliku",

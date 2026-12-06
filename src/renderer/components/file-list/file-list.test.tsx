@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import '@renderer/lib/i18n'
 import type { TorrentFileInfo } from '@shared/types/torrent'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { FileList } from './file-list'
 
@@ -44,6 +45,88 @@ const makeFiles = (): TorrentFileInfo[] => [
 ]
 
 describe('FileList', () => {
+  it('filters by path and toggles only matching files without dropping hidden selections', () => {
+    const files = makeFiles()
+    files[1] = { ...files[1], path: 'Extras/track.mp3' }
+    files[2] = { ...files[2], path: 'Extras/photo.jpg' }
+
+    function SelectableFiles() {
+      const [selected, setSelected] = useState([0, 1])
+      return (
+        <FileList
+          files={files}
+          searchAndSort
+          selectedIndices={selected}
+          onSelectionChange={setSelected}
+        />
+      )
+    }
+
+    render(<SelectableFiles />)
+    const search = screen.getByRole('textbox', { name: 'Search files' })
+    fireEvent.change(search, { target: { value: '  EXTRAS\\  ' } })
+    expect(
+      screen.queryByRole('checkbox', { name: 'movie.mp4' })
+    ).not.toBeInTheDocument()
+    expect(screen.getByText(/2 files selected/)).toBeInTheDocument()
+    const selectMatching = screen.getByRole('checkbox', {
+      name: 'Select matching files',
+    })
+    expect(selectMatching).toHaveAttribute('aria-checked', 'mixed')
+    fireEvent.click(selectMatching)
+    expect(
+      screen.getByRole('checkbox', { name: 'Extras/photo.jpg' })
+    ).toBeChecked()
+    expect(screen.getByText(/3 files selected/)).toBeInTheDocument()
+    fireEvent.click(selectMatching)
+    expect(screen.getByText(/1 file selected/)).toHaveTextContent('1.50 GB')
+
+    fireEvent.change(search, { target: { value: 'missing' } })
+    expect(screen.getByRole('status')).toHaveTextContent('No matching files')
+    expect(selectMatching).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'movie.mp4' })).toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Extras/track.mp3' })
+    ).not.toBeChecked()
+  })
+
+  it('sorts by name, type and size while keeping the original file IDs and order', () => {
+    const files = [
+      { index: 17, path: 'a/clip10.mp4', size: 20 },
+      { index: 3, path: 'z/clip2.mp4', size: 9 },
+      { index: 8, path: 'b/artwork.zip', size: 100 },
+    ]
+    const onSelectionChange = vi.fn()
+    render(
+      <FileList
+        files={files}
+        searchAndSort
+        selectedIndices={[]}
+        onSelectionChange={onSelectionChange}
+      />
+    )
+    const rowOrder = () =>
+      screen
+        .getAllByRole('checkbox')
+        .slice(1)
+        .map((row) => row.getAttribute('aria-label'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'File name' }))
+    expect(rowOrder()).toEqual(['b/artwork.zip', 'z/clip2.mp4', 'a/clip10.mp4'])
+    fireEvent.click(screen.getByRole('button', { name: 'File type' }))
+    expect(rowOrder()).toEqual(['a/clip10.mp4', 'z/clip2.mp4', 'b/artwork.zip'])
+    fireEvent.click(screen.getByRole('button', { name: 'Size' }))
+    expect(rowOrder()).toEqual(['z/clip2.mp4', 'a/clip10.mp4', 'b/artwork.zip'])
+    fireEvent.click(screen.getByRole('button', { name: 'Size: ascending' }))
+    expect(rowOrder()).toEqual(['b/artwork.zip', 'a/clip10.mp4', 'z/clip2.mp4'])
+    fireEvent.click(screen.getAllByRole('checkbox')[1])
+    expect(onSelectionChange).toHaveBeenCalledWith([8])
+    fireEvent.click(screen.getByRole('button', { name: 'Size: descending' }))
+    expect(rowOrder()).toEqual(files.map((file) => file.path))
+  })
+
   it('can hide column headers while keeping file types and selection controls', () => {
     const onSelectionChange = vi.fn()
     render(

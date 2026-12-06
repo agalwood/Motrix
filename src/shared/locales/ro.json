@@ -3117,6 +3117,9 @@
       "title": "Elimini sarcina?"
     },
     "torrent": {
+      "searchFiles": "Caută fișiere",
+      "noMatchingFiles": "Nu există fișiere potrivite",
+      "selectMatching": "Selectează fișierele potrivite",
       "audio": "Audio",
       "column": {
         "name": "Nume fișier",

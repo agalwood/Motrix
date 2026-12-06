@@ -3096,6 +3096,9 @@
       "title": "کار حذف شود؟"
     },
     "torrent": {
+      "searchFiles": "جستجوی فایل‌ها",
+      "noMatchingFiles": "هیچ فایل منطبقی یافت نشد",
+      "selectMatching": "انتخاب فایل‌های منطبق",
       "audio": "صدا",
       "column": {
         "name": "نام فایل",

@@ -1181,6 +1181,9 @@
       "seeds": "シーダー: {{count}}"
     },
     "torrent": {
+      "searchFiles": "ファイルを検索",
+      "noMatchingFiles": "一致するファイルがありません",
+      "selectMatching": "一致するファイルを選択",
       "column": {
         "name": "ファイル名",
         "type": "ファイルの種類",

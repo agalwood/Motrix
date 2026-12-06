@@ -1194,6 +1194,9 @@
       "seeds": "Kaynak: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Dosyalarda ara",
+      "noMatchingFiles": "Eşleşen dosya yok",
+      "selectMatching": "Eşleşen dosyaları seç",
       "column": {
         "name": "Dosya adı",
         "type": "Dosya türü",
