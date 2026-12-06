@@ -1711,6 +1711,8 @@
             "desc": "Ustaw połączenia, rozmiar segmentów i pamięć podręczną."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Równoczesne pobierania",
         "maxConcurrentDownloadsDesc": "Dodatkowe zadania czekają w kolejce.",
         "maxConnectionPerServer": "Maks. liczba połączeń na serwer",

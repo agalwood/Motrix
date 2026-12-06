@@ -495,6 +495,14 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     eventBus,
     log,
     getMediaSegmentGids,
+    pauseMedia: (taskId: string, pauseGid: (gid: string) => Promise<void>) =>
+      ctx.pageTransfers?.coordinator.pause(taskId, pauseGid) ??
+      bridgeManager.current?.pauseMedia?.(taskId, pauseGid) ??
+      Promise.resolve(false),
+    resumeMedia: (taskId: string, resumeGid: (gid: string) => Promise<void>) =>
+      ctx.pageTransfers?.coordinator.resume(taskId, resumeGid) ??
+      bridgeManager.current?.resumeMedia?.(taskId, resumeGid) ??
+      Promise.resolve(false),
     persistTask,
     persistTaskWithOccurrence,
     occurrenceDispatcher,

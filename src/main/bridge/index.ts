@@ -162,6 +162,8 @@ export interface BridgeRuntime {
    * non-media / unknown / past-download-phase task.
    */
   getMediaSegmentGids: (taskId: string) => string[]
+  pauseMedia?: BridgeReceiver['pauseMedia']
+  resumeMedia?: BridgeReceiver['resumeMedia']
   /**
    * The resolveMedia factory (youtube/bilibili → mux pair, plus the yt-dlp
    * fallback) used by BridgeReceiver. Exposed so the desktop Add-Task path can
@@ -1022,6 +1024,9 @@ export async function bootstrapBridge(args: {
       muxPipeline: receiver.muxPipeline,
       getMediaSegmentGids: (taskId: string) =>
         receiver.getMediaSegmentGids(taskId),
+      pauseMedia: (taskId, pauseGid) => receiver.pauseMedia(taskId, pauseGid),
+      resumeMedia: (taskId, resumeGid) =>
+        receiver.resumeMedia(taskId, resumeGid),
       cancelMedia: (taskId: string) => receiver.cancelMedia(taskId),
       resolveMedia: resolverFor('desktop'),
     }

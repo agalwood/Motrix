@@ -38,6 +38,12 @@ export async function resumeTask(
   // gids. Unpausing them lets each segment complete and the coordinator's
   // awaiting pipeline continues. Never call the engine with '' (Invalid GID).
   if (!task.engineTaskId) {
+    if (
+      await deps.resumeMedia?.(taskId, (gid) => deps.adapter.resumeTask(gid))
+    ) {
+      await commitTaskUpdate(task, optimistic, deps)
+      return
+    }
     const gids = deps.getMediaSegmentGids?.(taskId) ?? []
     if (gids.length === 0) {
       // Nothing in flight to resume (mux phase / transient window). No-op

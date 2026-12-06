@@ -169,6 +169,8 @@ export interface ServerCommandContext {
     restart(): Promise<void>
   }
   getMediaSegmentGids?: (taskId: string) => string[]
+  pauseMedia?: TaskActionDeps['pauseMedia']
+  resumeMedia?: TaskActionDeps['resumeMedia']
   cancelMedia?: (taskId: string) => Promise<void>
   aria2BinaryPath: string
   finalNamePicker: FinalNamePicker
@@ -354,6 +356,8 @@ export function buildServerCommandHandlers(
   const pauseResumeDeps = {
     authorizeTaskWrite: ctx.authorizeTaskWrite,
     getMediaSegmentGids: ctx.getMediaSegmentGids,
+    pauseMedia: ctx.pauseMedia,
+    resumeMedia: ctx.resumeMedia,
     onPauseRequested: (taskId: string) =>
       trackerManager.noteTaskControl?.(taskId, true),
     onResumeRequested: (taskId: string) =>

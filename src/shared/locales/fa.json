@@ -2133,6 +2133,8 @@
       "performance": {
         "customParameters": "پارامترهای سفارشی کارایی",
         "learnMore": "اطلاعات بیشتر",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "دانلودهای هم‌زمان",
         "maxConcurrentDownloadsDesc": "کارهای بیشتر در صف منتظر می‌مانند.",
         "maxConnectionPerServer": "حداکثر اتصال به هر سرور",

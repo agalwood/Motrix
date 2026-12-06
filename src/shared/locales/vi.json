@@ -1669,6 +1669,8 @@
             "desc": "Đặt số kết nối, kích thước đoạn và bộ nhớ đệm."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Số lượt tải xuống đồng thời",
         "maxConcurrentDownloadsDesc": "Các tác vụ vượt giới hạn sẽ chờ trong hàng đợi.",
         "maxConnectionPerServer": "Số kết nối tối đa mỗi máy chủ",

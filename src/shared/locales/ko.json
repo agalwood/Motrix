@@ -1669,6 +1669,8 @@
             "desc": "연결 수, 세그먼트 크기 및 캐시를 설정합니다."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "동시 다운로드 수",
         "maxConcurrentDownloadsDesc": "나머지 작업은 대기열에서 기다립니다.",
         "maxConnectionPerServer": "서버당 최대 연결 수",

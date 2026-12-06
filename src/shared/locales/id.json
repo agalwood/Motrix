@@ -1669,6 +1669,8 @@
             "desc": "Atur koneksi, ukuran segmen, dan cache."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Unduhan bersamaan",
         "maxConcurrentDownloadsDesc": "Tugas tambahan menunggu dalam antrean.",
         "maxConnectionPerServer": "Koneksi maksimum per server",

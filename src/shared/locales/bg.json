@@ -2133,6 +2133,8 @@
       "performance": {
         "customParameters": "Параметри на производителността по избор",
         "learnMore": "Научете повече",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Едновременни изтегляния",
         "maxConcurrentDownloadsDesc": "Останалите задачи изчакват в опашката.",
         "maxConnectionPerServer": "Максимум връзки към сървър",

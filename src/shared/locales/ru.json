@@ -1711,6 +1711,8 @@
             "desc": "Настройте подключения, размер сегмента и кэш."
           }
         },
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Одновременные загрузки",
         "maxConcurrentDownloadsDesc": "Остальные задачи ожидают в очереди.",
         "maxConnectionPerServer": "Максимум подключений к серверу",

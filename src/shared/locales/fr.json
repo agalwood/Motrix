@@ -2152,6 +2152,8 @@
       "performance": {
         "customParameters": "Paramètres de performances personnalisés",
         "learnMore": "En savoir plus",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Téléchargements simultanés",
         "maxConcurrentDownloadsDesc": "Les tâches supplémentaires restent dans la file d’attente.",
         "maxConnectionPerServer": "Connexions maximales par serveur",

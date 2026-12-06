@@ -2133,6 +2133,8 @@
       "performance": {
         "customParameters": "Egendefinerte ytelsesparametere",
         "learnMore": "Les mer",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "Samtidige nedlastinger",
         "maxConcurrentDownloadsDesc": "Oppgaver utover denne grensen venter i køen.",
         "maxConnectionPerServer": "Maks. tilkoblinger per server",

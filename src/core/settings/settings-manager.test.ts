@@ -96,6 +96,20 @@ describe('SettingsManager', () => {
     expect(saved.media).toEqual({ ...media, ffmpegStagingMB: 8192 })
   })
 
+  it('persists an HLS concurrency update across reload without replacing other media settings', async () => {
+    const original = manager.getMedia()
+    await manager.update({ media: { hlsMaxConcurrentSegments: 7 } })
+    const saved = mockWriteFileAtomic.mock.lastCall![1] as string
+    expect(JSON.parse(saved).media).toEqual({
+      ...original,
+      hlsMaxConcurrentSegments: 7,
+    })
+    mockReadFile.mockResolvedValue(saved)
+    const reloaded = new SettingsManager(TEST_PATH)
+    await reloaded.load()
+    expect(reloaded.getMedia().hlsMaxConcurrentSegments).toBe(7)
+  })
+
   it('persists the migrated BT ports and keeps later explicit port choices on reload', async () => {
     mockReadFile.mockResolvedValue(
       JSON.stringify({

@@ -102,6 +102,7 @@ function migrateV4ToV5(data: Record<string, unknown>): Record<string, unknown> {
 // Inlined to avoid migrations.ts depending on @shared/schemas. Values must
 // match DEFAULT_MEDIA_SETTINGS in @shared/schemas/media-settings.ts.
 const DEFAULT_MEDIA_SETTINGS_PLAIN = {
+  hlsMaxConcurrentSegments: 16,
   ffmpegBinaryPath: '',
   ffmpegStagingMB: 4096,
   ffmpegOpTimeoutSec: 1800,

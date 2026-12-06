@@ -300,6 +300,8 @@ export interface NatSettings {
 }
 
 export interface MediaSettings {
+  // Giới hạn tổng segment video/audio cho mỗi tác vụ HLS; snapshot cũ có thể thiếu.
+  hlsMaxConcurrentSegments?: number
   // Path to user-provided ffmpeg binary; empty string means auto-detect.
   ffmpegBinaryPath: string
   // Maximum staging disk budget (MB) for ffmpeg stream-copy / remux ops.

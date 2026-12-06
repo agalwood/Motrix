@@ -57,6 +57,26 @@ function makeDeps(
 }
 
 describe('resumeTask', () => {
+  it('uses the media scheduler to restart a paused queue with no active gid', async () => {
+    const deps = makeDeps({
+      task: {
+        id: 'media',
+        engineTaskId: '',
+        kind: TaskKind.Hls,
+        status: TaskStatus.Paused,
+      },
+      mediaGids: [],
+    })
+    const resumeMedia = vi.fn(async () => true)
+    await resumeTask('media', { ...deps, resumeMedia })
+    expect(resumeMedia).toHaveBeenCalledWith('media', expect.any(Function))
+    expect(deps.adapter.resumeTask).not.toHaveBeenCalled()
+    expect(deps.taskManager.set).toHaveBeenCalledWith(
+      'media',
+      expect.objectContaining({ status: TaskStatus.Downloading })
+    )
+  })
+
   it('checks host authorization before resuming engine work or publishing state', async () => {
     const deps = makeDeps()
     const onResumeRequested = vi.fn()

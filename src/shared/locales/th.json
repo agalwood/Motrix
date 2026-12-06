@@ -2114,6 +2114,8 @@
       "performance": {
         "customParameters": "พารามิเตอร์ประสิทธิภาพที่กำหนดเอง",
         "learnMore": "เรียนรู้เพิ่มเติม",
+        "hlsMaxConcurrentSegments": "Max concurrent HLS segments",
+        "hlsMaxConcurrentSegmentsDesc": "Segments downloaded at once per HLS task (1–128). Applies when a task starts or resumes.",
         "maxConcurrentDownloads": "ดาวน์โหลดพร้อมกัน",
         "maxConcurrentDownloadsDesc": "งานที่เกินจำนวนนี้จะรอในคิว",
         "maxConnectionPerServer": "การเชื่อมต่อสูงสุดต่อเซิร์ฟเวอร์",
