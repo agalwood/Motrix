@@ -1181,6 +1181,9 @@
       "seeds": "시드: {{count}}"
     },
     "torrent": {
+      "searchFiles": "파일 검색",
+      "noMatchingFiles": "일치하는 파일 없음",
+      "selectMatching": "일치하는 파일 선택",
       "column": {
         "name": "파일 이름",
         "type": "파일 유형",

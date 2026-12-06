@@ -3138,6 +3138,9 @@
       "title": "Прибрати завдання?"
     },
     "torrent": {
+      "searchFiles": "Пошук файлів",
+      "noMatchingFiles": "Відповідних файлів немає",
+      "selectMatching": "Вибрати відповідні файли",
       "audio": "Аудіо",
       "column": {
         "name": "Назва файлу",

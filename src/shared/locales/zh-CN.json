@@ -1181,6 +1181,9 @@
       "seeds": "做种节点：{{count}}"
     },
     "torrent": {
+      "searchFiles": "搜索文件",
+      "noMatchingFiles": "没有匹配的文件",
+      "selectMatching": "选择匹配的文件",
       "column": {
         "name": "文件名",
         "type": "文件类型",

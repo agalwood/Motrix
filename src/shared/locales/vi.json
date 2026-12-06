@@ -1181,6 +1181,9 @@
       "seeds": "Máy chia sẻ hoàn chỉnh: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Tìm tệp",
+      "noMatchingFiles": "Không có tệp phù hợp",
+      "selectMatching": "Chọn các tệp phù hợp",
       "column": {
         "name": "Tên tệp",
         "type": "Loại tệp",

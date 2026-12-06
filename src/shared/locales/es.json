@@ -1207,6 +1207,9 @@
       "seeds": "Semillas: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Buscar archivos",
+      "noMatchingFiles": "No hay archivos coincidentes",
+      "selectMatching": "Seleccionar archivos coincidentes",
       "column": {
         "name": "Nombre de archivo",
         "type": "Tipo de archivo",

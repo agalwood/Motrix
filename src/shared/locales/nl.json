@@ -3096,6 +3096,9 @@
       "title": "Taak verwijderen?"
     },
     "torrent": {
+      "searchFiles": "Bestanden zoeken",
+      "noMatchingFiles": "Geen overeenkomende bestanden",
+      "selectMatching": "Overeenkomende bestanden selecteren",
       "audio": "Audio",
       "column": {
         "name": "Bestandsnaam",

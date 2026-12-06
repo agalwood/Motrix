@@ -1181,6 +1181,9 @@
       "seeds": "Seeder: {{count}}"
     },
     "torrent": {
+      "searchFiles": "Cari berkas",
+      "noMatchingFiles": "Tidak ada berkas yang cocok",
+      "selectMatching": "Pilih berkas yang cocok",
       "column": {
         "name": "Nama berkas",
         "type": "Jenis berkas",

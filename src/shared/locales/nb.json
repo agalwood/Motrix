@@ -3096,6 +3096,9 @@
       "title": "Fjerne oppgaven?"
     },
     "torrent": {
+      "searchFiles": "Søk etter filer",
+      "noMatchingFiles": "Ingen samsvarende filer",
+      "selectMatching": "Velg samsvarende filer",
       "audio": "Lyd",
       "column": {
         "name": "Filnavn",

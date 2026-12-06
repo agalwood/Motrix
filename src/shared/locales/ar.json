@@ -3180,6 +3180,9 @@
       "title": "إزالة المهمة؟"
     },
     "torrent": {
+      "searchFiles": "البحث في الملفات",
+      "noMatchingFiles": "لا توجد ملفات مطابقة",
+      "selectMatching": "تحديد الملفات المطابقة",
       "audio": "صوت",
       "column": {
         "name": "اسم الملف",

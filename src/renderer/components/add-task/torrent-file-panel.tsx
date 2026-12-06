@@ -41,8 +41,9 @@ export function TorrentFilePanel({ onClear }: TorrentFilePanelProps) {
 
       <div className="flex min-h-50 max-h-[calc(100vh-380px)] min-w-0 overflow-hidden rounded-md border border-border **:data-[slot=scroll-area-viewport]:focus-visible:ring-0">
         <FileList<TorrentFileInfo>
+          key={meta.infoHash}
           scrollbar="custom"
-          showColumnHeaders={false}
+          searchAndSort
           files={meta.files}
           selectedIndices={selected ?? []}
           onSelectionChange={handleSelection}
