@@ -79,11 +79,15 @@
   "protocols": [
     {
       "name": "MyDownloader Protocol",
-      "schemes": ["mydownloader"]
+      "schemes": [
+        "mydownloader"
+      ]
     },
     {
       "name": "Magnet Protocol",
-      "schemes": ["magnet"]
+      "schemes": [
+        "magnet"
+      ]
     }
   ],
   "mac": {
@@ -91,8 +95,8 @@
     "category": "public.app-category.utilities",
     "type": "distribution",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
-    "bundleShortVersion": "1.0.1",
-    "bundleVersion": "1.0.1",
+    "bundleShortVersion": "1.0.6",
+    "bundleVersion": "1.0.6",
     "minimumSystemVersion": "13.0",
     "hardenedRuntime": true,
     "gatekeeperAssess": false,
@@ -126,11 +130,23 @@
         "to": "Library/LaunchAgents/app.motrix.safari.bootstrap.plist"
       }
     ],
-    "target": ["dmg", "zip"],
+    "target": [
+      "dmg",
+      "zip"
+    ],
     "extraResources": [
-      { "from": "./extra/aria2.conf", "to": "./extra/aria2.conf" },
-      { "from": "./dist/builtin-plugins", "to": "./builtin-plugins" },
-      { "from": "./extra/darwin/${arch}/", "to": "./extra/darwin/${arch}/" },
+      {
+        "from": "./extra/aria2.conf",
+        "to": "./extra/aria2.conf"
+      },
+      {
+        "from": "./dist/builtin-plugins",
+        "to": "./builtin-plugins"
+      },
+      {
+        "from": "./extra/darwin/${arch}/",
+        "to": "./extra/darwin/${arch}/"
+      },
       {
         "from": "./packages/native-host/dist/darwin-${arch}/motrix-native-host",
         "to": "bin/motrix-native-host"
@@ -153,23 +169,53 @@
     ]
   },
   "dmg": {
-    "window": { "width": 540, "height": 380 },
+    "window": {
+      "width": 540,
+      "height": 380
+    },
     "contents": [
-      { "x": 410, "y": 230, "type": "link", "path": "/Applications" },
-      { "x": 130, "y": 230, "type": "file" }
+      {
+        "x": 410,
+        "y": 230,
+        "type": "link",
+        "path": "/Applications"
+      },
+      {
+        "x": 130,
+        "y": 230,
+        "type": "file"
+      }
     ]
   },
   "win": {
-    "target": ["nsis", "zip"],
+    "target": [
+      "nsis",
+      "zip"
+    ],
     "icon": "public/mydownloader-icon.png",
     "extraFiles": [
-      { "from": "./build/windows-portable-data.txt", "to": "data/README.txt" }
+      {
+        "from": "./build/windows-portable-data.txt",
+        "to": "data/README.txt"
+      }
     ],
     "extraResources": [
-      { "from": "./LICENSE", "to": "./LICENSE" },
-      { "from": "./extra/aria2.conf", "to": "./extra/aria2.conf" },
-      { "from": "./dist/builtin-plugins", "to": "./builtin-plugins" },
-      { "from": "./extra/win32/${arch}/", "to": "./extra/win32/${arch}/" },
+      {
+        "from": "./LICENSE",
+        "to": "./LICENSE"
+      },
+      {
+        "from": "./extra/aria2.conf",
+        "to": "./extra/aria2.conf"
+      },
+      {
+        "from": "./dist/builtin-plugins",
+        "to": "./builtin-plugins"
+      },
+      {
+        "from": "./extra/win32/${arch}/",
+        "to": "./extra/win32/${arch}/"
+      },
       {
         "from": "./packages/native-host/dist/win32-${arch}/motrix-native-host.exe",
         "to": "bin/motrix-native-host.exe"
@@ -181,7 +227,9 @@
       {
         "from": "./extra/tray/",
         "to": "./extra/tray/",
-        "filter": ["mo-tray-colorful-*.ico"]
+        "filter": [
+          "mo-tray-colorful-*.ico"
+        ]
       }
     ]
   },
@@ -223,19 +271,52 @@
       }
     },
     "target": [
-      { "target": "AppImage", "arch": ["x64", "arm64"] },
-      { "target": "deb", "arch": ["x64", "arm64"] },
-      { "target": "rpm", "arch": ["x64", "arm64"] },
-      { "target": "pacman", "arch": ["x64", "arm64"] }
+      {
+        "target": "AppImage",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      },
+      {
+        "target": "deb",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      },
+      {
+        "target": "rpm",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      },
+      {
+        "target": "pacman",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      }
     ],
     "extraResources": [
-      { "from": "./extra/aria2.conf", "to": "./extra/aria2.conf" },
-      { "from": "./dist/builtin-plugins", "to": "./builtin-plugins" },
+      {
+        "from": "./extra/aria2.conf",
+        "to": "./extra/aria2.conf"
+      },
+      {
+        "from": "./dist/builtin-plugins",
+        "to": "./builtin-plugins"
+      },
       {
         "from": "./build/256x256.png",
         "to": "./icons/motrix-appimage-256.png"
       },
-      { "from": "./extra/linux/${arch}/", "to": "./extra/linux/${arch}/" },
+      {
+        "from": "./extra/linux/${arch}/",
+        "to": "./extra/linux/${arch}/"
+      },
       {
         "from": "./packages/native-host/dist/linux-${arch}/motrix-native-host",
         "to": "bin/motrix-native-host"

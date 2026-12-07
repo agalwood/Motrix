@@ -203,6 +203,9 @@ export interface EngineSettings {
 
   // BitTorrent (HOT, flat)
   btMaxPeers: number
+  /** Bytes/s. While a torrent is slower than this, the engine keeps
+   * requesting additional peers. */
+  btRequestPeerSpeedLimit: number
   btEnableLpd: boolean
   seedRatio: number
   seedTime: number

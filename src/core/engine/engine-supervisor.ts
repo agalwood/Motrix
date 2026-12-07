@@ -79,6 +79,7 @@ const HOT_ENGINE_OPTIONS = {
   retryWait: 'retry-wait',
   lowestSpeedLimit: 'lowest-speed-limit',
   btMaxPeers: 'bt-max-peers',
+  btRequestPeerSpeedLimit: 'bt-request-peer-speed-limit',
   btEnableLpd: 'bt-enable-lpd',
   seedRatio: 'seed-ratio',
   remoteTime: 'remote-time',

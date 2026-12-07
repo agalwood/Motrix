@@ -27,7 +27,15 @@ Grok 交接时架构边界、TypeScript、文件命名及 `ba936d79` 同内容 L
 
 详细叙述见 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
 
-## 最新 1.0.1 包与现场版本
+### 1.0.2 安装包与私有种子（同日）
+
+| 检查 | 结果 |
+| --- | --- |
+| 产物 | `release/mydownloader-1.0.2/` NSIS + ZIP；Setup SHA-256 `58514ae6…e69c9`；ZIP SHA-256 `d277bcec…d47afe` |
+| 校验 | `verify:electron-package` 通过；旁路便携 `data/` 后 smoke 通过（主窗口／SQLite／QuickJS） |
+| 私有种子 | 确认 private 后不附加公共 Tracker、关 PEX／LPD；失败时应查原生 announce 可达性与鉴权，而非期望公共 Tracker 兜底。说明：`output/ci/cursor-bt-phase0/package-1.0.2.zh-CN.md` |
+
+## 最新 1.0.1／1.0.2 包与现场版本
 
 | 检查 | 结果 |
 | --- | --- |
@@ -49,6 +57,11 @@ Grok 交接时架构边界、TypeScript、文件命名及 `ba936d79` 同内容 L
 | --- | --- |
 | `MyDownloader-Setup-1.0.1.exe` | `a2b9fd466b83fda52b109eaa6d7f94cc38e7d73943cc67625bec3f490bc16512` |
 | `MyDownloader-1.0.1-win.zip` | `60af498c692b995139cef0388fede8d17ccf2e1a98abfb426d58733660edc4ad` |
+
+| 文件，位于 `release/mydownloader-1.0.2/` | SHA-256 |
+| --- | --- |
+| `MyDownloader-Setup-1.0.2.exe` | `58514ae6af570db3cb640fff7c50f3ef7c4560d71610c209eb12e616327e69c9` |
+| `MyDownloader-1.0.2-win.zip` | `d277bcecec3781cd5c680c76b268e3a2b5d881ca9edbce38cccb17313bd47afe` |
 
 安装包 EXE 的 Authenticode 状态为 `NotSigned`。校验和仅用于校对文件内容，可信签名需要单独验证。
 

@@ -402,8 +402,19 @@ describe('task tracker ownership and journal', () => {
           uri: 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567',
         },
       })
-    ).toEqual({ trackers: [c], isPrivate: false })
-    expect(f.state()?.managed).toEqual([c])
+    ).toEqual({
+      trackers: [
+        'https://tracker.opentrackr.org:443/announce',
+        'https://nyaa.tracker.wf:443/announce',
+        c,
+      ],
+      isPrivate: false,
+    })
+    expect(f.state()?.managed).toEqual([
+      'https://tracker.opentrackr.org:443/announce',
+      'https://nyaa.tracker.wf:443/announce',
+      c,
+    ])
     expect(f.state()?.isPrivate).toBeNull()
     vi.mocked(parseTorrent).mockRejectedValueOnce(new Error('invalid'))
     expect(
@@ -431,8 +442,36 @@ describe('task tracker ownership and journal', () => {
           manual: [],
         })
       ).trackers
-    ).toEqual([b, c])
+    ).toEqual([
+      b,
+      'https://tracker.opentrackr.org:443/announce',
+      'https://nyaa.tracker.wf:443/announce',
+      c,
+    ])
     expect(f.state()?.pending?.next.original).toEqual([native])
+  })
+
+  it('drops UDP curated supplements for confirmed-public torrents', async () => {
+    const f = fixture([])
+    f.setState(null)
+    f.select(['udp://dead.example:80/announce', c])
+    vi.mocked(parseTorrent).mockResolvedValue({
+      private: false,
+      announce: [native],
+    } as never)
+    expect(
+      (
+        await f.service.prepareCreation({
+          engineGid: f.task.engineTaskId,
+          metadata: new Uint8Array([1]),
+          manual: [],
+        })
+      ).trackers
+    ).toEqual([
+      'https://tracker.opentrackr.org:443/announce',
+      'https://nyaa.tracker.wf:443/announce',
+      c,
+    ])
   })
   it('honors an explicit user pause while applying instead of auto-resuming over it', async () => {
     const f = fixture()

@@ -132,10 +132,11 @@ describe('source-qualified tracker selection', () => {
     expect(result.sourceMap['udp://a:80']).toEqual(['s1', 'b1'])
   })
 
-  it('uses recent repeated failures for cooldown, not lifetime failure counts', () => {
+  it('cools down fresh unreachable probes and keeps lifetime counts from deciding alone', () => {
     const input = base()
     const url = 'udp://a:80'
-    input.snapshots['tracker:s1'] = snapshot('s1', [url])
+    const healthyUrl = 'https://b.test/announce'
+    input.snapshots['tracker:s1'] = snapshot('s1', [url, healthyUrl])
     input.health[url] = {
       ...healthy(url),
       status: 'unreachable',
@@ -144,18 +145,27 @@ describe('source-qualified tracker selection', () => {
       successRate: 0,
       samples: [{ at: now, ok: false }],
     }
-    expect(selectTrackers(input).effective).toEqual([url])
+    input.health[healthyUrl] = healthy(healthyUrl)
+    expect(selectTrackers(input).effective).toEqual([healthyUrl])
+    expect(selectTrackers(input).candidates.find((c) => c.url === url)?.reason).toBe(
+      'cooldown'
+    )
     input.health[url].samples = Array.from({ length: 3 }, () => ({
       at: now,
       ok: false,
     }))
-    expect(selectTrackers(input).candidates[0].reason).toBe('cooldown')
+    expect(selectTrackers(input).candidates.find((c) => c.url === url)?.reason).toBe(
+      'cooldown'
+    )
     expect(
-      selectTrackers({ ...input, routeKey: 'new-network' }).effective
-    ).toEqual([url])
-    expect(
-      selectTrackers({ ...input, now: now + 13 * 3600_000 }).effective
-    ).toEqual([url])
+      selectTrackers({ ...input, routeKey: 'new-network' }).effective.sort()
+    ).toEqual([healthyUrl, url].sort())
+    const stale = selectTrackers({
+      ...input,
+      now: now + 13 * 3600_000,
+    }).effective
+    expect(stale).toContain(healthyUrl)
+    expect(stale).toContain(url)
   })
 
   it('reserves bounded space for new addresses and prefers distinct hosts', () => {

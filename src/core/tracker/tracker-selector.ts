@@ -92,6 +92,10 @@ export function selectTrackers(input: {
       const consecutiveFailures =
         sample?.samples?.slice(-3).filter((s) => !s.ok).length ??
         (sample?.status === 'unreachable' ? 1 : 0)
+      // Fresh unreachable probes must not keep eating the effective budget:
+      // on TUN/UDP-blocked paths they otherwise crowd out working HTTPS trackers.
+      const unreachableNow =
+        settings.probeEnabled && recent && sample?.status === 'unreachable'
       return {
         url,
         sourceIds,
@@ -100,10 +104,11 @@ export function selectTrackers(input: {
           ? 'blacklisted'
           : /^wss?:/.test(url)
             ? 'unsupported'
-            : settings.probeEnabled &&
-                recent &&
-                consecutiveFailures >= 3 &&
-                sample.successRate < settings.minSuccessRate
+            : unreachableNow ||
+                (settings.probeEnabled &&
+                  recent &&
+                  consecutiveFailures >= 3 &&
+                  sample.successRate < settings.minSuccessRate)
               ? 'cooldown'
               : 'capacity',
       }
@@ -124,10 +129,14 @@ export function selectTrackers(input: {
     const h = health[url]
     if (!settings.probeEnabled || !known(url))
       return previous.has(url) ? 0.05 : 0
+    // Prefer reachable HTTP(S) over UDP when both probe healthy; UDP often
+    // fails later on the same path that already blocked DHT.
+    const schemeBonus = /^https:/.test(url) ? 1.5 : /^http:/.test(url) ? 1 : 0
     // Coarse latency buckets avoid replacing trackers for millisecond jitter.
     return (
       h.successRate * 10 +
       (h.status === 'unreachable' ? -4 : 1) +
+      schemeBonus +
       (previous.has(url) ? 0.25 : 0) -
       Math.min(5, Math.floor((h.lastProbeMs ?? 5000) / 1000)) * 0.1
     )

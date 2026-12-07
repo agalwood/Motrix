@@ -2701,6 +2701,43 @@ describe('Aria2Adapter', () => {
     })
   })
 
+  describe('createMagnetMetadata', () => {
+    it('strips UDP native trackers and keeps only HTTP(S) supplements', async () => {
+      const rpc = createMockRpc()
+      vi.mocked(rpc.addUri).mockResolvedValue('gid-meta')
+      const adapter = new Aria2Adapter(rpc)
+      adapter.configureBtTrackerPolicy(async ({ manual }) => ({
+        trackers: [
+          ...manual,
+          'https://tracker.opentrackr.org:443/announce',
+          'udp://should.drop:80/announce',
+        ],
+        isPrivate: false,
+      }))
+      const uri =
+        'magnet:?xt=urn:btih:ab920af5b2a6de5f660b621202483f08dd420808' +
+        '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce' +
+        '&tr=https%3A%2F%2Ftracker.opentrackr.org%3A443%2Fannounce'
+      await adapter.createMagnetMetadata({
+        owner: { id: 'task-1' } as never,
+        uri,
+        metadataDir: '/tmp/meta',
+        gid: 'gid-meta',
+      })
+      const [uris, opts] = (rpc.addUri as Mock).mock.calls[0] as [
+        string[],
+        Record<string, string>,
+      ]
+      expect(new URL(uris[0]).searchParams.getAll('tr')).toEqual([
+        'https://tracker.opentrackr.org:443/announce',
+      ])
+      expect(opts['bt-tracker']).toBe(
+        'https://tracker.opentrackr.org:443/announce'
+      )
+      expect(opts['bt-tracker-connect-timeout']).toBe('10')
+    })
+  })
+
   describe('addTorrent isPrivate handling', () => {
     it('overrides bt-tracker to empty when params.isPrivate=true', async () => {
       const rpc = createMockRpc()
@@ -2723,12 +2760,20 @@ describe('Aria2Adapter', () => {
       expect(opts['bt-tracker']).toBe('')
       expect(opts['bt-exclude-tracker']).toBe('')
       expect(opts['enable-peer-exchange']).toBe('false')
+      expect(opts['bt-enable-lpd']).toBe('false')
     })
 
-    it('omits bt-tracker override when isPrivate=false', async () => {
+    it('keeps only HTTP(S) supplemental trackers when isPrivate=false', async () => {
       const rpc = createMockRpc()
       vi.mocked(rpc.addTorrent).mockResolvedValue('gid-x')
       const adapter = new Aria2Adapter(rpc)
+      adapter.configureBtTrackerPolicy(async () => ({
+        trackers: [
+          'https://tracker.opentrackr.org:443/announce',
+          'udp://dead.example:80/announce',
+        ],
+        isPrivate: false,
+      }))
       await adapter.addTorrent({
         metadata: new Uint8Array([1, 2, 3]),
         saveDir: '/tmp',
@@ -2738,7 +2783,10 @@ describe('Aria2Adapter', () => {
         string,
         string
       >
-      expect(opts['bt-tracker']).toBeUndefined()
+      expect(opts['bt-tracker']).toBe(
+        'https://tracker.opentrackr.org:443/announce'
+      )
+      expect(opts['bt-tracker-connect-timeout']).toBe('10')
     })
   })
 

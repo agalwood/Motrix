@@ -216,6 +216,20 @@ describe('migration v14 → v15 (enable CDN tracker mirrors)', () => {
     expect(migrate(result)).toEqual(result)
   })
 
+  it('raises the stock peer cap once and keeps an explicit cap', () => {
+    expect(migrate({ version: 15, engine: { btMaxPeers: 128 } })).toEqual({
+      version: CURRENT_SETTINGS_VERSION,
+      engine: { btMaxPeers: 400 },
+    })
+    expect(migrate({ version: 15, engine: { btMaxPeers: 64 } })).toEqual({
+      version: CURRENT_SETTINGS_VERSION,
+      engine: { btMaxPeers: 64 },
+    })
+    expect(migrate({ version: 15 })).toEqual({
+      version: CURRENT_SETTINGS_VERSION,
+    })
+  })
+
   it('leaves missing tracker lists to schema defaults', () => {
     expect(migrate({ version: 14, tracker: { autoSync: true } })).toEqual({
       version: CURRENT_SETTINGS_VERSION,

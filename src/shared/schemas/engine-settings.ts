@@ -60,7 +60,17 @@ const persistedEngineSettingsSchema = z.object({
   dnsMode: z.enum(['auto', 'system', 'engine']).catch('auto'),
 
   // BitTorrent (HOT)
-  btMaxPeers: z.number().int().min(1).max(1000).catch(128),
+  // 400 slots so a public swarm can grow past a handful of reachable peers.
+  btMaxPeers: z.number().int().min(1).max(1000).catch(400),
+  // Keep asking trackers for peers until the torrent is actually fast.
+  // aria2's built-in 50 KiB/s threshold stops recruiting while a few
+  // seeders are still the whole connection.
+  btRequestPeerSpeedLimit: z
+    .number()
+    .int()
+    .min(0)
+    .max(104857600)
+    .catch(10 * 1024 * 1024),
   btEnableLpd: z.boolean().catch(true),
   seedRatio: z.number().min(0).max(100).catch(1),
   seedTime: z.number().int().min(0).max(525600).catch(60),

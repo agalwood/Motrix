@@ -665,6 +665,11 @@ describe('Aria2ConfigBuilder', () => {
         `--bt-max-peers=${DEFAULT_ENGINE_SETTINGS.btMaxPeers}`
       )
       expect(args).toContain(
+        `--bt-request-peer-speed-limit=${DEFAULT_ENGINE_SETTINGS.btRequestPeerSpeedLimit}`
+      )
+      expect(args).toContain('--bt-tracker-connect-timeout=10')
+      expect(args).toContain('--bt-tracker-timeout=20')
+      expect(args).toContain(
         `--bt-enable-lpd=${DEFAULT_ENGINE_SETTINGS.btEnableLpd}`
       )
       expect(args).toContain(

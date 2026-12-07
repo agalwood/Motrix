@@ -1,16 +1,17 @@
 # MyDownloader 项目现状
 
-截至 2026 年 12 月 4 日，`custom-dev` 含 `1.0.1` 源码。Grok 交接批次整理证据和 Git 检查点。Cursor 接手后完成公网磁力／DHT 对照，**未改业务代码**；结论见 [TEST_REPORT.md](TEST_REPORT.md) 与 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
+截至 2026 年 12 月 4 日，`custom-dev` 源码版本为 **1.0.2**。Cursor 已完成公网磁力对照、磁力 Tracker 修复，并打出 1.0.2 本地 NSIS／ZIP。结论见 [TEST_REPORT.md](TEST_REPORT.md) 与 `output/ci/cursor-bt-phase0/`。
 
 ## 源码、安装和包
 
 | 对象 | 现状 |
 | --- | --- |
 | 上游 | `baseline/motrix-v2.4.8` 指向 `cb8b96e7`。保留上游仓库标识、许可证和插件兼容版本。|
-| 本地源码 | `ba936d79` 保留磁力元数据重试及重启时的手动 Tracker。`c0c3ce44` 增加“关于”的真实版本、构建时间和提交来源。工作区在整理文档之前干净。|
-| 现有安装文件 | 本次只读核对的既有安装 EXE `FileVersion` 为 `1.0.0`。上一轮定位到它来自 Phase 6 的 `1f8d8c29`，本次未验收正在运行的用户会话。|
-| 本地 1.0.1 包 | `release/mydownloader-1.0.1/MyDownloader-Setup-1.0.1.exe` 和 `MyDownloader-1.0.1-win.zip` 仍在。构建报告对应 `ba936d79`，Windows x64，NSIS 与 ZIP。安装 EXE 的签名状态为 `NotSigned`。|
-| 更新路线 | 安装版采用手动更新。`electron-builder.json` 的 `publish` 为 `null`，`src/main/core/app-update-service.ts` 为正式包提供受管理的更新状态。只有显式开发模拟器可以模拟更新流程。正式 NSIS 覆盖安装、快捷方式和注册表更新尚未对 1.0.0 → 1.0.1 进行实测。|
+| 本地源码 | 磁力修复在 `c207ece7`（策展 Tracker／CDN／reselect）。`package.json`／`electron-builder` 已标 **1.0.2**；私有任务关闭 LPD 的适配器改动可能尚未提交。|
+| 现有安装文件 | 历史上核对过的安装 EXE `FileVersion` 为 `1.0.0`。覆盖升级到 1.0.2 前请备份安装目录与 `%APPDATA%\MyDownloader`。|
+| 本地 1.0.1 包 | `release/mydownloader-1.0.1/` 仍保留（`ba936d79` 构建）。|
+| 本地 1.0.2 包 | `release/mydownloader-1.0.2/MyDownloader-Setup-1.0.2.exe` 与 `MyDownloader-1.0.2-win.zip`。校验和见 `output/ci/cursor-bt-phase0/package-1.0.2.zh-CN.md`。Windows x64，未签名；结构校验与旁路便携 `data/` 后的运行时 smoke 通过。|
+| 更新路线 | 安装版采用手动更新。`publish` 为 `null`。正式 NSIS 覆盖安装与系统集成尚未对 1.0.1 → 1.0.2 实测。|
 
 1.0.0 的隔离安装、运行、卸载有证据。卸载脚本按打包文件白名单清除，避开重解析点并保留其他文件及配置。1.0.1 的 ZIP 和 NSIS 产物已验证包结构与运行。1.0.0 → 1.0.1 以解出的实际程序和同一份隔离用户数据验证替换，旧任务 ID、暂停状态、简体中文、主题、下载位置、限速与部分文件均保持，HTTPS 升级后可续传并完成。覆盖安装器自身的交互与系统集成待验收。
 
@@ -21,7 +22,7 @@
 | HTTP／HTTPS | 链接、新建、多任务、暂停和继续可用。实际 HTTP Range、强退后恢复及完整文件哈希有验证。已知长度的部分 HTTP 任务和种子任务有空间预检。磁力自动转入或远端长度未知时，提交前可用空间仍可能未知。|
 | 磁力与 Torrent | 支持 40 位十六进制和 32 位 Base32 Info Hash、批量磁力、`.torrent`、选文件、多文件及做种。磁力受控元数据阶段有超时、状态保护、重试和同哈希去重。元数据和正式下载可使用不同 GID，界面保留同一应用任务 ID。支持在超时或元数据缺失时使用 Info Hash 匹配的发布者种子恢复。|
 | 旧记录 | `48a6937f` 处理待元数据却按 `bt_download` 落盘的旧记录。确认是零下载字节的占位记录后恢复元数据，如旧 GID 丢失需重新确认丢失的文件选择。现存载荷不得按占位数据处理。|
-| Tracker | 保留磁力本身和用户显式添加的 Tracker，`ba936d79` 验证手动 Tracker 在超时换 GID 与重启重发后收到真实 announce。元数据未确认公开性前遵循现有隐私策略。Tracker 探测缓存与任务 announce 状态分别标注，逐 Tracker 实时错误归因仍有限。|
+| Tracker | 公开未解析磁力可附加策展／CDN Tracker；确认 `private` 后清空补充 Tracker、关 PEX／LPD，只保留原生 announce 与用户对该私有任务的显式编辑。私有 Tracker 不可达时无法用公共 Tracker 兜底。|
 | 公网磁力边界 | 早期 Raspberry Pi 有 Tracker 的磁力样本实取并核验分片。最新 1.0.1 包的 Ubuntu 磁力样本有 Tracker 应答和真实 Peer 连接，元数据仍为 0，得到可重试 `DL_TIMEOUT`。同一 aria2 的独立对照观测到该 Peer 未声明 BEP 10，也未交换 BEP 9 元数据。观察限于当次种群。Cursor 2026-12-04 复测：Raspberry Pi + Tracker 在独立 aria2 约 5 秒取得元数据；Ubuntu 26.04.1 + Tracker 仍为有 Peer 无元数据；不能把二者混用为程序回归。|
 | DHT、Peer、Seeder | 引擎可运行 DHT。隔离 IPv4 纯 DHT 历史对照取得元数据并校验真实载荷。现场纯 DHT 公网试验未发现可用 Peer，公网 UDP 丢包点未定位。可展示实际观察到的连接、Seeder、监听、引导地址和上次保存的路由表信息。实时 DHT 节点总数、全种群 Peer 数和不可观测的 Seeder 信息显示未知。Cursor 复测：IPv4 环回 KRPC 与 UDP DNS/53 成功，DHT bootstrap／STUN 仍超时且路由经 `singbox_tun`；Raspberry 纯 DHT 磁力 90 秒失败。|
 | 下载速度 | 界面使用引擎实际上报的下载、上传、进度和 ETA。支持全局、任务及场景限速。打包 1.0.1 的 Ubuntu Torrent 样本峰值 `168276 B/s`，是单次实测。BT 速度受 Peer、元数据、网络和限速配置共同影响。|

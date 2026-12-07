@@ -1,18 +1,14 @@
 # MyDownloader 开发交接
 
-交接日期为 2026 年 12 月 4 日（北京时间）。接手仓库根目录由项目所有者提供。在工作区根目录打开 Windows PowerShell，继续 `custom-dev`。当前业务代码基准为 `ba936d79654563484bda803e5825f1803c2311ec`，源码版本为 `1.0.1`，来源为 Motrix 2.4.8。
+交接日期为 2026 年 12 月 4 日（北京时间）。接手仓库根目录由项目所有者提供。在工作区根目录打开 Windows PowerShell，继续 `custom-dev`。源码版本为 **1.0.6**（公开 BT 在速度低于 10 MiB/s 时持续扩 Peer，默认 Peer 上限 400）。来源为 Motrix 2.4.8。磁力策展修复基准为 `c207ece7`；1.0.6 打包改动可能仍在工作区未提交。
 
 ## 当前接手状态（Cursor）
 
-Cursor 于 2026-12-04 从 `a7868946`（`refs/checkpoints/mydownloader-grok-handover`）接手。业务代码未改动，仍以 `ba936d79` 为准。优先范围见 [TODO.md](TODO.md) 的「当前接手计划」。隔离证据：`output/ci/cursor-bt-phase0/`。
+Cursor 于 2026-12-04 从 `a7868946`（`refs/checkpoints/mydownloader-grok-handover`）接手。优先范围见 [TODO.md](TODO.md)。隔离证据：`output/ci/cursor-bt-phase0/`。
 
-阶段 0–3 结论见上文与 `output/ci/cursor-bt-phase0/`。随后定位并修复导致磁力长期超时的程序缺陷（设置版本现为 **15**）：
+阶段 0–3 对照后已修复磁力长期超时（设置版本 **15**）：策展 Tracker（仅非私有）、CDN Tracker 源默认开启、`reselect()` 保留上一轮有效列表。隔离 Electron：HTTPS 清单完成；死 Tracker Raspberry 磁力约 28 秒进入下载。
 
-1. 未解析磁力在元数据阶段可使用策展 Tracker（私有种子仍不附加）。
-2. 默认启用 jsDelivr CDN Tracker 源，并对既有配置做 v14→v15 迁移。
-3. `reselect()` 在尚无 source snapshot 时保留上一轮有效 Tracker，避免启动同步清空列表。
-
-隔离 Electron 实测：HTTPS 清单完成；仅含失效 Tracker 的 Raspberry Pi 磁力约 28 秒取得元数据并转入下载（`bt-tracker` 已写入策展项）。用户可用 `pnpm.cmd run build:electron` 后的 `Start-MyDownloader.cmd` 或 `pnpm.cmd start` 运行修复版；勿覆盖未备份的正式安装目录。
+**1.0.6 本地包**在 `release/mydownloader-1.0.6/`。1.0.5 去掉不可达 UDP 补充 Tracker。1.0.6 让引擎在整任务速度低于 10 MiB/s 时继续向 Tracker 要 Peer，并把原默认 128 的 Peer 上限升到 400。现场仍走 `singbox_tun` 时，连不上的节点不会变成带宽。请退出后安装 1.0.6，已有任务会在下次启动套用新上限。
 
 ## 接手与交回
 
@@ -79,9 +75,11 @@ pnpm.cmd run build:native-host -- --platform win32 --arch x64
 pnpm.cmd run build:finalize-fs -- --platform win32 --arch x64
 pnpm.cmd run build:electron
 pnpm.cmd run stage:electron -- --platform win32 --arch x64
-pnpm.cmd exec electron-builder --win nsis zip --x64 --publish never -c.directories.output=release/mydownloader-local
+$env:ELECTRON_BUILDER_CACHE = Join-Path (Get-Location).Path 'output/ci/phase-6/electron-builder-cache'
+pnpm.cmd exec electron-builder --win nsis zip --x64 --publish never "-c.directories.output=release/mydownloader-local"
 pnpm.cmd run verify:electron-package -- --platform win32 --arch x64 --app-dir release/mydownloader-local/win-unpacked
-pnpm.cmd run smoke:electron-package -- --app-dir release/mydownloader-local/win-unpacked
+# Node 26 下需 --import tsx；便携 data/ 会覆盖 MOTRIX_USER_DATA，smoke 前先旁路该目录。
+pnpm.cmd exec node --import tsx scripts/smoke-electron-package.mjs -- --platform win32 --arch x64 --app-dir release/mydownloader-local/win-unpacked
 ```
 
-涉及升级时先查看 [项目现状](PROJECT_STATUS.md) 与 [实测报告](TEST_REPORT.md)。现有 1.0.1 包可在 `release/mydownloader-1.0.1/` 用校验和核对。本地生成的 `output/`、`release/`、`dist/` 和依赖缓存均为忽略产物，可以在本机按需读取；Git 检查点保存源码和根目录文档。原始记录含机器专属信息，交给外部服务前需要先脱敏。
+涉及升级时先查看 [项目现状](PROJECT_STATUS.md) 与 [实测报告](TEST_REPORT.md)。现有 1.0.1／1.0.2 包分别在 `release/mydownloader-1.0.1/`、`release/mydownloader-1.0.2/`。本地生成的 `output/`、`release/`、`dist/` 和依赖缓存均为忽略产物；Git 检查点保存源码和根目录文档。原始记录含机器专属信息，交给外部服务前需要先脱敏。

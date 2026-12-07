@@ -14,6 +14,7 @@
 | 3 DHT／UDP | IPv4 环回 vs 公网引导；DNS/STUN 对照 | 不改防火墙/系统代理/VPN | 完成（本机路径） |
 | 4 最小修复 | 磁力元数据策展 Tracker + CDN 源 + reselect 保留 | 定向单测 + 隔离 Electron HTTPS/磁力通过 | 完成 |
 | 5 检查点 | 更新交接文档并打 `refs/checkpoints/` | `refs/checkpoints/mydownloader-cursor-magnet-fix`（`c207ece7`） | 完成 |
+| 6 安装包 1.0.2 | 版本号、NSIS/ZIP、校验、smoke；说明私有种子边界 | `release/mydownloader-1.0.2/` + `package-1.0.2.zh-CN.md` | 完成（工作区未全部提交） |
 
 阶段 2/3 摘要：Raspberry + Tracker 元数据成功；Ubuntu + Tracker 有 Peer 无元数据；公网 DHT／STUN 超时且经 `singbox_tun`；IPv4 环回 KRPC 与 UDP DNS 成功。打包 GUI 因便携 `data/` 与用户正式实例未复测。详见 `output/ci/cursor-bt-phase0/report.zh-CN.md`。
 

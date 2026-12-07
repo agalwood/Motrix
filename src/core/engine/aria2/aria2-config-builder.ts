@@ -271,6 +271,11 @@ export class Aria2ConfigBuilder {
       // consumer flips it to false via changeGlobalOption when needed.
       `--async-dns=${dnsModeToAsyncDns(settings.dnsMode)}`,
       `--bt-max-peers=${settings.btMaxPeers}`,
+      `--bt-request-peer-speed-limit=${settings.btRequestPeerSpeedLimit}`,
+      // Drop unresponsive announce endpoints quickly so peer lists refresh
+      // instead of waiting on dead UDP/HTTP tiers.
+      '--bt-tracker-connect-timeout=10',
+      '--bt-tracker-timeout=20',
       `--bt-enable-lpd=${settings.btEnableLpd}`,
       `--seed-ratio=${settings.seedRatio}`,
       `--file-allocation=${settings.fileAllocation}`,

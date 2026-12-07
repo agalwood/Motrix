@@ -14,6 +14,7 @@ import type {
   TaskTrackerState,
 } from '@shared/schemas/task-tracker'
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
+import { isHttpTrackerUrl } from '@core/torrent/magnet-metadata-uri'
 import type { TaskTrackerRepository } from './task-tracker-repository'
 import type { TrackerTaskActions } from './tracker-manager'
 
@@ -34,6 +35,16 @@ const terminal = (task: DownloadTask) =>
     TaskStatus.Finalizing,
     TaskStatus.MetadataReady,
   ].includes(task.status)
+
+/**
+ * Public HTTPS trackers kept for unresolved magnets even when the curated
+ * list is UDP-heavy or probe-ranked away from them. Opentrackr HTTPS is the
+ * common reachability gap on TUN paths that break UDP/DHT.
+ */
+export const MAGNET_METADATA_BOOTSTRAP_TRACKERS = [
+  'https://tracker.opentrackr.org:443/announce',
+  'https://nyaa.tracker.wf:443/announce',
+] as const
 
 export interface TaskTrackerDependencies {
   adapter: EngineAdapter
@@ -162,11 +173,23 @@ export class TaskTrackerService {
       !metadataParseFailed &&
       privacy !== true &&
       (privacy === false || Boolean(magnet))
-    const managed = allowManaged
+    // Prefer TCP trackers for magnets and confirmed-public torrents. UDP
+    // curated entries often dominate the list and stall peer discovery on
+    // TUN/UDP-blocked networks after metadata is already resolved.
+    const preferHttpSupplements = Boolean(magnet) || privacy === false
+    const curated = allowManaged
       ? this.deps
           .selected()
           .filter((url) => !excluded.includes(url) && !original.includes(url))
+          .filter((url) => (preferHttpSupplements ? isHttpTrackerUrl(url) : true))
       : []
+    const bootstrap =
+      allowManaged && preferHttpSupplements
+        ? MAGNET_METADATA_BOOTSTRAP_TRACKERS.filter(
+            (url) => !excluded.includes(url) && !original.includes(url)
+          )
+        : []
+    const managed = unique([...bootstrap, ...curated])
     const trackers = unique([...retainedManual, ...managed])
     const next: TaskTrackerOwnership = {
       engineGid,

@@ -6,7 +6,7 @@ import {
 } from '@shared/schemas/tracker-settings'
 import type { TrackerSource } from '@shared/types/tracker'
 
-export const CURRENT_SETTINGS_VERSION = 15
+export const CURRENT_SETTINGS_VERSION = 16
 
 interface Migration {
   version: number
@@ -377,6 +377,21 @@ function migrateV14ToV15(
   }
 }
 
+function migrateV15ToV16(
+  data: Record<string, unknown>
+): Record<string, unknown> {
+  const engine = (data.engine ?? {}) as Record<string, unknown>
+  // Former persisted default was 128. Raise that stock value once so public
+  // torrents can hold more live peers. Missing and explicit values stay put;
+  // a missing field already falls back to the schema default.
+  if (engine.btMaxPeers !== 128) return { ...data, version: 16 }
+  return {
+    ...data,
+    version: 16,
+    engine: { ...engine, btMaxPeers: 400 },
+  }
+}
+
 const migrations: Migration[] = [
   { version: 1, migrate: migrateV0ToV1 },
   { version: 2, migrate: migrateV1ToV2 },
@@ -393,6 +408,7 @@ const migrations: Migration[] = [
   { version: 13, migrate: migrateV12ToV13 },
   { version: 14, migrate: migrateV13ToV14 },
   { version: 15, migrate: migrateV14ToV15 },
+  { version: 16, migrate: migrateV15ToV16 },
 ]
 
 export function migrate(

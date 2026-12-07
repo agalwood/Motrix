@@ -10,6 +10,7 @@ import {
   stripAria2ProxyCredentials,
 } from '@core/proxy/aria2-proxy-routing'
 import { admitDownloadSources } from '@core/task/source-admission'
+import { magnetUriForMetadataFetch } from '@core/torrent/magnet-metadata-uri'
 import { AppError, ErrorCode } from '@shared/errors'
 import { formatFileSelection } from '@shared/lib/file-selection-ranges'
 import type {
@@ -185,6 +186,9 @@ export class Aria2Adapter implements EngineAdapter {
     metadataDir,
     gid,
   }: MagnetMetadataDownloadParams): Promise<string> {
+    // Drop UDP/WSS native tiers before addUri. TUN/UDP-blocked networks
+    // otherwise burn the metadata timeout on dead announce tiers.
+    const metadataUri = magnetUriForMetadataFetch(uri)
     const options = {
       'max-file-not-found': '0',
       'bt-load-saved-metadata': 'false',
@@ -193,6 +197,9 @@ export class Aria2Adapter implements EngineAdapter {
       // owned supplements (including curated lists for unresolved magnets).
       'bt-tracker': '',
       'bt-exclude-tracker': '',
+      // Fail over faster when a native HTTP tracker is DNS-dead.
+      'bt-tracker-connect-timeout': '10',
+      'bt-tracker-timeout': '20',
       dir: metadataDir,
       'follow-torrent': 'false',
       gid,
@@ -201,7 +208,22 @@ export class Aria2Adapter implements EngineAdapter {
       engineGid: gid,
       magnet: { owner, uri },
     })
-    return await this.rpc.addUri([uri], options)
+    const trackers = String(options['bt-tracker'] ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean)
+    // Metadata fetch only benefits from TCP trackers on this host path.
+    options['bt-tracker'] = trackers
+      .filter((value) => {
+        try {
+          const protocol = new URL(value).protocol
+          return protocol === 'http:' || protocol === 'https:'
+        } catch {
+          return false
+        }
+      })
+      .join(',')
+    return await this.rpc.addUri([metadataUri], options)
   }
 
   private readonly log = getLogger('aria2-adapter')
@@ -1035,6 +1057,24 @@ export class Aria2Adapter implements EngineAdapter {
         metadata: params.metadata,
         isPrivate: params.isPrivate,
       })
+    if (!params.isPrivate && !params.legacyCheckpointActivation) {
+      const trackers = String(opts['bt-tracker'] ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean)
+      opts['bt-tracker'] = trackers
+        .filter((value) => {
+          try {
+            const protocol = new URL(value).protocol
+            return protocol === 'http:' || protocol === 'https:'
+          } catch {
+            return false
+          }
+        })
+        .join(',')
+      opts['bt-tracker-connect-timeout'] ??= '10'
+      opts['bt-tracker-timeout'] ??= '20'
+    }
     if (params.isPrivate && !params.legacyCheckpointActivation) {
       // Apply after extra options: private torrents keep their own trackers.
       // A configured policy can restore explicitly owned private-task edits.
@@ -1042,6 +1082,8 @@ export class Aria2Adapter implements EngineAdapter {
       if (!this.btTrackerPolicy) opts['bt-tracker'] = ''
       opts['bt-exclude-tracker'] = ''
       opts['enable-peer-exchange'] = 'false'
+      // Match the legacy private activation path: no local peer discovery.
+      opts['bt-enable-lpd'] = 'false'
     }
     if (requestedGid !== undefined) {
       opts.gid = requestedGid
