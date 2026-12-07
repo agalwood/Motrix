@@ -48,6 +48,7 @@
     "toggleSidebar": "Arată sau ascunde bara laterală"
   },
   "common": {
+    "back": "Înapoi",
     "apply": "Aplică",
     "cancel": "Anulează",
     "clearSearch": "Șterge căutarea",
@@ -2309,7 +2310,9 @@
             "short": "Mie"
           }
         }
-      }
+      },
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "feedback": {
       "appRestartBody": "Setările sunt salvate. Repornește Motrix când îți convine.",
@@ -2957,7 +2960,12 @@
         "filesOnDisk": "Fișiere torrent",
         "selection-mismatch": "{{name}} folosește aceeași destinație cu o selecție diferită de fișiere. Motrix nu va suprascrie conținutul și nu va crea automat o copie redenumită fără a te anunța.",
         "showExisting": "Arată sarcina existentă",
-        "title": "Acest torrent există deja"
+        "title": "Acest torrent există deja",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "errors": {
         "headerNameRequired": "Introduceți un nume pentru fiecare antet care are o valoare.",
@@ -3038,7 +3046,8 @@
       "userAgent": "User-Agent",
       "validUrlCount": "Valide: {{count}}",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Permiteți ferestrele pop-up pentru acest site, apoi selectați din nou dosarul."
+      "fnosAuthorizationPopupBlocked": "Permiteți ferestrele pop-up pentru acest site, apoi selectați din nou dosarul.",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "Parteneri: {{count}}",

@@ -89,6 +89,7 @@
     }
   },
   "common": {
+    "back": "返回",
     "clearSearch": "清除搜索",
     "download": "下载",
     "cancel": "取消",
@@ -1120,7 +1121,12 @@
         "existing-files": "目标位置已经存在「{{name}}」，但对应任务记录不可用。Motrix 不会覆盖这些文件。",
         "filesOnDisk": "种子文件",
         "showExisting": "查看已有任务",
-        "createCopy": "创建独立副本"
+        "createCopy": "创建独立副本",
+        "httpTitle": "检测到重复下载",
+        "same-file-different-source": "目标目录中已存在同名文件。",
+        "completed-file-exists": "目标目录中已存在同名的已完成文件。",
+        "resumeDownload": "继续下载",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "adding": "添加中…",
       "interpretedMagnet": "已识别磁力链接",
@@ -1174,7 +1180,8 @@
       "undoCorrection": "撤销 URL 修正",
       "submissionUnconfirmed": "结果尚未确认。再次提交时会先核对原请求，避免重复创建任务。",
       "selectNasTorrent": "从 NAS 选择种子文件",
-      "fnosAuthorizationPopupBlocked": "请允许此网站打开弹窗，然后重新选择目录。"
+      "fnosAuthorizationPopupBlocked": "请允许此网站打开弹窗，然后重新选择目录。",
+      "resumed": "已使用新参数继续下载"
     },
     "detail": {
       "peers": "节点：{{count}}",
@@ -1827,7 +1834,9 @@
       "openingView": "打开下载页时显示",
       "rememberLastSelection": "记住上次选择",
       "saveFolders": "保存位置",
-      "description": "文件、下载速度与连接"
+      "description": "文件、下载速度与连接",
+      "detectHttpDuplicates": "检测重复的 HTTP 下载",
+      "detectHttpDuplicatesDesc": "添加新的 HTTP 下载时，检查同一文件夹中是否已存在同名任务。失败的任务可使用新 URL、请求头或 Cookie 继续下载。"
     },
     "network": {
       "dns": {

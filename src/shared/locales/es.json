@@ -89,6 +89,7 @@
     }
   },
   "common": {
+    "back": "Volver",
     "clearSearch": "Borrar búsqueda",
     "download": "Descargar",
     "cancel": "Cancelar",
@@ -1145,7 +1146,12 @@
         "existing-files": "{{name}} ya existe en este destino, pero su registro de tarea no está disponible. Motrix no lo sobrescribirá.",
         "filesOnDisk": "Archivos del torrent",
         "showExisting": "Mostrar tarea existente",
-        "createCopy": "Crear copia independiente"
+        "createCopy": "Crear copia independiente",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "adding": "Añadiendo…",
       "interpretedMagnet": "Enlace magnet detectado",
@@ -1200,7 +1206,8 @@
       "submissionUnconfirmed": "El resultado no está confirmado. Al reintentar, se comprobará la solicitud original antes de crear otra tarea.",
       "urlsCount_many": "{{count}} URL",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Permita las ventanas emergentes de este sitio y vuelva a seleccionar la carpeta."
+      "fnosAuthorizationPopupBlocked": "Permita las ventanas emergentes de este sitio y vuelva a seleccionar la carpeta.",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "Pares: {{count}}",
@@ -1855,7 +1862,9 @@
       "openingView": "Al abrir las descargas, mostrar",
       "rememberLastSelection": "Recordar la última selección",
       "saveFolders": "Carpetas de destino",
-      "description": "Archivos, velocidad de descarga y conexiones"
+      "description": "Archivos, velocidad de descarga y conexiones",
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "network": {
       "dns": {

@@ -143,7 +143,10 @@ describe('host-owned media selection', () => {
     await q.handle({ action: 'confirm', id, choice })
     await vi.advanceTimersByTimeAsync(5)
     expect(f.deps.create).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaHeight: 360 })
+      expect.objectContaining({
+        mediaHeight: 360,
+        duplicatePolicy: 'create-copy',
+      })
     )
   })
   it('honors an edit cancellation delivered before the corresponding preview request', async () => {

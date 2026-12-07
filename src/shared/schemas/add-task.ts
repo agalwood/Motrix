@@ -103,6 +103,13 @@ const httpTaskRequestSchema = z.object({
   connections: z.number().int().min(1).max(128).optional(),
   headers: z.array(httpHeaderSchema).default([]),
   proxy: z.string().optional(),
+  // When set, resume the specified existing task with these new parameters
+  // instead of creating a new task. Used when user chooses "Resume Download"
+  // from the HTTP duplicate conflict dialog.
+  resumeExistingTaskId: z.string().min(1).optional(),
+  // Duplicate HTTP handling defaults to detection (when setting enabled);
+  // 'create-copy' bypasses duplicate detection for this submission.
+  duplicatePolicy: z.enum(['detect', 'create-copy']).optional(),
 })
 
 const btTaskRequestSchema = z
@@ -169,6 +176,7 @@ export const taskCreateRequestSchema = z.discriminatedUnion('type', [
   httpTaskRequestSchema,
   btTaskRequestSchema,
 ])
+export { httpTaskRequestSchema }
 export type TaskCreateRequest = z.input<typeof taskCreateRequestSchema>
 
 export const torrentDuplicateConflictSchema = z.object({
@@ -181,9 +189,20 @@ export const torrentDuplicateConflictSchema = z.object({
   canCreateCopy: z.boolean(),
 })
 
+export const httpDuplicateConflictSchema = z.object({
+  reason: z.enum(['same-file-different-source', 'completed-file-exists']),
+  existingTaskId: z.string(),
+  existingTaskName: z.string(),
+  existingTaskStatus: z.string(),
+  canResume: z.boolean(),
+  canCreateCopy: z.boolean(),
+})
+
 export type TorrentDuplicateConflict = z.infer<
   typeof torrentDuplicateConflictSchema
 >
+
+export type HttpDuplicateConflict = z.infer<typeof httpDuplicateConflictSchema>
 
 export type TaskCreateSuccessResult = {
   outcome: 'created' | 'reused' | 'rechecked'
@@ -196,7 +215,7 @@ export type TaskCreateCommandResult =
   | { outcome: 'invalid-source'; failure: SourceFailure }
   | {
       outcome: 'conflict'
-      conflict: TorrentDuplicateConflict
+      conflict: TorrentDuplicateConflict | HttpDuplicateConflict
     }
 
 export interface TorrentBatchCreateResult {

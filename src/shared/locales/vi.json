@@ -89,6 +89,7 @@
     }
   },
   "common": {
+    "back": "Quay lại",
     "clearSearch": "Xóa nội dung tìm kiếm",
     "download": "Tải xuống",
     "cancel": "Hủy",
@@ -1120,7 +1121,12 @@
         "existing-files": "{{name}} đã tồn tại ở vị trí đích này nhưng không truy cập được bản ghi tác vụ. Motrix sẽ không ghi đè.",
         "filesOnDisk": "Các tệp trong torrent",
         "showExisting": "Hiện tác vụ hiện có",
-        "createCopy": "Tạo bản sao riêng"
+        "createCopy": "Tạo bản sao riêng",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "adding": "Đang thêm…",
       "interpretedMagnet": "Đã phát hiện liên kết magnet",
@@ -1174,7 +1180,8 @@
       "undoCorrection": "Hoàn tác sửa URL",
       "submissionUnconfirmed": "Chưa xác nhận được kết quả. Khi thử lại, yêu cầu ban đầu sẽ được kiểm tra trước khi tạo tác vụ khác.",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Cho phép cửa sổ bật lên cho trang này, rồi chọn lại thư mục."
+      "fnosAuthorizationPopupBlocked": "Cho phép cửa sổ bật lên cho trang này, rồi chọn lại thư mục.",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "Máy ngang hàng: {{count}}",
@@ -1827,7 +1834,9 @@
       "openingView": "Khi mở trang tải xuống, hiển thị",
       "rememberLastSelection": "Ghi nhớ lựa chọn gần nhất",
       "saveFolders": "Thư mục lưu",
-      "description": "Tệp, tốc độ tải xuống và kết nối"
+      "description": "Tệp, tốc độ tải xuống và kết nối",
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "network": {
       "dns": {

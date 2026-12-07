@@ -86,6 +86,10 @@ export const appSettingsSchema = z.object({
   warnBeforeQuit: z.boolean().catch(true),
   checkForUpdatesOnLaunch: z.boolean().catch(true),
   updateChannel: appUpdateChannelSchema.catch('stable'),
+  // When enabled, adding a new HTTP task with the same filename and
+  // directory as an existing completed/error task will show a dialog
+  // offering to resume the existing task with new URL/headers/cookies.
+  detectHttpDuplicates: z.boolean().catch(false),
 })
 
 export const DEFAULT_APP_SETTINGS: MotrixAppSettings = appSettingsSchema.parse(

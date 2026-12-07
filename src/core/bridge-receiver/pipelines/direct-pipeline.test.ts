@@ -1,4 +1,5 @@
 import { TaskCookieError } from '@core/engine/task-cookie-error'
+import { HttpDuplicateConflictError } from '@core/task/http-duplicate-policy'
 import { TaskCookieAdmissionError } from '@core/task/task-cookie-admission'
 import { ErrorCodes } from '@motrix/mdxp'
 import { taskCreateRequestSchema } from '@shared/schemas/add-task'
@@ -145,6 +146,57 @@ describe('DirectPipeline.dispatch', () => {
     })
     expect(options).toHaveProperty('cookies', [])
     expect(options).not.toHaveProperty('extraEngineOptions')
+  })
+
+  it('auto-resumes resumable HTTP conflicts with fresh URL, headers, and cookies', async () => {
+    const createTask = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new HttpDuplicateConflictError({
+          reason: 'same-file-different-source',
+          existingTaskId: 'failed-task-1',
+          existingTaskName: 'x.mp4',
+          existingTaskStatus: 'error',
+          canResume: true,
+          canCreateCopy: true,
+        })
+      )
+      .mockResolvedValueOnce({ gid: 'gid-resumed', taskId: 'failed-task-1' })
+    const pipeline = new DirectPipeline({ createTask, removeTask: vi.fn() })
+    const result = await pipeline.dispatch(buildAdapted())
+
+    expect(result).toEqual({ taskId: 'failed-task-1' })
+    expect(createTask).toHaveBeenCalledTimes(2)
+    expect(createTask.mock.calls[1]?.[0]).toMatchObject({
+      type: 'http',
+      uris: ['http://example.com/x.mp4'],
+      resumeExistingTaskId: 'failed-task-1',
+    })
+  })
+
+  it('falls back to create-copy for non-resumable HTTP conflicts', async () => {
+    const createTask = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new HttpDuplicateConflictError({
+          reason: 'completed-file-exists',
+          existingTaskId: 'done-task-1',
+          existingTaskName: 'x.mp4',
+          existingTaskStatus: 'completed',
+          canResume: false,
+          canCreateCopy: true,
+        })
+      )
+      .mockResolvedValueOnce({ gid: 'gid-copy', taskId: 'copy-task-1' })
+    const pipeline = new DirectPipeline({ createTask, removeTask: vi.fn() })
+    const result = await pipeline.dispatch(buildAdapted())
+
+    expect(result).toEqual({ taskId: 'copy-task-1' })
+    expect(createTask).toHaveBeenCalledTimes(2)
+    expect(createTask.mock.calls[1]?.[0]).toMatchObject({
+      type: 'http',
+      duplicatePolicy: 'create-copy',
+    })
   })
 })
 

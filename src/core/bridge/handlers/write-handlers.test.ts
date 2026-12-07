@@ -1,5 +1,6 @@
 import { MdxpDispatcher } from '@core/bridge/mdxp-dispatcher'
 import type { MdxpSessionContext } from '@core/bridge/mdxp-session-context'
+import { HttpDuplicateConflictError } from '@core/task/http-duplicate-policy'
 import { ErrorCodes } from '@motrix/mdxp'
 import type { DownloadTask, TaskInstance } from '@shared/types/task'
 import {
@@ -433,5 +434,69 @@ describe('download/add idempotency', () => {
     await d.dispatch('download/add', params, cliCtx)
     await d.dispatch('download/add', params, cliCtx)
     expect(deps.createTask).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('download/add HTTP duplicate handling', () => {
+  const params = {
+    kind: 'url' as const,
+    saveDir: '/dl',
+    uris: ['https://example.com/f.iso'],
+  }
+
+  it('resumes a failed duplicate with the fresh request', async () => {
+    const createTask = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new HttpDuplicateConflictError({
+          reason: 'same-file-different-source',
+          existingTaskId: 'failed-task-1',
+          existingTaskName: 'f.iso',
+          existingTaskStatus: 'error',
+          canResume: true,
+          canCreateCopy: true,
+        })
+      )
+      .mockResolvedValueOnce({ taskId: 'created-1' })
+    const { d } = setup({ createTask })
+
+    const result = (await d.dispatch('download/add', params, cliCtx)) as {
+      id: string
+    }
+
+    expect(result.id).toBe('created-1')
+    expect(createTask).toHaveBeenCalledTimes(2)
+    expect(createTask.mock.calls[1][0]).toMatchObject({
+      type: 'http',
+      resumeExistingTaskId: 'failed-task-1',
+    })
+  })
+
+  it('creates a copy when the duplicate is not resumable', async () => {
+    const createTask = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new HttpDuplicateConflictError({
+          reason: 'completed-file-exists',
+          existingTaskId: 'done-task-1',
+          existingTaskName: 'f.iso',
+          existingTaskStatus: 'completed',
+          canResume: false,
+          canCreateCopy: true,
+        })
+      )
+      .mockResolvedValueOnce({ taskId: 'created-1' })
+    const { d } = setup({ createTask })
+
+    const result = (await d.dispatch('download/add', params, cliCtx)) as {
+      id: string
+    }
+
+    expect(result.id).toBe('created-1')
+    expect(createTask).toHaveBeenCalledTimes(2)
+    expect(createTask.mock.calls[1][0]).toMatchObject({
+      type: 'http',
+      duplicatePolicy: 'create-copy',
+    })
   })
 })

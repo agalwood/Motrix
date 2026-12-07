@@ -10,6 +10,7 @@ import type { DownloadTask } from '@shared/types/task'
 import { TaskInstancePhase, TaskStatus, TaskType } from '@shared/types/task'
 import { getBtOutputReservations } from './bt-output-reservation'
 import { getBtDirectStorageLayout } from './bt-storage-layout'
+import { HttpDuplicateConflictError } from './http-duplicate-policy'
 import { outputPathIdentity } from './output-path-identity'
 
 const admissionTails = new Map<string, Promise<void>>()
@@ -110,9 +111,13 @@ export class TorrentDuplicateConflictError extends AppError {
 export function taskCreateConflictResult(
   error: unknown
 ): Extract<TaskCreateCommandResult, { outcome: 'conflict' }> | null {
-  return error instanceof TorrentDuplicateConflictError
-    ? { outcome: 'conflict', conflict: error.conflict }
-    : null
+  if (
+    error instanceof TorrentDuplicateConflictError ||
+    error instanceof HttpDuplicateConflictError
+  ) {
+    return { outcome: 'conflict', conflict: error.conflict }
+  }
+  return null
 }
 
 export type BtDuplicateAdmission =

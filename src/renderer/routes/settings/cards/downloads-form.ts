@@ -57,6 +57,7 @@ export const DOWNLOADS_DEFAULTS: DownloadsFields = {
     downloadsOpeningView: DEFAULT_APP_SETTINGS.downloadsOpeningView,
     fileDeletionMode: DEFAULT_APP_SETTINGS.fileDeletionMode,
     speedLimitUnits: DEFAULT_APP_SETTINGS.speedLimitUnits,
+    detectHttpDuplicates: DEFAULT_APP_SETTINGS.detectHttpDuplicates,
   },
   engine: ENGINE_DEFAULTS,
   // Source of truth: src/shared/schemas/speed-limit.ts (DEFAULT_SPEED_LIMIT_SETTINGS).

@@ -48,6 +48,7 @@
     "toggleSidebar": "Показване/скриване на страничната лента"
   },
   "common": {
+    "back": "Назад",
     "apply": "Прилагане",
     "cancel": "Отказ",
     "clearSearch": "Изчистване на търсенето",
@@ -2290,7 +2291,9 @@
             "short": "ср"
           }
         }
-      }
+      },
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "feedback": {
       "appRestartBody": "Настройките ви са запазени. Рестартирайте Motrix в удобно време.",
@@ -2937,7 +2940,12 @@
         "filesOnDisk": "Файлове в торента",
         "selection-mismatch": "{{name}} използва същото местоположение с различен избор на файлове. Motrix няма да го презапише или да създаде преименувано копие без предупреждение.",
         "showExisting": "Показване на съществуващата задача",
-        "title": "Този торент вече съществува"
+        "title": "Този торент вече съществува",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "errors": {
         "headerNameRequired": "Въведете име за всеки хедър със стойност.",
@@ -3017,7 +3025,8 @@
       "userAgent": "User-Agent",
       "validUrlCount": "Валидни: {{count}}",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Разрешете изскачащите прозорци за този сайт и изберете папката отново."
+      "fnosAuthorizationPopupBlocked": "Разрешете изскачащите прозорци за този сайт и изберете папката отново.",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "Участници: {{count}}",

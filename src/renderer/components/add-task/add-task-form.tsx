@@ -1,16 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { RendererSubmissionNotice } from '@renderer/components/renderer-recovery-notice'
-import { taskFormFooter } from '@renderer/components/task-form-layout'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@renderer/components/ui/alert-dialog'
+  ArrowLeftIcon,
+  ChevronRightIcon,
+  WarningIcon,
+} from '@renderer/components/icons'
+import { RendererSubmissionNotice } from '@renderer/components/renderer-recovery-notice'
+import { TaskStatusBadge } from '@renderer/components/task/task-status-badge'
+import {
+  taskFormActions,
+  taskFormFooter,
+} from '@renderer/components/task-form-layout'
+import { Button } from '@renderer/components/ui/button'
+import { Progress } from '@renderer/components/ui/progress'
+import { RadioGroup, RadioGroupItem } from '@renderer/components/ui/radio-group'
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -23,7 +25,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@renderer/components/ui/tabs'
-import { useExitSnapshot } from '@renderer/hooks/use-exit-snapshot'
+import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import {
   defaultMediaChoice,
   useMediaDrafts,
@@ -32,8 +34,10 @@ import {
 import { invalidateTaskList } from '@renderer/hooks/use-task-list'
 import { useTransportMirror } from '@renderer/hooks/use-transport-mirror'
 import { useVideoToolStatus } from '@renderer/hooks/use-video-tool-status'
+import { formatDateTime } from '@renderer/lib/format'
 import { mediaSelection } from '@renderer/lib/media-selection'
 import type { ParsedTorrentFile } from '@renderer/lib/parse-torrent-file'
+import { getProgressBarTone } from '@renderer/lib/task-status-ui'
 import { transport } from '@renderer/lib/transport'
 import { cn } from '@renderer/lib/utils'
 import {
@@ -46,6 +50,7 @@ import { Queries } from '@shared/protocol/queries'
 import {
   type AddTaskFormValues,
   addTaskFormSchema,
+  formValuesToTaskCreateRequest,
   formValuesToTaskCreateRequests,
   type TaskCreateCommandResult,
   type TaskCreateRequest,
@@ -54,15 +59,19 @@ import {
   type TorrentQueueAdvanceResult,
 } from '@shared/schemas/add-task'
 import type { MediaSubmissionOption } from '@shared/schemas/media-selection'
+import type { DownloadTask } from '@shared/types/task'
+import { getStageProgress } from '@shared/utils/media-progress'
 import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import {
   type DeepPartial,
   FormProvider,
@@ -214,10 +223,6 @@ export function AddTaskForm({
     draft?: string
     line?: number
   } | null>(null)
-  const conflictPresentation = useExitSnapshot(
-    duplicateConflict !== null,
-    duplicateConflict
-  )
 
   const form = useForm<AddTaskFormValues>({
     resolver: zodResolver(addTaskFormSchema) as Resolver<AddTaskFormValues>,
@@ -911,9 +916,70 @@ export function AddTaskForm({
     [t, active, completeConflict, duplicateConflict, platform]
   )
 
+  const resumeHttpDownload = useCallback(async () => {
+    if (!active || !duplicateConflict) return
+    const existingRequest = duplicateConflict.request
+    if (existingRequest.type !== 'http') return
+    const conflict = duplicateConflict.result.conflict
+    if (!('canResume' in conflict) || !conflict.canResume) return
+    setSubmitting(true)
+    try {
+      const values = form.getValues()
+      let updatedFields: Partial<Extract<TaskCreateRequest, { type: 'http' }>> =
+        {}
+      if (values.tab === 'links') {
+        const rebuilt = formValuesToTaskCreateRequest({
+          ...values,
+          urls: existingRequest.uris.join('\n'),
+        })
+        if (rebuilt.type === 'http') {
+          updatedFields = {
+            headers: rebuilt.headers,
+            connections: rebuilt.connections,
+            proxy: rebuilt.proxy,
+          }
+        }
+      }
+      const newRequest: Extract<TaskCreateRequest, { type: 'http' }> = {
+        ...existingRequest,
+        ...updatedFields,
+        resumeExistingTaskId: conflict.existingTaskId,
+      }
+      const result = (await transport.invoke(
+        Commands.CreateTask,
+        newRequest
+      )) as TaskCreateCommandResult
+      if (result.outcome === 'invalid-source') {
+        platform.notify(
+          'error',
+          `task.add.sourceErrors.${result.failure.diagnostic.reason}`
+        )
+        return
+      }
+      if (result.outcome === 'conflict') {
+        setDuplicateConflict({ ...duplicateConflict, result })
+        return
+      }
+      if (existingRequest.requestId) {
+        forgetPendingCreate(existingRequest.requestId)
+      }
+      invalidateTaskList()
+      platform.notify('info', 'task.add.resumed')
+      await completeConflict(result.taskId)
+    } catch (error) {
+      console.error(error)
+      notifyTaskCreateFailure(
+        platform.notify,
+        taskCreateFailureReason(error, t)
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }, [active, completeConflict, duplicateConflict, form, platform, t])
+
   // Submit only the focused form, never a draft underneath another dialog.
   useEffect(() => {
-    if (showPending || !active) return
+    if (showPending || duplicateConflict || !active) return
     const handler = (e: KeyboardEvent) => {
       const focused = document.activeElement
       if (
@@ -937,7 +1003,7 @@ export function AddTaskForm({
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [active, form, onSubmit, showPending])
+  }, [active, duplicateConflict, form, onSubmit, showPending])
 
   const busy = submitting || advancingTorrent || batchSubmitting
   const closePicker = () => {
@@ -980,7 +1046,18 @@ export function AddTaskForm({
                   </p>
                 )}
               <RendererSubmissionNotice className="mb-3 mt-1" />
-              {purpose === 'redownload' ? (
+              {duplicateConflict ? (
+                <DuplicateConflictView
+                  conflict={duplicateConflict}
+                  footer={footer}
+                  onBack={() => setDuplicateConflict(null)}
+                  onResume={resumeHttpDownload}
+                  onCreateCopy={createSeparateCopy}
+                  onUseExisting={() => createSeparateCopy('use-existing')}
+                  onShowExisting={(taskId) => void completeConflict(taskId)}
+                  submitting={submitting}
+                />
+              ) : purpose === 'redownload' ? (
                 <LinksTabPanel advancedDefaultOpen />
               ) : (
                 <TabsSection
@@ -1025,7 +1102,7 @@ export function AddTaskForm({
             presentation === 'window' && 'fixed bottom-0 left-0'
           )}
         >
-          {!showPending && (
+          {!showPending && !duplicateConflict && (
             <FooterActionsBridge
               submitLabel={
                 purpose === 'redownload'
@@ -1060,75 +1137,273 @@ export function AddTaskForm({
             />
           )}
         </div>
-        <AlertDialog
-          open={duplicateConflict !== null}
-          onOpenChange={(open) => !open && setDuplicateConflict(null)}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t('task.add.duplicate.title')}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t(
-                  `task.add.duplicate.${conflictPresentation?.result.conflict.reason}`,
-                  {
-                    name:
-                      conflictPresentation?.result.conflict.existingTaskName ??
-                      t('task.add.duplicate.filesOnDisk'),
-                  }
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={submitting}>
-                {t('common.cancel')}
-              </AlertDialogCancel>
-              {conflictPresentation?.result.conflict.existingTaskId && (
-                <AlertDialogAction
-                  disabled={!duplicateConflict || submitting}
-                  onClick={() => {
-                    const taskId =
-                      duplicateConflict?.result.conflict.existingTaskId
-                    setDuplicateConflict(null)
-                    if (taskId) void completeConflict(taskId)
-                  }}
-                >
-                  {t('task.add.duplicate.showExisting')}
-                </AlertDialogAction>
-              )}
-              {conflictPresentation?.request.type === 'bt' &&
-                !conflictPresentation.request.existingTaskId &&
-                conflictPresentation.request.payload.kind ===
-                  'torrent-base64' &&
-                conflictPresentation.result.conflict.reason ===
-                  'existing-files' && (
-                  <AlertDialogAction
-                    disabled={!duplicateConflict || submitting}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      void createSeparateCopy('use-existing')
-                    }}
-                  >
-                    {t('task.storage.useExisting')}
-                  </AlertDialogAction>
-                )}
-              {conflictPresentation?.result.conflict.canCreateCopy && (
-                <AlertDialogAction
-                  disabled={!duplicateConflict || submitting}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    void createSeparateCopy()
-                  }}
-                >
-                  {t('task.add.duplicate.createCopy')}
-                </AlertDialogAction>
-              )}
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </FormProvider>
     </AddTaskLayoutProvider>
+  )
+}
+
+type DuplicateAction = 'resume' | 'copy' | 'use-existing'
+
+type DuplicateConflictViewProps = {
+  conflict: {
+    request: TaskCreateRequest
+    result: Extract<TaskCreateCommandResult, { outcome: 'conflict' }>
+  }
+  footer: HTMLElement | null
+  onBack: () => void
+  onResume: () => void
+  onCreateCopy: () => void
+  onUseExisting: () => void
+  onShowExisting: (taskId: string) => void
+  submitting: boolean
+}
+
+function DuplicateConflictView({
+  conflict,
+  footer,
+  onBack,
+  onResume,
+  onCreateCopy,
+  onUseExisting,
+  onShowExisting,
+  submitting,
+}: DuplicateConflictViewProps) {
+  const { t, i18n } = useTranslation()
+  const { formatBytes } = useByteFormat()
+  const titleId = useId()
+  const { request, result } = conflict
+  const details = result.conflict
+  const isHttp = request.type === 'http'
+  const canResume =
+    isHttp && 'canResume' in details && details.canResume === true
+  const canCreateCopy = details.canCreateCopy
+  const isBtExistingFiles =
+    request.type === 'bt' &&
+    request.payload.kind === 'torrent-base64' &&
+    request.existingTaskId === undefined &&
+    details.reason === 'existing-files'
+  const existingTaskId = details.existingTaskId
+  const [existingTask, setExistingTask] = useState<DownloadTask | null>(null)
+  const [selectedId, setSelectedId] = useState<DuplicateAction | null>(null)
+
+  useEffect(() => {
+    if (!existingTaskId) {
+      setExistingTask(null)
+      return
+    }
+    let cancelled = false
+    setExistingTask(null)
+    void transport
+      .invoke(Queries.GetTaskDetail, existingTaskId)
+      .then((task) => {
+        if (!cancelled) {
+          setExistingTask((task as DownloadTask | null) ?? null)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setExistingTask(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [existingTaskId])
+
+  const actions: {
+    id: DuplicateAction
+    label: string
+    hint?: string
+  }[] = []
+  if (canResume) {
+    actions.push({
+      id: 'resume',
+      label: t('task.add.duplicate.resumeDownload'),
+      hint: t('task.add.duplicate.resumableHint'),
+    })
+  }
+  if (isBtExistingFiles) {
+    actions.push({
+      id: 'use-existing',
+      label: t('task.storage.useExisting'),
+    })
+  }
+  if (canCreateCopy) {
+    actions.push({
+      id: 'copy',
+      label: t('task.add.duplicate.createCopy'),
+    })
+  }
+  const selectedAction =
+    actions.find((action) => action.id === selectedId) ?? actions[0] ?? null
+
+  const handleConfirm = () => {
+    switch (selectedAction?.id) {
+      case 'resume':
+        onResume()
+        break
+      case 'copy':
+        onCreateCopy()
+        break
+      case 'use-existing':
+        onUseExisting()
+        break
+    }
+  }
+
+  const totalBytes =
+    (existingTask?.sizeWhenDone ?? existingTask?.totalBytes) || 0
+  const progress = existingTask ? getStageProgress(existingTask) : null
+  const percent = progress === null ? null : progress * 100
+
+  return (
+    <>
+      <section
+        aria-labelledby={titleId}
+        className="mx-auto w-full max-w-xl space-y-4 pb-1"
+      >
+        <div className="flex gap-3">
+          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <WarningIcon className="size-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <h2 id={titleId} className="text-base font-semibold leading-tight">
+              {isHttp
+                ? t('task.add.duplicate.httpTitle')
+                : t('task.add.duplicate.title')}
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t(`task.add.duplicate.${details.reason}`, {
+                name:
+                  details.existingTaskName ??
+                  t('task.add.duplicate.filesOnDisk'),
+              })}
+            </p>
+          </div>
+        </div>
+        {existingTask && (
+          <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 truncate text-sm font-medium">
+                {existingTask.name}
+              </p>
+              <TaskStatusBadge status={existingTask.status} />
+            </div>
+            <div className="space-y-1">
+              <Progress
+                value={progress === null ? undefined : progress * 100}
+                indicatorClassName={getProgressBarTone(existingTask.status)}
+                className="h-1.5"
+                aria-label={`${existingTask.name}: ${percent === null ? '—' : `${percent.toFixed(1)}%`}`}
+              />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+                <span>
+                  {formatBytes(existingTask.downloadedBytes)}
+                  {totalBytes > 0 && <> / {formatBytes(totalBytes)}</>}
+                </span>
+                {percent !== null && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{percent.toFixed(1)}%</span>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+              <span
+                className="min-w-0 max-w-full truncate"
+                title={existingTask.saveDir}
+              >
+                {existingTask.saveDir}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {formatDateTime(existingTask.createdAt, i18n.language)}
+              </span>
+            </div>
+          </div>
+        )}
+        {actions.length > 0 && (
+          <RadioGroup
+            value={selectedAction?.id}
+            onValueChange={(value) => setSelectedId(value as DuplicateAction)}
+            className="space-y-2"
+          >
+            {actions.map((action) => {
+              const selected = selectedAction?.id === action.id
+              return (
+                <label
+                  key={action.id}
+                  htmlFor={`duplicate-${action.id}`}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
+                    selected
+                      ? 'border-primary bg-accent/60'
+                      : 'hover:bg-accent/40'
+                  )}
+                >
+                  <RadioGroupItem
+                    id={`duplicate-${action.id}`}
+                    value={action.id}
+                    className="mt-0.5"
+                  />
+                  <span className="min-w-0 space-y-0.5">
+                    <span className="block text-sm font-medium">
+                      {action.label}
+                    </span>
+                    {action.hint && (
+                      <span className="block text-xs text-muted-foreground">
+                        {action.hint}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              )
+            })}
+          </RadioGroup>
+        )}
+        {existingTaskId && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-ms-2 w-fit text-muted-foreground"
+            disabled={submitting}
+            onClick={() => onShowExisting(existingTaskId)}
+          >
+            {t('task.add.duplicate.showExisting')}
+            <ChevronRightIcon className="size-3.5 rtl:rotate-180" />
+          </Button>
+        )}
+      </section>
+      {footer &&
+        createPortal(
+          <div className="flex items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-ms-2 gap-1.5"
+              disabled={submitting}
+              onClick={onBack}
+            >
+              <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+              {t('common.back')}
+            </Button>
+            <div className={taskFormActions}>
+              <Button
+                type="button"
+                size="sm"
+                disabled={submitting || !selectedAction}
+                onClick={handleConfirm}
+              >
+                {submitting
+                  ? t('task.add.adding')
+                  : (selectedAction?.label ?? t('common.download'))}
+              </Button>
+            </div>
+          </div>,
+          footer
+        )}
+    </>
   )
 }
 

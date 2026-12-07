@@ -48,6 +48,7 @@
     "toggleSidebar": "Vis eller skjul sidepanelet"
   },
   "common": {
+    "back": "Tilbake",
     "apply": "Bruk",
     "cancel": "Avbryt",
     "clearSearch": "Tøm søket",
@@ -2290,7 +2291,9 @@
             "short": "Ons"
           }
         }
-      }
+      },
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "feedback": {
       "appRestartBody": "Innstillingene er lagret. Start Motrix på nytt når det passer.",
@@ -2937,7 +2940,12 @@
         "filesOnDisk": "Torrentfiler",
         "selection-mismatch": "{{name}} bruker samme mål med et annet filvalg. Motrix vil ikke overskrive den eller opprette en kopi med nytt navn uten å varsle.",
         "showExisting": "Vis eksisterende oppgave",
-        "title": "Denne torrenten finnes allerede"
+        "title": "Denne torrenten finnes allerede",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "errors": {
         "headerNameRequired": "Gi hvert hodefelt med en verdi et navn.",
@@ -3017,7 +3025,8 @@
       "userAgent": "User-Agent",
       "validUrlCount": "Gyldige: {{count}}",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Tillat sprettoppvinduer for dette nettstedet, og velg mappen på nytt."
+      "fnosAuthorizationPopupBlocked": "Tillat sprettoppvinduer for dette nettstedet, og velg mappen på nytt.",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "Noder: {{count}}",

@@ -41,7 +41,10 @@ import type {
   TaskCreateRequest,
   TaskCreateSuccessResult,
 } from '@shared/schemas/add-task'
-import { taskCreateRequestSchema } from '@shared/schemas/add-task'
+import {
+  type httpTaskRequestSchema,
+  taskCreateRequestSchema,
+} from '@shared/schemas/add-task'
 import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import type { BeforeCreateHttpContextDTO } from '@shared/types/plugin-hooks'
 import type {
@@ -65,6 +68,8 @@ import {
 } from '@shared/types/task-actions'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import type Database from 'better-sqlite3'
+import type { z } from 'zod'
+import { applyTerminalTransition } from './apply-terminal-transition'
 import {
   acquireBtInfoHashAdmission,
   existingFilesConflict,
@@ -106,6 +111,10 @@ import {
   sanitizeRemoteFilename,
 } from './direct-resource-validator'
 import type { FinalNamePicker } from './final-name-picker'
+import {
+  HttpDuplicateConflictError,
+  inspectHttpDuplicate,
+} from './http-duplicate-policy'
 import { findPathOverrun } from './path-length'
 import { toTempPath } from './paths'
 import {
@@ -316,6 +325,7 @@ async function createAdmittedTask(
 ): Promise<TaskCreateSuccessResult> {
   const parsed = taskCreateRequestSchema.safeParse(rawRequest)
   if (parsed.success && parsed.data.type === 'http') {
+    const req = parsed.data
     // Snapshot and clean credentials before any await or task side effect.
     // Existing idempotent receipts are resolved before reaching this admission.
     if (opts.cookies !== undefined)
@@ -326,6 +336,27 @@ async function createAdmittedTask(
     // a restart that belongs to a newer applied-route generation.
     if (deps.waitForEngineReady) {
       await deps.waitForEngineReady()
+    }
+    const resumeTaskId = req.resumeExistingTaskId
+    if (resumeTaskId) {
+      const existingTask = deps.taskManager.getById(resumeTaskId)
+      const lockDir = existingTask?.saveDir || req.saveDir
+      const preparedResumeDir = deps.prepareSaveDir
+        ? await deps.prepareSaveDir(lockDir)
+        : lockDir
+      return withBtOutputAdmission(preparedResumeDir, () =>
+        policy
+          ? policy.runWithSnapshot((_snapshot, lease) =>
+              handleResumeExistingHttpTask(
+                req,
+                resumeTaskId,
+                deps,
+                opts,
+                lease.assertCurrent
+              )
+            )
+          : handleResumeExistingHttpTask(req, resumeTaskId, deps, opts)
+      )
     }
     // Keep a runtime guard for untyped composition code: missing policy
     // injection must disable metadata I/O instead of consulting newer,
@@ -573,6 +604,26 @@ async function handleCreateTaskUnderAdmission(
   const isUnresolvedMagnet = req.type === 'bt' && req.payload.kind === 'magnet'
   const desiredName = deriveDesiredName(req, torrentInfoName)
   const existingName = sanitizeFinalizeFilename(desiredName)
+
+  // HTTP duplicate detection: check BEFORE picking finalName, so we match
+  // against the original desired filename, not the potentially-deduped one.
+  if (
+    req.type === 'http' &&
+    appSettings.detectHttpDuplicates &&
+    req.duplicatePolicy !== 'create-copy'
+  ) {
+    const httpAdmission = inspectHttpDuplicate(deps.taskManager.getAll(), {
+      finalName: desiredName,
+      saveDir: effectiveSaveDir,
+    })
+    if (
+      httpAdmission.action === 'resume' ||
+      httpAdmission.action === 'conflict'
+    ) {
+      throw new HttpDuplicateConflictError(httpAdmission.conflict)
+    }
+  }
+
   if (
     req.type === 'bt' &&
     !isUnresolvedMagnet &&
@@ -1703,7 +1754,188 @@ function uriBasename(uri: string | undefined): string | null {
   }
 }
 
+async function handleResumeExistingHttpTask(
+  req: z.infer<typeof httpTaskRequestSchema>,
+  resumeExistingTaskId: string,
+  deps: CreateTaskDeps,
+  opts: AdmittedCreateOptions,
+  assertAppliedProxyCurrent?: () => void
+): Promise<TaskCreateSuccessResult> {
+  const persistTask = deps.persistTask
+  if (!persistTask) {
+    throw new AppError(
+      ErrorCode.TaskCreateFailed,
+      'persistTask is required for resuming existing task'
+    )
+  }
+
+  const runResume = async (): Promise<TaskCreateSuccessResult> => {
+    const existingTask = deps.taskManager.getById(resumeExistingTaskId)
+    if (!existingTask) {
+      throw new AppError(
+        ErrorCode.TaskNotFound,
+        `Task ${resumeExistingTaskId} not found`
+      )
+    }
+    if (existingTask.status !== TaskStatus.Error) {
+      throw new AppError(
+        ErrorCode.TaskNotRetryable,
+        `Task ${resumeExistingTaskId} cannot be resumed: status is ${existingTask.status}`
+      )
+    }
+    if (
+      existingTask.type !== TaskType.Http &&
+      existingTask.type !== TaskType.Ftp
+    ) {
+      throw new AppError(
+        ErrorCode.TaskNotRetryable,
+        `Task ${resumeExistingTaskId} is not an HTTP/FTP task`
+      )
+    }
+
+    const primaryInstance = existingTask.instances.find(
+      (inst) => inst.phase === TaskInstancePhase.HttpDownload
+    )
+    if (!primaryInstance) {
+      throw new AppError(
+        ErrorCode.TaskNotRetryable,
+        `Task ${resumeExistingTaskId} has no HTTP download instance`
+      )
+    }
+
+    const engineSettings = deps.settingsManager.getEngine()
+    const clampedConnections =
+      req.connections !== undefined
+        ? Math.min(req.connections, engineSettings.maxConnectionPerServer)
+        : undefined
+    const headersRecord =
+      req.headers.length > 0
+        ? Object.fromEntries(req.headers.map((h) => [h.name, h.value]))
+        : undefined
+
+    const saveDir = existingTask.saveDir
+    const filename = existingTask.diskPath
+      ? path.basename(existingTask.diskPath)
+      : `${path.basename(existingTask.finalPath || existingTask.name)}${INCOMPLETE_SUFFIX}`
+
+    const params: CreateDownloadParams = {
+      uris: [...req.uris],
+      saveDir,
+      filename,
+      performanceProfile: engineSettings.performanceProfile,
+      userAgent: engineSettings.userAgent,
+      connections: clampedConnections,
+      headers: headersRecord,
+      cookies: opts.cookies,
+      proxy: req.proxy,
+      extraEngineOptions: opts.extraEngineOptions,
+      resumePolicy: 'sequential-prefix',
+    }
+
+    // Best-effort cleanup of the failed session's GID before dispatching the replacement.
+    try {
+      await deps.adapter.forceRemoveTask(existingTask.engineTaskId)
+    } catch {
+      // Stale GID may already be evicted from aria2.
+    }
+    try {
+      await deps.adapter.removeDownloadResult(existingTask.engineTaskId)
+    } catch {
+      // Already removed or absent.
+    }
+
+    const gid = newEngineTaskId(deps.createEngineTaskId, 'resumeExistingTask')
+    const now = Date.now()
+    const updatedTask: DownloadTask = {
+      ...existingTask,
+      ...applyTerminalTransition(existingTask, TaskStatus.Downloading, {}, now),
+      engineTaskId: gid,
+      uris: [...req.uris],
+      updatedAt: now,
+      instances: existingTask.instances.map((inst) =>
+        inst.phase === TaskInstancePhase.HttpDownload
+          ? {
+              ...inst,
+              gid,
+              uris: [...req.uris],
+              status: TaskStatus.Downloading,
+              updatedAt: now,
+            }
+          : inst
+      ),
+    }
+    const reservedOwner: DownloadTask = {
+      ...existingTask,
+      engineTaskId: gid,
+      updatedAt: now,
+      instances: existingTask.instances.map((inst) =>
+        inst.phase === TaskInstancePhase.HttpDownload
+          ? { ...inst, gid, updatedAt: now }
+          : inst
+      ),
+    }
+
+    deps.taskManager.reserveEngineTaskId(gid)
+    try {
+      await persistTask(updatedTask)
+    } catch (error) {
+      deps.taskManager.releaseEngineTaskIdReservation(gid)
+      throw error
+    }
+    deps.taskManager.setReservedEngineTaskOwner(
+      existingTask.id,
+      reservedOwner,
+      gid
+    )
+
+    try {
+      deps.assertEngineReady?.()
+      assertAppliedProxyCurrent?.()
+      await deps.adapter.createDownload({ ...params, gid })
+    } catch (cause) {
+      try {
+        await deps.adapter.forceRemoveTask(gid)
+      } catch {
+        // Best-effort cleanup on failed resume.
+      }
+      let cleanupComplete = false
+      try {
+        await deps.adapter.removeDownloadResult(gid)
+        cleanupComplete = true
+      } catch {
+        cleanupComplete = false
+      }
+      if (cleanupComplete) {
+        deps.taskManager.retireEngineTaskIdReservation(gid)
+        try {
+          await persistTask(existingTask)
+        } catch (rollbackError) {
+          log.error(
+            { err: rollbackError, taskId: existingTask.id },
+            'failed to roll back resumed task state'
+          )
+        }
+        deps.taskManager.set(existingTask.id, existingTask)
+        deps.publishTaskUpdate()
+      } else {
+        deps.taskManager.set(existingTask.id, reservedOwner)
+        deps.publishTaskUpdate()
+      }
+      throw cause
+    }
+
+    deps.taskManager.set(existingTask.id, updatedTask)
+    deps.publishTaskUpdate()
+    return { outcome: 'created', taskId: existingTask.id, gid }
+  }
+
+  return deps.runTaskMutation
+    ? deps.runTaskMutation([resumeExistingTaskId], runResume)
+    : runResume()
+}
+
 /** Host of a URL for diagnostics, or a marker if it doesn't parse. */
+
 function safeHost(u: string): string {
   try {
     return new URL(u).host

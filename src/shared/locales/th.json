@@ -48,6 +48,7 @@
     "toggleSidebar": "แสดงหรือซ่อนแถบด้านข้าง"
   },
   "common": {
+    "back": "ย้อนกลับ",
     "apply": "นำไปใช้",
     "cancel": "ยกเลิก",
     "clearSearch": "ล้างการค้นหา",
@@ -2271,7 +2272,9 @@
             "short": "พ."
           }
         }
-      }
+      },
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "feedback": {
       "appRestartBody": "บันทึกการตั้งค่าแล้ว เริ่ม Motrix ใหม่เมื่อสะดวก",
@@ -2917,7 +2920,12 @@
         "filesOnDisk": "ไฟล์ทอร์เรนต์",
         "selection-mismatch": "{{name}} ใช้ปลายทางเดียวกันแต่เลือกไฟล์ต่างกัน Motrix จะไม่เขียนทับหรือสร้างสำเนาที่เปลี่ยนชื่อโดยไม่แจ้งให้ทราบ",
         "showExisting": "แสดงงานที่มีอยู่",
-        "title": "มีทอร์เรนต์นี้อยู่แล้ว"
+        "title": "มีทอร์เรนต์นี้อยู่แล้ว",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "errors": {
         "headerNameRequired": "ระบุชื่อให้ทุกส่วนหัวที่กรอกค่าไว้",
@@ -2996,7 +3004,8 @@
       "userAgent": "User-Agent",
       "validUrlCount": "ใช้ได้ {{count}} รายการ",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "อนุญาตป๊อปอัปสำหรับเว็บไซต์นี้ แล้วเลือกโฟลเดอร์อีกครั้ง"
+      "fnosAuthorizationPopupBlocked": "อนุญาตป๊อปอัปสำหรับเว็บไซต์นี้ แล้วเลือกโฟลเดอร์อีกครั้ง",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "เพียร์: {{count}}",

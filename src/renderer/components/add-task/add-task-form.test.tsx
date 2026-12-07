@@ -11,7 +11,6 @@ import { PlatformServicesProvider } from '@renderer/platform/services'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
-import { holdExitAnimation } from '@test-utils/hold-exit-animation'
 import { AddTaskForm } from './add-task-form'
 
 const { recordRecentMock, invokeMock } = vi.hoisted(() => ({
@@ -1491,6 +1490,7 @@ describe('AddTaskForm', () => {
     let createCalls = 0
     vi.mocked(transport.invoke).mockImplementation(async (channel: string) => {
       if (channel === 'query:getSettings') return { app: {} }
+      if (channel === Queries.GetTaskDetail) return null
       createCalls += 1
       if (createCalls === 1) {
         return {
@@ -1526,9 +1526,9 @@ describe('AddTaskForm', () => {
       })
     ).toBeInTheDocument()
     expect(recordRecentMock).not.toHaveBeenCalled()
-    const conflictDialog = screen.getByRole('alertdialog')
-    const conflictContent = conflictDialog.textContent
-    const finishExit = holdExitAnimation(conflictDialog)
+    await user.click(
+      screen.getByRole('radio', { name: 'Create separate copy' })
+    )
     await user.click(
       screen.getByRole('button', { name: 'Create separate copy' })
     )
@@ -1541,7 +1541,105 @@ describe('AddTaskForm', () => {
     )
     expect(onSubmitSuccess).toHaveBeenCalledWith('copy-task')
     expect(recordRecentMock).not.toHaveBeenCalled()
-    expect(conflictDialog.textContent).toBe(conflictContent)
-    await finishExit()
+  })
+
+  it('does not offer use-existing when the torrent already targets a task', async () => {
+    const user = userEvent.setup()
+    const { transport } = await import('@renderer/lib/transport')
+    vi.mocked(transport.invoke).mockImplementation(async (channel: string) => {
+      if (channel === 'query:getSettings') return { app: {} }
+      if (channel === Queries.GetTaskDetail) return null
+      if (channel === 'command:createTask') {
+        return {
+          outcome: 'conflict',
+          conflict: {
+            reason: 'existing-files',
+            infoHash: 'a'.repeat(40),
+            targetDir: '/custom',
+            existingTaskId: null,
+            existingTaskName: null,
+            existingTaskStatus: null,
+            canCreateCopy: true,
+          },
+        }
+      }
+      return {}
+    })
+    renderForm({
+      defaultValues: {
+        tab: 'torrent',
+        source: 'file',
+        base64: 'dG9ycmVudA==',
+        saveDir: '/custom',
+        selectedFiles: [0],
+        existingTaskId: 'selection-task',
+        torrentMeta: {
+          name: 'library',
+          infoHash: 'a'.repeat(40),
+          totalSize: 1,
+          files: [
+            { index: 0, path: 'library.bin', size: 1, extension: '.bin' },
+          ],
+        },
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: /^download$|^add$/i }))
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'This torrent already exists',
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('radio', { name: 'Check and use these files' })
+    ).toBeNull()
+    expect(
+      screen.getByRole('radio', { name: 'Create separate copy' })
+    ).toBeInTheDocument()
+  })
+
+  it('returns to the form when going back from a duplicate conflict', async () => {
+    const user = userEvent.setup()
+    const { transport } = await import('@renderer/lib/transport')
+    vi.mocked(transport.invoke).mockImplementation(async (channel: string) => {
+      if (channel === 'query:getSettings') return { app: {} }
+      if (channel === Queries.GetTaskDetail) return null
+      return {
+        outcome: 'conflict',
+        conflict: {
+          reason: 'same-file-different-source',
+          existingTaskId: 'existing-task',
+          existingTaskName: 'report.zip',
+          existingTaskStatus: 'completed',
+          canResume: true,
+          canCreateCopy: true,
+        },
+      }
+    })
+    renderForm()
+
+    const urls = screen.getByRole('textbox', { name: 'URLs' })
+    await user.type(urls, 'https://a/report.zip')
+    await user.click(screen.getByRole('button', { name: /download/i }))
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Duplicate download detected',
+      })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByRole('textbox', { name: 'URLs' })).toHaveValue(
+      'https://a/report.zip'
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Duplicate download detected' })
+    ).toBeNull()
+    expect(
+      vi
+        .mocked(transport.invoke)
+        .mock.calls.filter(([channel]) => channel === 'command:createTask')
+    ).toHaveLength(1)
   })
 })

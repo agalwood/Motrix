@@ -20,6 +20,7 @@ export const downloadsSettingsSchema = z.object({
     downloadsOpeningView: true,
     fileDeletionMode: true,
     speedLimitUnits: true,
+    detectHttpDuplicates: true,
   }),
   engine: engineSettingsInputSchema.pick({
     performanceProfile: true,

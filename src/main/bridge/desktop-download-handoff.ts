@@ -15,8 +15,10 @@ import type { MotrixDatabase } from '@core/session/motrix-database'
 import type { SessionManager } from '@core/session/session-manager'
 import {
   type CreateTaskDeps,
+  type CreateTaskOptions,
   handleCreateTask,
 } from '@core/task/create-task-handler'
+import { HttpDuplicateConflictError } from '@core/task/http-duplicate-policy'
 import { admitTaskCookies } from '@core/task/task-cookie-admission'
 import { taskRowToDownloadTask } from '@core/task/task-row-to-download-task'
 import {
@@ -158,8 +160,9 @@ export function desktopDownloadHandoff(
           intent.taskId
         )
         let reply: HandoffStatus | undefined
-        await handleCreateTask(directTaskRequest(direct), deps, {
-          source: 'bridge',
+        const req = directTaskRequest(direct)
+        const createOpts: CreateTaskOptions = {
+          source: 'bridge' as const,
           sourceMeta: direct.sourceMeta,
           cookies: direct.cookies,
           handoff: {
@@ -211,7 +214,20 @@ export function desktopDownloadHandoff(
                 }
               }),
           },
-        })
+        }
+        try {
+          await handleCreateTask(req, deps, createOpts)
+        } catch (error) {
+          if (!(error instanceof HttpDuplicateConflictError)) throw error
+          // Journaled desktop handoffs already own a fresh task/GID reservation,
+          // so resolve HTTP duplicate conflicts as a separate copy instead of
+          // surfacing HandoffPayloadConflict to the extension.
+          await handleCreateTask(
+            { ...req, duplicatePolicy: 'create-copy' },
+            deps,
+            createOpts
+          )
+        }
         if (!reply) throw new Error('Handoff was not recorded')
         return reply
       }),

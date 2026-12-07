@@ -1,4 +1,5 @@
 import { scopedCreateRequestId } from '@core/task/create-request-id'
+import { HttpDuplicateConflictError } from '@core/task/http-duplicate-policy'
 import {
   DownloadAddParamsSchema,
   ErrorCodes,
@@ -150,7 +151,26 @@ export function registerWriteHandlers(
               params.idempotencyKey
             )
           }
-          const { taskId } = await deps.createTask(req)
+          const createTask = async (request: TaskCreateRequest) => {
+            try {
+              return await deps.createTask(request)
+            } catch (error) {
+              if (!(error instanceof HttpDuplicateConflictError)) throw error
+              // HTTP duplicate detection throws instead of returning a
+              // conflict. Match the extension direct pipeline: resume a failed
+              // task with the browser's fresh request, otherwise create a
+              // collision-safe copy instead of surfacing an opaque failure.
+              const followUp =
+                error.conflict.canResume && request.type === 'http'
+                  ? {
+                      ...request,
+                      resumeExistingTaskId: error.conflict.existingTaskId,
+                    }
+                  : { ...request, duplicatePolicy: 'create-copy' as const }
+              return deps.createTask(followUp)
+            }
+          }
+          const { taskId } = await createTask(req)
           // handleCreateTask registers the task synchronously, so getById should
           // resolve immediately; a miss means the create path is broken.
           const task = deps.taskManager.getById(taskId)

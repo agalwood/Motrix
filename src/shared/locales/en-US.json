@@ -89,6 +89,7 @@
     }
   },
   "common": {
+    "back": "Back",
     "clearSearch": "Clear search",
     "download": "Download",
     "cancel": "Cancel",
@@ -1120,6 +1121,7 @@
       "created": "Task added",
       "batchCreated": "{{count}} tasks added",
       "createdCopy": "Separate copy added",
+      "resumed": "Download resumed with new parameters",
       "createdPartial": "{{ok}} added · {{failed}} failed",
       "torrentQueueProgress": "Torrent {{current}} of {{total}}",
       "downloadAndContinue": "Download & Continue",
@@ -1128,12 +1130,17 @@
       "queueAdvanceFailed": "Could not open the next torrent.",
       "duplicate": {
         "title": "This torrent already exists",
+        "httpTitle": "Duplicate download detected",
         "active-info-hash": "{{name}} is already active. aria2 cannot run the same torrent content twice at the same time.",
         "selection-mismatch": "{{name}} uses the same destination with a different file selection. Motrix will not overwrite it or silently create a renamed copy.",
         "existing-files": "{{name}} already exists in this destination, but its task record is unavailable. Motrix will not overwrite it.",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
         "filesOnDisk": "Torrent files",
         "showExisting": "Show existing task",
-        "createCopy": "Create separate copy"
+        "createCopy": "Create separate copy",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "adding": "Adding…",
       "interpretedMagnet": "Magnet link detected",
@@ -1838,6 +1845,8 @@
       "defaultDownloadFolder": "Default download folder",
       "autofillFromClipboard": "Autofill links from clipboard",
       "fillInLinksWhenOpeningNewTask": "Paste copied links when opening a new task.",
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies.",
       "openingView": "When opening Downloads, show",
       "rememberLastSelection": "Remember last selection",
       "saveFolders": "Save folders",

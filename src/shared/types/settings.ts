@@ -281,6 +281,9 @@ export interface MotrixAppSettings {
   /** Application release channel. Stable never accepts prerelease versions;
    *  beta accepts beta and subsequent stable versions. Default stable. */
   updateChannel: AppUpdateChannel
+  /** When true, adding a new HTTP task with the same filename and directory
+   *  as an existing failed/active/completed task checks for duplicates. Default false. */
+  detectHttpDuplicates: boolean
 }
 
 export interface NatSettings {

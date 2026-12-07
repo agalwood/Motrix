@@ -89,6 +89,7 @@
     }
   },
   "common": {
+    "back": "戻る",
     "clearSearch": "検索をクリア",
     "download": "ダウンロード",
     "cancel": "キャンセル",
@@ -1120,7 +1121,12 @@
         "existing-files": "{{name}} はこの保存先にすでに存在しますが、タスクの記録を利用できません。Motrix は上書きしません。",
         "filesOnDisk": "トレントのファイル",
         "showExisting": "既存のタスクを表示",
-        "createCopy": "別のコピーを作成"
+        "createCopy": "別のコピーを作成",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "adding": "追加中…",
       "interpretedMagnet": "マグネットリンクを検出しました",
@@ -1174,7 +1180,8 @@
       "undoCorrection": "URL の修正を取り消す",
       "submissionUnconfirmed": "結果を確認できていません。再試行時は、別のタスクを作成する前に元のリクエストを確認します。",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "このサイトのポップアップを許可してから、フォルダーをもう一度選択してください。"
+      "fnosAuthorizationPopupBlocked": "このサイトのポップアップを許可してから、フォルダーをもう一度選択してください。",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "ピア: {{count}}",
@@ -1827,7 +1834,9 @@
       "openingView": "ダウンロード画面を開いたときの表示",
       "rememberLastSelection": "前回の選択を記憶",
       "saveFolders": "保存フォルダー",
-      "description": "ファイル、ダウンロード速度、接続"
+      "description": "ファイル、ダウンロード速度、接続",
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "network": {
       "dns": {

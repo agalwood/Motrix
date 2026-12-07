@@ -48,6 +48,7 @@
     "toggleSidebar": "Zijbalk tonen of verbergen"
   },
   "common": {
+    "back": "Terug",
     "apply": "Toepassen",
     "cancel": "Annuleren",
     "clearSearch": "Zoekopdracht wissen",
@@ -2290,7 +2291,9 @@
             "short": "Wo"
           }
         }
-      }
+      },
+      "detectHttpDuplicates": "Detect duplicate HTTP downloads",
+      "detectHttpDuplicatesDesc": "When adding a new HTTP download, check for an existing task with the same filename in the same folder. Failed tasks can be resumed with the new URL, headers, or cookies."
     },
     "feedback": {
       "appRestartBody": "Je instellingen zijn opgeslagen. Herstart Motrix wanneer het uitkomt.",
@@ -2937,7 +2940,12 @@
         "filesOnDisk": "Torrentbestanden",
         "selection-mismatch": "{{name}} gebruikt dezelfde bestemming met een andere bestandsselectie. Motrix overschrijft deze niet en maakt ook niet ongemerkt een kopie met een andere naam.",
         "showExisting": "Bestaande taak tonen",
-        "title": "Deze torrent bestaat al"
+        "title": "Deze torrent bestaat al",
+        "httpTitle": "Duplicate download detected",
+        "same-file-different-source": "A file with the same name already exists in this destination.",
+        "completed-file-exists": "A completed file with the same name already exists in this destination.",
+        "resumeDownload": "Resume download",
+        "resumableHint": "This task can be resumed with the new URL, headers, and cookies."
       },
       "errors": {
         "headerNameRequired": "Geef elke header met een waarde een naam.",
@@ -3017,7 +3025,8 @@
       "userAgent": "User-Agent",
       "validUrlCount": "{{count}} geldig",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Sta pop-ups toe voor deze website en selecteer de map opnieuw."
+      "fnosAuthorizationPopupBlocked": "Sta pop-ups toe voor deze website en selecteer de map opnieuw.",
+      "resumed": "Download resumed with new parameters"
     },
     "detail": {
       "peers": "Peers: {{count}}",

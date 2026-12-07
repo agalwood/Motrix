@@ -246,6 +246,29 @@ export function DownloadsDialog({
                         </SettingsFormRow>
                       )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="app.detectHttpDuplicates"
+                      render={({ field }) => (
+                        <SettingsFormRow>
+                          <div className="space-y-1">
+                            <FormLabel>
+                              {t('settings.downloads.detectHttpDuplicates')}
+                            </FormLabel>
+                            <FormDescription className="text-xs">
+                              {t('settings.downloads.detectHttpDuplicatesDesc')}
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              disabled={disabled}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </SettingsFormRow>
+                      )}
+                    />
                     <UserAgentSection form={form} />
                     <Separator className="my-4" />
                     <PerformanceSection form={form} />

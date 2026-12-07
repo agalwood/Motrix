@@ -1,4 +1,5 @@
 import type { CreateTaskOptions } from '@core/task/create-task-handler'
+import { HttpDuplicateConflictError } from '@core/task/http-duplicate-policy'
 import { TaskCookieAdmissionError } from '@core/task/task-cookie-admission'
 import { ErrorCodes, makeMdxpError } from '@motrix/mdxp'
 import type { AdaptedDirect } from '../submit-download-adapter'
@@ -33,25 +34,43 @@ export class DirectPipeline {
 
   async dispatch(adapted: AdaptedDirect): Promise<{ taskId: string }> {
     const req = directTaskRequest(adapted)
-    const { taskId } = await this.deps
-      .createTask(req, undefined, {
-        source: 'bridge',
-        sourceMeta: adapted.sourceMeta,
-        // Even [] requests an isolated task cookie jar in the engine.
-        cookies: adapted.cookies,
-      })
-      .catch((error: unknown) => {
-        // Only admission before side effects proves that browser fallback is safe.
-        if (error instanceof TaskCookieAdmissionError) {
-          throw makeMdxpError(ErrorCodes.InvalidParams, error.message, {
-            appCode: 'download-cookies-rejected',
-            retryable: false,
-            context: { diagnostic: error.diagnostic },
-          })
-        }
+    const options: CreateTaskOptions = {
+      source: 'bridge',
+      sourceMeta: adapted.sourceMeta,
+      // Even [] requests an isolated task cookie jar in the engine.
+      cookies: adapted.cookies,
+    }
+    const submitDirect = (request: unknown) =>
+      this.deps
+        .createTask(request, undefined, options)
+        .catch((error: unknown) => {
+          // Only admission before side effects proves that browser fallback is safe.
+          if (error instanceof TaskCookieAdmissionError) {
+            throw makeMdxpError(ErrorCodes.InvalidParams, error.message, {
+              appCode: 'download-cookies-rejected',
+              retryable: false,
+              context: { diagnostic: error.diagnostic },
+            })
+          }
+          throw error
+        })
+
+    try {
+      const { taskId } = await submitDirect(req)
+      return { taskId }
+    } catch (error) {
+      if (!(error instanceof HttpDuplicateConflictError)) {
         throw error
-      })
-    return { taskId }
+      }
+      // Auto-resume failed extension downloads with the browser's fresh URL,
+      // headers, and cookies. Non-resumable duplicates (completed/active) fall
+      // back to a separate copy so the extension never gets a spurious failure.
+      const followUpReq = error.conflict.canResume
+        ? { ...req, resumeExistingTaskId: error.conflict.existingTaskId }
+        : { ...req, duplicatePolicy: 'create-copy' as const }
+      const { taskId } = await submitDirect(followUpReq)
+      return { taskId }
+    }
   }
 
   async cancel(taskId: string): Promise<void> {

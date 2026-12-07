@@ -41,6 +41,19 @@ interface StatusStyle {
   spin?: boolean
 }
 
+const STATUS_KEYS: Record<TaskStatus, string> = {
+  [TaskStatus.Queued]: 'queued',
+  [TaskStatus.FetchingMetadata]: 'fetchingMetadata',
+  [TaskStatus.MetadataReady]: 'metadataReady',
+  [TaskStatus.Downloading]: 'downloading',
+  [TaskStatus.Finalizing]: 'finalizing',
+  [TaskStatus.Seeding]: 'seeding',
+  [TaskStatus.Paused]: 'paused',
+  [TaskStatus.Completed]: 'completed',
+  [TaskStatus.Error]: 'error',
+  [TaskStatus.Removed]: 'error',
+}
+
 const STATUS_STYLES: Record<TaskStatus, StatusStyle> = {
   [TaskStatus.Queued]: { variant: 'outline', icon: QueuedIcon },
   [TaskStatus.FetchingMetadata]: {
@@ -74,10 +87,7 @@ export function TaskStatusBadge({ status, className }: TaskStatusBadgeProps) {
   const style = STATUS_STYLES[status]
   const Icon = style.icon
 
-  const label =
-    status === TaskStatus.Finalizing
-      ? t('common.status.finalizing')
-      : status.toLowerCase()
+  const label = t(`panel.downloads.status.${STATUS_KEYS[status]}`)
 
   return (
     <span

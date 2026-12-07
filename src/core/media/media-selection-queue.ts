@@ -394,6 +394,9 @@ export class MediaSelectionQueue {
         ...req,
         requestId: entry.id,
         ...(choice.height ? { mediaHeight: choice.height } : {}),
+        // The user already chose this page; a page URL's fallback filename
+        // must not turn into an unrelated duplicate prompt or failure.
+        duplicatePolicy: 'create-copy',
       })
       if (result.outcome === 'invalid-source' || result.outcome === 'conflict')
         throw new Error('Media creation failed')
