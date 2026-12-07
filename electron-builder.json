@@ -201,6 +201,10 @@
     ],
     "extraResources": [
       {
+        "from": "./src/core/torrent/libtorrent_engine.py",
+        "to": "./libtorrent_engine.py"
+      },
+      {
         "from": "./LICENSE",
         "to": "./LICENSE"
       },

@@ -129,6 +129,7 @@ import {
 } from '@core/task/task-recovery-service'
 import { TaskUpdatePublisher } from '@core/task/task-update-publisher'
 import { TorrentMetaStoreImpl } from '@core/task/torrent-meta-store'
+import { installLibtorrent } from '@core/torrent/libtorrent-router'
 import { reconcileFollowedMagnetTasks } from '@core/torrent/magnet-follow-reconciler'
 import { MagnetTracker } from '@core/torrent/magnet-tracker'
 import { shouldSkipForPendingMagnetMetadata } from '@core/torrent/metadata-task-filter'
@@ -591,6 +592,7 @@ let handoffJournal: DownloadHandoffJournal | undefined
 let sessionManager: SessionManager
 let completedEngineTaskCleanup: CompletedEngineTaskCleanup
 let pollingScheduler: PollingScheduler
+let libtorrentStatuses: () => Promise<Aria2TaskStatus[]> = async () => []
 let aria2Adapter: Aria2Adapter
 // Constructed in Phase 2 below (F4); see that construction site's comment
 // for the full must-reach registration/drain ordering rationale.
@@ -2163,10 +2165,21 @@ async function initializeMainProcess(): Promise<void> {
   // The renderer needs time to load JS bundles and render React.
   // Use that window to set up IPC handlers and core services.
 
-  rpcClient = new Aria2RpcClient(transport, protocol, engineSettings.rpcSecret)
-  aria2Adapter = new Aria2Adapter(rpcClient, undefined, () =>
+  const aria2Rpc = new Aria2RpcClient(
+    transport,
+    protocol,
+    engineSettings.rpcSecret
+  )
+  const createdAdapter = new Aria2Adapter(aria2Rpc, undefined, () =>
     settingsManager.getEngine()
   )
+  const libtorrent = installLibtorrent({
+    rpc: aria2Rpc,
+    adapter: createdAdapter,
+  })
+  rpcClient = libtorrent.rpc
+  aria2Adapter = libtorrent.adapter
+  libtorrentStatuses = libtorrent.statuses
   const adapter = aria2Adapter
   proxyBridge = new ProxyBridgeManager()
   supervisor = new EngineSupervisor(
@@ -2542,7 +2555,8 @@ async function initializeMainProcess(): Promise<void> {
       transferStats?.record(stats)
       eventBus.emit(Events.StatsUpdated, stats)
     },
-    handlePolledTasks
+    handlePolledTasks,
+    () => libtorrentStatuses()
   )
 
   const natStack = createNatManager({

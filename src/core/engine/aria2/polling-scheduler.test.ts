@@ -183,6 +183,47 @@ describe('PollingScheduler', () => {
   })
 
   describe('start / stop', () => {
+    it('adds libtorrent speed and rows to an idle aria2 poll', async () => {
+      vi.mocked(rpc.multicall).mockResolvedValue([IDLE_STAT, [], []])
+      const extra = new PollingScheduler(
+        rpc,
+        eventBus,
+        onStats,
+        onTasksUpdate,
+        async () => [
+          {
+            gid: 'lt1',
+            status: 'active',
+            totalLength: '100',
+            completedLength: '40',
+            uploadLength: '0',
+            downloadSpeed: '2048',
+            uploadSpeed: '16',
+            connections: '3',
+            numSeeders: '1',
+            seeder: 'false',
+            pieceLength: '100',
+            numPieces: '1',
+            dir: '/tmp',
+            fileMetadata: { fileCount: 1, uris: [], selectedFiles: [0] },
+          },
+        ]
+      )
+      extra.start()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(onStats).toHaveBeenCalledWith({
+        ...IDLE_STATS_TRANSLATED,
+        totalDownloadSpeed: 2048,
+        totalUploadSpeed: 16,
+        activeTasks: 1,
+      })
+      expect(onTasksUpdate.mock.calls.at(-1)?.[0]).toEqual([
+        expect.objectContaining({ gid: 'lt1', downloadSpeed: '2048' }),
+      ])
+      expect(extra.getMode()).toBe('active')
+      extra.stop()
+    })
+
     it('starts in idle mode and polls at 10s interval', async () => {
       vi.mocked(rpc.multicall).mockResolvedValue([IDLE_STAT, [], []])
       scheduler.start()

@@ -12,7 +12,7 @@
 | 删除任务和文件 | 2,927,861,760 字节的目标文件被删除 |
 | 同一 Info Hash 的磁力 | 第一次用 `add_magnet_uri`，45 秒仅 1 个 Peer，元数据为 0。复测改用 `parse_magnet_uri` 后 `add_torrent`：5 秒取得元数据，名称为 `ubuntu-26.04.1-live-server-amd64.iso`，21 个 Peer、15 个种子、315.9 KiB/s、已校验 2,801,664 字节；10 秒 40 个 Peer、33 个种子、1569.6 KiB/s、已校验 13,893,632 字节。两个官方 HTTPS Tracker 均为 verified |
 
-冷启动的第一次种子测试只有 1 个 Peer、约 30–55 KiB/s。DHT/Tracker 预热后速度才上来。磁力元数据复测已经通过，安装包和任务流程仍使用 aria2，libtorrent 尚未接入。
+冷启动的第一次种子测试只有 1 个 Peer、约 30–55 KiB/s。DHT/Tracker 预热后速度才上来。磁力元数据复测已经通过。桌面和服务器入口现在会在本机能导入 libtorrent 时，把新的磁力元数据和种子交给独立的 libtorrent 进程；HTTP 仍走 aria2。找不到该运行时时仍回退到 aria2。当前已安装的 1.0.6 包还不包含这段接线。
 
 整理日期为 2026 年 12 月 4 日（北京时间）。Grok 交接批次只读核对历史证据、当前工具和包，并执行静态检查。Cursor 接手后追加同二进制 aria2 公网磁力／DHT 对照（业务代码未改）。以下下载、GUI、升级与安装结果来自各自标明的验收阶段。
 

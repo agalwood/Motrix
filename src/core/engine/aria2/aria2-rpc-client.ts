@@ -511,6 +511,11 @@ export class Aria2RpcClient {
     return this.addHandler('aria2.onBtDownloadComplete', handler)
   }
 
+  /** Deliver a local engine event through the same handlers as an aria2 push. */
+  emitLocalNotification(method: string, gid: string): void {
+    this.handleNotification(method, [{ gid }])
+  }
+
   // ─── Internal ────────────────────────────────────────────────
 
   private addHandler(method: string, handler: EventHandler): Unsubscribe {

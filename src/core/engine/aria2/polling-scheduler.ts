@@ -46,7 +46,8 @@ export class PollingScheduler {
     private onTasksUpdate: (
       tasks: Aria2TaskStatus[],
       source: PollingTaskUpdateSource
-    ) => void | Promise<void>
+    ) => void | Promise<void>,
+    private readonly extraStatuses?: () => Promise<Aria2TaskStatus[]>
   ) {
     this.metadata = new TaskFileMetadata(rpc)
   }
@@ -234,17 +235,31 @@ export class PollingScheduler {
     const rawStats = results[0] as import('./types').Aria2RawGlobalStat
     const rawActive = results[1] as Aria2RawStatus[]
     const rawWaiting = results[2] as Aria2RawStatus[]
+    let extra: Aria2TaskStatus[] = []
+    try {
+      extra = (await this.extraStatuses?.()) ?? []
+    } catch (err) {
+      log.warn({ err }, 'extra engine status poll failed')
+    }
+    if (this.stopped || epoch !== this.epoch) return
 
     // Notifications are advisory: aria2 may already have active work when
     // Motrix subscribes (for example after session restore). Reconcile the
     // cadence from every authoritative stats response so an initially active
     // engine cannot remain on the 10-second idle interval indefinitely.
     const numActive = Number(rawStats.numActive)
+    const extraActive = extra.some((task) => task.status === 'active')
     if (Number.isFinite(numActive)) {
-      this.switchMode(numActive > 0 ? 'active' : 'idle')
+      this.switchMode(numActive > 0 || extraActive ? 'active' : 'idle')
     }
 
-    this.onStats(translateGlobalStat(rawStats))
+    const stats = translateGlobalStat(rawStats)
+    for (const task of extra) {
+      stats.totalDownloadSpeed += Number(task.downloadSpeed) || 0
+      stats.totalUploadSpeed += Number(task.uploadSpeed) || 0
+    }
+    stats.activeTasks += extra.filter((task) => task.status === 'active').length
+    this.onStats(stats)
     const statuses = [...rawActive, ...rawWaiting]
     this.metadata.retain(new Set(statuses.map((task) => task.gid)))
     // Bound metadata fan-out during restore; ordinary list polls do no file IO.
@@ -257,6 +272,10 @@ export class PollingScheduler {
       )
       if (this.stopped || epoch !== this.epoch) return
       for (const task of batch) if (task) tasks.push(task)
+    }
+    const seen = new Set(tasks.map((task) => task.gid))
+    for (const task of extra) {
+      if (!seen.has(task.gid)) tasks.push(task)
     }
     await this.onTasksUpdate(tasks, 'authoritative-poll')
   }

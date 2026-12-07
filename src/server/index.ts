@@ -119,6 +119,7 @@ import {
 import { taskRowToDownloadTask } from '@core/task/task-row-to-download-task'
 import { TaskUpdatePublisher } from '@core/task/task-update-publisher'
 import { TorrentMetaStoreImpl } from '@core/task/torrent-meta-store'
+import { installLibtorrent } from '@core/torrent/libtorrent-router'
 import { reconcileFollowedMagnetTasks } from '@core/torrent/magnet-follow-reconciler'
 import { MagnetSelectionTimeout } from '@core/torrent/magnet-selection-timeout'
 import { MagnetTracker } from '@core/torrent/magnet-tracker'
@@ -816,14 +817,20 @@ async function main() {
   // ─── Engine + Session ─────────────────────────────────────────
   const engineSettings = settingsManager.getEngine()
 
-  const rpcClient = new Aria2RpcClient(
+  const aria2Rpc = new Aria2RpcClient(
     transport,
     protocol,
     engineSettings.rpcSecret
   )
-  const adapter = new Aria2Adapter(rpcClient, undefined, () =>
+  const aria2Engine = new Aria2Adapter(aria2Rpc, undefined, () =>
     settingsManager.getEngine()
   )
+  const libtorrent = installLibtorrent({
+    rpc: aria2Rpc,
+    adapter: aria2Engine,
+  })
+  const rpcClient = libtorrent.rpc
+  const adapter = libtorrent.adapter
   shutdownActions.unsubscribeProducers = () => {
     let firstError: unknown
     for (const unsubscribe of pollingNotificationUnsubscribers.splice(0)) {
@@ -1266,7 +1273,8 @@ async function main() {
       if (acceptingTransferStats) transferStats.record(stats)
       eventBus.emit(Events.StatsUpdated, stats)
     },
-    handlePolledTasks
+    handlePolledTasks,
+    () => libtorrent.statuses()
   )
   shutdownActions.stopPolling = async () => {
     await Promise.all([
