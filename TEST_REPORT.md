@@ -1,5 +1,19 @@
 # MyDownloader 测试与证据索引
 
+## libtorrent 阶段 1（2026-12-07）
+
+未改界面和 HTTP 下载。独立进程使用 libtorrent-rasterbar **2.0.11**（与 qBittorrent 5 同代），Python 3.11 官方 wheel。许可证为 BSD。Windows wheel 还依赖 OpenSSL 1.1 的 `libcrypto-1_1-x64.dll` / `libssl-1_1-x64.dll` 和 VC 运行库，当前不能直接打进安装包。本机没有 qBittorrent，因此没有做第二个 GUI 对照；下面是同一网络上的真实 libtorrent 结果。证据目录：`output/ci/libtorrent-phase1/`。
+
+| 检查 | 结果 |
+| --- | --- |
+| Ubuntu 26.04.1 Server 官方种子 | 第二次实测 25 秒校验完成 51,953,664 字节、165 个分片；5 秒时 19 个 Peer、322 KiB/s，20 秒时 74 个 Peer、约 2.0 MiB/s，25 秒时 101 个 Peer、约 4.1 MiB/s |
+| 暂停 / 恢复 | `paused=true` 后恢复为下载 |
+| 重启续传 | 新进程重新加载同一保存目录，已校验 7,897,088 字节、30 个分片 |
+| 删除任务和文件 | 2,927,861,760 字节的目标文件被删除 |
+| 同一 Info Hash 的磁力 | 45 秒内连上 1 个 Peer，元数据仍为 0，未开始下载 |
+
+冷启动的第一次种子测试只有 1 个 Peer、约 30–55 KiB/s。DHT/Tracker 预热后速度才上来。在磁力也能取到元数据之前，不把这个引擎接进现有任务流程。
+
 整理日期为 2026 年 12 月 4 日（北京时间）。Grok 交接批次只读核对历史证据、当前工具和包，并执行静态检查。Cursor 接手后追加同二进制 aria2 公网磁力／DHT 对照（业务代码未改）。以下下载、GUI、升级与安装结果来自各自标明的验收阶段。
 
 Grok 交接时架构边界、TypeScript、文件命名及 `ba936d79` 同内容 LF 快照的全仓 Biome 通过。Biome 检查 2786 个文件，保留 12 条警告和 3 条提示。首次 LF 验证调用 pnpm 时触发了离线依赖检查和 SQLite 原生模块重建，零包下载、零包添加，随后中止了辅助流程。改用现有工具验证 LF 快照，并复核 Node 和 Electron 都能打开 SQLite 内存数据库。五份根目录交接文件通过本地敏感信息模式和链接扫描，并进行了内容复核。
