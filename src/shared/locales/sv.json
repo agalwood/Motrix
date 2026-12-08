@@ -98,12 +98,8 @@
     "name": "Namn:",
     "error": "Fel",
     "remove": "Ta bort",
-    "collapse": "Fäll ihop",
     "apply": "Verkställ",
     "confirm": "Bekräfta",
-    "status": {
-      "finalizing": "Slutför …"
-    },
     "reset": "Återställ",
     "retry": "Försök igen",
     "showPassword": "Visa lösenord",
@@ -121,7 +117,6 @@
   "nav": {
     "dashboard": "Översikt",
     "downloads": "Hämtningar",
-    "completed": "Slutförda",
     "trackers": "Spårare",
     "plugins": "Tillägg",
     "notifications": "Aviseringar",
@@ -131,19 +126,13 @@
     "minimize": "Minimera",
     "maximize": "Maximera",
     "restore": "Återställ",
-    "close": "Stäng",
     "toggleSidebar": "Visa eller dölj sidopanelen",
     "newTask": "Ny uppgift",
     "sidebarTitle": "Sidopanel",
     "sidebarDescription": "Navigering i programmet."
   },
   "tray": {
-    "newTask": "Ny uppgift",
-    "newTorrentTask": "Ny torrentuppgift",
-    "openTorrentFile": "Öppna torrentfil",
-    "showMotrix": "Visa Motrix",
     "manual": "Handbok",
-    "checkUpdates": "Sök efter uppdateringar",
     "preferences": "Inställningar",
     "quit": "Avsluta"
   },
@@ -158,7 +147,6 @@
       "title": "Översikt",
       "engine": {
         "title": "Motor",
-        "features": "Funktioner",
         "startFailed": "Det gick inte att starta aria2-motorn",
         "state": {
           "ready": "Redo",
@@ -169,7 +157,6 @@
           "stopped": "Stoppad"
         },
         "name": "Aria2",
-        "version": "Version",
         "rpcPort": "RPC-port",
         "listenPort": "Lyssningsport",
         "diagnostics": {
@@ -304,8 +291,7 @@
       "speed": {
         "up": "UPPLADDNING",
         "down": "HÄMTNING",
-        "peak": "Toppvärde {{value}}",
-        "offline": "frånkopplad"
+        "peak": "Toppvärde {{value}}"
       },
       "speedUp": {
         "title": "Uppladdningshastighet"
@@ -338,7 +324,6 @@
         },
         "loading": "Läser in överföringsdata",
         "unavailable": "Överföringsdata är inte tillgängliga",
-        "retry": "Försök igen",
         "updated": "Uppdaterades {{time}}",
         "outOfDate": "Uppgifterna kan vara inaktuella",
         "totalLabel": "Total överföring ({{scope}}): {{value}}"
@@ -369,7 +354,6 @@
           "recovered": "Inkluderar en hämtning som upptäcktes vara slutförd vid återställningen",
           "recoveredCount": "Återställda: {{count}}",
           "untracked": "Registreringen har inte börjat",
-          "noData": "Inga aktivitetsuppgifter",
           "noDataOnDate": "Inga aktivitetsuppgifter för {{date}}",
           "completedOnDate": "Slutförda den {{date}}: {{count}}",
           "partial": "Registreringen började {{time}}",
@@ -391,31 +375,14 @@
         "more": "+{{count}} till",
         "loading": "Läser in uppgifter",
         "unavailable": "Uppgifterna är inte tillgängliga",
-        "retry": "Försök igen",
         "empty": {
           "active": "Inga aktiva uppgifter",
           "failed": "Inga misslyckade uppgifter",
           "recent": "Inget har slutförts ännu"
         },
         "offline": "Motorn är frånkopplad",
-        "metric": {
-          "fetching": "Hämtar",
-          "ready": "Redo",
-          "finalizing": "Slutför",
-          "queued": "I kö",
-          "paused": "Pausad"
-        },
         "secondary": {
-          "metadata": "Hämtar metadata",
-          "chooseFiles": "Väntar på filval",
-          "finalizing": "Slutför hämtningen",
-          "waiting": "Väntar på att starta",
-          "eta": "{{time}} kvar",
-          "ratio": "Kvot {{ratio}}",
-          "saved": "{{percent}} % sparat",
           "offline": "Frånkopplad (senast kända förlopp)",
-          "completed": "Slutförd {{time}}",
-          "failed": "Misslyckades: {{reason}}",
           "technicalDetail": "Teknisk information: {{detail}}"
         },
         "progressLabel": "Förlopp för {{name}}"
@@ -424,9 +391,6 @@
         "action": "Anpassa",
         "addTile": "Lägg till",
         "addTitle": "Lägg till en ruta",
-        "apply": "Verkställ",
-        "cancel": "Avbryt",
-        "reset": "Återställ",
         "drag": "Dra rutan",
         "removeTile": "Ta bort rutan",
         "resizeTile": "Ändra rutans storlek",
@@ -473,13 +437,10 @@
         "expandHint": "Gör fönstret större för att anpassa översiktens layout."
       },
       "errors": {
-        "tileFailed": "Det gick inte att visa {{tile}}",
-        "retry": "Försök igen"
+        "tileFailed": "Det gick inte att visa {{tile}}"
       },
       "speedLimit": {
         "title": "Hastighetsgräns",
-        "unlimited": "Obegränsad",
-        "smart": "Automatisk",
         "settings": "Inställningar för hastighetsgränser",
         "turtle": {
           "off": "Standardläge",
@@ -533,12 +494,8 @@
         "portMapping": "Från intern port {{internal}} till extern port {{external}}",
         "noMappings": "Inga aktiva portmappningar.",
         "state": {
-          "active": "Aktiv",
-          "settingUp": "Initierar",
-          "failed": "Misslyckades",
           "off": "Av"
         },
-        "retrying": "Nytt försök {{attempt}} av {{max}}",
         "type": "Typ",
         "externalIp": "Extern IP-adress",
         "mappings": "Portmappningar",
@@ -564,31 +521,14 @@
         "lastCheckNever": "Aldrig",
         "actions": {
           "group": "NAT-kontroller",
-          "enable": "Aktivera NAT",
-          "disable": "Inaktivera NAT",
-          "remap": "Tvinga fram ny portmappning",
-          "diagnose": "Kör diagnostik",
-          "troubleshoot": "Felsökning av NAT",
-          "short": {
-            "enable": "Aktivera",
-            "disable": "Inaktivera",
-            "remap": "Mappa om",
-            "diagnose": "Kör diagnostik",
-            "help": "Hjälp"
-          },
-          "settings": "NAT-inställningar"
+          "enable": "Aktivera NAT"
         },
         "rateLimited": "För täta försök. Vänta en stund och försök igen.",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Slutförda",
-      "desc": "Slutförda hämtningar"
-    },
     "trackers": {
       "title": "Spårare",
-      "desc": "Kontrollera spårarnas status och hantera prenumerationer",
       "tab": {
         "effective": "Spårare som används",
         "blacklist": "Spärrlista"
@@ -650,7 +590,6 @@
         "noTasksCta": "Tryck på + för att lägga till en hämtning",
         "noMatchFilter": "Inga uppgifter matchar filtret",
         "noMatchSearch": "Inga uppgifter matchar ”{{query}}”",
-        "clearSearch": "Rensa sökningen",
         "unavailable": "Uppgifterna är inte tillgängliga",
         "motion": {
           "open": "Anpassa glaseffektens rörelse",
@@ -681,7 +620,6 @@
         "natMapping": "NAT-portmappning",
         "natUnavailable": "Automatisk portmappning är inte tillgänglig",
         "natUnavailableDesc": "Hämtningar via länkar påverkas inte. BitTorrent-anslutningar kan vara begränsade.",
-        "natRetry": "Försök igen",
         "natDisable": "Stäng av NAT-portmappning",
         "natSettings": "Nätverksinställningar",
         "natHelp": "Nätverksguide"
@@ -731,7 +669,6 @@
           "lifetimeEmpty": "Det finns ännu ingen historik för hela perioden.",
           "noTraffic": "Ingen nätverkstrafik just nu.",
           "unavailable": "Aktivitetsuppgifter för hela perioden saknas.",
-          "retry": "Försök igen",
           "notAvailable": "Ej tillgängligt",
           "stale": {
             "short": "Inaktuella uppgifter.",
@@ -746,40 +683,10 @@
             "adaptive_other": "Anpassad upplösning · {{count}} mätvärden"
           },
           "timeline": {
-            "title": "Uppgiftshistorik",
-            "current": "Nu: {{status}}",
-            "cluster_one": "+{{count}} händelse",
-            "cluster_other": "+{{count}} händelser",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_one": "{{count}} äldre händelse har utelämnats",
             "truncated_other": "{{count}} äldre händelser har utelämnats",
-            "truncatedAt": "Äldsta utelämnade händelse: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "Detaljer om {{label}}",
-            "destination": "{{event}} {{status}}",
-            "previous": "Visa tidigare händelser på tidslinjen",
-            "next": "Visa senare händelser på tidslinjen",
-            "event": {
-              "added": "Tillagd",
-              "started": "Startad",
-              "paused": "Pausad",
-              "resumed": "Återupptagen",
-              "stage_changed": "Ny fas",
-              "completed": "Slutförd",
-              "failed": "Misslyckades",
-              "observed_state": "Tillståndet återställdes"
-            },
             "status": {
-              "queued": "I kö",
-              "fetching_metadata": "Hämtar metadata",
-              "metadata_ready": "Metadata klara",
-              "downloading": "Hämtar",
-              "finalizing": "Slutför",
-              "seeding": "Delar",
-              "paused": "Pausad",
-              "completed": "Slutförd",
-              "error": "Misslyckades",
-              "removed": "Borttagen"
+              "paused": "Pausad"
             }
           },
           "summary": {
@@ -815,8 +722,6 @@
           "mapLabel": "Karta över hämtningsdelar",
           "legend": {
             "done": "Klara",
-            "active": "Hämtar",
-            "endgame": "Slutfas",
             "pending": "Väntar"
           },
           "empty": "Inga uppgifter om delar",
@@ -841,15 +746,11 @@
         "trackers": {
           "summary_one": "{{count}} spårare",
           "summary_other": "{{count}} spårare",
-          "driftSuffix_one": "Saknas i den globala listan: {{count}}",
-          "driftSuffix_other": "Saknas i den globala listan: {{count}}",
           "privateBanner": "Privat torrent. Globala spårare läggs inte till.",
           "empty": "Inga spårare",
           "loadFailed": "Det gick inte att läsa in spårarna: {{reason}}",
           "action": {
             "edit": "Redigera",
-            "save": "Spara",
-            "cancel": "Avbryt",
             "sync": "Synkronisera",
             "delete": "Ta bort spårare"
           },
@@ -891,11 +792,6 @@
           "peers": "Motparter",
           "trackers": "Spårare",
           "activity": "Aktivitet"
-        },
-        "placeholder": {
-          "files": "Fillista.",
-          "peers": "Lista över motparter.",
-          "trackers": "Lista över spårare."
         }
       },
       "action": {
@@ -909,7 +805,6 @@
         "moveQueueDown": "Flytta ned i kön",
         "moveQueueUp": "Flytta upp i kön",
         "resume": "Återuppta",
-        "retry": "Försök igen",
         "openFolder": "Öppna mapp",
         "copyUrl": "Kopiera URL",
         "copyUrls": "Kopiera URL:er",
@@ -921,7 +816,6 @@
         "selectFiles": "Välj filer",
         "remove": "Ta bort",
         "removeConfirmWithFiles": "Radera även de hämtade filerna från disken",
-        "cancel": "Avbryt",
         "batchPartial": "Lyckades: {{ok}}, misslyckades: {{failed}}",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Sluta dela",
@@ -969,7 +863,6 @@
         "fileStationWindowBlocked": "Webbläsaren blockerade File Station-fönstret. Tillåt popupfönster för den här webbplatsen och försök igen.",
         "fnosHostRequired": "Öppna Motrix från fnOS-skrivbordet eller mobilappen för att använda den här filåtgärden."
       },
-      "titleCount": "Visar {{shown}} av totalt {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "Magnetlänk",
@@ -982,12 +875,8 @@
         "activeTypeFilters": "Typfilter: {{types}}",
         "filters": "Filter",
         "resetFilters": "Återställ filter",
-        "clearQuery": "Rensa sökningen",
         "activeQuery": "Sökning: {{query}}",
-        "scopeLabel": "Typ",
-        "clear": "Rensa",
-        "empty": "Inga matchande uppgifter",
-        "emptyHint": "Ta bort filtret för filtyp eller försök med ett annat sökord"
+        "scopeLabel": "Typ"
       },
       "stale": {
         "banner": "Uppgiftslistan kan vara inaktuell. Återansluter…"
@@ -1072,6 +961,7 @@
   },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Hämta alla filer från magnetlänkar den här gången",
       "parseAsVideo": "Tolka som video",
       "parseAsVideoDesc": "Använd yt-dlp för att extrahera medieinnehåll från sidan enbart för den här uppgiften.",
       "extraHeaders": "Extra HTTP-huvuden",
@@ -1111,11 +1001,8 @@
       "seedRatio": "Delningskvot",
       "unlimited": "Obegränsad",
       "browse": "bläddra",
-      "pickPathTitle": "Välj mapp att spara i",
-      "pickPathCustom": "Egen sökväg",
       "saveTo": "Spara i",
       "saveDirEmpty": "Välj en mapp…",
-      "changeSaveDir": "Byt mapp att spara i",
       "created": "Uppgiften har lagts till",
       "batchCreated": "Tillagda uppgifter: {{count}}",
       "createdCopy": "En separat kopia har lagts till",
@@ -1188,10 +1075,6 @@
       "selectNasTorrent": "Välj en torrent på NAS-enheten",
       "fnosAuthorizationPopupBlocked": "Tillåt popupfönster för den här webbplatsen och välj sedan mappen igen."
     },
-    "detail": {
-      "peers": "Motparter: {{count}}",
-      "seeds": "Fullständiga källor: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Filnamn",
@@ -1200,26 +1083,16 @@
       },
       "fileSelected_one": "{{count}} fil vald",
       "fileSelected_other": "{{count}} filer valda",
-      "selectAll": "Markera alla",
-      "video": "Video",
-      "audio": "Ljud",
-      "image": "Bild",
-      "doc": "Dokument"
+      "selectAll": "Markera alla"
     },
     "remove": {
       "title": "Ta bort uppgiften?",
       "description": "”{{name}}” tas bort från hämtningslistan.",
       "deleteFilesLabel": "Radera hämtade filer",
-      "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "orphanToast": "Uppgiften har tagits bort. Filerna finns kvar i {{path}}.",
-      "notAvailableDuringFinalize": "Vänta tills uppgiften har slutförts."
+      "orphanToast": "Uppgiften har tagits bort. Filerna finns kvar i {{path}}."
     },
     "recovery": {
       "toast": "Antal avbrutna uppgifter som återställdes: {{count}}. Klicka för att visa dem.",
-      "finalizeRenameFailed": "Det gick inte att byta namn på filen. Den hämtade filen har kvar ändelsen .motrix.",
-      "reseedFailed": "Hämtningen är klar, men delningen kunde inte starta.",
-      "metaMissing": "Torrentens metadata saknas. Det går inte att starta delningen.",
       "startup": {
         "torrentMetaMissing": "Den här BitTorrent-uppgiften kunde inte återställas eftersom .torrent-filen med metadata saknas. Ta bort uppgiften och lägg till den igen.",
         "reAddFailed": "Den här uppgiften kunde inte återställas eftersom motorn avvisade begäran att lägga till den igen. Ta bort uppgiften och lägg till den igen manuellt.",
@@ -1311,7 +1184,6 @@
   },
   "settings": {
     "title": "Inställningar",
-    "desc": "Anpassa Motrix",
     "cards": {
       "general": {
         "title": "Allmänt",
@@ -1426,13 +1298,10 @@
       "runMode": "Visa appen i",
       "runModeStandard": "Dock och menyraden",
       "runModeTray": "Endast menyraden",
-      "runModeHideTray": "Endast Dock",
       "runModeLaunch": "När Motrix öppnas",
       "runModeStandardDesktop": "Öppna huvudfönstret",
       "runModeTrayDesktop": "Starta i systemfältet",
       "runModeLinuxDesc": "Om systemfältet är tillgängligt och hur dess ikon fungerar beror på skrivbordsmiljön.",
-      "lightweightMode": "Minnessnålt läge",
-      "lightweightModeDesc": "Spara minne när fönstret är stängt. Hämtningarna fortsätter, men det tar längre tid att öppna fönstret igen och osparade inmatningar rensas.",
       "keepStatsBarVisible": "Visa statistik även när uppgiftsdetaljerna är öppna",
       "keepStatsBarVisibleDesc": "Behåll statistikfältet för hämtningar under panelen med uppgiftsdetaljer.",
       "byteUnitSystem": "Enheter för storlek och hastighet",
@@ -1457,7 +1326,6 @@
       "languageAndDisplay": "Språk och visning",
       "menuBar": "Menyraden",
       "description": "Tema, språk och visning",
-      "systemTray": "Systemfältet",
       "followSystem": "Följ systemet"
     },
     "advanced": {
@@ -1501,7 +1369,6 @@
       "webVersionNote": "Den som ansvarar för installationen uppdaterar webbversionen.",
       "update": {
         "title": "Appuppdateringar",
-        "currentVersion": "Installerad version: {{version}}",
         "idleTitle": "Håll Motrix uppdaterat",
         "idle": "Version {{version}} är installerad. Sök efter uppdateringar nu eller låt Motrix göra det vid start.",
         "managedTitle": "Uppdateringar från installationskällan",
@@ -1531,7 +1398,6 @@
         "errorTitle": "Det gick inte att uppdatera Motrix",
         "errorDescription": "Kontrollera anslutningen och försök igen.",
         "error": "Uppdateringen misslyckades: {{message}}",
-        "retry": "Försök igen",
         "automaticChecks": "Sök automatiskt",
         "automaticChecksDescription": "När Motrix öppnas",
         "automaticChecksError": "Det gick inte att spara inställningen",
@@ -1548,7 +1414,6 @@
         "manualCrossVolume": "Automatisk installation mellan olika diskar stöds för närvarande inte. Hämta den nya versionen och ersätt Motrix manuellt."
       },
       "details": {
-        "author": "Upphovsperson",
         "createdBy": "Skapad av",
         "license": "Licens",
         "licenseValue": "Licens: {{license}}"
@@ -1556,15 +1421,11 @@
       "resources": {
         "title": "Resurser",
         "repository": "Källkodsarkiv",
-        "repositoryDescription": "Utforska källkoden på GitHub",
         "manual": "Handbok",
-        "manualDescription": "Läs användarhandboken",
         "plugins": "Tillägg",
         "changelog": "Ändringslogg",
         "website": "Officiell webbplats",
-        "websiteDescription": "Besök motrix.app",
-        "acknowledgments": "Tack till",
-        "acknowledgmentsDescription": "Se vilka som har bidragit på motrix.app"
+        "acknowledgments": "Tack till"
       }
     },
     "bittorrent": {
@@ -1606,10 +1467,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Uppdatera automatiskt",
         "autoUpdateDesc": "Sök efter nya platsdata ungefär en gång i veckan.",
-        "status.loaded": "Klar",
         "status.notDownloaded": "Platsdata har inte hämtats",
-        "status.downloading": "Hämtar …",
-        "status.error": "Uppdateringen misslyckades",
         "customUrlDesc": "Länk till en landsdatabas i formatet .mmdb.",
         "saveBeforeUpdate": "Spara ändringarna innan du uppdaterar platsdata.",
         "updateFailed": "Det gick inte att uppdatera platsdata. Försök igen."
@@ -1634,8 +1492,7 @@
         "magnetFileSelectionAutoDownload": "Hämta alla filer om inget val görs",
         "magnetFileSelectionAutoDownloadDesc": "Hämtningen startar efter den angivna tiden även om appfönstret eller webbläsaren är stängd.",
         "magnetFileSelectionTimeoutSeconds": "Tid för att välja filer (s)",
-        "magnetFileSelectionTimeoutSecondsDesc": "Tiden räknas från det att fillistan är klar. Ändringar gäller även uppgifter som redan väntar.",
-        "magnetFileSelectionTimeoutInvalid": "Ange ett heltal mellan {{min}} och {{max}} sekunder."
+        "magnetFileSelectionTimeoutSecondsDesc": "Tiden räknas från det att fillistan är klar. Ändringar gäller även uppgifter som redan väntar."
       },
       "seeding": {
         "title": "Delning",
@@ -1729,44 +1586,28 @@
         "sessionSaveIntervalDesc": "Spara oftare för att förlora mindre av hämtningen vid en krasch."
       },
       "magnet": {
-        "title": "Magnetlänkar",
         "magnetResolveTimeout": "Tidsgräns för att läsa in magnetlänkar (s)",
         "magnetResolveTimeoutDesc": "Så länge väntar Motrix på fillistan."
       },
       "speedLimit": {
         "title": "Hastighetsgränser",
-        "titleDesc": "Välj hur Motrix använder anslutningen i lägena Standard, Låg hastighet och Automatiskt.",
-        "modeSection": "Hastighetsläge",
-        "modeSectionDesc": "Välj hur Motrix ska använda din anslutning.",
         "turtle": "Hastighetsläge",
-        "turtleDesc_off": "Använd standardgränserna för hastighet.",
-        "turtleDesc_on": "Använd gränserna för låg hastighet nu så att andra appar får mer bandbredd.",
-        "turtleDesc_auto": "Anpassa hastigheten automatiskt efter klockslag och anslutningens bandbredd.",
         "turtle_off": "Standard",
         "turtle_on": "Låg hastighet",
         "turtle_auto": "Automatiskt",
         "unitFor": "Enhet för {{field}}",
         "baseSection": "Standardgränser",
-        "baseSectionDesc": "Används i standardläget och när ingen regel för låg hastighet är aktiv.",
         "baseDownload": "Hämtning",
-        "baseDownloadDesc": "Högsta hämtningshastighet vid normal användning.",
         "baseUpload": "Uppladdning",
-        "baseUploadDesc": "Högsta uppladdningshastighet vid normal användning.",
         "unlimited": "Obegränsat",
         "setUnlimited": "Ta bort gränsen",
         "standardLimit": "Använd standard",
         "useStandardLimit": "Använd standardgränsen",
         "altSection": "Gränser för låg hastighet",
-        "altSectionDesc": "Används i läget Låg hastighet eller när en automatisk regel väljer den här profilen.",
         "altDownload": "Hämtning",
-        "altDownloadDesc": "Högsta hämtningshastighet i läget Låg hastighet.",
         "altUpload": "Uppladdning",
-        "altUploadDesc": "Högsta uppladdningshastighet i läget Låg hastighet.",
         "autoSection": "Automatiska regler",
-        "autoSectionDesc": "Dessa regler gäller endast i automatiskt läge.",
-        "autoSchedule": "Schemalagd hastighetssänkning",
         "scheduleEnabled": "Schemalägg låg hastighet",
-        "scheduleEnabledDesc": "Använd gränserna för låg hastighet på valda dagar och tider.",
         "scheduleFrom": "Start",
         "scheduleTo": "Slut",
         "scheduleTimeFormat": "24-timmarsformat (HH:mm)",
@@ -1802,32 +1643,16 @@
             "long": "Lördag"
           }
         },
-        "autoAdaptive": "Lämna bandbredd åt andra appar",
         "adaptiveEnabled": "Reservera bandbredd för andra appar",
         "adaptiveEnabledDesc": "Ange anslutningens hastigheter nedan för att beräkna gränsen.",
         "linkDown": "Anslutningens hämtningshastighet",
-        "linkDownDesc": "Den hämtningshastighet som din internetanslutning kan nå.",
         "linkUp": "Anslutningens uppladdningshastighet",
-        "linkUpDesc": "Den uppladdningshastighet som din internetanslutning kan nå.",
         "fillFromPeak": "Uppskatta anslutningshastigheten",
-        "fillFromPeakHint": "Utgår från de snabbaste hämtningarna och uppladdningarna den senaste tiden.",
         "estimateEmpty": "Det finns ingen hastighetshistorik ännu. Slutför en hämtning utan hastighetsgräns eller ange bandbredden manuellt.",
         "estimateSuccess": "Anslutningens bandbredd har fyllts i utifrån de senaste hastigheterna.",
         "estimateError": "Det gick inte att läsa hastighetshistoriken. Ange bandbredden manuellt.",
         "headroomPercent": "Reservera för andra appar",
-        "headroomPercentDesc": "Just nu reserveras {{reserved}} %. Motrix kan använda upp till {{motrix}} %.",
         "effect": {
-          "title": "Aktiva gränser",
-          "standard": "Standardgränserna används: {{download}} för hämtning och {{upload}} för uppladdning.",
-          "lowSpeed": "Gränserna för låg hastighet används nu: {{download}} för hämtning och {{upload}} för uppladdning.",
-          "noAutoRules": "Inga automatiska regler är aktiverade. Standardlägets gränser gäller nu.",
-          "standardValues": "Standardgränser: {{download}} för hämtning och {{upload}} för uppladdning.",
-          "scheduleRule": "använda gränserna för låg hastighet från {{from}} till {{to}}{{nextDay}}",
-          "nextDay": " dagen därpå",
-          "adaptiveRule": "reservera {{reserved}} % av bandbredden för andra appar",
-          "adaptiveRulePending": "reservera {{reserved}} % av bandbredden för andra appar när du har angett anslutningens bandbredd",
-          "ruleSeparator": " och ",
-          "autoRules": "Motrix kommer att {{rules}}.",
           "profileSelection": "Gränserna för det valda läget gäller. Tomma fält för låg hastighet använder standardgränserna. I automatiskt läge kan även en anpassad gräns gälla."
         },
         "bandwidthUsed": "Motrix kan använda upp till {{motrix}} %.",
@@ -1854,9 +1679,7 @@
       "proxy": {
         "title": "Proxy",
         "enable": "Aktivera proxy",
-        "enableDesc": "Använd en proxy för de anslutningar du väljer nedan.",
         "server": "Server",
-        "protocol": "Protokoll",
         "host": "Serveradress",
         "hostPlaceholder": "proxy.example.com",
         "port": "Port",
@@ -1864,19 +1687,13 @@
         "authDesc": "Aktivera om proxyn kräver användarnamn och lösenord.",
         "user": "Användarnamn",
         "password": "Lösenord",
-        "showPassword": "Visa lösenord",
-        "hidePassword": "Dölj lösenord",
         "bypass": "Anslut direkt till",
         "bypassDesc": "Ange en domän, IP-adress eller ett CIDR-nät per rad. Börja med en punkt för att matcha enbart underdomäner. Filhämtningar stöder inte jokertecknet *.",
         "bypassScopeNote": "Gäller endast hämtningar, tillägg och appuppdateringar",
         "scopes": "Använd proxy för",
-        "scopesDesc": "Välj vilka typer av trafik som ska gå genom proxyn.",
         "scopeDownload": "Filhämtningar",
-        "scopeDownloadDesc": "För BitTorrent går endast HTTP(S) via proxyn. Motparter, DHT och UDP-spårare ansluter direkt.",
         "scopeUpdateApp": "Appuppdateringar och installation av verktyg",
-        "scopeUpdateAppDesc": "Använd proxyn för att söka efter Motrix-uppdateringar och hämta yt-dlp och FFmpeg.",
         "scopeUpdateTrackers": "Uppdatering av spårarlistor",
-        "scopeUpdateTrackersDesc": "Hämta spårarlistor via proxyn. BitTorrent-trafiken påverkas inte.",
         "importFromSystem": "Importera från systemet",
         "importedToast": "Systemets proxy importerades: {{host}}:{{port}}",
         "noSystemProxy": "Systemet har ingen proxy inställd.",
@@ -1894,11 +1711,9 @@
         "enableDesc": "Be routern öppna de portar som anges i BitTorrent-inställningarna.",
         "preferredProtocol": "Föredraget protokoll",
         "mappingTtl": "Mappningens giltighetstid (s)",
-        "btPortHint": "Mappningen gäller de BitTorrent- och DHT-portar som anges i BitTorrent-inställningarna.",
         "automatic": "Automatiskt"
       },
       "stun": {
-        "title": "Identifiering av NAT-typ",
         "privacyHint": "Använder STUN-servrar från tredje part.",
         "enable": "Identifiera NAT-typ",
         "servers": "STUN-servrar",
@@ -1906,7 +1721,6 @@
         "addServer": "Lägg till STUN-server"
       },
       "reachability": {
-        "title": "Kontroll av inkommande portar",
         "privacyHint": "Använder en extern tjänst för att kontrollera åtkomsten från internet.",
         "enable": "Kontrollera inkommande portar",
         "endpoints": "Kontrolltjänster (HTTPS)",
@@ -1914,7 +1728,6 @@
         "addEndpoint": "Lägg till kontrolltjänst"
       },
       "diagnostic": {
-        "title": "Automatiska nätverkskontroller",
         "enable": "Automatiska kontroller",
         "interval": "Kontrollintervall (s)",
         "enableDesc": "Upprepa de kontroller som aktiverats ovan."
@@ -1924,11 +1737,6 @@
     },
     "common": {
       "browse": "Bläddra …",
-      "add": "Lägg till",
-      "remove": "Ta bort",
-      "preset": "Snabbval:",
-      "noChange": "Inga ändringar att spara",
-      "setAsDefault": "Använd som standard",
       "openHelp": "Öppna hjälpen",
       "generate": "Generera",
       "changeDirectory": "Byt mapp",
@@ -2015,10 +1823,8 @@
           "add": "Lägg till webbläsartillägg",
           "idPlaceholder": "Webbläsartilläggets ID",
           "labelPlaceholder": "Namn (valfritt)",
-          "browserLabel": "Webbläsare",
           "chromiumEdge": "Chrome/Edge",
           "firefox": "Firefox",
-          "cancel": "Avbryt",
           "addAction": "Lägg till"
         },
         "pairToast": {
@@ -2046,7 +1852,6 @@
         "headerId": "Webbläsartilläggets ID",
         "headerBrowser": "Webbläsare",
         "headerSource": "Källa",
-        "removeTrusted": "Ta bort",
         "sourceLabel": {
           "builtin": "Inbyggt",
           "userAdded": "Tillagt",
@@ -2145,10 +1950,8 @@
       "media": {
         "title": "Medieverktyg",
         "desc": "Sammanfoga eller konvertera mediefiler.",
-        "notDetected": "FFmpeg hittades inte",
         "refresh": "Uppdatera",
         "binaryPath": "Egen sökväg till FFmpeg",
-        "browse": "Bläddra …",
         "download": {
           "action": "Installera {{tool}}",
           "verifyInstall": "Installera",
@@ -2190,8 +1993,6 @@
           "usingSource": "Använder {{source}}",
           "unavailableDesc": "Ange en egen sökväg, installera FFmpeg eller lägg till det i PATH. Välj sedan Uppdatera.",
           "untrustedDesc": "Filen finns men klarade inte säkerhetskontrollen i macOS. Installera en betrodd version eller godkänn den under Integritet och säkerhet. Välj sedan Uppdatera.",
-          "showDetails": "Visa sökinformation",
-          "hideDetails": "Dölj sökinformation",
           "sourcesChecked_one": "{{count}} källa kontrollerad",
           "sourcesChecked_other": "{{count}} källor kontrollerade",
           "source": "Källa",
@@ -2229,13 +2030,7 @@
         "stagingMBDesc": "Gäller per tillägg och uppgift.",
         "opTimeoutSec": "Tidsgräns för FFmpeg (sekunder)",
         "opTimeoutSecDesc": "60–3 600 sekunder per åtgärd.",
-        "cleanupStaging": "Rensa tillfälliga filer",
-        "cleanupConfirm": "Vill du ta bort alla tillfälliga mappar för FFmpeg?",
         "restartHint": "Sparat. Starta om Motrix så att aktiva tillägg upptäcker ändringarna.",
-        "restartNow": "Starta om nu",
-        "validation": {
-          "fileMissing": "Det finns ingen fil på den här sökvägen."
-        },
         "applyHint": "Sök igen i webbläsartillägget när du har sparat.",
         "savedTitle": "FFmpeg-inställningarna har sparats",
         "desktopSavedHint": "Nya mediehämtningar använder den sparade sökvägen. Starta om Motrix så att aktiva tillägg upptäcker ändringen.",
@@ -2402,11 +2197,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Det finns redan fler än 9 999 filer med det här namnet.",
         "mediaTaskProxyUnsupported": "Videouppgifter stöder HTTP-proxy utan autentisering. Kontrollera proxyadressen och listan över undantag innan du försöker igen.",
         "mediaExtractionDisabled": "Aktivera yt-dlp under Inställningar → Integration, spara ändringarna och skicka in länken igen för att hämta videon.",
-        "mediaExtractionFailed": "yt-dlp kunde inte hitta någon ström som går att hämta ({{reason}}). Kontrollera inställningarna för yt-dlp och försök igen.",
-        "torrentMetaFailed": "Det gick inte att spara torrentens metadata."
+        "mediaExtractionFailed": "yt-dlp kunde inte hitta någon ström som går att hämta ({{reason}}). Kontrollera inställningarna för yt-dlp och försök igen."
       }
     }
   },
@@ -2454,7 +2247,6 @@
     "window": {
       "title": "Fönster",
       "reload": "Läs in igen",
-      "close": "Stäng",
       "minimize": "Minimera",
       "zoom": "Zooma",
       "toggleFullscreen": "Växla helskärmsläge",
@@ -2478,7 +2270,6 @@
       "column": {
         "url": "URL",
         "health": "Tillstånd",
-        "responseTimeMs": "Svarstid (ms)",
         "lastProbedAt": "Senaste kontroll",
         "source": "Källa"
       }
@@ -2488,7 +2279,6 @@
       "enabledDesc": "Blockera anslutningar till spårare med statusen Misstänkt eller Fel.",
       "disabled": "Avstängt. Aktivera för att visa spärrlistan.",
       "empty": "Spärrlistan är tom.",
-      "summary": "Antal adresser som omfattas: {{count}}",
       "column": {
         "url": "URL",
         "source": "Källa"
@@ -2565,7 +2355,6 @@
   },
   "plugins": {
     "title": "Tillägg",
-    "empty": "Inga tillägg har installerats ännu.",
     "errors_one": "{{count}} fel",
     "errors_other": "{{count}} fel",
     "status": {
@@ -2576,12 +2365,7 @@
     },
     "install": {
       "title": "Lägg till tillägg",
-      "github": "GitHub",
-      "github.spec": "GitHub-arkiv (ägare/arkiv[@tagg])",
-      "url": "URL",
-      "url.spec": "Paketets URL (.moext)",
       "local": "Lokal fil",
-      "local.pick": "Välj en .moext-fil",
       "lead": "Klistra in adressen till ett tillägg, välj en .moext-fil eller dra en fil till inmatningsfältet.",
       "reviewLead": "Granska tilläggets behörigheter innan du installerar det.",
       "preparing": "Förbereder …",
@@ -2602,8 +2386,6 @@
       "localUnavailable": "Installation från lokal fil är inte tillgänglig i den här miljön.",
       "localPrepareFailed": "Det gick inte att förbereda tilläggsfilen: {{detail}}",
       "dropHint": "Släpp en .moext-fil här för att kontrollera tillägget",
-      "dragDisabledHint": "Den här miljön stöder inte dra och släpp. Använd en GitHub-adress eller en annan URL.",
-      "warning": "Fortsätt bara om du litar på upphovspersonen och förväntar dig att tillägget behöver behörigheterna ovan.",
       "officialVerified": "Motrix officiella signatur har verifierats",
       "officialSignatureInvalid": "Det gick inte att verifiera det officiella tilläggets signatur. Försök uppdatera tilläggskatalogen.",
       "officialBuiltinOnly": "Den här versionen kräver behörigheter för inbyggda tillägg. Installera en nyare version som kan installeras separat.",
@@ -2626,8 +2408,7 @@
       "source": "Källa: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Omfattande åtkomst till webbplatser",
-        "body": "Tillägget kan läsa och ändra hämtningar från alla adresser. Installera det bara om du litar på källan.",
-        "tag": "Omfattande"
+        "body": "Tillägget kan läsa och ändra hämtningar från alla adresser. Installera det bara om du litar på källan."
       },
       "diff": {
         "title": "Ändringar sedan du senast gav ditt godkännande",
@@ -2646,17 +2427,13 @@
       "overview": "Översikt",
       "settings": "Inställningar",
       "logs": "Loggar",
-      "about": "Om",
       "loading": "Läser in …",
-      "back": "Alla tillägg",
       "author": "Upphovsperson",
       "homepage": "Webbplats",
       "uninstall": "Avinstallera",
       "uninstallConfirm": "Avinstallera tillägget? Dess data tas också bort.",
       "enabled": "Aktiverat",
-      "disabled": "Inaktiverat",
       "access": "Åtkomst",
-      "advanced": "Avancerat",
       "accessGranted": "Vad tillägget redan kan göra",
       "accessOptional": "Valfri åtkomst",
       "hero": {
@@ -2683,17 +2460,13 @@
       "runtimeFailed": "Tilläggets körmiljö stoppades oväntat",
       "attentionGeneric": "Mer information finns i loggarna.",
       "viewIssue": "Visa problemet",
-      "removeTitle": "Ta bort tillägg",
-      "removeDesc": "Om du tar bort tillägget raderas även dess data från Motrix.",
       "uninstallConfirmTitle": "Avinstallera {{name}}?",
       "uninstallConfirmDesc": "Tillägget och dess sparade inställningar tas bort från Motrix.",
       "operations": "Åtgärder",
       "operationsFailed": "Det gick inte att läsa in åtgärdspanelen. Försök igen."
     },
     "permissions": {
-      "empty": "Tillägget begär inga behörigheter.",
-      "granted": "Beviljad",
-      "denied": "Nekad"
+      "empty": "Tillägget begär inga behörigheter."
     },
     "logs": {
       "verbose": "Detaljerad loggning",
@@ -2711,14 +2484,12 @@
       "copy": "Kopiera loggar med känsliga uppgifter maskerade",
       "clear": "Rensa",
       "clearFailed": "Det gick inte att rensa loggarna. Försök igen.",
-      "output": "Utdata i realtid",
       "entryCount_one": "{{count}} post",
       "entryCount_other": "{{count}} poster",
       "empty": "Inga loggposter ännu",
       "emptyHint": "Ny aktivitet i tillägget visas här automatiskt.",
       "emptyFiltered": "Inga poster på den här nivån."
     },
-    "lead": "Utöka Motrix med tillägg. Behåll de tillägg du litar på och stäng av de övriga.",
     "search": "Sök efter ett tillägg",
     "registry": {
       "availableTitle": "Tillgängliga tillägg",
@@ -2745,7 +2516,6 @@
       "actionFailed": "Det gick inte att slutföra åtgärden."
     },
     "searchNoMatch": "Inga tillägg matchar ”{{query}}”",
-    "clearSearch": "Rensa sökningen",
     "tone": {
       "safe": "Verkar säkert",
       "review": "Behöver granskas",
@@ -2754,8 +2524,6 @@
     },
     "card": {
       "advancedDetails": "Avancerad information",
-      "commandsInvoked": "Kommandon som anropas: {{count}}",
-      "commandsServing": "Kommandon som erbjuds: {{count}}",
       "primaryAction": {
         "settings": "Inställningar",
         "open": "Öppna",
@@ -3044,10 +2812,6 @@
     "disclaimer": {
       "title": "Information om användning",
       "language": "Språk",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Läs följande innan du fortsätter.",
       "body": "Motrix hanterar enbart hämtningar. Motrix varken tillhandahåller, lagrar, är värd för eller rekommenderar innehåll för hämtning. Du måste se till att du har rätt att ta del av, använda eller dela innehåll via Motrix och att du följer gällande upphovsrätt och annan lagstiftning. Du ansvarar för följderna när du hämtar, använder eller delar innehåll. Genom att välja ”Godkänn och fortsätt” bekräftar du att du har läst och förstått denna information.",
       "highlights": {
@@ -3058,7 +2822,6 @@
       "localConsent": "Ditt val sparas på den här enheten.",
       "agree": "Godkänn och fortsätt",
       "quit": "Avsluta",
-      "retry": "Försök igen",
       "saveFailed": "Det gick inte att spara ditt godkännande. Kontrollera diskutrymmet och försök igen."
     }
   },
@@ -3109,7 +2872,6 @@
     "signOut": "Logga ut …",
     "back": "Tillbaka",
     "serverUnavailable": "Servern går inte att nå. Du är fortfarande inloggad.",
-    "retry": "Försök igen",
     "actionFailed": "Det gick inte att slutföra åtgärden. Kontrollera anslutningen och försök igen.",
     "clearTitle": "Rensa historiken för stoppade uppgifter?",
     "clearDescription": "Rensa historikposterna för de uppgifter som var slutförda, misslyckade eller borttagna när du öppnade den här dialogrutan. Hämtade filer finns kvar på disken.",
@@ -3153,7 +2915,6 @@
     "fallback": "Den begärda mappen är inte tillgänglig. Visar {{path}}.",
     "refreshAfterCreateFailed": "Mappen skapades, men listan kunde inte uppdateras.",
     "unknownOutcome": "Det gick inte att bekräfta att mappen skapades. Uppdatera listan innan du skapar en ny mapp här.",
-    "retry": "Försök igen",
     "errors": {
       "invalidPath": "Ange en giltig absolut sökväg till mappen.",
       "outsideRoots": "Mappen ligger utanför de tillåtna platserna.",
@@ -3223,7 +2984,6 @@
     "emptyFavorites": "Inga favoritmappar",
     "emptyRecent": "Inga senast använda mappar",
     "loading": "Läser in mappar …",
-    "retry": "Försök igen",
     "limitHint": "Högsta antal favoritmappar du kan spara: {{count}}.",
     "pickerFailed": "Det gick inte att öppna mappväljaren. Försök igen.",
     "close": "Stäng",
@@ -3273,77 +3033,23 @@
     "stoppedSplit": "Stoppade uppgifter visas nu under Slutförda och Fel. Vyn med alla hämtningar har öppnats.",
     "invalidStatus": "Hämtningskategorin är ogiltig. Vyn med alla hämtningar har öppnats."
   },
-  "mediaMerge": {
-    "title": "Sammanfoga ljud och video",
-    "description": "Samla video och ljud i en fil utan omkodning.",
-    "videoInput": "Videofil",
-    "audioInput": "Ljudfil",
-    "output": "Utdatafil",
-    "provider": "Tillägg",
-    "browse": "Bläddra …",
-    "browseField": "Bläddra efter {{field}}",
-    "required": "Välj en fil eller ange hela sökvägen.",
-    "outputHint": "Spara som MP4 eller MKV med ett nytt filnamn. Prova MKV om MP4 inte fungerar.",
-    "noPlugin": "Installera och aktivera ett tillägg för att sammanfoga mediefiler. Ställ in FFmpeg under Inställningar → Integration → Medieverktyg.",
-    "serverPaths": "Välj filer på Motrix-servern. Filer på den här datorn laddas inte upp.",
-    "start": "Sammanfoga",
-    "running": "Sammanfogar …",
-    "cancelling": "Avbryter …",
-    "completed": "Sammanfogningen är klar",
-    "cancelled": "Sammanfogningen avbröts",
-    "failed": "Sammanfogningen misslyckades",
-    "invalidSelection": "Välj två slutförda hämtningar som innehåller en fil var.",
-    "jobMissing": "Sammanfogningen är inte längre tillgänglig.",
-    "busy": "En annan sammanfogning pågår redan.",
-    "pluginUnavailable": "Tillägget för att sammanfoga mediefiler är inte tillgängligt.",
-    "absolutePaths": "Ange fullständiga, absoluta filsökvägar.",
-    "invalidFiles": "Välj två mediefiler som inte är tomma.",
-    "sameInput": "Välj två olika indatafiler.",
-    "outputFormat": "Använd filändelsen .mp4 eller .mkv för utdatafilen.",
-    "outputExists": "Utdatafilen finns redan. Välj ett nytt filnamn.",
-    "invalidOutput": "Tillägget skapade ingen giltig utdatafil.",
-    "again": "Sammanfoga fler filer",
-    "pluginDisabled": "Aktivera tillägget för att sammanfoga filer.",
-    "choose": {
-      "videoInput": "Välj video",
-      "audioInput": "Välj ljud",
-      "output": "Välj var filen ska sparas"
-    },
-    "hint": {
-      "videoInput": "Bilden som ska användas i den sammanfogade filen",
-      "audioInput": "Ljudet som ska användas i den sammanfogade filen",
-      "output": "Spara som MP4 eller MKV"
-    },
-    "preserveOriginals": "Originalfilerna finns kvar",
-    "format": "Utdataformat"
-  },
   "legacyImport": {
     "navigation": "Migrering",
-    "title": "Migrering",
     "pausedDescription": "Välj vilka hämtningar du vill importera från Motrix v1. De startar inte automatiskt.",
     "settingsTitle": "Migrering",
     "settingsDescription": "Importera dina hämtningar från Motrix v1.",
     "settingsAction": "Öppna migreringen",
     "pickSource": "Välj datamapp för Motrix v1",
-    "source": "Från",
-    "changeSource": "Byt mapp…",
-    "noSource": "Välj mappen som innehåller dina data från Motrix v1",
-    "discovery": "Antal hittade hämtningar: {{count}}",
     "preserveFiles": "Hämtade filer ligger kvar på sin ursprungliga plats.",
-    "chooseTasks": "Välj hämtningar",
     "skip": "Inte nu",
     "skippedHint": "Du kan migrera senare via {{settings}} → {{advanced}}.",
     "back": "Tillbaka",
     "loading": "Söker efter dina tidigare hämtningar…",
     "empty": "Det finns inga uppgifter att migrera från den här mappen.",
-    "continueBefore": "Innan du fortsätter:",
-    "capabilityLimit": "Den här uppgiften måste hämtas på nytt. Välj en ny mapp för att behålla originalfilerna.",
     "running": "Motrix v1 kanske fortfarande körs. Avsluta det och kontrollera igen.",
     "recheck": "Kontrollera igen",
     "search": "Sök bland hämtningar",
-    "selectAll": "Markera alla",
     "skipped": "Antal överhoppade: {{count}}",
-    "backupNote": "Uppgiftslistan säkerhetskopieras före importen. Hämtade filer ligger kvar där de är.",
     "backingUp": "Säkerhetskopierar uppgiftslistan…",
     "committing": "Lägger till dina hämtningar…",
     "progress": "Migreringens förlopp",
@@ -3352,8 +3058,6 @@
     "stopTitle": "Stoppa migreringen?",
     "stopDescription": "Redan importerade hämtningar behålls. Du kan importera resten senare.",
     "resultTitle": "Migreringen är klar",
-    "importedCount": "Antal importerade: {{count}}",
-    "resultDescription": "Dina importerade uppgifter finns nu under Hämtningar.",
     "details": "Visa detaljer",
     "exportReport": "Spara rapport…",
     "retry": "Migrera återstående uppgifter",
@@ -3440,16 +3144,7 @@
     "trackersReadOnly": "Hämtningen behåller sina ursprungliga spårare. De kan inte ändras här.",
     "page": {
       "stepsLabel": "Steg i migreringen",
-      "steps": {
-        "select": "Välj hämtningar",
-        "import": "Importera",
-        "result": "Granska"
-      },
-      "foundSummary": "Hämtningstyper",
-      "selectionSummary": "Valda",
       "resultSummary": "Sammanfattning av migreringen",
-      "countUnit": "totalt",
-      "notImported": "Inte importerade",
       "skippedSummary": "Överhoppade",
       "types": {
         "http": "Länk",
@@ -3458,28 +3153,18 @@
         "unknown": "Annat"
       },
       "pathUnavailable": "Hämtningsplatsen är inte tillgänglig",
-      "filesStayTitle": "Dina filer ligger kvar där de är",
-      "filesStayDescription": "Migreringen varken flyttar eller tar bort hämtade filer.",
-      "nextTitle": "Endast dina hämtningar",
-      "nextDescription": "Appinställningarna behålls.",
       "footerNote": "Importerade uppgifter förblir pausade.",
-      "discoveryDescription": "Välj vad du vill lägga till i hämtningslistan. Vissa uppgifter måste hämtas på nytt, andra kräver att befintliga filer kontrolleras.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Välj vilka hämtningar du vill lägga till i Motrix.",
       "selectionTitle": "Välj vad du vill migrera",
       "searchEmpty": "Inga matchande hämtningar.",
       "resultEmptyTitle": "Inga nya hämtningar",
       "resultEmptyDescription": "Öppna detaljerna för att se varför varje uppgift hoppades över.",
-      "resultIncompleteDescription": "Hämtningar som redan har importerats behålls. Granska detaljerna och försök importera resten igen.",
-      "resultStoppedDescription": "Hämtningar som redan har importerats behålls. Du kan importera resten när du vill.",
       "outcomes": {
         "imported": "Importerade",
         "skipped": "Överhoppade",
         "failed": "Misslyckade",
         "unprocessed": "Inte importerade"
       },
-      "sourceDescription": "Från {{name}}",
       "assistantTitle": "Migreringsguide",
       "backToSource": "Tillbaka till källan",
       "continue": "Fortsätt",
@@ -3501,29 +3186,14 @@
       },
       "sourceTitle": "Var vill du migrera från?",
       "sourceIntroduction": "Importera dina hämtningsuppgifter från den tidigare versionen av Motrix. I nästa steg väljer du vad som ska migreras. Hämtade filer ligger kvar där de är.",
-      "sourceKind": "Hämtningar från den tidigare versionen",
-      "sourceHelp": "Välj datamappen som användes av Motrix v1. Hämtade filer ligger kvar där de är.",
       "noSourceDescription": "Inga hämtningar hittades från den tidigare versionen av Motrix. Välj en annan plats att söka på.",
       "progressTitle": "Migrerar dina hämtningar",
-      "progressDescription": "Uppgiftslistan säkerhetskopieras och läggs till i Motrix.",
       "selectGroup": "Välj {{name}}",
-      "phases": {
-        "discovery": "Välj källa",
-        "selection": "Välj innehåll",
-        "progress": "Migrering",
-        "result": "Resultat"
-      },
       "groups": {
         "http": "Direktlänkar",
         "bt": "Torrenthämtningar",
         "magnet": "Magnetlänkar",
         "unknown": "Övriga hämtningar"
-      },
-      "groupDescriptions": {
-        "http": "Måste hämtas på nytt",
-        "bt": "Befintliga filer kontrolleras innan hämtningen fortsätter",
-        "magnet": "Den ursprungliga torrentfilen behövs",
-        "unknown": "Granska uppgiftens detaljer"
       },
       "groupCount_one": "{{count}} uppgift",
       "selectedNote_one": "{{count}} uppgift vald. Efter migreringen förblir uppgiften pausad och de hämtade filerna ligger kvar där de är.",
@@ -3623,7 +3293,6 @@
     "pieceLength": "Delstorlek",
     "pieceAuto": "Automatisk",
     "hashing": "Beräknar hashvärden …",
-    "resultName": "Namn",
     "resultSize": "Storlek",
     "resultInfoHash": "Infohash",
     "saveFile": "Spara .torrent-fil",
