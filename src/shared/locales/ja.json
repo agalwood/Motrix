@@ -125,7 +125,6 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "元のサイズに戻す",
-    "close": "閉じる",
     "toggleSidebar": "サイドバーの表示を切り替える",
     "newTask": "新規タスク",
     "sidebarTitle": "サイドバー",
@@ -324,7 +323,6 @@
         },
         "loading": "転送データを読み込み中",
         "unavailable": "転送データを取得できません",
-        "retry": "再試行",
         "updated": "更新：{{time}}",
         "outOfDate": "データが古い可能性があります",
         "totalLabel": "{{scope}}の転送量合計：{{value}}"
@@ -376,7 +374,6 @@
         "more": "ほか {{count}} 件",
         "loading": "タスクを読み込み中",
         "unavailable": "タスクを取得できません",
-        "retry": "再試行",
         "empty": {
           "active": "進行中のタスクはありません",
           "failed": "失敗したタスクはありません",
@@ -393,9 +390,6 @@
         "action": "配置を編集",
         "addTile": "追加",
         "addTitle": "タイルを追加",
-        "apply": "適用",
-        "cancel": "キャンセル",
-        "reset": "リセット",
         "drag": "タイルをドラッグ",
         "removeTile": "タイルを削除",
         "resizeTile": "タイルのサイズを変更",
@@ -442,8 +436,7 @@
         "expandHint": "ダッシュボードのレイアウトを編集するには、ウインドウを広げてください。"
       },
       "errors": {
-        "tileFailed": "{{tile}}：表示できませんでした",
-        "retry": "再試行"
+        "tileFailed": "{{tile}}：表示できませんでした"
       },
       "speedLimit": {
         "title": "速度制限",
@@ -594,7 +587,6 @@
         "noTasksCta": "＋を押して追加してください",
         "noMatchFilter": "このフィルターに一致するタスクはありません",
         "noMatchSearch": "「{{query}}」に一致するタスクはありません",
-        "clearSearch": "検索をクリア",
         "unavailable": "タスクを取得できません",
         "motion": {
           "open": "ガラスの動きを調整",
@@ -625,7 +617,6 @@
         "natMapping": "NAT マッピング",
         "natUnavailable": "自動マッピングを利用できません",
         "natUnavailableDesc": "リンクからのダウンロードには影響しません。BT 接続は制限される可能性があります。",
-        "natRetry": "再試行",
         "natDisable": "NAT マッピングをオフにする",
         "natSettings": "ネットワーク設定",
         "natHelp": "ネットワークガイド"
@@ -675,7 +666,6 @@
           "lifetimeEmpty": "全期間の履歴はまだありません。",
           "noTraffic": "現在、ネットワーク通信はありません。",
           "unavailable": "全期間のアクティビティを取得できません。",
-          "retry": "再試行",
           "notAvailable": "利用不可",
           "stale": {
             "short": "古いデータです。",
@@ -752,8 +742,6 @@
           "loadFailed": "トラッカーを読み込めませんでした：{{reason}}",
           "action": {
             "edit": "編集",
-            "save": "保存",
-            "cancel": "キャンセル",
             "sync": "同期",
             "delete": "トラッカーを削除"
           },
@@ -807,7 +795,6 @@
         "moveQueueDown": "キュー内で下へ移動",
         "moveQueueUp": "キュー内で上へ移動",
         "resume": "再開",
-        "retry": "再試行",
         "openFolder": "フォルダーを開く",
         "copyUrl": "URL をコピー",
         "copyUrls": "URL をコピー",
@@ -819,7 +806,6 @@
         "selectFiles": "ファイルを選択",
         "remove": "削除",
         "removeConfirmWithFiles": "ダウンロードしたファイルもディスクから削除",
-        "cancel": "キャンセル",
         "batchPartial": "成功 {{ok}} 件、失敗 {{failed}} 件",
         "singleTaskFailed": "{{name}}：{{reason}}",
         "stopSeeding": "シードを停止",
@@ -1400,7 +1386,6 @@
         "errorTitle": "Motrix をアップデートできませんでした",
         "errorDescription": "接続を確認して、もう一度お試しください。",
         "error": "アップデートに失敗しました：{{message}}",
-        "retry": "再試行",
         "automaticChecks": "自動で確認",
         "automaticChecksDescription": "Motrix の起動時",
         "automaticChecksError": "この設定を保存できませんでした",
@@ -1690,8 +1675,6 @@
         "authDesc": "プロキシにユーザー名とパスワードが必要な場合に有効にします。",
         "user": "ユーザー名",
         "password": "パスワード",
-        "showPassword": "パスワードを表示",
-        "hidePassword": "パスワードを非表示",
         "bypass": "直接接続する宛先",
         "bypassDesc": "ドメイン、IP、CIDR を 1 行に 1 件入力してください。先頭に . を付けるとサブドメインのみが対象になります。ファイルのダウンロードでは * ワイルドカードは使用できません。",
         "bypassScopeNote": "ダウンロード、プラグイン、アプリ更新のみ",
@@ -1857,7 +1840,6 @@
         "headerId": "拡張機能 ID",
         "headerBrowser": "ブラウザー",
         "headerSource": "登録元",
-        "removeTrusted": "削除",
         "sourceLabel": {
           "builtin": "組み込み",
           "userAdded": "追加済み",
@@ -2252,7 +2234,6 @@
     "window": {
       "title": "ウインドウ",
       "reload": "再読み込み",
-      "close": "閉じる",
       "minimize": "最小化",
       "zoom": "拡大／縮小",
       "toggleFullscreen": "フルスクリーンを切り替える",
@@ -2518,7 +2499,6 @@
       "actionFailed": "操作を完了できませんでした。"
     },
     "searchNoMatch": "「{{query}}」に一致するプラグインはありません",
-    "clearSearch": "検索をクリア",
     "tone": {
       "safe": "安全と思われます",
       "review": "確認が必要",
@@ -2823,7 +2803,6 @@
       "localConsent": "選択内容はこのデバイスに保存されます。",
       "agree": "同意して続行",
       "quit": "終了",
-      "retry": "再試行",
       "saveFailed": "同意を保存できませんでした。ディスクの空き容量を確認して、もう一度お試しください。"
     }
   },
@@ -2873,7 +2852,6 @@
     "signOut": "サインアウト…",
     "back": "戻る",
     "serverUnavailable": "サーバーに接続できません。セッションからはサインアウトしていません。",
-    "retry": "再試行",
     "actionFailed": "操作を完了できませんでした。接続を確認して、もう一度お試しください。",
     "clearTitle": "停止したタスクの記録を消去しますか？",
     "clearDescription": "このダイアログを開いた時点で完了、失敗、削除済みだったタスクの記録を消去します。ダウンロードしたファイルはディスクに残ります。",
@@ -2917,7 +2895,6 @@
     "fallback": "指定したフォルダーを利用できないため、{{path}} を表示しています。",
     "refreshAfterCreateFailed": "フォルダーは作成されましたが、一覧を更新できませんでした。",
     "unknownOutcome": "作成結果を確認できていません。同じ場所に別のフォルダーを作成する前に、更新して確認してください。",
-    "retry": "再試行",
     "errors": {
       "invalidPath": "有効なフォルダーの絶対パスを入力してください。",
       "outsideRoots": "このフォルダーは許可された場所の範囲外です。",
@@ -2987,7 +2964,6 @@
     "emptyFavorites": "お気に入りのフォルダーはありません",
     "emptyRecent": "最近使ったフォルダーはありません",
     "loading": "フォルダーを読み込み中…",
-    "retry": "再試行",
     "limitHint": "お気に入りのフォルダーは {{count}} 個まで保存できます。",
     "pickerFailed": "フォルダー選択画面を開けませんでした。もう一度お試しください。",
     "close": "閉じる",

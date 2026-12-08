@@ -3,9 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { LucideProvider } from 'lucide-react'
 import { createRef, forwardRef } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { AddIcon } from './add'
 import { createIcon, type MotrixIconProps } from './create-icon'
-import { SpeedAutoIcon } from './speed-auto'
+import { AddIcon, SpeedAutoIcon } from './index'
 
 afterEach(cleanup)
 

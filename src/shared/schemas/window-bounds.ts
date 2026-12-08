@@ -22,3 +22,6 @@ export const savedWindowStateSchema = windowBoundsSchema.extend({
 export const windowStateSchema = z
   .record(z.string(), savedWindowStateSchema)
   .catch({})
+
+export type WindowBounds = z.infer<typeof windowBoundsSchema>
+export type WindowState = z.infer<typeof savedWindowStateSchema>

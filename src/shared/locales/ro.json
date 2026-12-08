@@ -11,7 +11,6 @@
     "logoutConfirm": "Deconectează-te",
     "logoutDescription": "Această acțiune deconectează și celelalte file care folosesc aceeași sesiune de browser. Descărcările continuă pe server. Datele nesalvate din acele file vor fi pierdute.",
     "logoutTitle": "Te deconectezi de la acest server?",
-    "retry": "Încearcă din nou",
     "serverUnavailable": "Serverul nu este disponibil. Sesiunea ta nu a fost deconectată.",
     "signOut": "Deconectează-te…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Închide",
     "maximize": "Maximizează",
     "minimize": "Minimizează",
     "newTask": "Sarcină nouă",
@@ -108,7 +106,6 @@
     },
     "refresh": "Reîmprospătează",
     "refreshAfterCreateFailed": "Dosarul a fost creat, dar lista nu a putut fi reîmprospătată.",
-    "retry": "Încearcă din nou",
     "selectFolder": "Selectează dosarul",
     "selectedPath": "Dosar selectat",
     "showHidden": "Arată dosarele ascunse",
@@ -182,7 +179,6 @@
     "recent": "Dosare recente",
     "removeFavorite": "Elimină din favorite",
     "removeRecent": "Elimină dosarul din lista de recente",
-    "retry": "Încearcă din nou",
     "sectionDescription": "Păstrează la îndemână dosarele folosite frecvent.",
     "title": "Gestionează dosarele"
   },
@@ -245,7 +241,6 @@
       "title": "Sarcină"
     },
     "window": {
-      "close": "Închide",
       "front": "Adu toate ferestrele în față",
       "minimize": "Minimizează",
       "reload": "Reîncarcă",
@@ -318,7 +313,6 @@
       "language": "Limbă",
       "localConsent": "Alegerea ta va fi salvată pe acest dispozitiv.",
       "quit": "Ieși",
-      "retry": "Încearcă din nou",
       "saveFailed": "Acordul tău nu a putut fi salvat. Verifică spațiul de pe disc și încearcă din nou.",
       "summary": "Citește următoarele informații înainte de a continua.",
       "title": "Notă privind utilizarea"
@@ -468,13 +462,11 @@
         "action": "Configurează",
         "addTile": "Adaugă",
         "addTitle": "Adaugă un card",
-        "apply": "Aplică",
         "availabilityHints": {
           "bounds": "Mută mai întâi cardul spre interior.",
           "space": "Micșorează sau elimină alt card.",
           "unsupported": "Alege o dimensiune acceptată."
         },
-        "cancel": "Anulează",
         "currentSize": "Dimensiune curentă: {{width}} × {{height}}",
         "drag": "Trage cardul",
         "expandHint": "Mărește fereastra pentru a configura aranjamentul panoului de control.",
@@ -497,7 +489,6 @@
           "undo": "Anulează ultima configurație prestabilită"
         },
         "removeTile": "Elimină cardul",
-        "reset": "Resetează",
         "resizeTile": "Redimensionează cardul",
         "saveFailed": "Aranjamentul nu a putut fi salvat. Încearcă din nou.",
         "size": "{{width}} × {{height}}",
@@ -660,7 +651,6 @@
         "title": "Motor"
       },
       "errors": {
-        "retry": "Încearcă din nou",
         "tileFailed": "{{tile}}: afișarea a eșuat"
       },
       "nat": {
@@ -774,7 +764,6 @@
         "newTask": "Sarcină nouă",
         "offline": "Motor offline",
         "progressLabel": "Progres pentru {{name}}",
-        "retry": "Încearcă din nou",
         "secondary": {
           "offline": "Offline (ultimul progres cunoscut)",
           "technicalDetail": "Detaliu tehnic: {{detail}}"
@@ -798,7 +787,6 @@
         "loading": "Se încarcă datele de transfer",
         "outOfDate": "Datele pot fi învechite",
         "rangeLabel": "Perioada transferului",
-        "retry": "Încearcă din nou",
         "scope": {
           "allTime": "Toată perioada",
           "today": "Astăzi"
@@ -815,7 +803,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Reușite: {{ok}}, eșuate: {{failed}}",
-        "cancel": "Anulează",
         "chooseFiles": "Alege fișierele…",
         "copied": "Copiat în clipboard",
         "copyError": "Copiază informațiile erorii",
@@ -860,7 +847,6 @@
         "reseedTooltipBatch": "Distribuie din nou: {{n}} din selecția totală de {{total}}",
         "resume": "Reia",
         "resumeTooltipBatch": "Reia: {{n}} din selecția totală de {{total}}",
-        "retry": "Încearcă din nou",
         "retryTooltipBatch": "Reîncearcă: {{n}} din selecția totală de {{total}}",
         "retryWithDialog": "Încearcă din nou cu opțiuni… (Alt+clic)",
         "selectFiles": "Selectează fișierele",
@@ -901,7 +887,6 @@
         "up": "Încărcare"
       },
       "empty": {
-        "clearSearch": "Șterge căutarea",
         "motion": {
           "breathing": "Lumină pulsatorie",
           "description": "Previzualizare pentru dezvoltare",
@@ -967,7 +952,6 @@
             "lifetime": "Întreaga durată",
             "session": "Ultimele 60 s"
           },
-          "retry": "Încearcă din nou",
           "stale": {
             "message": "Datele pot fi învechite. Ultima actualizare: {{time}}.",
             "short": "Date învechite."
@@ -1068,10 +1052,8 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Anulează",
             "delete": "Șterge trackerul",
             "edit": "Editează",
-            "save": "Salvează",
             "sync": "Sincronizează"
           },
           "deleteFailed": "Trackerul nu a putut fi eliminat: {{reason}}",
@@ -1157,7 +1139,6 @@
         "natDisable": "Dezactivează redirecționarea NAT",
         "natHelp": "Ghid de rețea",
         "natMapping": "Redirecționare NAT",
-        "natRetry": "Încearcă din nou",
         "natRetrying": "Reîncercări automate ({{attempt}}/{{max}})",
         "natSettingUp": "Redirecționare NAT",
         "natSettings": "Setări de rețea",
@@ -1271,7 +1252,6 @@
         "viewIssue": "Vezi problema"
       }
     },
-    "clearSearch": "Șterge căutarea",
     "consent": {
       "broadAccess": {
         "body": "Acest modul poate citi și modifica descărcări de la orice URL. Instalează-l doar dacă ai încredere în sursă.",
@@ -1734,7 +1714,6 @@
         "idle": "Este instalată versiunea {{version}}. Verifică acum sau lasă Motrix să verifice la deschidere.",
         "idleTitle": "Menține Motrix la zi",
         "restart": "Repornește și instalează",
-        "retry": "Încearcă din nou",
         "title": "Actualizările aplicației",
         "unsupported": "Această versiune nu se poate actualiza automat. Descarcă cea mai nouă versiune de pe site-ul oficial.",
         "managedTitle": "Actualizări din sursa de instalare",
@@ -2299,7 +2278,6 @@
           "description": "Motrix nu a putut actualiza în siguranță înregistrările extensiilor asociate. Sesiunile existente ale extensiilor sunt închise, iar accesul nou este blocat pentru această rulare. Repornește Motrix pentru a reîncerca repararea; nu te baza pe lista de mai jos până când dispare acest mesaj.",
           "title": "Accesul extensiilor este închis temporar"
         },
-        "removeTrusted": "Elimină",
         "revoke": "Deconectează",
         "sourceLabel": {
           "builtin": "Integrată",
@@ -2593,7 +2571,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Doar descărcări, extensii și actualizări ale aplicației",
         "enable": "Activează proxy-ul",
-        "hidePassword": "Ascunde parola",
         "host": "Adresa serverului",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importă din sistem",
@@ -2610,7 +2587,6 @@
         "scopeUpdateTrackers": "Actualizări ale listelor de trackere",
         "scopes": "Folosește proxy-ul pentru",
         "server": "Server",
-        "showPassword": "Arată parola",
         "title": "Proxy",
         "user": "Nume de utilizator",
         "scopePlugins": "Instalarea și actualizarea extensiilor",

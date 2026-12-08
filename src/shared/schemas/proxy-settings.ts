@@ -1,4 +1,3 @@
-import type { ProxySettings } from '@shared/types/settings'
 import { z } from 'zod'
 import { settingsInputObject } from './settings-input'
 
@@ -47,6 +46,8 @@ export const proxySettingsSchema = z.object({
     plugins: false,
   }),
 })
+
+export type ProxySettings = z.infer<typeof proxySettingsSchema>
 
 export const DEFAULT_PROXY_SETTINGS: ProxySettings = proxySettingsSchema.parse(
   {}

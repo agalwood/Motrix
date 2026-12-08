@@ -60,7 +60,7 @@ function WebGate({ children }: { children: ReactNode }) {
       <div className="flex h-svh flex-col items-center justify-center gap-4">
         <p>{t('applicationMenu.serverUnavailable')}</p>
         <Button onClick={() => void refreshOperatorSession()}>
-          {t('applicationMenu.retry')}
+          {t('common.retry')}
         </Button>
       </div>
     )
@@ -89,7 +89,7 @@ function WebGate({ children }: { children: ReactNode }) {
           </code>
         )}
         <Button onClick={() => window.location.reload()}>
-          {t('applicationMenu.retry')}
+          {t('common.retry')}
         </Button>
         {synology && (
           <Button variant="outline" onClick={() => window.location.assign('/')}>

@@ -127,7 +127,6 @@
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "restore": "Restaurar",
-    "close": "Cerrar",
     "toggleSidebar": "Mostrar u ocultar barra lateral",
     "newTask": "Nueva tarea",
     "sidebarTitle": "Barra lateral",
@@ -326,7 +325,6 @@
         },
         "loading": "Cargando datos de transferencia",
         "unavailable": "Datos de transferencia no disponibles",
-        "retry": "Reintentar",
         "updated": "Actualizado: {{time}}",
         "outOfDate": "Los datos podrían estar desactualizados",
         "totalLabel": "Transferencia total ({{scope}}): {{value}}"
@@ -378,7 +376,6 @@
         "more": "+{{count}} más",
         "loading": "Cargando tareas",
         "unavailable": "Tareas no disponibles",
-        "retry": "Reintentar",
         "empty": {
           "active": "No hay tareas activas",
           "failed": "No hay tareas fallidas",
@@ -395,9 +392,6 @@
         "action": "Configurar",
         "addTile": "Añadir",
         "addTitle": "Añadir tarjeta",
-        "apply": "Aplicar",
-        "cancel": "Cancelar",
-        "reset": "Restablecer",
         "drag": "Arrastrar tarjeta",
         "removeTile": "Quitar tarjeta",
         "resizeTile": "Cambiar tamaño de la tarjeta",
@@ -444,8 +438,7 @@
         "expandHint": "Amplía la ventana para configurar el diseño del panel."
       },
       "errors": {
-        "tileFailed": "{{tile}}: no se pudo mostrar",
-        "retry": "Reintentar"
+        "tileFailed": "{{tile}}: no se pudo mostrar"
       },
       "speedLimit": {
         "title": "Límite de velocidad",
@@ -600,7 +593,6 @@
         "noTasksCta": "Pulsa + para añadir una",
         "noMatchFilter": "Ninguna tarea coincide con este filtro",
         "noMatchSearch": "Ninguna tarea coincide con «{{query}}»",
-        "clearSearch": "Borrar búsqueda",
         "unavailable": "Tareas no disponibles",
         "motion": {
           "open": "Ajustar movimiento del cristal",
@@ -631,7 +623,6 @@
         "natMapping": "Redirección NAT",
         "natUnavailable": "Redirección automática no disponible",
         "natUnavailableDesc": "No afecta a las descargas mediante enlaces. Las conexiones BT podrían estar limitadas.",
-        "natRetry": "Reintentar",
         "natDisable": "Desactivar redirección NAT",
         "natSettings": "Ajustes de red",
         "natHelp": "Guía de red"
@@ -681,7 +672,6 @@
           "lifetimeEmpty": "El historial acumulado aún no está disponible.",
           "noTraffic": "No hay tráfico de red en este momento.",
           "unavailable": "La actividad acumulada no está disponible.",
-          "retry": "Reintentar",
           "notAvailable": "No disponible",
           "stale": {
             "short": "Datos desactualizados.",
@@ -769,8 +759,6 @@
           "loadFailed": "No se pudieron cargar los trackers: {{reason}}",
           "action": {
             "edit": "Editar",
-            "save": "Guardar",
-            "cancel": "Cancelar",
             "sync": "Sincronizar",
             "delete": "Quitar tracker"
           },
@@ -827,7 +815,6 @@
         "moveQueueDown": "Bajar en la cola",
         "moveQueueUp": "Subir en la cola",
         "resume": "Reanudar",
-        "retry": "Reintentar",
         "openFolder": "Abrir carpeta",
         "copyUrl": "Copiar URL",
         "copyUrls": "Copiar URL",
@@ -839,7 +826,6 @@
         "selectFiles": "Seleccionar archivos",
         "remove": "Quitar",
         "removeConfirmWithFiles": "Eliminar también del disco los archivos descargados",
-        "cancel": "Cancelar",
         "batchPartial": "Correctas: {{ok}}; fallidas: {{failed}}",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Dejar de compartir",
@@ -1424,7 +1410,6 @@
         "errorTitle": "No se pudo actualizar Motrix",
         "errorDescription": "Comprueba la conexión y vuelve a intentarlo.",
         "error": "La actualización falló: {{message}}",
-        "retry": "Reintentar",
         "automaticChecks": "Buscar automáticamente",
         "automaticChecksDescription": "Al abrir Motrix",
         "automaticChecksError": "No se pudo guardar este ajuste",
@@ -1714,8 +1699,6 @@
         "authDesc": "Actívalo si el proxy requiere un nombre de usuario y una contraseña.",
         "user": "Nombre de usuario",
         "password": "Contraseña",
-        "showPassword": "Mostrar contraseña",
-        "hidePassword": "Ocultar contraseña",
         "bypass": "Conectar directamente a",
         "bypassDesc": "Un dominio, una IP o un bloque CIDR por línea. Empieza por . para incluir solo subdominios. Las descargas de archivos no admiten comodines *.",
         "bypassScopeNote": "Solo descargas, plugins y actualizaciones de la aplicación",
@@ -1881,7 +1864,6 @@
         "headerId": "ID de la extensión",
         "headerBrowser": "Navegador",
         "headerSource": "Origen",
-        "removeTrusted": "Quitar",
         "sourceLabel": {
           "builtin": "Integrada",
           "userAdded": "Añadida",
@@ -2278,7 +2260,6 @@
     "window": {
       "title": "Ventana",
       "reload": "Recargar",
-      "close": "Cerrar",
       "minimize": "Minimizar",
       "zoom": "Zoom",
       "toggleFullscreen": "Activar o desactivar pantalla completa",
@@ -2551,7 +2532,6 @@
       "actionFailed": "No se pudo completar la acción."
     },
     "searchNoMatch": "Ningún plugin coincide con «{{query}}»",
-    "clearSearch": "Borrar búsqueda",
     "tone": {
       "safe": "Parece seguro",
       "review": "Requiere revisión",
@@ -2861,7 +2841,6 @@
       "localConsent": "Tu elección se guardará en este dispositivo.",
       "agree": "Aceptar y continuar",
       "quit": "Salir",
-      "retry": "Reintentar",
       "saveFailed": "No se pudo guardar tu consentimiento. Comprueba el espacio en disco y vuelve a intentarlo."
     }
   },
@@ -2913,7 +2892,6 @@
     "signOut": "Cerrar sesión…",
     "back": "Volver",
     "serverUnavailable": "El servidor no está disponible. No se ha cerrado tu sesión.",
-    "retry": "Reintentar",
     "actionFailed": "No se pudo completar la acción. Comprueba la conexión y vuelve a intentarlo.",
     "clearTitle": "¿Borrar los registros de tareas detenidas?",
     "clearDescription": "Quita los registros de tareas completadas, fallidas y quitadas que había al abrir este diálogo. Los archivos descargados permanecen en el disco.",
@@ -2957,7 +2935,6 @@
     "fallback": "La carpeta solicitada no está disponible. Se muestra {{path}}.",
     "refreshAfterCreateFailed": "La carpeta se creó, pero no se pudo actualizar la lista.",
     "unknownOutcome": "No se pudo confirmar la creación. Actualiza para comprobarlo antes de crear otra carpeta aquí.",
-    "retry": "Reintentar",
     "errors": {
       "invalidPath": "Introduce una ruta absoluta de carpeta válida.",
       "outsideRoots": "Esta carpeta está fuera de las ubicaciones permitidas.",
@@ -3027,7 +3004,6 @@
     "emptyFavorites": "No hay carpetas favoritas",
     "emptyRecent": "No hay carpetas recientes",
     "loading": "Cargando carpetas…",
-    "retry": "Reintentar",
     "limitHint": "Puedes guardar hasta {{count}} carpetas favoritas.",
     "pickerFailed": "No se pudo abrir el selector de carpetas. Vuelve a intentarlo.",
     "close": "Cerrar",

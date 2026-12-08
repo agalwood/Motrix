@@ -254,13 +254,13 @@ export function TaskInspectorActionBar({
       )}
       {actions.retryCount > 0 && (
         <CountedButton
-          label={t('panel.downloads.action.retry')}
+          label={t('common.retry')}
           total={actions.total}
           count={actions.retryCount}
           tooltipSingle={
             alt && actions.total === 1
               ? t('panel.downloads.action.retryWithDialog')
-              : t('panel.downloads.action.retry')
+              : t('common.retry')
           }
           tooltipBatch={t('panel.downloads.action.retryTooltipBatch', {
             n: actions.retryCount,

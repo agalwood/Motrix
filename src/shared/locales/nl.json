@@ -11,7 +11,6 @@
     "logoutConfirm": "Afmelden",
     "logoutDescription": "Hiermee meld je ook andere tabbladen af die dezelfde browsersessie gebruiken. Downloads gaan door op de server. Niet-opgeslagen invoer in die tabbladen gaat verloren.",
     "logoutTitle": "Afmelden bij deze server?",
-    "retry": "Opnieuw proberen",
     "serverUnavailable": "De server is niet beschikbaar. Je bent niet afgemeld bij je sessie.",
     "signOut": "Afmelden…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Sluiten",
     "maximize": "Maximaliseren",
     "minimize": "Minimaliseren",
     "newTask": "Nieuwe taak",
@@ -108,7 +106,6 @@
     },
     "refresh": "Vernieuwen",
     "refreshAfterCreateFailed": "De map is aangemaakt, maar de lijst kon niet worden vernieuwd.",
-    "retry": "Opnieuw proberen",
     "selectFolder": "Map kiezen",
     "selectedPath": "Geselecteerde map",
     "showHidden": "Verborgen mappen tonen",
@@ -182,7 +179,6 @@
     "recent": "Recente mappen",
     "removeFavorite": "Favoriet verwijderen",
     "removeRecent": "Recente map uit lijst verwijderen",
-    "retry": "Opnieuw proberen",
     "sectionDescription": "Houd veelgebruikte mappen bij de hand.",
     "title": "Mappen beheren"
   },
@@ -245,7 +241,6 @@
       "title": "Taak"
     },
     "window": {
-      "close": "Sluiten",
       "front": "Alles naar voren brengen",
       "minimize": "Minimaliseren",
       "reload": "Opnieuw laden",
@@ -317,7 +312,6 @@
       "language": "Taal",
       "localConsent": "Je keuze wordt op dit apparaat opgeslagen.",
       "quit": "Afsluiten",
-      "retry": "Opnieuw proberen",
       "saveFailed": "Je toestemming kon niet worden opgeslagen. Controleer de schijfruimte en probeer het opnieuw.",
       "summary": "Lees het volgende voordat je doorgaat.",
       "title": "Gebruiksinformatie"
@@ -467,13 +461,11 @@
         "action": "Configureren",
         "addTile": "Toevoegen",
         "addTitle": "Tegel toevoegen",
-        "apply": "Toepassen",
         "availabilityHints": {
           "bounds": "Verplaats de tegel eerst naar binnen.",
           "space": "Verklein of verwijder een andere tegel.",
           "unsupported": "Kies een ondersteunde grootte."
         },
-        "cancel": "Annuleren",
         "currentSize": "Huidige grootte: {{width}} × {{height}}",
         "drag": "Tegel slepen",
         "expandHint": "Vergroot het venster om de dashboardindeling te configureren.",
@@ -496,7 +488,6 @@
           "undo": "Laatste voorinstelling ongedaan maken"
         },
         "removeTile": "Tegel verwijderen",
-        "reset": "Herstellen",
         "resizeTile": "Tegelgrootte wijzigen",
         "saveFailed": "De indeling kon niet worden opgeslagen. Probeer het opnieuw.",
         "size": "{{width}} × {{height}}",
@@ -659,7 +650,6 @@
         "title": "Engine"
       },
       "errors": {
-        "retry": "Opnieuw proberen",
         "tileFailed": "{{tile}}: weergave mislukt"
       },
       "nat": {
@@ -771,7 +761,6 @@
         "newTask": "Nieuwe taak",
         "offline": "Engine offline",
         "progressLabel": "Voortgang van {{name}}",
-        "retry": "Opnieuw proberen",
         "secondary": {
           "offline": "Offline (laatst bekende voortgang)",
           "technicalDetail": "Technisch detail: {{detail}}"
@@ -795,7 +784,6 @@
         "loading": "Overdrachtsgegevens laden",
         "outOfDate": "Gegevens zijn mogelijk verouderd",
         "rangeLabel": "Overdrachtsperiode",
-        "retry": "Opnieuw proberen",
         "scope": {
           "allTime": "Gehele periode",
           "today": "Vandaag"
@@ -812,7 +800,6 @@
     "downloads": {
       "action": {
         "batchPartial": "{{ok}} geslaagd, {{failed}} mislukt",
-        "cancel": "Annuleren",
         "chooseFiles": "Bestanden kiezen…",
         "copied": "Gekopieerd naar klembord",
         "copyError": "Foutinformatie kopiëren",
@@ -857,7 +844,6 @@
         "reseedTooltipBatch": "{{n}} van de {{total}} geselecteerde taken opnieuw seeden",
         "resume": "Hervatten",
         "resumeTooltipBatch": "{{n}} van de {{total}} geselecteerde taken hervatten",
-        "retry": "Opnieuw proberen",
         "retryTooltipBatch": "{{n}} van de {{total}} geselecteerde taken opnieuw proberen",
         "retryWithDialog": "Opnieuw proberen met opties… (Alt+klik)",
         "selectFiles": "Bestanden selecteren",
@@ -898,7 +884,6 @@
         "up": "Upload"
       },
       "empty": {
-        "clearSearch": "Zoekopdracht wissen",
         "motion": {
           "breathing": "Pulserend licht",
           "description": "Ontwikkelingsvoorbeeld",
@@ -961,7 +946,6 @@
             "lifetime": "Gehele looptijd",
             "session": "Laatste 60 s"
           },
-          "retry": "Opnieuw proberen",
           "stale": {
             "message": "De gegevens zijn mogelijk verouderd. Laatst bijgewerkt {{time}}.",
             "short": "Verouderde gegevens."
@@ -1060,10 +1044,8 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Annuleren",
             "delete": "Tracker verwijderen",
             "edit": "Bewerken",
-            "save": "Opslaan",
             "sync": "Synchroniseren"
           },
           "deleteFailed": "Tracker kon niet worden verwijderd: {{reason}}",
@@ -1147,7 +1129,6 @@
         "natDisable": "NAT-poortdoorsturing uitschakelen",
         "natHelp": "Netwerkhandleiding",
         "natMapping": "NAT-poortdoorsturing",
-        "natRetry": "Opnieuw proberen",
         "natRetrying": "Automatische nieuwe pogingen ({{attempt}}/{{max}})",
         "natSettingUp": "NAT-poortdoorsturing",
         "natSettings": "Netwerkinstellingen",
@@ -1261,7 +1242,6 @@
         "viewIssue": "Probleem bekijken"
       }
     },
-    "clearSearch": "Zoekopdracht wissen",
     "consent": {
       "broadAccess": {
         "body": "Deze plug-in kan downloads van elke URL lezen en wijzigen. Installeer deze alleen als je de bron vertrouwt.",
@@ -1717,7 +1697,6 @@
         "idle": "Versie {{version}} is geïnstalleerd. Controleer nu of laat Motrix bij het openen controleren.",
         "idleTitle": "Houd Motrix up-to-date",
         "restart": "Herstarten en installeren",
-        "retry": "Opnieuw proberen",
         "title": "Appupdates",
         "unsupported": "Deze versie kan niet automatisch worden bijgewerkt. Download de nieuwste versie van de officiële website.",
         "managedTitle": "Updates via de installatiebron",
@@ -2282,7 +2261,6 @@
           "description": "Motrix kon de gegevens van gekoppelde extensies niet veilig bijwerken. Bestaande extensiesessies zijn gesloten en nieuwe toegang is voor deze uitvoering geblokkeerd. Herstart Motrix om het herstel opnieuw te proberen; vertrouw niet op de onderstaande lijst totdat dit bericht verdwenen is.",
           "title": "Toegang voor extensies is tijdelijk afgesloten"
         },
-        "removeTrusted": "Verwijderen",
         "revoke": "Verbinding verbreken",
         "sourceLabel": {
           "builtin": "Ingebouwd",
@@ -2575,7 +2553,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Alleen downloads, plugins en app-updates",
         "enable": "Proxy inschakelen",
-        "hidePassword": "Wachtwoord verbergen",
         "host": "Serveradres",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importeren uit systeem",
@@ -2592,7 +2569,6 @@
         "scopeUpdateTrackers": "Updates van trackerlijsten",
         "scopes": "Proxy gebruiken voor",
         "server": "Server",
-        "showPassword": "Wachtwoord tonen",
         "title": "Proxy",
         "user": "Gebruikersnaam",
         "scopePlugins": "Plugins installeren en bijwerken",

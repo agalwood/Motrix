@@ -126,7 +126,6 @@
     "minimize": "Simge durumuna küçült",
     "maximize": "Ekranı kapla",
     "restore": "Önceki boyuta dön",
-    "close": "Kapat",
     "toggleSidebar": "Kenar çubuğunu göster veya gizle",
     "newTask": "Yeni görev",
     "sidebarTitle": "Kenar çubuğu",
@@ -325,7 +324,6 @@
         },
         "loading": "Aktarım verileri yükleniyor",
         "unavailable": "Aktarım verileri kullanılamıyor",
-        "retry": "Yeniden dene",
         "updated": "Güncelleme: {{time}}",
         "outOfDate": "Veriler güncel olmayabilir",
         "totalLabel": "{{scope}} için toplam aktarım: {{value}}"
@@ -377,7 +375,6 @@
         "more": "+{{count}} daha",
         "loading": "Görevler yükleniyor",
         "unavailable": "Görevler kullanılamıyor",
-        "retry": "Yeniden dene",
         "empty": {
           "active": "Etkin görev yok",
           "failed": "Başarısız görev yok",
@@ -394,9 +391,6 @@
         "action": "Düzenle",
         "addTile": "Ekle",
         "addTitle": "Kart ekle",
-        "apply": "Uygula",
-        "cancel": "İptal",
-        "reset": "Sıfırla",
         "drag": "Kartı sürükle",
         "removeTile": "Kartı kaldır",
         "resizeTile": "Kartı yeniden boyutlandır",
@@ -443,8 +437,7 @@
         "expandHint": "Genel bakış düzenini değiştirmek için pencereyi genişletin."
       },
       "errors": {
-        "tileFailed": "{{tile}}: görüntülenemedi",
-        "retry": "Yeniden dene"
+        "tileFailed": "{{tile}}: görüntülenemedi"
       },
       "speedLimit": {
         "title": "Hız Sınırı",
@@ -597,7 +590,6 @@
         "noTasksCta": "Eklemek için + düğmesine basın",
         "noMatchFilter": "Bu filtreyle eşleşen görev yok",
         "noMatchSearch": "“{{query}}” ile eşleşen görev yok",
-        "clearSearch": "Aramayı temizle",
         "unavailable": "Görevler kullanılamıyor",
         "motion": {
           "open": "Cam hareketini ayarla",
@@ -628,7 +620,6 @@
         "natMapping": "NAT eşlemesi",
         "natUnavailable": "Otomatik eşleme kullanılamıyor",
         "natUnavailableDesc": "Bağlantı indirmelerini etkilemez. BT bağlantıları sınırlı olabilir.",
-        "natRetry": "Yeniden dene",
         "natDisable": "NAT eşlemesini kapat",
         "natSettings": "Ağ ayarları",
         "natHelp": "Ağ kılavuzu"
@@ -678,7 +669,6 @@
           "lifetimeEmpty": "Tüm zamanların geçmişi henüz kullanılamıyor.",
           "noTraffic": "Şu anda ağ trafiği yok.",
           "unavailable": "Tüm zamanların etkinliği kullanılamıyor.",
-          "retry": "Yeniden dene",
           "notAvailable": "Kullanılamıyor",
           "stale": {
             "short": "Güncel olmayan veriler.",
@@ -761,8 +751,6 @@
           "loadFailed": "İzleyiciler yüklenemedi: {{reason}}",
           "action": {
             "edit": "Düzenle",
-            "save": "Kaydet",
-            "cancel": "İptal",
             "sync": "Eşzamanla",
             "delete": "İzleyiciyi sil"
           },
@@ -817,7 +805,6 @@
         "moveQueueDown": "Kuyrukta Aşağı Taşı",
         "moveQueueUp": "Kuyrukta Yukarı Taşı",
         "resume": "Sürdür",
-        "retry": "Yeniden dene",
         "openFolder": "Klasörü aç",
         "copyUrl": "URL’yi kopyala",
         "copyUrls": "URL’leri kopyala",
@@ -829,7 +816,6 @@
         "selectFiles": "Dosyaları seç",
         "remove": "Listeden kaldır",
         "removeConfirmWithFiles": "İndirilen dosyaları diskten de sil",
-        "cancel": "İptal",
         "batchPartial": "{{ok}} başarılı, {{failed}} başarısız",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Paylaşımı durdur",
@@ -1412,7 +1398,6 @@
         "errorTitle": "Motrix güncellenemedi",
         "errorDescription": "Bağlantınızı kontrol edip tekrar deneyin.",
         "error": "Güncelleme başarısız oldu: {{message}}",
-        "retry": "Yeniden dene",
         "automaticChecks": "Otomatik denetle",
         "automaticChecksDescription": "Motrix açıldığında",
         "automaticChecksError": "Bu ayar kaydedilemedi",
@@ -1702,8 +1687,6 @@
         "authDesc": "Vekil sunucunuz kullanıcı adı ve parola gerektiriyorsa açın.",
         "user": "Kullanıcı adı",
         "password": "Parola",
-        "showPassword": "Parolayı göster",
-        "hidePassword": "Parolayı gizle",
         "bypass": "Doğrudan bağlanılacak adresler",
         "bypassDesc": "Her satıra bir alan adı, IP veya CIDR girin. Yalnızca alt alan adlarını eşleştirmek için . ile başlayın. Dosya indirmeleri * joker karakterini desteklemez.",
         "bypassScopeNote": "Yalnızca indirmeler, eklentiler ve uygulama güncellemeleri",
@@ -1869,7 +1852,6 @@
         "headerId": "Uzantı kimliği",
         "headerBrowser": "Tarayıcı",
         "headerSource": "Kaynak",
-        "removeTrusted": "Kaldır",
         "sourceLabel": {
           "builtin": "Yerleşik",
           "userAdded": "Eklenen",
@@ -2265,7 +2247,6 @@
     "window": {
       "title": "Pencere",
       "reload": "Yeniden Yükle",
-      "close": "Kapat",
       "minimize": "Simge Durumuna Küçült",
       "zoom": "Büyüt",
       "toggleFullscreen": "Tam Ekranı Aç/Kapat",
@@ -2535,7 +2516,6 @@
       "actionFailed": "İşlem tamamlanamadı."
     },
     "searchNoMatch": "“{{query}}” ile eşleşen eklenti yok",
-    "clearSearch": "Aramayı temizle",
     "tone": {
       "safe": "Güvenli görünüyor",
       "review": "İnceleme gerekli",
@@ -2842,7 +2822,6 @@
       "localConsent": "Seçiminiz bu cihaza kaydedilir.",
       "agree": "Kabul et ve devam et",
       "quit": "Çık",
-      "retry": "Yeniden dene",
       "saveFailed": "Onayınız kaydedilemedi. Disk alanını kontrol edip yeniden deneyin."
     }
   },
@@ -2893,7 +2872,6 @@
     "signOut": "Oturumu kapat…",
     "back": "Geri",
     "serverUnavailable": "Sunucuya ulaşılamıyor. Oturumunuz kapatılmadı.",
-    "retry": "Yeniden dene",
     "actionFailed": "İşlem tamamlanamadı. Bağlantıyı kontrol edip yeniden deneyin.",
     "clearTitle": "Durdurulmuş görev kayıtları temizlensin mi?",
     "clearDescription": "Bu pencere açıldığında listede bulunan tamamlanmış, başarısız ve kaldırılmış görev kayıtları silinir. İndirilen dosyalar diskte kalır.",
@@ -2937,7 +2915,6 @@
     "fallback": "İstenen klasör kullanılamıyor. {{path}} gösteriliyor.",
     "refreshAfterCreateFailed": "Klasör oluşturuldu ancak liste yenilenemedi.",
     "unknownOutcome": "Klasörün oluşturulduğu doğrulanamadı. Burada başka bir klasör oluşturmadan önce kontrol etmek için yenileyin.",
-    "retry": "Yeniden dene",
     "errors": {
       "invalidPath": "Geçerli bir mutlak klasör yolu girin.",
       "outsideRoots": "Bu klasör izin verilen konumların dışında.",
@@ -3007,7 +2984,6 @@
     "emptyFavorites": "Favori klasör yok",
     "emptyRecent": "Son kullanılan klasör yok",
     "loading": "Klasörler yükleniyor…",
-    "retry": "Yeniden dene",
     "limitHint": "En fazla {{count}} favori klasör kaydedebilirsiniz.",
     "pickerFailed": "Klasör seçici açılamadı. Tekrar deneyin.",
     "close": "Kapat",

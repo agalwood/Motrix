@@ -355,7 +355,7 @@ export function TransferTile({
             className={cn(widthOne ? 'w-full' : 'self-start')}
             onClick={state.retry}
           >
-            {t('panel.dashboard.transfer.retry')}
+            {t('common.retry')}
           </Button>
         </div>
       ) : range ? (

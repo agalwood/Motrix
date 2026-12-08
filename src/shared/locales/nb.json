@@ -11,7 +11,6 @@
     "logoutConfirm": "Logg ut",
     "logoutDescription": "Dette logger også ut andre faner som bruker samme nettleserøkt. Nedlastingene fortsetter på serveren. Ulagrede inndata i disse fanene forkastes.",
     "logoutTitle": "Logge ut av denne serveren?",
-    "retry": "Prøv igjen",
     "serverUnavailable": "Serveren er utilgjengelig. Du er ikke logget ut av økten.",
     "signOut": "Logg ut…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Lukk",
     "maximize": "Maksimer",
     "minimize": "Minimer",
     "newTask": "Ny oppgave",
@@ -108,7 +106,6 @@
     },
     "refresh": "Oppdater",
     "refreshAfterCreateFailed": "Mappen ble opprettet, men listen kunne ikke oppdateres.",
-    "retry": "Prøv igjen",
     "selectFolder": "Velg mappe",
     "selectedPath": "Valgt mappe",
     "showHidden": "Vis skjulte mapper",
@@ -182,7 +179,6 @@
     "recent": "Nylige mapper",
     "removeFavorite": "Fjern favoritt",
     "removeRecent": "Fjern nylig mappe",
-    "retry": "Prøv igjen",
     "sectionDescription": "Ha ofte brukte mapper lett tilgjengelig.",
     "title": "Administrer mapper"
   },
@@ -245,7 +241,6 @@
       "title": "Oppgave"
     },
     "window": {
-      "close": "Lukk",
       "front": "Legg alle øverst",
       "minimize": "Minimer",
       "reload": "Last inn på nytt",
@@ -317,7 +312,6 @@
       "language": "Språk",
       "localConsent": "Valget ditt lagres på denne enheten.",
       "quit": "Avslutt",
-      "retry": "Prøv igjen",
       "saveFailed": "Kunne ikke lagre samtykket ditt. Kontroller diskplassen og prøv igjen.",
       "summary": "Les følgende før du fortsetter.",
       "title": "Informasjon om bruk"
@@ -467,13 +461,11 @@
         "action": "Tilpass",
         "addTile": "Legg til",
         "addTitle": "Legg til en rute",
-        "apply": "Bruk",
         "availabilityHints": {
           "bounds": "Flytt ruten innover først.",
           "space": "Gjør en annen rute mindre eller fjern den.",
           "unsupported": "Velg en støttet størrelse."
         },
-        "cancel": "Avbryt",
         "currentSize": "Gjeldende størrelse: {{width}} × {{height}}",
         "drag": "Dra rute",
         "expandHint": "Gjør vinduet større for å tilpasse oversiktsoppsettet.",
@@ -496,7 +488,6 @@
           "undo": "Angre siste forhåndsinnstilling"
         },
         "removeTile": "Fjern rute",
-        "reset": "Tilbakestill",
         "resizeTile": "Endre rutestørrelse",
         "saveFailed": "Kunne ikke lagre oppsettet. Prøv igjen.",
         "size": "{{width}} × {{height}}",
@@ -659,7 +650,6 @@
         "title": "Nedlastingsmotor"
       },
       "errors": {
-        "retry": "Prøv igjen",
         "tileFailed": "{{tile}}: visning mislyktes"
       },
       "nat": {
@@ -771,7 +761,6 @@
         "newTask": "Ny oppgave",
         "offline": "Motor frakoblet",
         "progressLabel": "Fremdrift for {{name}}",
-        "retry": "Prøv igjen",
         "secondary": {
           "offline": "Frakoblet (siste kjente fremdrift)",
           "technicalDetail": "Teknisk detalj: {{detail}}"
@@ -795,7 +784,6 @@
         "loading": "Laster inn overføringsdata",
         "outOfDate": "Dataene kan være utdaterte",
         "rangeLabel": "Overføringsperiode",
-        "retry": "Prøv igjen",
         "scope": {
           "allTime": "Hele perioden",
           "today": "I dag"
@@ -812,7 +800,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Vellykket: {{ok}}, mislyktes: {{failed}}",
-        "cancel": "Avbryt",
         "chooseFiles": "Velg filer…",
         "copied": "Kopiert til utklippstavlen",
         "copyError": "Kopier feilinformasjon",
@@ -857,7 +844,6 @@
         "reseedTooltipBatch": "Start deling igjen: {{n}} / {{total}} i utvalget",
         "resume": "Fortsett",
         "resumeTooltipBatch": "Fortsett: {{n}} / {{total}} i utvalget",
-        "retry": "Prøv igjen",
         "retryTooltipBatch": "Prøv igjen: {{n}} / {{total}} i utvalget",
         "retryWithDialog": "Prøv igjen med alternativer… (Alt+klikk)",
         "selectFiles": "Velg filer",
@@ -898,7 +884,6 @@
         "up": "Opplasting"
       },
       "empty": {
-        "clearSearch": "Tøm søket",
         "motion": {
           "breathing": "Pulserende lys",
           "description": "Utviklingsforhåndsvisning",
@@ -961,7 +946,6 @@
             "lifetime": "Hele perioden",
             "session": "Siste 60 s"
           },
-          "retry": "Prøv igjen",
           "stale": {
             "message": "Dataene kan være utdaterte. Sist oppdatert {{time}}.",
             "short": "Utdaterte data."
@@ -1060,10 +1044,8 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Avbryt",
             "delete": "Fjern tracker",
             "edit": "Rediger",
-            "save": "Lagre",
             "sync": "Synkroniser"
           },
           "deleteFailed": "Kunne ikke fjerne tracker: {{reason}}",
@@ -1147,7 +1129,6 @@
         "natDisable": "Slå av NAT-videresending",
         "natHelp": "Nettverksveiledning",
         "natMapping": "NAT-videresending",
-        "natRetry": "Prøv igjen",
         "natRetrying": "Automatiske nye forsøk ({{attempt}}/{{max}})",
         "natSettingUp": "NAT-videresending",
         "natSettings": "Nettverksinnstillinger",
@@ -1261,7 +1242,6 @@
         "viewIssue": "Vis problem"
       }
     },
-    "clearSearch": "Tøm søket",
     "consent": {
       "broadAccess": {
         "body": "Dette programtillegget kan lese og endre nedlastinger fra enhver URL. Installer bare hvis du stoler på kilden.",
@@ -1717,7 +1697,6 @@
         "idle": "Versjon {{version}} er installert. Se etter oppdateringer nå, eller la Motrix gjøre det ved oppstart.",
         "idleTitle": "Hold Motrix oppdatert",
         "restart": "Start på nytt og installer",
-        "retry": "Prøv igjen",
         "title": "Appoppdateringer",
         "unsupported": "Denne versjonen kan ikke oppdateres automatisk. Last ned den nyeste versjonen fra det offisielle nettstedet.",
         "managedTitle": "Oppdateringer fra installasjonskilden",
@@ -2282,7 +2261,6 @@
           "description": "Motrix kunne ikke oppdatere registreringene for sammenkoblede utvidelser trygt. Eksisterende utvidelsesøkter er lukket, og ny tilgang er blokkert for denne kjøringen. Start Motrix på nytt for å prøve reparasjonen igjen; ikke stol på listen nedenfor før denne meldingen forsvinner.",
           "title": "Tilgang for utvidelser er midlertidig stengt"
         },
-        "removeTrusted": "Fjern",
         "revoke": "Koble fra",
         "sourceLabel": {
           "builtin": "Innebygd",
@@ -2575,7 +2553,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Bare nedlastinger, programtillegg og appoppdateringer",
         "enable": "Aktiver mellomtjener",
-        "hidePassword": "Skjul passord",
         "host": "Serveradresse",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importer fra systemet",
@@ -2592,7 +2569,6 @@
         "scopeUpdateTrackers": "Oppdateringer av trackerlister",
         "scopes": "Bruk mellomtjener for",
         "server": "Server",
-        "showPassword": "Vis passord",
         "title": "Mellomtjener",
         "user": "Brukernavn",
         "scopePlugins": "Installasjon og oppdatering av programtillegg",

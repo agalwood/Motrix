@@ -11,7 +11,6 @@
     "logoutConfirm": "Tancar la sessió",
     "logoutDescription": "Això tanca la sessió de les altres pestanyes que utilitzen la mateixa sessió del navegador. Les baixades continuen al servidor. Es perdran les dades no desades d'aquestes pestanyes.",
     "logoutTitle": "Voleu tancar la sessió d'aquest servidor?",
-    "retry": "Tornar-ho a provar",
     "serverUnavailable": "El servidor no està disponible. No s'ha tancat la vostra sessió.",
     "signOut": "Tancar la sessió…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Tancar",
     "maximize": "Maximitzar",
     "minimize": "Minimitzar",
     "newTask": "Tasca nova",
@@ -108,7 +106,6 @@
     },
     "refresh": "Actualitzar",
     "refreshAfterCreateFailed": "S'ha creat la carpeta, però no s'ha pogut actualitzar la llista.",
-    "retry": "Tornar-ho a provar",
     "selectFolder": "Seleccionar la carpeta",
     "selectedPath": "Carpeta seleccionada",
     "showHidden": "Mostrar les carpetes ocultes",
@@ -182,7 +179,6 @@
     "recent": "Carpetes recents",
     "removeFavorite": "Suprimir de les preferides",
     "removeRecent": "Suprimir de les carpetes recents",
-    "retry": "Tornar-ho a provar",
     "sectionDescription": "Manteniu a mà les carpetes que utilitzeu sovint.",
     "title": "Gestionar les carpetes"
   },
@@ -245,7 +241,6 @@
       "title": "Tasca"
     },
     "window": {
-      "close": "Tancar",
       "front": "Portar-ho tot al davant",
       "minimize": "Minimitzar",
       "reload": "Tornar a carregar",
@@ -318,7 +313,6 @@
       "language": "Idioma",
       "localConsent": "La vostra elecció es desarà en aquest dispositiu.",
       "quit": "Sortir",
-      "retry": "Tornar-ho a provar",
       "saveFailed": "No s'ha pogut desar el vostre consentiment. Comproveu l'espai del disc i torneu-ho a provar.",
       "summary": "Llegiu el text següent abans de continuar.",
       "title": "Avís d'ús"
@@ -468,13 +462,11 @@
         "action": "Configurar",
         "addTile": "Afegir",
         "addTitle": "Afegir un mosaic",
-        "apply": "Aplicar",
         "availabilityHints": {
           "bounds": "Moveu primer el mosaic cap a l'interior.",
           "space": "Reduïu o suprimiu un altre mosaic.",
           "unsupported": "Trieu una mida compatible."
         },
-        "cancel": "Cancel·lar",
         "currentSize": "Mida actual: {{width}} × {{height}}",
         "drag": "Arrossegar el mosaic",
         "expandHint": "Amplieu la finestra per configurar la disposició del tauler.",
@@ -497,7 +489,6 @@
           "undo": "Desfer l'última disposició predefinida"
         },
         "removeTile": "Suprimir el mosaic",
-        "reset": "Restablir",
         "resizeTile": "Canviar la mida del mosaic",
         "saveFailed": "No s'ha pogut desar la disposició. Torneu-ho a provar.",
         "size": "{{width}} × {{height}}",
@@ -660,7 +651,6 @@
         "title": "Motor"
       },
       "errors": {
-        "retry": "Tornar-ho a provar",
         "tileFailed": "{{tile}}: no s'ha pogut mostrar"
       },
       "nat": {
@@ -774,7 +764,6 @@
         "newTask": "Tasca nova",
         "offline": "Motor sense connexió",
         "progressLabel": "Progrés de {{name}}",
-        "retry": "Tornar-ho a provar",
         "secondary": {
           "offline": "Sense connexió (últim progrés conegut)",
           "technicalDetail": "Detall tècnic: {{detail}}"
@@ -798,7 +787,6 @@
         "loading": "S'estan carregant les dades de transferència",
         "outOfDate": "Les dades podrien estar desactualitzades",
         "rangeLabel": "Període de transferència",
-        "retry": "Tornar-ho a provar",
         "scope": {
           "allTime": "Tot el període",
           "today": "Avui"
@@ -815,7 +803,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Correctes: {{ok}}, fallits: {{failed}}",
-        "cancel": "Cancel·lar",
         "chooseFiles": "Triar fitxers…",
         "copied": "Copiat al porta-retalls",
         "copyError": "Copiar la informació de l'error",
@@ -860,7 +847,6 @@
         "reseedTooltipBatch": "Tornar a distribuir {{n}} de {{total}} tasques seleccionades",
         "resume": "Reprendre",
         "resumeTooltipBatch": "Reprendre {{n}} de {{total}} tasques seleccionades",
-        "retry": "Tornar-ho a provar",
         "retryTooltipBatch": "Tornar a provar {{n}} de {{total}} tasques seleccionades",
         "retryWithDialog": "Tornar-ho a provar amb opcions… (Alt+clic)",
         "selectFiles": "Seleccionar fitxers",
@@ -901,7 +887,6 @@
         "up": "Pujada"
       },
       "empty": {
-        "clearSearch": "Esborrar la cerca",
         "motion": {
           "breathing": "Llum palpitant",
           "description": "Previsualització de desenvolupament",
@@ -967,7 +952,6 @@
             "lifetime": "Acumulat",
             "session": "Últims 60 s"
           },
-          "retry": "Tornar-ho a provar",
           "stale": {
             "message": "Les dades podrien estar desactualitzades. Última actualització: {{time}}.",
             "short": "Dades desactualitzades."
@@ -1068,10 +1052,8 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Cancel·lar",
             "delete": "Eliminar el rastrejador",
             "edit": "Editar",
-            "save": "Desar",
             "sync": "Sincronitzar"
           },
           "deleteFailed": "No s'ha pogut suprimir el rastrejador: {{reason}}",
@@ -1157,7 +1139,6 @@
         "natDisable": "Desactivar la redirecció NAT",
         "natHelp": "Guia de xarxa",
         "natMapping": "Redirecció NAT",
-        "natRetry": "Tornar-ho a provar",
         "natRetrying": "Intents automàtics ({{attempt}}/{{max}})",
         "natSettingUp": "Redirecció NAT",
         "natSettings": "Configuració de xarxa",
@@ -1271,7 +1252,6 @@
         "viewIssue": "Veure el problema"
       }
     },
-    "clearSearch": "Esborrar la cerca",
     "consent": {
       "broadAccess": {
         "body": "Aquest connector pot llegir i modificar baixades de qualsevol URL. Instal·leu-lo només si confieu en la font.",
@@ -1734,7 +1714,6 @@
         "idle": "Teniu instal·lada la versió {{version}}. Comproveu si hi ha actualitzacions ara o deixeu que el Motrix ho comprovi en obrir-se.",
         "idleTitle": "Manteniu el Motrix al dia",
         "restart": "Reiniciar i instal·lar",
-        "retry": "Tornar-ho a provar",
         "title": "Actualitzacions de l'aplicació",
         "unsupported": "Aquesta versió no es pot actualitzar automàticament. Baixeu l'última versió del lloc web oficial.",
         "managedTitle": "Actualitzacions des de la font d’instal·lació",
@@ -2299,7 +2278,6 @@
           "description": "El Motrix no ha pogut actualitzar de manera segura els registres d'extensions aparellades. S'han tancat les sessions d'extensions existents i s'ha bloquejat l'accés nou durant aquesta execució. Reinicieu el Motrix per tornar a provar la reparació; no us refieu de la llista següent fins que desaparegui aquest missatge.",
           "title": "L'accés de les extensions està tancat temporalment"
         },
-        "removeTrusted": "Suprimir",
         "revoke": "Desconnectar",
         "sourceLabel": {
           "builtin": "Integrada",
@@ -2593,7 +2571,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Només baixades, connectors i actualitzacions de l’aplicació",
         "enable": "Activar el servidor intermediari",
-        "hidePassword": "Amagar la contrasenya",
         "host": "Adreça del servidor",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importar del sistema",
@@ -2610,7 +2587,6 @@
         "scopeUpdateTrackers": "Actualitzacions de les llistes de rastrejadors",
         "scopes": "Utilitzar el servidor intermediari per a",
         "server": "Servidor",
-        "showPassword": "Mostrar la contrasenya",
         "title": "Servidor intermediari",
         "user": "Nom d'usuari",
         "scopePlugins": "Instal·lació i actualització de connectors",

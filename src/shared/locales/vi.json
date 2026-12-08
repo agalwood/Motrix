@@ -125,7 +125,6 @@
     "minimize": "Thu nhỏ",
     "maximize": "Phóng to",
     "restore": "Khôi phục",
-    "close": "Đóng",
     "toggleSidebar": "Ẩn/hiện thanh bên",
     "newTask": "Tác vụ mới",
     "sidebarTitle": "Thanh bên",
@@ -324,7 +323,6 @@
         },
         "loading": "Đang tải dữ liệu lưu lượng",
         "unavailable": "Không thể tải dữ liệu lưu lượng",
-        "retry": "Thử lại",
         "updated": "Cập nhật {{time}}",
         "outOfDate": "Dữ liệu có thể đã cũ",
         "totalLabel": "Tổng lưu lượng {{scope}}: {{value}}"
@@ -376,7 +374,6 @@
         "more": "Xem thêm {{count}} tác vụ",
         "loading": "Đang tải tác vụ",
         "unavailable": "Không thể tải danh sách tác vụ",
-        "retry": "Thử lại",
         "empty": {
           "active": "Không có tác vụ đang hoạt động",
           "failed": "Không có tác vụ thất bại",
@@ -393,9 +390,6 @@
         "action": "Cấu hình",
         "addTile": "Thêm",
         "addTitle": "Thêm ô thông tin",
-        "apply": "Áp dụng",
-        "cancel": "Hủy",
-        "reset": "Đặt lại",
         "drag": "Kéo ô thông tin",
         "removeTile": "Xóa ô thông tin",
         "resizeTile": "Đổi kích thước ô thông tin",
@@ -442,8 +436,7 @@
         "expandHint": "Mở rộng cửa sổ để cấu hình bố cục Tổng quan."
       },
       "errors": {
-        "tileFailed": "{{tile}}: không thể hiển thị",
-        "retry": "Thử lại"
+        "tileFailed": "{{tile}}: không thể hiển thị"
       },
       "speedLimit": {
         "title": "Giới hạn tốc độ",
@@ -594,7 +587,6 @@
         "noTasksCta": "Nhấn + để thêm",
         "noMatchFilter": "Không có tác vụ khớp với bộ lọc này",
         "noMatchSearch": "Không có tác vụ khớp với “{{query}}”",
-        "clearSearch": "Xóa nội dung tìm kiếm",
         "unavailable": "Không thể tải danh sách tác vụ",
         "motion": {
           "open": "Điều chỉnh chuyển động kính",
@@ -625,7 +617,6 @@
         "natMapping": "Ánh xạ NAT",
         "natUnavailable": "Không thể tự động ánh xạ",
         "natUnavailableDesc": "Không ảnh hưởng đến tải xuống từ liên kết. Kết nối BT có thể bị hạn chế.",
-        "natRetry": "Thử lại",
         "natDisable": "Tắt ánh xạ NAT",
         "natSettings": "Cài đặt mạng",
         "natHelp": "Hướng dẫn mạng"
@@ -675,7 +666,6 @@
           "lifetimeEmpty": "Chưa có lịch sử toàn bộ thời gian.",
           "noTraffic": "Hiện không có lưu lượng mạng.",
           "unavailable": "Không thể tải dữ liệu hoạt động của toàn bộ thời gian.",
-          "retry": "Thử lại",
           "notAvailable": "Không khả dụng",
           "stale": {
             "short": "Dữ liệu đã cũ.",
@@ -752,8 +742,6 @@
           "loadFailed": "Không thể tải danh sách máy chủ theo dõi: {{reason}}",
           "action": {
             "edit": "Sửa",
-            "save": "Lưu",
-            "cancel": "Hủy",
             "sync": "Đồng bộ",
             "delete": "Xóa máy chủ theo dõi"
           },
@@ -807,7 +795,6 @@
         "moveQueueDown": "Chuyển xuống trong hàng đợi",
         "moveQueueUp": "Chuyển lên trong hàng đợi",
         "resume": "Tiếp tục",
-        "retry": "Thử lại",
         "openFolder": "Mở thư mục",
         "copyUrl": "Sao chép URL",
         "copyUrls": "Sao chép các URL",
@@ -819,7 +806,6 @@
         "selectFiles": "Chọn tệp",
         "remove": "Xóa khỏi danh sách",
         "removeConfirmWithFiles": "Đồng thời xóa các tệp đã tải xuống khỏi ổ đĩa",
-        "cancel": "Hủy",
         "batchPartial": "{{ok}} thành công, {{failed}} thất bại",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Dừng chia sẻ",
@@ -1400,7 +1386,6 @@
         "errorTitle": "Không thể cập nhật Motrix",
         "errorDescription": "Kiểm tra kết nối rồi thử lại.",
         "error": "Cập nhật thất bại: {{message}}",
-        "retry": "Thử lại",
         "automaticChecks": "Tự động kiểm tra",
         "automaticChecksDescription": "Khi mở Motrix",
         "automaticChecksError": "Không thể lưu cài đặt này",
@@ -1690,8 +1675,6 @@
         "authDesc": "Bật nếu proxy yêu cầu tên người dùng và mật khẩu.",
         "user": "Tên người dùng",
         "password": "Mật khẩu",
-        "showPassword": "Hiện mật khẩu",
-        "hidePassword": "Ẩn mật khẩu",
         "bypass": "Kết nối trực tiếp đến",
         "bypassDesc": "Mỗi dòng một tên miền, IP hoặc CIDR. Bắt đầu bằng dấu . để chỉ khớp tên miền con. Tải tệp không hỗ trợ ký tự đại diện *.",
         "bypassScopeNote": "Chỉ tải xuống, tiện ích và cập nhật ứng dụng",
@@ -1857,7 +1840,6 @@
         "headerId": "ID tiện ích mở rộng",
         "headerBrowser": "Trình duyệt",
         "headerSource": "Nguồn",
-        "removeTrusted": "Xóa",
         "sourceLabel": {
           "builtin": "Tích hợp sẵn",
           "userAdded": "Đã thêm",
@@ -2252,7 +2234,6 @@
     "window": {
       "title": "Cửa sổ",
       "reload": "Tải lại",
-      "close": "Đóng",
       "minimize": "Thu nhỏ",
       "zoom": "Thu phóng",
       "toggleFullscreen": "Bật/tắt toàn màn hình",
@@ -2518,7 +2499,6 @@
       "actionFailed": "Không thể hoàn thành thao tác."
     },
     "searchNoMatch": "Không có tiện ích khớp với “{{query}}”",
-    "clearSearch": "Xóa nội dung tìm kiếm",
     "tone": {
       "safe": "Có vẻ an toàn",
       "review": "Cần xem xét",
@@ -2823,7 +2803,6 @@
       "localConsent": "Lựa chọn của bạn sẽ được lưu trên thiết bị này.",
       "agree": "Đồng ý và tiếp tục",
       "quit": "Thoát",
-      "retry": "Thử lại",
       "saveFailed": "Không thể lưu sự đồng ý của bạn. Hãy kiểm tra dung lượng ổ đĩa rồi thử lại."
     }
   },
@@ -2873,7 +2852,6 @@
     "signOut": "Đăng xuất…",
     "back": "Quay lại",
     "serverUnavailable": "Máy chủ không khả dụng. Phiên của bạn chưa được đăng xuất.",
-    "retry": "Thử lại",
     "actionFailed": "Không thể hoàn thành thao tác. Hãy kiểm tra kết nối rồi thử lại.",
     "clearTitle": "Xóa bản ghi của các tác vụ đã dừng?",
     "clearDescription": "Xóa bản ghi của các tác vụ đã hoàn tất, thất bại hoặc đã bị xóa khỏi danh sách, theo trạng thái ghi nhận khi hộp thoại này mở. Các tệp đã tải xuống vẫn được giữ trên ổ đĩa.",
@@ -2917,7 +2895,6 @@
     "fallback": "Thư mục yêu cầu không khả dụng. Đang hiển thị {{path}}.",
     "refreshAfterCreateFailed": "Đã tạo thư mục nhưng không thể làm mới danh sách.",
     "unknownOutcome": "Chưa xác nhận được việc tạo thư mục. Hãy làm mới để kiểm tra trước khi tạo thư mục khác tại đây.",
-    "retry": "Thử lại",
     "errors": {
       "invalidPath": "Nhập đường dẫn thư mục tuyệt đối hợp lệ.",
       "outsideRoots": "Thư mục này nằm ngoài các vị trí được phép.",
@@ -2987,7 +2964,6 @@
     "emptyFavorites": "Không có thư mục yêu thích",
     "emptyRecent": "Không có thư mục gần đây",
     "loading": "Đang tải thư mục…",
-    "retry": "Thử lại",
     "limitHint": "Bạn có thể lưu tối đa {{count}} thư mục yêu thích.",
     "pickerFailed": "Không thể mở bộ chọn thư mục. Hãy thử lại.",
     "close": "Đóng",

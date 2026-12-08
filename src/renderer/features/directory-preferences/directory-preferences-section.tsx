@@ -58,7 +58,7 @@ export function DirectoryPreferencesStatus({
             disabled={disabled || loading}
             onClick={onRetry}
           >
-            {t('directoryPreferences.retry')}
+            {t('common.retry')}
           </Button>
         </div>
       )}

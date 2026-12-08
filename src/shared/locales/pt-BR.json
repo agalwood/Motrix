@@ -127,7 +127,6 @@
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "restore": "Restaurar",
-    "close": "Fechar",
     "toggleSidebar": "Mostrar ou ocultar barra lateral",
     "newTask": "Nova tarefa",
     "sidebarTitle": "Barra lateral",
@@ -326,7 +325,6 @@
         },
         "loading": "Carregando dados de transferência",
         "unavailable": "Dados de transferência indisponíveis",
-        "retry": "Tentar novamente",
         "updated": "Atualizado {{time}}",
         "outOfDate": "Os dados podem estar desatualizados",
         "totalLabel": "Total de transferência ({{scope}}): {{value}}"
@@ -378,7 +376,6 @@
         "more": "Mais {{count}}",
         "loading": "Carregando tarefas",
         "unavailable": "Tarefas indisponíveis",
-        "retry": "Tentar novamente",
         "empty": {
           "active": "Nenhuma tarefa ativa",
           "failed": "Nenhuma tarefa com falha",
@@ -395,9 +392,6 @@
         "action": "Configurar",
         "addTile": "Adicionar",
         "addTitle": "Adicionar bloco",
-        "apply": "Aplicar",
-        "cancel": "Cancelar",
-        "reset": "Redefinir",
         "drag": "Arrastar bloco",
         "removeTile": "Remover bloco",
         "resizeTile": "Redimensionar bloco",
@@ -444,8 +438,7 @@
         "expandHint": "Amplie a janela para configurar o layout do painel."
       },
       "errors": {
-        "tileFailed": "{{tile}}: falha ao exibir",
-        "retry": "Tentar novamente"
+        "tileFailed": "{{tile}}: falha ao exibir"
       },
       "speedLimit": {
         "title": "Limite de velocidade",
@@ -600,7 +593,6 @@
         "noTasksCta": "Clique em + para adicionar um",
         "noMatchFilter": "Nenhuma tarefa corresponde a este filtro",
         "noMatchSearch": "Nenhuma tarefa corresponde a “{{query}}”",
-        "clearSearch": "Limpar pesquisa",
         "unavailable": "Tarefas indisponíveis",
         "motion": {
           "open": "Ajustar animação do vidro",
@@ -631,7 +623,6 @@
         "natMapping": "Mapeamento de NAT",
         "natUnavailable": "Mapeamento automático indisponível",
         "natUnavailableDesc": "Não afeta downloads por links. As conexões BT podem ficar limitadas.",
-        "natRetry": "Tentar novamente",
         "natDisable": "Desativar mapeamento de NAT",
         "natSettings": "Configurações de rede",
         "natHelp": "Guia de rede"
@@ -681,7 +672,6 @@
           "lifetimeEmpty": "O histórico completo ainda não está disponível.",
           "noTraffic": "Sem tráfego de rede no momento.",
           "unavailable": "O histórico completo de atividade está indisponível.",
-          "retry": "Tentar novamente",
           "notAvailable": "Indisponível",
           "stale": {
             "short": "Dados desatualizados.",
@@ -770,8 +760,6 @@
           "loadFailed": "Não foi possível carregar os rastreadores: {{reason}}",
           "action": {
             "edit": "Editar",
-            "save": "Salvar",
-            "cancel": "Cancelar",
             "sync": "Sincronizar",
             "delete": "Excluir rastreador"
           },
@@ -827,7 +815,6 @@
         "moveQueueDown": "Descer na fila",
         "moveQueueUp": "Subir na fila",
         "resume": "Retomar",
-        "retry": "Tentar novamente",
         "openFolder": "Abrir pasta",
         "copyUrl": "Copiar URL",
         "copyUrls": "Copiar URLs",
@@ -839,7 +826,6 @@
         "selectFiles": "Selecionar arquivos",
         "remove": "Remover",
         "removeConfirmWithFiles": "Também excluir os arquivos baixados do disco",
-        "cancel": "Cancelar",
         "batchPartial": "{{ok}} com sucesso, {{failed}} com falha",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Parar semeadura",
@@ -1424,7 +1410,6 @@
         "errorTitle": "Não foi possível atualizar o Motrix",
         "errorDescription": "Verifique sua conexão e tente novamente.",
         "error": "Falha na atualização: {{message}}",
-        "retry": "Tentar novamente",
         "automaticChecks": "Verificar automaticamente",
         "automaticChecksDescription": "Ao abrir o Motrix",
         "automaticChecksError": "Não foi possível salvar esta configuração",
@@ -1714,8 +1699,6 @@
         "authDesc": "Ative se o proxy exigir nome de usuário e senha.",
         "user": "Nome de usuário",
         "password": "Senha",
-        "showPassword": "Mostrar senha",
-        "hidePassword": "Ocultar senha",
         "bypass": "Conectar diretamente a",
         "bypassDesc": "Um domínio, IP ou CIDR por linha. Comece com . para corresponder apenas a subdomínios. Downloads de arquivos não aceitam curingas *.",
         "bypassScopeNote": "Somente downloads, plugins e atualizações do aplicativo",
@@ -1881,7 +1864,6 @@
         "headerId": "ID da extensão",
         "headerBrowser": "Navegador",
         "headerSource": "Origem",
-        "removeTrusted": "Remover",
         "sourceLabel": {
           "builtin": "Integrada",
           "userAdded": "Adicionada",
@@ -2278,7 +2260,6 @@
     "window": {
       "title": "Janela",
       "reload": "Recarregar",
-      "close": "Fechar",
       "minimize": "Minimizar",
       "zoom": "Zoom",
       "toggleFullscreen": "Ativar ou desativar tela cheia",
@@ -2552,7 +2533,6 @@
       "actionFailed": "Não foi possível concluir a ação."
     },
     "searchNoMatch": "Nenhum plugin corresponde a “{{query}}”",
-    "clearSearch": "Limpar pesquisa",
     "tone": {
       "safe": "Parece seguro",
       "review": "Precisa de revisão",
@@ -2861,7 +2841,6 @@
       "localConsent": "Sua escolha será salva neste dispositivo.",
       "agree": "Concordar e continuar",
       "quit": "Sair",
-      "retry": "Tentar novamente",
       "saveFailed": "Não foi possível salvar seu consentimento. Verifique o espaço em disco e tente novamente."
     }
   },
@@ -2913,7 +2892,6 @@
     "signOut": "Encerrar sessão…",
     "back": "Voltar",
     "serverUnavailable": "O servidor está indisponível. Sua sessão não foi encerrada.",
-    "retry": "Tentar novamente",
     "actionFailed": "Não foi possível concluir a ação. Verifique a conexão e tente novamente.",
     "clearTitle": "Limpar registros de tarefas paradas?",
     "clearDescription": "Remove os registros de tarefas concluídas, com falha e removidas que existiam quando esta janela foi aberta. Os arquivos baixados permanecem no disco.",
@@ -2957,7 +2935,6 @@
     "fallback": "A pasta solicitada não está disponível. Exibindo {{path}}.",
     "refreshAfterCreateFailed": "A pasta foi criada, mas não foi possível atualizar a lista.",
     "unknownOutcome": "Não foi possível confirmar a criação. Atualize para verificar antes de criar outra pasta aqui.",
-    "retry": "Tentar novamente",
     "errors": {
       "invalidPath": "Digite um caminho absoluto válido para a pasta.",
       "outsideRoots": "Esta pasta está fora dos locais permitidos.",
@@ -3027,7 +3004,6 @@
     "emptyFavorites": "Nenhuma pasta favorita",
     "emptyRecent": "Nenhuma pasta recente",
     "loading": "Carregando pastas…",
-    "retry": "Tentar novamente",
     "limitHint": "Você pode salvar até {{count}} pastas favoritas.",
     "pickerFailed": "Não foi possível abrir o seletor de pastas. Tente novamente.",
     "close": "Fechar",

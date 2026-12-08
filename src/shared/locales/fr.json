@@ -11,7 +11,6 @@
     "logoutConfirm": "Se déconnecter",
     "logoutDescription": "Les autres onglets utilisant la même session du navigateur seront également déconnectés. Les téléchargements continuent sur le serveur. Les saisies non enregistrées dans ces onglets seront perdues.",
     "logoutTitle": "Se déconnecter de ce serveur ?",
-    "retry": "Réessayer",
     "serverUnavailable": "Le serveur est indisponible. Votre session n’a pas été déconnectée.",
     "signOut": "Se déconnecter…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Fermer",
     "maximize": "Agrandir",
     "minimize": "Réduire",
     "newTask": "Nouvelle tâche",
@@ -108,7 +106,6 @@
     },
     "refresh": "Actualiser",
     "refreshAfterCreateFailed": "Le dossier a été créé, mais la liste n’a pas pu être actualisée.",
-    "retry": "Réessayer",
     "selectFolder": "Sélectionner le dossier",
     "selectedPath": "Dossier sélectionné",
     "showHidden": "Afficher les dossiers cachés",
@@ -182,7 +179,6 @@
     "recent": "Dossiers récents",
     "removeFavorite": "Supprimer le favori",
     "removeRecent": "Retirer le dossier des récents",
-    "retry": "Réessayer",
     "sectionDescription": "Gardez vos dossiers fréquents à portée de main.",
     "title": "Gérer les dossiers"
   },
@@ -245,7 +241,6 @@
       "title": "Tâche"
     },
     "window": {
-      "close": "Fermer",
       "front": "Tout ramener au premier plan",
       "minimize": "Réduire",
       "reload": "Recharger",
@@ -318,7 +313,6 @@
       "language": "Langue",
       "localConsent": "Votre choix sera enregistré sur cet appareil.",
       "quit": "Quitter",
-      "retry": "Réessayer",
       "saveFailed": "Impossible d’enregistrer votre consentement. Vérifiez l’espace disque et réessayez.",
       "summary": "Veuillez lire les informations suivantes avant de continuer.",
       "title": "Avis d’utilisation"
@@ -468,13 +462,11 @@
         "action": "Configurer",
         "addTile": "Ajouter",
         "addTitle": "Ajouter une vignette",
-        "apply": "Appliquer",
         "availabilityHints": {
           "bounds": "Éloignez d’abord la vignette du bord.",
           "space": "Réduisez ou supprimez une autre vignette.",
           "unsupported": "Choisissez une taille prise en charge."
         },
-        "cancel": "Annuler",
         "currentSize": "Taille actuelle : {{width}} × {{height}}",
         "drag": "Déplacer la vignette",
         "expandHint": "Agrandissez la fenêtre pour configurer la disposition du tableau de bord.",
@@ -497,7 +489,6 @@
           "undo": "Annuler le dernier préréglage"
         },
         "removeTile": "Supprimer la vignette",
-        "reset": "Réinitialiser",
         "resizeTile": "Redimensionner la vignette",
         "saveFailed": "Impossible d’enregistrer la disposition. Réessayez.",
         "size": "{{width}} × {{height}}",
@@ -660,7 +651,6 @@
         "title": "Moteur"
       },
       "errors": {
-        "retry": "Réessayer",
         "tileFailed": "{{tile}} : échec de l’affichage"
       },
       "nat": {
@@ -774,7 +764,6 @@
         "newTask": "Nouvelle tâche",
         "offline": "Moteur hors ligne",
         "progressLabel": "Progression de {{name}}",
-        "retry": "Réessayer",
         "secondary": {
           "offline": "Hors ligne (dernière progression connue)",
           "technicalDetail": "Détail technique : {{detail}}"
@@ -798,7 +787,6 @@
         "loading": "Chargement des données de transfert",
         "outOfDate": "Les données peuvent être obsolètes",
         "rangeLabel": "Période des transferts",
-        "retry": "Réessayer",
         "scope": {
           "allTime": "Depuis le début",
           "today": "Aujourd’hui"
@@ -815,7 +803,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Réussites : {{ok}}, échecs : {{failed}}",
-        "cancel": "Annuler",
         "chooseFiles": "Choisir les fichiers…",
         "copied": "Copié dans le presse-papiers",
         "copyError": "Copier les informations de l’erreur",
@@ -860,7 +847,6 @@
         "reseedTooltipBatch": "Reprendre le partage de {{n}} des {{total}} tâches sélectionnées",
         "resume": "Reprendre",
         "resumeTooltipBatch": "Reprendre {{n}} des {{total}} tâches sélectionnées",
-        "retry": "Réessayer",
         "retryTooltipBatch": "Réessayer {{n}} des {{total}} tâches sélectionnées",
         "retryWithDialog": "Réessayer avec des options… (Alt+clic)",
         "selectFiles": "Sélectionner les fichiers",
@@ -901,7 +887,6 @@
         "up": "Envoi"
       },
       "empty": {
-        "clearSearch": "Effacer la recherche",
         "motion": {
           "breathing": "Lumière pulsée",
           "description": "Aperçu de développement",
@@ -961,7 +946,6 @@
             "lifetime": "Depuis le début",
             "session": "60 dernières s"
           },
-          "retry": "Réessayer",
           "stale": {
             "message": "Les données peuvent être obsolètes. Dernière actualisation : {{time}}.",
             "short": "Données obsolètes."
@@ -1062,10 +1046,8 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Annuler",
             "delete": "Supprimer le tracker",
             "edit": "Modifier",
-            "save": "Enregistrer",
             "sync": "Synchroniser"
           },
           "deleteFailed": "Échec de la suppression du tracker : {{reason}}",
@@ -1151,7 +1133,6 @@
         "natDisable": "Désactiver la redirection NAT",
         "natHelp": "Guide réseau",
         "natMapping": "Redirection NAT",
-        "natRetry": "Réessayer",
         "natRetrying": "Tentatives automatiques ({{attempt}}/{{max}})",
         "natSettingUp": "Redirection NAT",
         "natSettings": "Paramètres réseau",
@@ -1271,7 +1252,6 @@
         "viewIssue": "Voir le problème"
       }
     },
-    "clearSearch": "Effacer la recherche",
     "consent": {
       "broadAccess": {
         "body": "Cette extension peut lire et modifier les téléchargements provenant de n’importe quelle URL. Installez-la uniquement si vous faites confiance à sa source.",
@@ -1734,7 +1714,6 @@
         "idle": "La version {{version}} est installée. Recherchez les mises à jour maintenant ou laissez Motrix le faire au démarrage.",
         "idleTitle": "Gardez Motrix à jour",
         "restart": "Redémarrer et installer",
-        "retry": "Réessayer",
         "title": "Mises à jour de l’application",
         "unsupported": "Cette version ne peut pas se mettre à jour automatiquement. Téléchargez la dernière version sur le site officiel.",
         "managedTitle": "Mises à jour via la source d’installation",
@@ -2299,7 +2278,6 @@
           "description": "Motrix n’a pas pu mettre à jour en toute sécurité les enregistrements des extensions associées. Les sessions existantes sont fermées et les nouveaux accès sont bloqués pour cette exécution. Redémarrez Motrix pour retenter la réparation ; ne vous fiez pas à la liste ci-dessous tant que ce message est présent.",
           "title": "L’accès des extensions est temporairement fermé"
         },
-        "removeTrusted": "Supprimer",
         "revoke": "Déconnecter",
         "sourceLabel": {
           "builtin": "Intégré",
@@ -2593,7 +2571,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Téléchargements, plugins et mises à jour de l’application uniquement",
         "enable": "Activer le proxy",
-        "hidePassword": "Masquer le mot de passe",
         "host": "Adresse du serveur",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importer depuis le système",
@@ -2610,7 +2587,6 @@
         "scopeUpdateTrackers": "Mises à jour des listes de trackers",
         "scopes": "Utiliser le proxy pour",
         "server": "Serveur",
-        "showPassword": "Afficher le mot de passe",
         "title": "Proxy",
         "user": "Nom d’utilisateur",
         "scopePlugins": "Installation et mise à jour des plugins",

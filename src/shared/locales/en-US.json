@@ -126,7 +126,6 @@
     "minimize": "Minimize",
     "maximize": "Maximize",
     "restore": "Restore",
-    "close": "Close",
     "toggleSidebar": "Toggle sidebar",
     "newTask": "New task",
     "sidebarTitle": "Sidebar",
@@ -325,7 +324,6 @@
         },
         "loading": "Loading transfer data",
         "unavailable": "Transfer data unavailable",
-        "retry": "Retry",
         "updated": "Updated {{time}}",
         "outOfDate": "Data may be out of date",
         "totalLabel": "{{scope}} transfer total: {{value}}"
@@ -377,7 +375,6 @@
         "more": "+{{count}} more",
         "loading": "Loading tasks",
         "unavailable": "Tasks unavailable",
-        "retry": "Retry",
         "empty": {
           "active": "No active tasks",
           "failed": "No failed tasks",
@@ -394,9 +391,6 @@
         "action": "Configure",
         "addTile": "Add",
         "addTitle": "Add a tile",
-        "apply": "Apply",
-        "cancel": "Cancel",
-        "reset": "Reset",
         "drag": "Drag tile",
         "removeTile": "Remove tile",
         "resizeTile": "Resize tile",
@@ -443,8 +437,7 @@
         "expandHint": "Expand the window to configure Dashboard layout."
       },
       "errors": {
-        "tileFailed": "{{tile}}: render failed",
-        "retry": "Retry"
+        "tileFailed": "{{tile}}: render failed"
       },
       "speedLimit": {
         "title": "Speed Limit",
@@ -597,7 +590,6 @@
         "noTasksCta": "Press + to add one",
         "noMatchFilter": "No tasks match this filter",
         "noMatchSearch": "No tasks match “{{query}}”",
-        "clearSearch": "Clear search",
         "unavailable": "Tasks unavailable",
         "motion": {
           "open": "Tune glass motion",
@@ -628,7 +620,6 @@
         "natMapping": "NAT mapping",
         "natUnavailable": "Automatic mapping unavailable",
         "natUnavailableDesc": "Doesn’t affect link downloads. BT connections may be limited.",
-        "natRetry": "Retry",
         "natDisable": "Turn off NAT mapping",
         "natSettings": "Network settings",
         "natHelp": "Network guide"
@@ -678,7 +669,6 @@
           "lifetimeEmpty": "Lifetime history is not available yet.",
           "noTraffic": "No network traffic right now.",
           "unavailable": "Lifetime activity is unavailable.",
-          "retry": "Retry",
           "notAvailable": "Not available",
           "stale": {
             "short": "Stale data.",
@@ -761,8 +751,6 @@
           "loadFailed": "Failed to load trackers: {{reason}}",
           "action": {
             "edit": "Edit",
-            "save": "Save",
-            "cancel": "Cancel",
             "sync": "Sync",
             "delete": "Delete tracker"
           },
@@ -817,7 +805,6 @@
         "moveQueueDown": "Move Down in Queue",
         "moveQueueUp": "Move Up in Queue",
         "resume": "Resume",
-        "retry": "Retry",
         "openFolder": "Open folder",
         "copyUrl": "Copy URL",
         "copyUrls": "Copy URLs",
@@ -829,7 +816,6 @@
         "selectFiles": "Select files",
         "remove": "Remove",
         "removeConfirmWithFiles": "Also delete the downloaded file(s) from disk",
-        "cancel": "Cancel",
         "batchPartial": "{{ok}} succeeded, {{failed}} failed",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Stop seeding",
@@ -1412,7 +1398,6 @@
         "errorTitle": "Couldn’t update Motrix",
         "errorDescription": "Check your connection and try again.",
         "error": "Update failed: {{message}}",
-        "retry": "Retry",
         "automaticChecks": "Check automatically",
         "automaticChecksDescription": "When Motrix opens",
         "automaticChecksError": "Couldn’t save this setting",
@@ -1702,8 +1687,6 @@
         "authDesc": "Turn on if your proxy requires a username and password.",
         "user": "Username",
         "password": "Password",
-        "showPassword": "Show password",
-        "hidePassword": "Hide password",
         "bypass": "Connect directly to",
         "bypassDesc": "One domain, IP or CIDR per line. Start with . to match subdomains only. File downloads don’t support * wildcards.",
         "bypassScopeNote": "Downloads, plugins, and app updates only",
@@ -1869,7 +1852,6 @@
         "headerId": "Extension ID",
         "headerBrowser": "Browser",
         "headerSource": "Source",
-        "removeTrusted": "Remove",
         "sourceLabel": {
           "builtin": "Built-in",
           "userAdded": "Added",
@@ -2265,7 +2247,6 @@
     "window": {
       "title": "Window",
       "reload": "Reload",
-      "close": "Close",
       "minimize": "Minimize",
       "zoom": "Zoom",
       "toggleFullscreen": "Toggle Full Screen",
@@ -2535,7 +2516,6 @@
       "actionFailed": "The action could not be completed."
     },
     "searchNoMatch": "No plugins match “{{query}}”",
-    "clearSearch": "Clear search",
     "tone": {
       "safe": "Looks safe",
       "review": "Needs review",
@@ -2842,7 +2822,6 @@
       "localConsent": "Your choice will be saved on this device.",
       "agree": "Agree & Continue",
       "quit": "Quit",
-      "retry": "Retry",
       "saveFailed": "Couldn’t save your consent. Check disk space and try again."
     }
   },
@@ -2893,7 +2872,6 @@
     "signOut": "Sign Out…",
     "back": "Back",
     "serverUnavailable": "The server is unavailable. Your session has not been signed out.",
-    "retry": "Retry",
     "actionFailed": "The action could not be completed. Check the connection and try again.",
     "clearTitle": "Clear stopped task records?",
     "clearDescription": "Remove completed, failed, and removed task records captured when this dialog opened. Downloaded files stay on disk.",
@@ -2937,7 +2915,6 @@
     "fallback": "The requested folder is unavailable. Showing {{path}}.",
     "refreshAfterCreateFailed": "The folder was created, but the list could not be refreshed.",
     "unknownOutcome": "Creation could not be confirmed. Refresh to check before creating another folder here.",
-    "retry": "Retry",
     "errors": {
       "invalidPath": "Enter a valid absolute folder path.",
       "outsideRoots": "This folder is outside the allowed locations.",
@@ -3007,7 +2984,6 @@
     "emptyFavorites": "No favorite folders",
     "emptyRecent": "No recent folders",
     "loading": "Loading directories…",
-    "retry": "Retry",
     "limitHint": "You can save up to {{count}} favorite folders.",
     "pickerFailed": "The folder picker could not be opened. Try again.",
     "close": "Close",

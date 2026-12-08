@@ -353,7 +353,7 @@ export function TaskActionsMenu({
             <DropdownMenuItem
               onClick={(event) => void actions.onRetry({ alt: event.altKey })}
             >
-              {t('panel.downloads.action.retry')}
+              {t('common.retry')}
             </DropdownMenuItem>
           )}
           {actions.redownloadCount > 0 && (

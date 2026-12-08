@@ -22,6 +22,15 @@ export const mediaSettingsSchema = z.object({
   ytdlpMaxHeight: ytdlpMaxHeightSchema.catch(null),
 })
 
+// 兼容旧版快照，保留两个新增媒体选择字段的可选性
+export type MediaSettings = Omit<
+  z.infer<typeof mediaSettingsSchema>,
+  'selectBeforeDownload' | 'autoDownloadAfterSelectionTimeout'
+> & {
+  selectBeforeDownload?: boolean
+  autoDownloadAfterSelectionTimeout?: boolean
+}
+
 export const DEFAULT_MEDIA_SETTINGS = mediaSettingsSchema.parse({})
 
 export const mediaSettingsInputSchema = settingsInputObject(

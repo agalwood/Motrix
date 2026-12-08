@@ -125,7 +125,6 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "還原",
-    "close": "關閉",
     "toggleSidebar": "切換側邊欄",
     "newTask": "新增任務",
     "sidebarTitle": "側邊欄",
@@ -324,7 +323,6 @@
         },
         "loading": "正在載入傳輸資料",
         "unavailable": "無法取得傳輸資料",
-        "retry": "重試",
         "updated": "更新於 {{time}}",
         "outOfDate": "資料可能不是最新的",
         "totalLabel": "{{scope}}傳輸總量：{{value}}"
@@ -376,7 +374,6 @@
         "more": "還有 {{count}} 項",
         "loading": "正在載入任務",
         "unavailable": "無法取得任務",
-        "retry": "重試",
         "empty": {
           "active": "沒有進行中的任務",
           "failed": "沒有失敗的任務",
@@ -393,9 +390,6 @@
         "action": "設定",
         "addTile": "新增",
         "addTitle": "新增磚塊",
-        "apply": "套用",
-        "cancel": "取消",
-        "reset": "重設",
         "drag": "拖曳磚塊",
         "removeTile": "移除磚塊",
         "resizeTile": "調整磚塊大小",
@@ -442,8 +436,7 @@
         "expandHint": "請放大視窗以設定儀表板版面。"
       },
       "errors": {
-        "tileFailed": "{{tile}}：轉譯失敗",
-        "retry": "重試"
+        "tileFailed": "{{tile}}：轉譯失敗"
       },
       "speedLimit": {
         "title": "速度限制",
@@ -594,7 +587,6 @@
         "noTasksCta": "按下 + 新增任務",
         "noMatchFilter": "沒有符合此篩選條件的任務",
         "noMatchSearch": "沒有符合「{{query}}」的任務",
-        "clearSearch": "清除搜尋",
         "unavailable": "無法取得任務",
         "motion": {
           "open": "調整玻璃動態效果",
@@ -625,7 +617,6 @@
         "natMapping": "NAT 對應",
         "natUnavailable": "自動對應未建立",
         "natUnavailableDesc": "一般下載不受影響，BT 連線可能受限。",
-        "natRetry": "重試",
         "natDisable": "關閉連接埠對應",
         "natSettings": "網路設定",
         "natHelp": "最佳化網路"
@@ -675,7 +666,6 @@
           "lifetimeEmpty": "尚無法取得累計歷程記錄。",
           "noTraffic": "目前沒有網路流量。",
           "unavailable": "無法取得累計活動資料。",
-          "retry": "重試",
           "notAvailable": "無法使用",
           "stale": {
             "short": "資料已過期。",
@@ -752,8 +742,6 @@
           "loadFailed": "無法載入 Tracker: {{reason}}",
           "action": {
             "edit": "編輯",
-            "save": "儲存",
-            "cancel": "取消",
             "sync": "同步",
             "delete": "刪除 Tracker"
           },
@@ -807,7 +795,6 @@
         "moveQueueDown": "在佇列中下移",
         "moveQueueUp": "在佇列中上移",
         "resume": "繼續",
-        "retry": "重試",
         "openFolder": "開啟資料夾",
         "copyUrl": "複製 URL",
         "copyUrls": "複製多個連結",
@@ -819,7 +806,6 @@
         "selectFiles": "選擇檔案",
         "remove": "移除",
         "removeConfirmWithFiles": "同時從磁碟刪除已下載的檔案",
-        "cancel": "取消",
         "batchPartial": "{{ok}} 項成功，{{failed}} 項失敗",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "停止做種",
@@ -1400,7 +1386,6 @@
         "errorTitle": "無法更新 Motrix",
         "errorDescription": "請檢查連線後再試一次。",
         "error": "更新失敗：{{message}}",
-        "retry": "重試",
         "automaticChecks": "自動檢查",
         "automaticChecksDescription": "Motrix 開啟時",
         "automaticChecksError": "無法儲存此設定",
@@ -1690,8 +1675,6 @@
         "authDesc": "代理需要使用者名稱和密碼時開啟。",
         "user": "使用者名稱",
         "password": "密碼",
-        "showPassword": "顯示密碼",
-        "hidePassword": "隱藏密碼",
         "bypass": "不使用代理的位址",
         "bypassDesc": "每行填寫一個網域、IP 或 CIDR。開頭加 . 僅比對子網域。檔案下載不支援 * 萬用字元。",
         "bypassScopeNote": "僅下載檔案、外掛和更新應用程式",
@@ -1857,7 +1840,6 @@
         "headerId": "擴充功能 ID",
         "headerBrowser": "瀏覽器",
         "headerSource": "來源",
-        "removeTrusted": "移除",
         "sourceLabel": {
           "builtin": "內建",
           "userAdded": "已新增",
@@ -2252,7 +2234,6 @@
     "window": {
       "title": "視窗",
       "reload": "重新載入",
-      "close": "關閉",
       "minimize": "最小化",
       "zoom": "縮放",
       "toggleFullscreen": "切換全螢幕",
@@ -2414,7 +2395,6 @@
       "localConsent": "您的選擇會儲存在此裝置上。",
       "agree": "同意並繼續",
       "quit": "結束",
-      "retry": "重試",
       "saveFailed": "無法儲存您的同意設定。請檢查磁碟空間後再試一次。"
     }
   },
@@ -2619,7 +2599,6 @@
       "actionFailed": "無法完成此操作。"
     },
     "searchNoMatch": "沒有符合「{{query}}」的外掛程式",
-    "clearSearch": "清除搜尋",
     "tone": {
       "safe": "大致安全",
       "review": "需要檢閱",
@@ -2873,7 +2852,6 @@
     "signOut": "登出…",
     "back": "返回",
     "serverUnavailable": "暫時無法連線至伺服器。目前工作階段尚未登出。",
-    "retry": "重試",
     "actionFailed": "操作未完成，請檢查連線後重試。",
     "clearTitle": "清空已停止的任務記錄？",
     "clearDescription": "清除此對話框開啟時已完成、失敗或移除的任務記錄，保留磁碟上的下載檔案。",
@@ -2917,7 +2895,6 @@
     "fallback": "要求的資料夾無法使用，目前顯示 {{path}}。",
     "refreshAfterCreateFailed": "資料夾已建立，但無法重新整理清單。",
     "unknownOutcome": "無法確認資料夾是否已建立。請先重新整理確認，再在此處建立其他資料夾。",
-    "retry": "重試",
     "errors": {
       "invalidPath": "請輸入有效的資料夾絕對路徑。",
       "outsideRoots": "此資料夾不在允許的位置範圍內。",
@@ -2987,7 +2964,6 @@
     "emptyFavorites": "尚無常用目錄",
     "emptyRecent": "尚無最近記錄",
     "loading": "正在載入目錄…",
-    "retry": "重試",
     "limitHint": "最多可儲存 {{count}} 個常用目錄。",
     "pickerFailed": "無法開啟資料夾選擇器，請重試。",
     "close": "關閉",

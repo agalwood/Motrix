@@ -125,7 +125,6 @@
     "minimize": "Minimalkan",
     "maximize": "Maksimalkan",
     "restore": "Pulihkan ukuran",
-    "close": "Tutup",
     "toggleSidebar": "Tampilkan atau sembunyikan bilah samping",
     "newTask": "Tugas baru",
     "sidebarTitle": "Bilah samping",
@@ -324,7 +323,6 @@
         },
         "loading": "Memuat data transfer",
         "unavailable": "Data transfer tidak tersedia",
-        "retry": "Coba lagi",
         "updated": "Diperbarui {{time}}",
         "outOfDate": "Data mungkin belum diperbarui",
         "totalLabel": "Total transfer {{scope}}: {{value}}"
@@ -376,7 +374,6 @@
         "more": "+{{count}} lainnya",
         "loading": "Memuat tugas",
         "unavailable": "Tugas tidak tersedia",
-        "retry": "Coba lagi",
         "empty": {
           "active": "Tidak ada tugas aktif",
           "failed": "Tidak ada tugas gagal",
@@ -393,9 +390,6 @@
         "action": "Atur",
         "addTile": "Tambahkan",
         "addTitle": "Tambahkan kartu",
-        "apply": "Terapkan",
-        "cancel": "Batal",
-        "reset": "Atur ulang",
         "drag": "Seret kartu",
         "removeTile": "Hapus kartu",
         "resizeTile": "Ubah ukuran kartu",
@@ -442,8 +436,7 @@
         "expandHint": "Perbesar jendela untuk mengatur tata letak Dasbor."
       },
       "errors": {
-        "tileFailed": "{{tile}}: gagal ditampilkan",
-        "retry": "Coba lagi"
+        "tileFailed": "{{tile}}: gagal ditampilkan"
       },
       "speedLimit": {
         "title": "Batas kecepatan",
@@ -594,7 +587,6 @@
         "noTasksCta": "Tekan + untuk menambahkan unduhan",
         "noMatchFilter": "Tidak ada tugas yang cocok dengan filter ini",
         "noMatchSearch": "Tidak ada tugas yang cocok dengan “{{query}}”",
-        "clearSearch": "Hapus pencarian",
         "unavailable": "Tugas tidak tersedia",
         "motion": {
           "open": "Atur gerakan kaca",
@@ -625,7 +617,6 @@
         "natMapping": "Pemetaan NAT",
         "natUnavailable": "Pemetaan otomatis tidak tersedia",
         "natUnavailableDesc": "Tidak memengaruhi unduhan tautan. Koneksi BT mungkin terbatas.",
-        "natRetry": "Coba lagi",
         "natDisable": "Nonaktifkan pemetaan NAT",
         "natSettings": "Pengaturan jaringan",
         "natHelp": "Panduan jaringan"
@@ -675,7 +666,6 @@
           "lifetimeEmpty": "Riwayat sepanjang waktu belum tersedia.",
           "noTraffic": "Tidak ada lalu lintas jaringan saat ini.",
           "unavailable": "Aktivitas sepanjang waktu tidak tersedia.",
-          "retry": "Coba lagi",
           "notAvailable": "Tidak tersedia",
           "stale": {
             "short": "Data belum diperbarui.",
@@ -752,8 +742,6 @@
           "loadFailed": "Gagal memuat pelacak: {{reason}}",
           "action": {
             "edit": "Edit",
-            "save": "Simpan",
-            "cancel": "Batal",
             "sync": "Sinkronkan",
             "delete": "Hapus pelacak"
           },
@@ -807,7 +795,6 @@
         "moveQueueDown": "Turunkan dalam antrean",
         "moveQueueUp": "Naikkan dalam antrean",
         "resume": "Lanjutkan",
-        "retry": "Coba lagi",
         "openFolder": "Buka folder",
         "copyUrl": "Salin URL",
         "copyUrls": "Salin URL",
@@ -819,7 +806,6 @@
         "selectFiles": "Pilih berkas",
         "remove": "Hapus",
         "removeConfirmWithFiles": "Hapus juga berkas unduhan dari disk",
-        "cancel": "Batal",
         "batchPartial": "{{ok}} berhasil, {{failed}} gagal",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Hentikan seeding",
@@ -1400,7 +1386,6 @@
         "errorTitle": "Motrix tidak dapat diperbarui",
         "errorDescription": "Periksa koneksi dan coba lagi.",
         "error": "Pembaruan gagal: {{message}}",
-        "retry": "Coba lagi",
         "automaticChecks": "Periksa secara otomatis",
         "automaticChecksDescription": "Saat Motrix dibuka",
         "automaticChecksError": "Pengaturan ini tidak dapat disimpan",
@@ -1690,8 +1675,6 @@
         "authDesc": "Aktifkan jika proxy memerlukan nama pengguna dan kata sandi.",
         "user": "Nama pengguna",
         "password": "Kata sandi",
-        "showPassword": "Tampilkan kata sandi",
-        "hidePassword": "Sembunyikan kata sandi",
         "bypass": "Hubungkan langsung ke",
         "bypassDesc": "Satu domain, IP, atau CIDR per baris. Awali dengan . untuk mencocokkan subdomain saja. Unduhan berkas tidak mendukung karakter pengganti *.",
         "bypassScopeNote": "Hanya unduhan, plugin, dan pembaruan aplikasi",
@@ -1857,7 +1840,6 @@
         "headerId": "ID ekstensi",
         "headerBrowser": "Browser",
         "headerSource": "Sumber",
-        "removeTrusted": "Hapus",
         "sourceLabel": {
           "builtin": "Bawaan",
           "userAdded": "Ditambahkan",
@@ -2252,7 +2234,6 @@
     "window": {
       "title": "Jendela",
       "reload": "Muat ulang",
-      "close": "Tutup",
       "minimize": "Minimalkan",
       "zoom": "Zoom",
       "toggleFullscreen": "Aktifkan atau nonaktifkan layar penuh",
@@ -2518,7 +2499,6 @@
       "actionFailed": "Tindakan tidak dapat diselesaikan."
     },
     "searchNoMatch": "Tidak ada plugin yang cocok dengan “{{query}}”",
-    "clearSearch": "Hapus pencarian",
     "tone": {
       "safe": "Tampak aman",
       "review": "Perlu ditinjau",
@@ -2823,7 +2803,6 @@
       "localConsent": "Pilihan Anda akan disimpan di perangkat ini.",
       "agree": "Setuju dan lanjutkan",
       "quit": "Keluar",
-      "retry": "Coba lagi",
       "saveFailed": "Persetujuan Anda tidak dapat disimpan. Periksa ruang penyimpanan dan coba lagi."
     }
   },
@@ -2873,7 +2852,6 @@
     "signOut": "Keluar dari sesi…",
     "back": "Kembali",
     "serverUnavailable": "Server tidak tersedia. Sesi Anda belum diakhiri.",
-    "retry": "Coba lagi",
     "actionFailed": "Tindakan tidak dapat diselesaikan. Periksa koneksi dan coba lagi.",
     "clearTitle": "Hapus catatan tugas yang sudah berhenti?",
     "clearDescription": "Hapus catatan tugas selesai, gagal, dan dihapus yang tercatat saat dialog ini dibuka. Berkas yang telah diunduh tetap tersimpan di disk.",
@@ -2917,7 +2895,6 @@
     "fallback": "Folder yang diminta tidak tersedia. Menampilkan {{path}}.",
     "refreshAfterCreateFailed": "Folder telah dibuat, tetapi daftar tidak dapat dimuat ulang.",
     "unknownOutcome": "Pembuatan folder belum dapat dikonfirmasi. Muat ulang untuk memeriksa sebelum membuat folder lain di sini.",
-    "retry": "Coba lagi",
     "errors": {
       "invalidPath": "Masukkan jalur folder absolut yang valid.",
       "outsideRoots": "Folder ini berada di luar lokasi yang diizinkan.",
@@ -2987,7 +2964,6 @@
     "emptyFavorites": "Tidak ada folder favorit",
     "emptyRecent": "Tidak ada folder terbaru",
     "loading": "Memuat direktori…",
-    "retry": "Coba lagi",
     "limitHint": "Anda dapat menyimpan hingga {{count}} folder favorit.",
     "pickerFailed": "Pemilih folder tidak dapat dibuka. Coba lagi.",
     "close": "Tutup",

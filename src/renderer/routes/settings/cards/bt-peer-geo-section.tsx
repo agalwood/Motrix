@@ -1,5 +1,8 @@
+import {
+  SettingsSelectField,
+  SettingsSwitchField,
+} from '@renderer/components/settings-kit/settings-fields'
 import { SettingsFormRow } from '@renderer/components/settings-kit/settings-form-row'
-import { SettingsSelectTrigger } from '@renderer/components/settings-kit/settings-select-trigger'
 import { Button } from '@renderer/components/ui/button'
 import {
   FormControl,
@@ -8,15 +11,7 @@ import {
   FormLabel,
 } from '@renderer/components/ui/form'
 import { Input } from '@renderer/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectValue,
-} from '@renderer/components/ui/select'
 import { Spinner } from '@renderer/components/ui/spinner'
-import { Switch } from '@renderer/components/ui/switch'
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { useGeoIPStatus } from '@renderer/hooks/use-geoip-status'
 import type { GeoIPSource } from '@shared/types/geoip'
@@ -99,28 +94,11 @@ export function BtPeerGeoSection({
       </h3>
 
       <div className="space-y-4">
-        <FormField
+        <SettingsSwitchField
           control={form.control}
           name="geoip.enabled"
-          render={({ field }) => (
-            <SettingsFormRow>
-              <div className="space-y-1">
-                <FormLabel>{t('settings.bittorrent.geoip.enable')}</FormLabel>
-                <FormDescription className="text-xs">
-                  {t('settings.bittorrent.geoip.enableDesc')}
-                </FormDescription>
-              </div>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={(v) => {
-                    const next = Boolean(v)
-                    field.onChange(next)
-                  }}
-                />
-              </FormControl>
-            </SettingsFormRow>
-          )}
+          label={t('settings.bittorrent.geoip.enable')}
+          description={t('settings.bittorrent.geoip.enableDesc')}
         />
 
         <div className="flex items-center justify-between gap-4">
@@ -171,47 +149,14 @@ export function BtPeerGeoSection({
           </p>
         )}
 
-        <FormField
+        <SettingsSelectField
           control={form.control}
           name="geoip.source"
-          render={({ field }) => (
-            <SettingsFormRow>
-              <div className="space-y-1">
-                <FormLabel>{t('settings.bittorrent.geoip.source')}</FormLabel>
-                <FormDescription className="text-xs">
-                  {t('settings.bittorrent.geoip.sourceDesc')}
-                </FormDescription>
-              </div>
-              <FormControl>
-                <Select
-                  items={sourceOptions}
-                  value={field.value}
-                  onValueChange={(value) => {
-                    if (value === null) return
-                    field.onChange(value)
-                  }}
-                  disabled={!enabled}
-                >
-                  <SettingsSelectTrigger className="min-w-56 max-w-80">
-                    <SelectValue />
-                  </SettingsSelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {sourceOptions.map(({ disabled, label, value }) => (
-                        <SelectItem
-                          key={value}
-                          value={value}
-                          disabled={disabled}
-                        >
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </FormControl>
-            </SettingsFormRow>
-          )}
+          label={t('settings.bittorrent.geoip.source')}
+          description={t('settings.bittorrent.geoip.sourceDesc')}
+          items={sourceOptions}
+          disabled={!enabled}
+          triggerClassName="min-w-56 max-w-80"
         />
 
         {(source === 'custom' || form.formState.errors.geoip?.customUrl) && (
@@ -238,9 +183,6 @@ export function BtPeerGeoSection({
                       'settings.bittorrent.geoip.customUrlPlaceholder'
                     )}
                     {...field}
-                    onChange={(e) => {
-                      field.onChange(e)
-                    }}
                   />
                 </FormControl>
               </SettingsFormRow>
@@ -248,31 +190,12 @@ export function BtPeerGeoSection({
           />
         )}
 
-        <FormField
+        <SettingsSwitchField
           control={form.control}
           name="geoip.autoUpdate"
-          render={({ field }) => (
-            <SettingsFormRow>
-              <div className="space-y-1">
-                <FormLabel>
-                  {t('settings.bittorrent.geoip.autoUpdate')}
-                </FormLabel>
-                <FormDescription className="text-xs">
-                  {t('settings.bittorrent.geoip.autoUpdateDesc')}
-                </FormDescription>
-              </div>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  disabled={!enabled}
-                  onCheckedChange={(v) => {
-                    const next = Boolean(v)
-                    field.onChange(next)
-                  }}
-                />
-              </FormControl>
-            </SettingsFormRow>
-          )}
+          label={t('settings.bittorrent.geoip.autoUpdate')}
+          description={t('settings.bittorrent.geoip.autoUpdateDesc')}
+          disabled={!enabled}
         />
       </div>
     </section>

@@ -127,7 +127,6 @@
     "minimize": "Riduci a icona",
     "maximize": "Ingrandisci",
     "restore": "Ripristina",
-    "close": "Chiudi",
     "toggleSidebar": "Mostra o nascondi la barra laterale",
     "newTask": "Nuova attività",
     "sidebarTitle": "Barra laterale",
@@ -326,7 +325,6 @@
         },
         "loading": "Caricamento dei dati di trasferimento",
         "unavailable": "Dati di trasferimento non disponibili",
-        "retry": "Riprova",
         "updated": "Aggiornato {{time}}",
         "outOfDate": "I dati potrebbero non essere aggiornati",
         "totalLabel": "Totale trasferimenti ({{scope}}): {{value}}"
@@ -378,7 +376,6 @@
         "more": "Altre: +{{count}}",
         "loading": "Caricamento delle attività",
         "unavailable": "Attività non disponibili",
-        "retry": "Riprova",
         "empty": {
           "active": "Nessuna attività attiva",
           "failed": "Nessuna attività non riuscita",
@@ -395,9 +392,6 @@
         "action": "Configura",
         "addTile": "Aggiungi",
         "addTitle": "Aggiungi riquadro",
-        "apply": "Applica",
-        "cancel": "Annulla",
-        "reset": "Ripristina",
         "drag": "Trascina riquadro",
         "removeTile": "Rimuovi riquadro",
         "resizeTile": "Ridimensiona riquadro",
@@ -444,8 +438,7 @@
         "expandHint": "Allarga la finestra per configurare la disposizione della panoramica."
       },
       "errors": {
-        "tileFailed": "{{tile}}: visualizzazione non riuscita",
-        "retry": "Riprova"
+        "tileFailed": "{{tile}}: visualizzazione non riuscita"
       },
       "speedLimit": {
         "title": "Limite di velocità",
@@ -600,7 +593,6 @@
         "noTasksCta": "Premi + per aggiungerne uno",
         "noMatchFilter": "Nessuna attività corrisponde a questo filtro",
         "noMatchSearch": "Nessuna attività corrisponde a “{{query}}”",
-        "clearSearch": "Cancella ricerca",
         "unavailable": "Attività non disponibili",
         "motion": {
           "open": "Regola movimento del vetro",
@@ -631,7 +623,6 @@
         "natMapping": "Mappatura NAT",
         "natUnavailable": "Mappatura automatica non disponibile",
         "natUnavailableDesc": "Non influisce sui download da link. Le connessioni BT potrebbero essere limitate.",
-        "natRetry": "Riprova",
         "natDisable": "Disattiva mappatura NAT",
         "natSettings": "Impostazioni di rete",
         "natHelp": "Guida alla rete"
@@ -681,7 +672,6 @@
           "lifetimeEmpty": "La cronologia completa non è ancora disponibile.",
           "noTraffic": "Nessun traffico di rete al momento.",
           "unavailable": "Le attività dall’inizio non sono disponibili.",
-          "retry": "Riprova",
           "notAvailable": "Non disponibile",
           "stale": {
             "short": "Dati non aggiornati.",
@@ -770,8 +760,6 @@
           "loadFailed": "Impossibile caricare i tracker: {{reason}}",
           "action": {
             "edit": "Modifica",
-            "save": "Salva",
-            "cancel": "Annulla",
             "sync": "Sincronizza",
             "delete": "Elimina tracker"
           },
@@ -827,7 +815,6 @@
         "moveQueueDown": "Sposta in basso nella coda",
         "moveQueueUp": "Sposta in alto nella coda",
         "resume": "Riprendi",
-        "retry": "Riprova",
         "openFolder": "Apri cartella",
         "copyUrl": "Copia URL",
         "copyUrls": "Copia URL",
@@ -839,7 +826,6 @@
         "selectFiles": "Seleziona file",
         "remove": "Rimuovi",
         "removeConfirmWithFiles": "Elimina anche i file scaricati dal disco",
-        "cancel": "Annulla",
         "batchPartial": "Riuscite: {{ok}}, non riuscite: {{failed}}",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Interrompi seeding",
@@ -1424,7 +1410,6 @@
         "errorTitle": "Impossibile aggiornare Motrix",
         "errorDescription": "Controlla la connessione e riprova.",
         "error": "Aggiornamento non riuscito: {{message}}",
-        "retry": "Riprova",
         "automaticChecks": "Cerca automaticamente",
         "automaticChecksDescription": "All’apertura di Motrix",
         "automaticChecksError": "Impossibile salvare questa impostazione",
@@ -1714,8 +1699,6 @@
         "authDesc": "Attiva se il proxy richiede un nome utente e una password.",
         "user": "Nome utente",
         "password": "Password",
-        "showPassword": "Mostra password",
-        "hidePassword": "Nascondi password",
         "bypass": "Connetti direttamente a",
         "bypassDesc": "Un dominio, IP o CIDR per riga. Inizia con . per includere solo i sottodomini. I download di file non supportano il carattere jolly *.",
         "bypassScopeNote": "Solo download, plugin e aggiornamenti dell’app",
@@ -1881,7 +1864,6 @@
         "headerId": "ID estensione",
         "headerBrowser": "Browser",
         "headerSource": "Origine",
-        "removeTrusted": "Rimuovi",
         "sourceLabel": {
           "builtin": "Integrata",
           "userAdded": "Aggiunta",
@@ -2278,7 +2260,6 @@
     "window": {
       "title": "Finestra",
       "reload": "Ricarica",
-      "close": "Chiudi",
       "minimize": "Riduci a icona",
       "zoom": "Zoom",
       "toggleFullscreen": "Attiva o disattiva schermo intero",
@@ -2552,7 +2533,6 @@
       "actionFailed": "Impossibile completare l’operazione."
     },
     "searchNoMatch": "Nessun plugin corrisponde a “{{query}}”",
-    "clearSearch": "Cancella ricerca",
     "tone": {
       "safe": "Sembra sicuro",
       "review": "Richiede verifica",
@@ -2861,7 +2841,6 @@
       "localConsent": "La tua scelta verrà salvata su questo dispositivo.",
       "agree": "Accetta e continua",
       "quit": "Esci",
-      "retry": "Riprova",
       "saveFailed": "Impossibile salvare il consenso. Controlla lo spazio sul disco e riprova."
     }
   },
@@ -2913,7 +2892,6 @@
     "signOut": "Disconnetti…",
     "back": "Indietro",
     "serverUnavailable": "Il server non è disponibile. La sessione non è stata chiusa.",
-    "retry": "Riprova",
     "actionFailed": "Impossibile completare l’operazione. Controlla la connessione e riprova.",
     "clearTitle": "Cancellare i record delle attività terminate?",
     "clearDescription": "Rimuove i record delle attività completate, non riuscite e rimosse presenti all’apertura di questa finestra. I file scaricati rimangono sul disco.",
@@ -2957,7 +2935,6 @@
     "fallback": "La cartella richiesta non è disponibile. Visualizzazione di {{path}}.",
     "refreshAfterCreateFailed": "La cartella è stata creata, ma non è stato possibile aggiornare l’elenco.",
     "unknownOutcome": "Impossibile confermare la creazione. Aggiorna per verificare prima di creare un’altra cartella qui.",
-    "retry": "Riprova",
     "errors": {
       "invalidPath": "Inserisci un percorso assoluto valido per la cartella.",
       "outsideRoots": "Questa cartella si trova al di fuori delle posizioni consentite.",
@@ -3027,7 +3004,6 @@
     "emptyFavorites": "Nessuna cartella preferita",
     "emptyRecent": "Nessuna cartella recente",
     "loading": "Caricamento delle cartelle…",
-    "retry": "Riprova",
     "limitHint": "Puoi salvare fino a {{count}} cartelle preferite.",
     "pickerFailed": "Impossibile aprire il selettore di cartelle. Riprova.",
     "close": "Chiudi",

@@ -125,7 +125,6 @@
     "minimize": "최소화",
     "maximize": "최대화",
     "restore": "이전 크기로",
-    "close": "닫기",
     "toggleSidebar": "사이드바 표시 전환",
     "newTask": "새 작업",
     "sidebarTitle": "사이드바",
@@ -324,7 +323,6 @@
         },
         "loading": "전송 데이터를 불러오는 중",
         "unavailable": "전송 데이터를 사용할 수 없음",
-        "retry": "다시 시도",
         "updated": "{{time}}에 업데이트됨",
         "outOfDate": "최신 데이터가 아닐 수 있습니다",
         "totalLabel": "{{scope}} 총 전송량: {{value}}"
@@ -376,7 +374,6 @@
         "more": "{{count}}개 더 보기",
         "loading": "작업을 불러오는 중",
         "unavailable": "작업을 사용할 수 없음",
-        "retry": "다시 시도",
         "empty": {
           "active": "진행 중인 작업 없음",
           "failed": "실패한 작업 없음",
@@ -393,9 +390,6 @@
         "action": "구성",
         "addTile": "추가",
         "addTitle": "타일 추가",
-        "apply": "적용",
-        "cancel": "취소",
-        "reset": "초기화",
         "drag": "타일 끌기",
         "removeTile": "타일 제거",
         "resizeTile": "타일 크기 조절",
@@ -442,8 +436,7 @@
         "expandHint": "대시보드 레이아웃을 구성하려면 창을 넓히세요."
       },
       "errors": {
-        "tileFailed": "{{tile}}: 표시 실패",
-        "retry": "다시 시도"
+        "tileFailed": "{{tile}}: 표시 실패"
       },
       "speedLimit": {
         "title": "속도 제한",
@@ -594,7 +587,6 @@
         "noTasksCta": "+를 눌러 추가하세요",
         "noMatchFilter": "이 필터에 맞는 작업이 없습니다",
         "noMatchSearch": "“{{query}}”와(과) 일치하는 작업이 없습니다",
-        "clearSearch": "검색 지우기",
         "unavailable": "작업을 사용할 수 없음",
         "motion": {
           "open": "유리 동작 효과 조정",
@@ -625,7 +617,6 @@
         "natMapping": "NAT 매핑",
         "natUnavailable": "자동 매핑을 사용할 수 없음",
         "natUnavailableDesc": "링크 다운로드에는 영향을 주지 않습니다. BT 연결은 제한될 수 있습니다.",
-        "natRetry": "다시 시도",
         "natDisable": "NAT 매핑 끄기",
         "natSettings": "네트워크 설정",
         "natHelp": "네트워크 가이드"
@@ -675,7 +666,6 @@
           "lifetimeEmpty": "아직 전체 기간 기록을 사용할 수 없습니다.",
           "noTraffic": "현재 네트워크 트래픽이 없습니다.",
           "unavailable": "전체 기간 활동을 사용할 수 없습니다.",
-          "retry": "다시 시도",
           "notAvailable": "사용할 수 없음",
           "stale": {
             "short": "오래된 데이터입니다.",
@@ -752,8 +742,6 @@
           "loadFailed": "트래커를 불러오지 못했습니다: {{reason}}",
           "action": {
             "edit": "편집",
-            "save": "저장",
-            "cancel": "취소",
             "sync": "동기화",
             "delete": "트래커 삭제"
           },
@@ -807,7 +795,6 @@
         "moveQueueDown": "대기열에서 아래로 이동",
         "moveQueueUp": "대기열에서 위로 이동",
         "resume": "재개",
-        "retry": "다시 시도",
         "openFolder": "폴더 열기",
         "copyUrl": "URL 복사",
         "copyUrls": "URL 복사",
@@ -819,7 +806,6 @@
         "selectFiles": "파일 선택",
         "remove": "제거",
         "removeConfirmWithFiles": "다운로드한 파일도 디스크에서 삭제",
-        "cancel": "취소",
         "batchPartial": "{{ok}}개 성공, {{failed}}개 실패",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "시딩 중지",
@@ -1400,7 +1386,6 @@
         "errorTitle": "Motrix를 업데이트하지 못했습니다",
         "errorDescription": "연결 상태를 확인하고 다시 시도하세요.",
         "error": "업데이트 실패: {{message}}",
-        "retry": "다시 시도",
         "automaticChecks": "자동으로 확인",
         "automaticChecksDescription": "Motrix를 열 때",
         "automaticChecksError": "이 설정을 저장하지 못했습니다",
@@ -1690,8 +1675,6 @@
         "authDesc": "프록시에 사용자 이름과 비밀번호가 필요하면 켜세요.",
         "user": "사용자 이름",
         "password": "비밀번호",
-        "showPassword": "비밀번호 표시",
-        "hidePassword": "비밀번호 숨기기",
         "bypass": "직접 연결할 대상",
         "bypassDesc": "한 줄에 도메인, IP 또는 CIDR 하나를 입력하세요. 하위 도메인만 일치시키려면 .으로 시작하세요. 파일 다운로드에서는 * 와일드카드를 지원하지 않습니다.",
         "bypassScopeNote": "다운로드, 플러그인 및 앱 업데이트에만 적용",
@@ -1857,7 +1840,6 @@
         "headerId": "확장 프로그램 ID",
         "headerBrowser": "브라우저",
         "headerSource": "출처",
-        "removeTrusted": "제거",
         "sourceLabel": {
           "builtin": "기본 제공",
           "userAdded": "직접 추가",
@@ -2252,7 +2234,6 @@
     "window": {
       "title": "윈도우",
       "reload": "새로고침",
-      "close": "닫기",
       "minimize": "최소화",
       "zoom": "확대/축소",
       "toggleFullscreen": "전체 화면 전환",
@@ -2518,7 +2499,6 @@
       "actionFailed": "작업을 완료하지 못했습니다."
     },
     "searchNoMatch": "“{{query}}”와(과) 일치하는 플러그인이 없습니다",
-    "clearSearch": "검색 지우기",
     "tone": {
       "safe": "안전해 보임",
       "review": "검토 필요",
@@ -2823,7 +2803,6 @@
       "localConsent": "선택한 내용은 이 기기에 저장됩니다.",
       "agree": "동의하고 계속",
       "quit": "종료",
-      "retry": "다시 시도",
       "saveFailed": "동의 여부를 저장하지 못했습니다. 디스크 공간을 확인하고 다시 시도하세요."
     }
   },
@@ -2873,7 +2852,6 @@
     "signOut": "로그아웃…",
     "back": "뒤로",
     "serverUnavailable": "서버에 연결할 수 없습니다. 세션은 로그아웃되지 않았습니다.",
-    "retry": "다시 시도",
     "actionFailed": "작업을 완료하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.",
     "clearTitle": "중지된 작업 기록을 지우시겠습니까?",
     "clearDescription": "이 대화상자를 열었을 때의 완료, 실패, 제거된 작업 기록을 지웁니다. 다운로드한 파일은 디스크에 남아 있습니다.",
@@ -2917,7 +2895,6 @@
     "fallback": "요청한 폴더를 사용할 수 없어 {{path}}을(를) 표시합니다.",
     "refreshAfterCreateFailed": "폴더를 만들었지만 목록을 새로고침하지 못했습니다.",
     "unknownOutcome": "폴더 생성 여부를 확인하지 못했습니다. 여기에 다른 폴더를 만들기 전에 새로고침하여 확인하세요.",
-    "retry": "다시 시도",
     "errors": {
       "invalidPath": "올바른 폴더 절대 경로를 입력하세요.",
       "outsideRoots": "이 폴더는 허용된 위치를 벗어납니다.",
@@ -2987,7 +2964,6 @@
     "emptyFavorites": "즐겨찾는 폴더 없음",
     "emptyRecent": "최근 폴더 없음",
     "loading": "폴더를 불러오는 중…",
-    "retry": "다시 시도",
     "limitHint": "즐겨찾는 폴더는 최대 {{count}}개까지 저장할 수 있습니다.",
     "pickerFailed": "폴더 선택 창을 열지 못했습니다. 다시 시도하세요.",
     "close": "닫기",

@@ -125,7 +125,6 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "还原",
-    "close": "关闭",
     "toggleSidebar": "切换边栏",
     "newTask": "新建任务",
     "sidebarTitle": "侧边栏",
@@ -324,7 +323,6 @@
         },
         "loading": "正在加载传输数据",
         "unavailable": "无法获取传输数据",
-        "retry": "重试",
         "updated": "更新于 {{time}}",
         "outOfDate": "数据可能已过期",
         "totalLabel": "{{scope}}传输总量：{{value}}"
@@ -376,7 +374,6 @@
         "more": "另有 {{count}} 项",
         "loading": "正在加载任务",
         "unavailable": "无法获取任务",
-        "retry": "重试",
         "empty": {
           "active": "暂无活跃任务",
           "failed": "暂无失败任务",
@@ -393,9 +390,6 @@
         "action": "配置",
         "addTile": "添加",
         "addTitle": "添加卡片",
-        "apply": "应用",
-        "cancel": "取消",
-        "reset": "重置",
         "drag": "拖拽卡片",
         "removeTile": "移除卡片",
         "resizeTile": "调整卡片大小",
@@ -442,8 +436,7 @@
         "expandHint": "扩大窗口后可配置仪表板布局。"
       },
       "errors": {
-        "tileFailed": "{{tile}}：渲染出错",
-        "retry": "重试"
+        "tileFailed": "{{tile}}：渲染出错"
       },
       "speedLimit": {
         "title": "限速",
@@ -594,7 +587,6 @@
         "noTasksCta": "点击 + 添加一个",
         "noMatchFilter": "没有任务匹配此筛选",
         "noMatchSearch": "没有任务匹配「{{query}}」",
-        "clearSearch": "清除搜索",
         "unavailable": "任务暂不可用",
         "motion": {
           "open": "调节玻璃动效",
@@ -625,7 +617,6 @@
         "natMapping": "NAT 映射",
         "natUnavailable": "自动映射未建立",
         "natUnavailableDesc": "普通下载不受影响，BT 连接可能受限。",
-        "natRetry": "重试",
         "natDisable": "关闭端口映射",
         "natSettings": "网络设置",
         "natHelp": "优化网络"
@@ -675,7 +666,6 @@
           "lifetimeEmpty": "全程历史暂不可用。",
           "noTraffic": "当前没有网络流量。",
           "unavailable": "全程活动暂不可用。",
-          "retry": "重试",
           "notAvailable": "不可用",
           "stale": {
             "short": "数据可能已过期。",
@@ -771,8 +761,6 @@
           "loadFailed": "加载 trackers 失败：{{reason}}",
           "action": {
             "edit": "编辑",
-            "save": "保存",
-            "cancel": "取消",
             "sync": "同步",
             "delete": "删除 tracker"
           },
@@ -807,7 +795,6 @@
         "moveQueueDown": "在队列中下移",
         "moveQueueUp": "在队列中上移",
         "resume": "继续",
-        "retry": "重试",
         "openFolder": "打开文件夹",
         "copyUrl": "复制链接",
         "copyUrls": "复制多个链接",
@@ -819,7 +806,6 @@
         "selectFiles": "选择文件",
         "remove": "移除…",
         "removeConfirmWithFiles": "同时从磁盘删除下载的文件",
-        "cancel": "取消",
         "batchPartial": "{{ok}} 成功，{{failed}} 失败",
         "singleTaskFailed": "{{name}}：{{reason}}",
         "stopSeeding": "停止做种",
@@ -1366,7 +1352,6 @@
         "errorTitle": "无法更新 Motrix",
         "errorDescription": "请检查网络连接，然后重试。",
         "error": "更新失败：{{message}}",
-        "retry": "重试",
         "automaticChecks": "自动检查更新",
         "automaticChecksDescription": "Motrix 启动时",
         "automaticChecksError": "无法保存此设置",
@@ -1690,8 +1675,6 @@
         "authDesc": "代理需要用户名和密码时开启。",
         "user": "用户名",
         "password": "密码",
-        "showPassword": "显示密码",
-        "hidePassword": "隐藏密码",
         "bypass": "不使用代理的地址",
         "bypassDesc": "每行填写一个域名、IP 或 CIDR。开头加 . 仅匹配子域名。文件下载不支持 * 通配符。",
         "bypassScopeNote": "仅下载文件、插件和更新应用",
@@ -1857,7 +1840,6 @@
         "headerId": "扩展 ID",
         "headerBrowser": "浏览器",
         "headerSource": "来源",
-        "removeTrusted": "移除",
         "sourceLabel": {
           "builtin": "内置",
           "userAdded": "已添加",
@@ -2243,7 +2225,6 @@
     "window": {
       "title": "窗口",
       "reload": "重新加载",
-      "close": "关闭",
       "minimize": "最小化",
       "zoom": "缩放",
       "toggleFullscreen": "切换全屏",
@@ -2518,7 +2499,6 @@
       "actionFailed": "操作未能完成。"
     },
     "searchNoMatch": "没有与「{{query}}」匹配的插件",
-    "clearSearch": "清除搜索",
     "tone": {
       "safe": "运行正常",
       "review": "需要确认",
@@ -2823,7 +2803,6 @@
       "localConsent": "您的选择将保存在本机。",
       "agree": "同意并继续",
       "quit": "退出",
-      "retry": "重试",
       "saveFailed": "未能保存同意记录，请检查磁盘空间后重试。"
     }
   },
@@ -2873,7 +2852,6 @@
     "signOut": "退出登录…",
     "back": "返回",
     "serverUnavailable": "暂时无法连接服务器。当前会话尚未退出。",
-    "retry": "重试",
     "actionFailed": "操作未完成，请检查连接后重试。",
     "clearTitle": "清空已停止的任务记录？",
     "clearDescription": "清除此对话框打开时已完成、失败或移除的任务记录，保留磁盘上的下载文件。",
@@ -2917,7 +2895,6 @@
     "fallback": "请求的文件夹不可用，正在显示 {{path}}。",
     "refreshAfterCreateFailed": "文件夹已创建，但未能刷新列表。",
     "unknownOutcome": "无法确认文件夹是否已创建。请先刷新检查，再在此处创建其他文件夹。",
-    "retry": "重试",
     "errors": {
       "invalidPath": "请输入有效的文件夹绝对路径。",
       "outsideRoots": "此文件夹不在允许的位置范围内。",
@@ -2987,7 +2964,6 @@
     "emptyFavorites": "暂无常用目录",
     "emptyRecent": "暂无最近记录",
     "loading": "正在加载目录…",
-    "retry": "重试",
     "limitHint": "最多可保存 {{count}} 个常用目录。",
     "pickerFailed": "无法打开文件夹选择器，请重试。",
     "close": "关闭",

@@ -128,7 +128,6 @@
     "minimize": "Minimalizuj",
     "maximize": "Maksymalizuj",
     "restore": "Przywróć",
-    "close": "Zamknij",
     "toggleSidebar": "Pokaż lub ukryj pasek boczny",
     "newTask": "Nowe zadanie",
     "sidebarTitle": "Pasek boczny",
@@ -327,7 +326,6 @@
         },
         "loading": "Wczytywanie danych transferu",
         "unavailable": "Dane transferu są niedostępne",
-        "retry": "Spróbuj ponownie",
         "updated": "Zaktualizowano {{time}}",
         "outOfDate": "Dane mogą być nieaktualne",
         "totalLabel": "Łączny transfer ({{scope}}): {{value}}"
@@ -379,7 +377,6 @@
         "more": "Pozostałe: +{{count}}",
         "loading": "Wczytywanie zadań",
         "unavailable": "Zadania niedostępne",
-        "retry": "Spróbuj ponownie",
         "empty": {
           "active": "Brak aktywnych zadań",
           "failed": "Brak nieudanych zadań",
@@ -396,9 +393,6 @@
         "action": "Konfiguruj",
         "addTile": "Dodaj",
         "addTitle": "Dodaj kafelek",
-        "apply": "Zastosuj",
-        "cancel": "Anuluj",
-        "reset": "Przywróć",
         "drag": "Przeciągnij kafelek",
         "removeTile": "Usuń kafelek",
         "resizeTile": "Zmień rozmiar kafelka",
@@ -445,8 +439,7 @@
         "expandHint": "Powiększ okno, aby skonfigurować układ przeglądu."
       },
       "errors": {
-        "tileFailed": "{{tile}}: nie udało się wyświetlić",
-        "retry": "Spróbuj ponownie"
+        "tileFailed": "{{tile}}: nie udało się wyświetlić"
       },
       "speedLimit": {
         "title": "Limit prędkości",
@@ -603,7 +596,6 @@
         "noTasksCta": "Naciśnij +, aby dodać pobieranie",
         "noMatchFilter": "Żadne zadania nie pasują do tego filtra",
         "noMatchSearch": "Żadne zadania nie pasują do „{{query}}”",
-        "clearSearch": "Wyczyść wyszukiwanie",
         "unavailable": "Zadania niedostępne",
         "motion": {
           "open": "Dostosuj ruch szkła",
@@ -634,7 +626,6 @@
         "natMapping": "Mapowanie NAT",
         "natUnavailable": "Automatyczne mapowanie niedostępne",
         "natUnavailableDesc": "Nie wpływa na pobieranie z linków. Połączenia BT mogą być ograniczone.",
-        "natRetry": "Spróbuj ponownie",
         "natDisable": "Wyłącz mapowanie NAT",
         "natSettings": "Ustawienia sieci",
         "natHelp": "Poradnik sieciowy"
@@ -684,7 +675,6 @@
           "lifetimeEmpty": "Pełna historia nie jest jeszcze dostępna.",
           "noTraffic": "Obecnie brak ruchu sieciowego.",
           "unavailable": "Aktywność od początku jest niedostępna.",
-          "retry": "Spróbuj ponownie",
           "notAvailable": "Niedostępne",
           "stale": {
             "short": "Nieaktualne dane.",
@@ -779,8 +769,6 @@
           "loadFailed": "Nie udało się wczytać trackerów: {{reason}}",
           "action": {
             "edit": "Edytuj",
-            "save": "Zapisz",
-            "cancel": "Anuluj",
             "sync": "Synchronizuj",
             "delete": "Usuń tracker"
           },
@@ -837,7 +825,6 @@
         "moveQueueDown": "Przesuń w dół kolejki",
         "moveQueueUp": "Przesuń w górę kolejki",
         "resume": "Wznów",
-        "retry": "Spróbuj ponownie",
         "openFolder": "Otwórz folder",
         "copyUrl": "Kopiuj adres URL",
         "copyUrls": "Kopiuj adresy URL",
@@ -849,7 +836,6 @@
         "selectFiles": "Wybierz pliki",
         "remove": "Usuń",
         "removeConfirmWithFiles": "Usuń także pobrane pliki z dysku",
-        "cancel": "Anuluj",
         "batchPartial": "Ukończone operacje: {{ok}}, nieudane: {{failed}}",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Zatrzymaj udostępnianie",
@@ -1436,7 +1422,6 @@
         "errorTitle": "Nie udało się zaktualizować Motrix",
         "errorDescription": "Sprawdź połączenie i spróbuj ponownie.",
         "error": "Aktualizacja nie powiodła się: {{message}}",
-        "retry": "Spróbuj ponownie",
         "automaticChecks": "Sprawdzaj automatycznie",
         "automaticChecksDescription": "Przy otwieraniu Motrix",
         "automaticChecksError": "Nie udało się zapisać tego ustawienia",
@@ -1726,8 +1711,6 @@
         "authDesc": "Włącz, jeśli proxy wymaga nazwy użytkownika i hasła.",
         "user": "Nazwa użytkownika",
         "password": "Hasło",
-        "showPassword": "Pokaż hasło",
-        "hidePassword": "Ukryj hasło",
         "bypass": "Łącz bezpośrednio z",
         "bypassDesc": "Jedna domena, adres IP lub CIDR w wierszu. Zacznij od ., aby dopasować tylko subdomeny. Pobieranie plików nie obsługuje symbolu wieloznacznego *.",
         "bypassScopeNote": "Tylko pobieranie, wtyczki i aktualizacje aplikacji",
@@ -1893,7 +1876,6 @@
         "headerId": "ID rozszerzenia",
         "headerBrowser": "Przeglądarka",
         "headerSource": "Źródło",
-        "removeTrusted": "Usuń",
         "sourceLabel": {
           "builtin": "Wbudowane",
           "userAdded": "Dodane",
@@ -2291,7 +2273,6 @@
     "window": {
       "title": "Okno",
       "reload": "Wczytaj ponownie",
-      "close": "Zamknij",
       "minimize": "Minimalizuj",
       "zoom": "Powiększ",
       "toggleFullscreen": "Włącz lub wyłącz pełny ekran",
@@ -2569,7 +2550,6 @@
       "actionFailed": "Nie udało się ukończyć działania."
     },
     "searchNoMatch": "Brak wtyczek pasujących do „{{query}}”",
-    "clearSearch": "Wyczyść wyszukiwanie",
     "tone": {
       "safe": "Wygląda bezpiecznie",
       "review": "Wymaga sprawdzenia",
@@ -2880,7 +2860,6 @@
       "localConsent": "Twój wybór zostanie zapisany na tym urządzeniu.",
       "agree": "Zgadzam się i kontynuuję",
       "quit": "Zakończ",
-      "retry": "Spróbuj ponownie",
       "saveFailed": "Nie udało się zapisać zgody. Sprawdź wolne miejsce na dysku i spróbuj ponownie."
     }
   },
@@ -2933,7 +2912,6 @@
     "signOut": "Wyloguj…",
     "back": "Wstecz",
     "serverUnavailable": "Serwer jest niedostępny. Nie wylogowano Cię z sesji.",
-    "retry": "Spróbuj ponownie",
     "actionFailed": "Nie udało się wykonać operacji. Sprawdź połączenie i spróbuj ponownie.",
     "clearTitle": "Wyczyścić zapisy zatrzymanych zadań?",
     "clearDescription": "Usuń zapisy zadań ukończonych, nieudanych i usuniętych, zarejestrowane w chwili otwarcia tego okna. Pobrane pliki pozostaną na dysku.",
@@ -2977,7 +2955,6 @@
     "fallback": "Żądany folder jest niedostępny. Wyświetlono {{path}}.",
     "refreshAfterCreateFailed": "Folder został utworzony, ale nie udało się odświeżyć listy.",
     "unknownOutcome": "Nie udało się potwierdzić utworzenia. Odśwież i sprawdź wynik, zanim utworzysz tutaj kolejny folder.",
-    "retry": "Spróbuj ponownie",
     "errors": {
       "invalidPath": "Wpisz prawidłową bezwzględną ścieżkę folderu.",
       "outsideRoots": "Ten folder znajduje się poza dozwolonymi lokalizacjami.",
@@ -3047,7 +3024,6 @@
     "emptyFavorites": "Brak ulubionych folderów",
     "emptyRecent": "Brak ostatnich folderów",
     "loading": "Wczytywanie folderów…",
-    "retry": "Spróbuj ponownie",
     "limitHint": "Maksymalna liczba ulubionych folderów: {{count}}.",
     "pickerFailed": "Nie udało się otworzyć okna wyboru folderu. Spróbuj ponownie.",
     "close": "Zamknij",

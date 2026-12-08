@@ -126,7 +126,6 @@
     "minimize": "Minimieren",
     "maximize": "Maximieren",
     "restore": "Wiederherstellen",
-    "close": "Schließen",
     "toggleSidebar": "Seitenleiste ein-/ausblenden",
     "newTask": "Neue Aufgabe",
     "sidebarTitle": "Seitenleiste",
@@ -325,7 +324,6 @@
         },
         "loading": "Übertragungsdaten werden geladen",
         "unavailable": "Übertragungsdaten nicht verfügbar",
-        "retry": "Erneut versuchen",
         "updated": "Aktualisiert: {{time}}",
         "outOfDate": "Die Daten sind möglicherweise veraltet",
         "totalLabel": "Übertragungsvolumen ({{scope}}): {{value}}"
@@ -377,7 +375,6 @@
         "more": "+{{count}} weitere",
         "loading": "Aufgaben werden geladen",
         "unavailable": "Aufgaben nicht verfügbar",
-        "retry": "Erneut versuchen",
         "empty": {
           "active": "Keine aktiven Aufgaben",
           "failed": "Keine fehlgeschlagenen Aufgaben",
@@ -394,9 +391,6 @@
         "action": "Anpassen",
         "addTile": "Hinzufügen",
         "addTitle": "Kachel hinzufügen",
-        "apply": "Übernehmen",
-        "cancel": "Abbrechen",
-        "reset": "Zurücksetzen",
         "drag": "Kachel verschieben",
         "removeTile": "Kachel entfernen",
         "resizeTile": "Kachelgröße ändern",
@@ -443,8 +437,7 @@
         "expandHint": "Vergrößern Sie das Fenster, um das Layout der Übersicht anzupassen."
       },
       "errors": {
-        "tileFailed": "{{tile}}: Darstellung fehlgeschlagen",
-        "retry": "Erneut versuchen"
+        "tileFailed": "{{tile}}: Darstellung fehlgeschlagen"
       },
       "speedLimit": {
         "title": "Geschwindigkeitslimit",
@@ -597,7 +590,6 @@
         "noTasksCta": "Mit + einen Download hinzufügen",
         "noMatchFilter": "Keine Aufgaben entsprechen diesem Filter",
         "noMatchSearch": "Keine Aufgaben entsprechen „{{query}}“",
-        "clearSearch": "Suche leeren",
         "unavailable": "Aufgaben nicht verfügbar",
         "motion": {
           "open": "Glasanimation anpassen",
@@ -628,7 +620,6 @@
         "natMapping": "NAT-Weiterleitung",
         "natUnavailable": "Automatische Weiterleitung nicht verfügbar",
         "natUnavailableDesc": "Downloads über Links sind nicht betroffen. BT-Verbindungen können eingeschränkt sein.",
-        "natRetry": "Erneut versuchen",
         "natDisable": "NAT-Weiterleitung ausschalten",
         "natSettings": "Netzwerkeinstellungen",
         "natHelp": "Netzwerkanleitung"
@@ -678,7 +669,6 @@
           "lifetimeEmpty": "Der Gesamtverlauf ist noch nicht verfügbar.",
           "noTraffic": "Derzeit kein Netzwerkverkehr.",
           "unavailable": "Die Gesamtaktivität ist nicht verfügbar.",
-          "retry": "Erneut versuchen",
           "notAvailable": "Nicht verfügbar",
           "stale": {
             "short": "Veraltete Daten.",
@@ -761,8 +751,6 @@
           "loadFailed": "Tracker konnten nicht geladen werden: {{reason}}",
           "action": {
             "edit": "Bearbeiten",
-            "save": "Speichern",
-            "cancel": "Abbrechen",
             "sync": "Synchronisieren",
             "delete": "Tracker löschen"
           },
@@ -817,7 +805,6 @@
         "moveQueueDown": "In Warteschlange nach unten",
         "moveQueueUp": "In Warteschlange nach oben",
         "resume": "Fortsetzen",
-        "retry": "Erneut versuchen",
         "openFolder": "Ordner öffnen",
         "copyUrl": "URL kopieren",
         "copyUrls": "URLs kopieren",
@@ -829,7 +816,6 @@
         "selectFiles": "Dateien auswählen",
         "remove": "Entfernen",
         "removeConfirmWithFiles": "Auch die heruntergeladenen Dateien vom Datenträger löschen",
-        "cancel": "Abbrechen",
         "batchPartial": "{{ok}} erfolgreich, {{failed}} fehlgeschlagen",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Seeding stoppen",
@@ -1412,7 +1398,6 @@
         "errorTitle": "Motrix konnte nicht aktualisiert werden",
         "errorDescription": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
         "error": "Update fehlgeschlagen: {{message}}",
-        "retry": "Erneut versuchen",
         "automaticChecks": "Automatisch prüfen",
         "automaticChecksDescription": "Beim Start von Motrix",
         "automaticChecksError": "Diese Einstellung konnte nicht gespeichert werden",
@@ -1702,8 +1687,6 @@
         "authDesc": "Aktivieren, wenn Ihr Proxy einen Benutzernamen und ein Passwort erfordert.",
         "user": "Benutzername",
         "password": "Passwort",
-        "showPassword": "Passwort anzeigen",
-        "hidePassword": "Passwort ausblenden",
         "bypass": "Direkt verbinden mit",
         "bypassDesc": "Eine Domain, IP-Adresse oder CIDR-Angabe pro Zeile. Mit . beginnen, um nur Subdomains zu erfassen. Datei-Downloads unterstützen keine *-Platzhalter.",
         "bypassScopeNote": "Nur Downloads, Plugins und App-Updates",
@@ -1869,7 +1852,6 @@
         "headerId": "Erweiterungs-ID",
         "headerBrowser": "Browser",
         "headerSource": "Quelle",
-        "removeTrusted": "Entfernen",
         "sourceLabel": {
           "builtin": "Integriert",
           "userAdded": "Hinzugefügt",
@@ -2265,7 +2247,6 @@
     "window": {
       "title": "Fenster",
       "reload": "Neu laden",
-      "close": "Schließen",
       "minimize": "Minimieren",
       "zoom": "Zoomen",
       "toggleFullscreen": "Vollbild ein-/ausschalten",
@@ -2535,7 +2516,6 @@
       "actionFailed": "Die Aktion konnte nicht abgeschlossen werden."
     },
     "searchNoMatch": "Keine Plugins entsprechen „{{query}}“",
-    "clearSearch": "Suche leeren",
     "tone": {
       "safe": "Wirkt sicher",
       "review": "Prüfung erforderlich",
@@ -2842,7 +2822,6 @@
       "localConsent": "Ihre Auswahl wird auf diesem Gerät gespeichert.",
       "agree": "Zustimmen und fortfahren",
       "quit": "Beenden",
-      "retry": "Erneut versuchen",
       "saveFailed": "Ihre Zustimmung konnte nicht gespeichert werden. Prüfen Sie den freien Speicherplatz und versuchen Sie es erneut."
     }
   },
@@ -2893,7 +2872,6 @@
     "signOut": "Abmelden…",
     "back": "Zurück",
     "serverUnavailable": "Der Server ist nicht erreichbar. Sie wurden nicht abgemeldet.",
-    "retry": "Erneut versuchen",
     "actionFailed": "Die Aktion konnte nicht abgeschlossen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
     "clearTitle": "Beendete Aufgabeneinträge löschen?",
     "clearDescription": "Entfernt die Einträge abgeschlossener, fehlgeschlagener und entfernter Aufgaben, die beim Öffnen dieses Dialogs erfasst wurden. Heruntergeladene Dateien bleiben auf dem Datenträger.",
@@ -2937,7 +2915,6 @@
     "fallback": "Der angeforderte Ordner ist nicht verfügbar. Angezeigt wird {{path}}.",
     "refreshAfterCreateFailed": "Der Ordner wurde erstellt, aber die Liste konnte nicht aktualisiert werden.",
     "unknownOutcome": "Die Erstellung konnte nicht bestätigt werden. Aktualisieren Sie die Liste zur Überprüfung, bevor Sie hier einen weiteren Ordner erstellen.",
-    "retry": "Erneut versuchen",
     "errors": {
       "invalidPath": "Geben Sie einen gültigen absoluten Ordnerpfad ein.",
       "outsideRoots": "Dieser Ordner liegt außerhalb der zulässigen Speicherorte.",
@@ -3007,7 +2984,6 @@
     "emptyFavorites": "Keine bevorzugten Ordner",
     "emptyRecent": "Keine zuletzt verwendeten Ordner",
     "loading": "Ordner werden geladen…",
-    "retry": "Erneut versuchen",
     "limitHint": "Sie können bis zu {{count}} bevorzugte Ordner speichern.",
     "pickerFailed": "Die Ordnerauswahl konnte nicht geöffnet werden. Versuchen Sie es erneut.",
     "close": "Schließen",

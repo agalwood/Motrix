@@ -1,4 +1,3 @@
-import type { NatSettings } from '@shared/types/settings'
 import { z } from 'zod'
 import { settingsInputObject } from './settings-input'
 
@@ -37,6 +36,8 @@ export const natSettingsSchema = z.object({
   autoDiagnostic: z.boolean().catch(false),
   diagnosticIntervalSec: z.number().int().min(300).max(86400).catch(3600),
 })
+
+export type NatSettings = z.infer<typeof natSettingsSchema>
 
 export const DEFAULT_NAT_SETTINGS: NatSettings = natSettingsSchema.parse({})
 

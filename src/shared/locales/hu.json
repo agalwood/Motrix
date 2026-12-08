@@ -126,7 +126,6 @@
     "minimize": "Kis méretre",
     "maximize": "Teljes méretre",
     "restore": "Visszaállítás",
-    "close": "Bezárás",
     "toggleSidebar": "Oldalsáv megjelenítése vagy elrejtése",
     "newTask": "Új feladat",
     "sidebarTitle": "Oldalsáv",
@@ -325,7 +324,6 @@
         },
         "loading": "Adatforgalmi adatok betöltése",
         "unavailable": "Az adatforgalmi adatok nem érhetők el",
-        "retry": "Újrapróbálás",
         "updated": "Frissítve: {{time}}",
         "outOfDate": "Az adatok elavultak lehetnek",
         "totalLabel": "Adatforgalom — {{scope}}: {{value}}"
@@ -377,7 +375,6 @@
         "more": "+{{count}} további",
         "loading": "Feladatok betöltése",
         "unavailable": "A feladatok nem érhetők el",
-        "retry": "Újrapróbálás",
         "empty": {
           "active": "Nincsenek aktív feladatok",
           "failed": "Nincsenek sikertelen feladatok",
@@ -394,9 +391,6 @@
         "action": "Testreszabás",
         "addTile": "Hozzáadás",
         "addTitle": "Csempe hozzáadása",
-        "apply": "Alkalmaz",
-        "cancel": "Mégse",
-        "reset": "Visszaállítás",
         "drag": "Csempe áthelyezése",
         "removeTile": "Csempe eltávolítása",
         "resizeTile": "Csempe átméretezése",
@@ -443,8 +437,7 @@
         "expandHint": "Nagyítsd meg az ablakot az Áttekintés elrendezésének testreszabásához."
       },
       "errors": {
-        "tileFailed": "{{tile}}: a megjelenítés sikertelen",
-        "retry": "Újrapróbálás"
+        "tileFailed": "{{tile}}: a megjelenítés sikertelen"
       },
       "speedLimit": {
         "title": "Sebességkorlát",
@@ -597,7 +590,6 @@
         "noTasksCta": "Új letöltéshez nyomd meg a + gombot",
         "noMatchFilter": "Nincs a szűrőnek megfelelő feladat",
         "noMatchSearch": "Nincs a(z) „{{query}}” keresésnek megfelelő feladat",
-        "clearSearch": "Keresés törlése",
         "unavailable": "A feladatok nem érhetők el",
         "motion": {
           "open": "Vizuális effektek finomhangolása",
@@ -628,7 +620,6 @@
         "natMapping": "NAT-portleképezés",
         "natUnavailable": "Az automatikus portleképezés nem érhető el",
         "natUnavailableDesc": "A közvetlen hivatkozásokról történő letöltést nem érinti. A BT-kapcsolatok korlátozottak lehetnek.",
-        "natRetry": "Újrapróbálás",
         "natDisable": "NAT-portleképezés kikapcsolása",
         "natSettings": "Hálózati beállítások",
         "natHelp": "Hálózati útmutató"
@@ -678,7 +669,6 @@
           "lifetimeEmpty": "Még nem érhetők el a teljes időszak előzményei.",
           "noTraffic": "Jelenleg nincs hálózati adatforgalom.",
           "unavailable": "A teljes időszak aktivitási adatai nem érhetők el.",
-          "retry": "Újrapróbálás",
           "notAvailable": "Nem érhető el",
           "stale": {
             "short": "Elavult adatok.",
@@ -761,8 +751,6 @@
           "loadFailed": "A trackerek betöltése sikertelen: {{reason}}",
           "action": {
             "edit": "Szerkesztés",
-            "save": "Mentés",
-            "cancel": "Mégse",
             "sync": "Szinkronizálás",
             "delete": "Tracker törlése"
           },
@@ -817,7 +805,6 @@
         "moveQueueDown": "Lejjebb a várakozási sorban",
         "moveQueueUp": "Feljebb a várakozási sorban",
         "resume": "Folytatás",
-        "retry": "Újrapróbálás",
         "openFolder": "Mappa megnyitása",
         "copyUrl": "URL másolása",
         "copyUrls": "URL-ek másolása",
@@ -829,7 +816,6 @@
         "selectFiles": "Fájlok kiválasztása",
         "remove": "Eltávolítás",
         "removeConfirmWithFiles": "A letöltött fájlok törlése a lemezről is",
-        "cancel": "Mégse",
         "batchPartial": "{{ok}} sikeres, {{failed}} sikertelen",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Visszaosztás leállítása",
@@ -1412,7 +1398,6 @@
         "errorTitle": "A Motrix frissítése sikertelen",
         "errorDescription": "Ellenőrizd a kapcsolatot, majd próbáld újra.",
         "error": "A frissítés sikertelen: {{message}}",
-        "retry": "Újrapróbálás",
         "automaticChecks": "Automatikus ellenőrzés",
         "automaticChecksDescription": "A Motrix indulásakor",
         "automaticChecksError": "A beállítást nem sikerült menteni",
@@ -1702,8 +1687,6 @@
         "authDesc": "Kapcsold be, ha a proxy felhasználónevet és jelszót igényel.",
         "user": "Felhasználónév",
         "password": "Jelszó",
-        "showPassword": "Jelszó megjelenítése",
-        "hidePassword": "Jelszó elrejtése",
         "bypass": "Közvetlen kapcsolódás ezekhez",
         "bypassDesc": "Soronként egy domain, IP-cím vagy CIDR-tartomány. Kezdő ponttal csak az aldomainekre illeszkedik. Fájlletöltésnél a * helyettesítő karakter nem támogatott.",
         "bypassScopeNote": "Csak letöltések, bővítmények és alkalmazásfrissítések",
@@ -1869,7 +1852,6 @@
         "headerId": "Bővítményazonosító",
         "headerBrowser": "Böngésző",
         "headerSource": "Forrás",
-        "removeTrusted": "Eltávolítás",
         "sourceLabel": {
           "builtin": "Beépített",
           "userAdded": "Hozzáadott",
@@ -2265,7 +2247,6 @@
     "window": {
       "title": "Ablak",
       "reload": "Újratöltés",
-      "close": "Bezárás",
       "minimize": "Kis méretre",
       "zoom": "Nagyítás",
       "toggleFullscreen": "Teljes képernyő be-/kikapcsolása",
@@ -2535,7 +2516,6 @@
       "actionFailed": "A művelet nem hajtható végre."
     },
     "searchNoMatch": "Nincs a(z) „{{query}}” keresésnek megfelelő bővítmény",
-    "clearSearch": "Keresés törlése",
     "tone": {
       "safe": "Biztonságosnak tűnik",
       "review": "Áttekintést igényel",
@@ -2842,7 +2822,6 @@
       "localConsent": "A választásodat ezen az eszközön mentjük.",
       "agree": "Elfogadom és folytatom",
       "quit": "Kilépés",
-      "retry": "Újrapróbálás",
       "saveFailed": "Nem sikerült menteni a hozzájárulásodat. Ellenőrizd a szabad lemezterületet, majd próbáld újra."
     }
   },
@@ -2893,7 +2872,6 @@
     "signOut": "Kijelentkezés…",
     "back": "Vissza",
     "serverUnavailable": "A szerver nem érhető el. A munkamenetből nem történt kijelentkezés.",
-    "retry": "Újrapróbálás",
     "actionFailed": "A művelet nem hajtható végre. Ellenőrizd a kapcsolatot, majd próbáld újra.",
     "clearTitle": "Törlöd a leállított feladatok rekordjait?",
     "clearDescription": "Eltávolítja a párbeszédablak megnyitásakor rögzített befejezett, sikertelen és eltávolított feladatrekordokat. A letöltött fájlok a lemezen maradnak.",
@@ -2937,7 +2915,6 @@
     "fallback": "A kért mappa nem érhető el. Megjelenítve: {{path}}.",
     "refreshAfterCreateFailed": "A mappa létrejött, de a listát nem sikerült frissíteni.",
     "unknownOutcome": "A létrehozás eredménye nem erősíthető meg. Újabb mappa létrehozása előtt frissítsd a nézetet.",
-    "retry": "Újrapróbálás",
     "errors": {
       "invalidPath": "Adj meg érvényes abszolút mappaelérési utat.",
       "outsideRoots": "Ez a mappa az engedélyezett helyeken kívül található.",
@@ -3007,7 +2984,6 @@
     "emptyFavorites": "Nincsenek kedvenc mappák",
     "emptyRecent": "Nincsenek legutóbbi mappák",
     "loading": "Mappák betöltése…",
-    "retry": "Újrapróbálás",
     "limitHint": "Legfeljebb {{count}} kedvenc mappát menthetsz.",
     "pickerFailed": "A mappaválasztót nem sikerült megnyitni. Próbáld újra.",
     "close": "Bezárás",
