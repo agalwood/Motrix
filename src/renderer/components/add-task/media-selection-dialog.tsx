@@ -10,7 +10,11 @@ import type {
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { MediaCard, MediaOptions } from './media-options'
+import {
+  isMediaQualityChoiceAvailable,
+  MediaCard,
+  MediaOptions,
+} from './media-options'
 
 function useWaiting(catalogId?: string) {
   const [items, setItems] = useState<MediaWaitingItem[]>([])
@@ -69,7 +73,7 @@ export function MediaSelectionPanel({
   const canConfirm =
     current?.phase === 'ready' &&
     !!current.catalog &&
-    (choice.height !== null || current.catalog.defaultAvailable !== false)
+    isMediaQualityChoiceAvailable(current.catalog, choice)
   const currentId = current?.id
   useEffect(() => {
     if (currentId && currentId !== selected) select(currentId)

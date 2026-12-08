@@ -57,6 +57,31 @@ function makeDeps(
 }
 
 describe('pauseTask', () => {
+  it('uses the media scheduler barrier even before a segment gid is visible', async () => {
+    const deps = makeDeps({
+      task: {
+        id: 'media',
+        engineTaskId: '',
+        kind: TaskKind.Hls,
+        status: TaskStatus.Downloading,
+      },
+      mediaGids: [],
+    })
+    const pauseMedia = vi.fn(
+      async (_taskId: string, controlGid: (gid: string) => Promise<void>) => {
+        await controlGid('pending-segment')
+        return true
+      }
+    )
+    await pauseTask('media', { ...deps, pauseMedia })
+    expect(pauseMedia).toHaveBeenCalledWith('media', expect.any(Function))
+    expect(deps.adapter.pauseTask).toHaveBeenCalledWith('pending-segment')
+    expect(deps.taskManager.set).toHaveBeenCalledWith(
+      'media',
+      expect.objectContaining({ status: TaskStatus.Paused })
+    )
+  })
+
   it('shares one in-flight pause across callers and releases it on failure', async () => {
     const deps = makeDeps()
     let reject!: (error: Error) => void

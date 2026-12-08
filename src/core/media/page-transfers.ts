@@ -1,5 +1,7 @@
 import { mkdir, mkdtemp } from 'node:fs/promises'
 import path from 'node:path'
+import { BridgeReceiverError } from '@core/bridge-receiver/errors'
+import { HlsDashPipeline } from '@core/bridge-receiver/pipelines/hls-dash-pipeline'
 import { MuxPipeline } from '@core/bridge-receiver/pipelines/mux-pipeline'
 import {
   type SegmentAria2,
@@ -10,6 +12,7 @@ import {
   type MediaCoordinatorDeps,
   MediaTaskCoordinator,
 } from '@core/task/media-task-coordinator'
+import { fetchManifest } from './manifest-fetcher'
 import { assembleSegments } from './segment-assembler'
 import { SegmentDecryptor } from './segment-decryptor'
 
@@ -38,6 +41,14 @@ export function createPageTransfers(
         throw new Error('FFmpeg unavailable')
     },
   })
-  return { coordinator, mux }
+  const hls = new HlsDashPipeline({
+    coordinator,
+    fetchManifest,
+    assertFfmpegAvailable: async () => {
+      if (!(await deps.resolveFfmpegBinaryPath()))
+        throw new BridgeReceiverError('unsupported-kind', 'FFmpeg unavailable')
+    },
+  })
+  return { coordinator, mux, hls }
 }
 export type PageTransfers = ReturnType<typeof createPageTransfers>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { taskCreateRequestSchema } from './add-task'
+import { mediaSourceIdSchema, taskCreateRequestSchema } from './add-task'
 
 export const mediaLanguageSchema = z
   .string()
@@ -23,14 +23,54 @@ export const mediaCatalogSchema = z.object({
   subtitles: z.array(subtitleTrackSchema),
   defaultAvailable: z.boolean().optional(),
   defaultHeight: z.number().int().positive().nullable(),
+  sources: z
+    .array(
+      z.object({
+        id: mediaSourceIdSchema,
+        label: z.string().min(1).max(160),
+        height: z.number().int().min(1).max(16384).optional(),
+      })
+    )
+    .max(64)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length
+    )
+    .optional(),
+  defaultSourceId: mediaSourceIdSchema.optional(),
 })
 export type MediaCatalog = z.infer<typeof mediaCatalogSchema>
-export const mediaChoiceSchema = z.object({
-  height: z.number().int().min(1).max(16384).nullable(),
-  subtitles: z.array(z.string().max(60)).max(1000),
-})
+export const pluginMediaPreviewResultSchema = mediaCatalogSchema
+  .omit({ cover: true })
+  .extend({
+    title: z.string().min(1).max(1024),
+    heights: z.array(z.number().int().min(1).max(16384)).max(32),
+    subtitles: z.array(subtitleTrackSchema).max(0),
+    thumbnailUrl: z.string().max(8192).optional(),
+  })
+  .refine(
+    (value) =>
+      value.defaultHeight === null ||
+      value.heights.includes(value.defaultHeight)
+  )
+  .refine(
+    (value) =>
+      value.defaultSourceId === undefined ||
+      value.sources?.some((source) => source.id === value.defaultSourceId)
+  )
+export const mediaChoiceSchema = z
+  .object({
+    height: z.number().int().min(1).max(16384).nullable(),
+    sourceId: mediaSourceIdSchema.optional(),
+    subtitles: z.array(z.string().max(60)).max(1000),
+  })
+  .refine((value) => value.sourceId === undefined || value.height === null)
 export type MediaChoice = z.infer<typeof mediaChoiceSchema>
 export const mediaPreviewActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('supports'),
+    urls: z.array(z.string().min(1).max(16384)).max(1000),
+    proxy: z.string().max(2048).optional(),
+  }),
   z.object({
     action: z.literal('inspect'),
     id: z.uuid(),

@@ -935,3 +935,96 @@ Critical 或 High finding；评审确认两种语言实质等价，验收期望�
 残余实施风险是平台是否真正支持 held no-follow handle、目录 durability 与原子
 no-replace primitive；规范已要求不支持的平台 fail closed。因此设计评审门禁
 关闭，可以开始实施计划。
+
+## 21. 已解析的原生 HLS 输入
+
+已启用的 `site-resolver` 在声明必需权限 `http` 后，可通过 public
+`<pluginId>.resolve` command 返回 HLS 结果。Desktop 和 Server 使用进程生命周期
+的 media coordinator，browser bridge 或 Server remote Extension 关闭时仍可用。
+此宿主新增契约尚不适用于已发布的
+Motrix 2.5.2 及更早版本。
+
+resolve command 接收 `url`，以及调用方提供的 `cookies`。只有 command 的
+`argsSchema` 声明 `userAgent` 属性时，宿主才传入当前配置的 User-Agent。
+预览选定的高度或来源以 `height` 或 `sourceId` 传递，且只调用声明了对应属性的
+resolve command。未声明这些选择属性的 command 仍可参与自动解析。
+resolve 调用的宿主 timeout 为 35 秒。
+
+```json
+{
+  "kind": "hls",
+  "playlist": "#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n",
+  "baseUrl": "https://media.example/episode/playlist.m3u8",
+  "headers": { "Referer": "https://page.example/episode" },
+  "keyHeaders": { "Authorization": "Bearer example-key-session" },
+  "container": "mp4",
+  "title": "Episode"
+}
+```
+
+`playlist` 是内存中的解码文本，宿主不请求 `baseUrl`；相对媒体、初始化和密钥
+引用均以它为基准解析。可选 `audio: { playlist, baseUrl }` 提供独立音频。
+两个输入必须是带 `#EXT-X-ENDLIST` 的完整 VOD media playlist；插件在交接前
+解析 master。原生 parser 保留标准 byte range 和 AES-128 密钥引用。
+`container` 默认为 `mp4`，也支持 `mkv`、`ts`。
+
+自动插件 HLS 交接只接受一个 URL。显式 yt-dlp 格式提示、手动页面提取和 per-task
+proxy 选择保留原有提取路径，插件 HLS 结果不能覆盖这些选择。
+
+### 可选的媒体预览与来源选择
+
+解析器还可以提供 public `<pluginId>.preview` command。宿主只发现已启用的
+`site-resolver`，且要求必需权限 `http`、public resolve command，以及匹配的
+`hostPermissions`。预览接收 `url`；只有自身的 `argsSchema` 声明 `userAgent`
+属性时才接收宿主当前配置的 User-Agent。返回 `null` 表示不处理该 URL。
+插件预览复用现有媒体预览和选择队列，不依赖 yt-dlp 是否安装或启用；per-task
+proxy 会排除这条插件预览路径。
+
+返回结果使用 `MediaCatalog` metadata，以 `thumbnailUrl` 代替 `cover`。
+必需字段为非空 `title`、`heights`、空 `subtitles` 数组和可为 null 的
+`defaultHeight`。可选字段为 `duration`、`defaultAvailable`、`thumbnailUrl`、
+`sources` 和 `defaultSourceId`。例如：
+
+```json
+{
+  "title": "Episode",
+  "heights": [1080],
+  "subtitles": [],
+  "defaultHeight": 1080,
+  "thumbnailUrl": "https://media.example/episode/cover.jpg",
+  "sources": [
+    { "id": "primary", "label": "Source A", "height": 1080 },
+    { "id": "alternate", "label": "Source B", "height": 1080 }
+  ],
+  "defaultSourceId": "primary"
+}
+```
+
+`defaultHeight` 除非为 `null`，否则必须出现在 `heights` 中。`sources` 最多包含
+64 项，每项具有唯一 ID、非空 label 和可选 height。ID 由 1-64 个 ASCII 字母、
+数字、`_` 或 `-` 组成，且以字母或数字开头；提供 `defaultSourceId` 时，必须指向
+其中一项。宿主按插件的 `hostPermissions` 校验缩略图 URL，并通过现有 cover 路径
+请求图片。
+
+即使多个来源具有相同高度，选择仍保留准确的来源 ID。宿主向 resolve 传入该 ID，
+不会转换为高度；显式来源不可用时，不回退到其他来源或 yt-dlp。catalog 没有命名
+来源时，仍可只按高度选择。
+
+### 原生请求权限与生命周期
+
+宿主从已启用插件的 `hostPermissions` 派生请求权限，并在创建任务前检查所有
+base、初始化分片、分片和密钥 URL。无效或越权 HLS 结果导致创建失败，不回退为
+下载来源页面。请求头大小受限且经过验证；移除协议控制的头，可在授权 URL 范围
+内显式提供 Cookie/Authorization。`keyHeaders` 默认使用 `headers`。传给解析器
+的浏览器 cookies 不会自动转发至媒体主机。
+
+拒绝插件分片及密钥请求重定向。分片要求引擎报告 `HttpRedirectPolicyV1`，并使用
+`max-http-redirect=0`；缺少能力的引擎在发起分片请求前失败。可选 `expiresAt`
+是 Unix 毫秒时间，在新请求、重试和 Resume 前检查；已接受请求可在过期后完成。
+不自动刷新凭证；过期或重试耗尽成为原生任务错误，需要重新解析和提交。
+
+一个原生 HLS parent task 管理下载、进度、队列、有限重试、Pause/Resume、解密
+和 FFmpeg 完成处理。Pause 在确认前冻结调度，包括 pending 引擎准入。解码清单
+及逐文件进度按普通媒体 metadata 保存；请求头、密钥和策略不是持久重放配方。
+沿用现有启动策略：重启后未完成媒体任务转为 Error，需要重新解析和提交。
+此契约不修改 `beforeCreate`，也不向插件开放 extension 专用 `download/submit`。

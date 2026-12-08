@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { BridgeReceiverError } from '@core/bridge-receiver/errors'
+import type { AdaptedResolvedHls } from '@core/bridge-receiver/pipelines/hls-dash-pipeline'
 import type { AdaptedMux } from '@core/bridge-receiver/submit-download-adapter'
 import type { DnsFallbackConsumer } from '@core/engine/aria2/dns-fallback'
 import { dnsModeToAsyncDns } from '@core/engine/aria2/dns-fallback'
@@ -14,6 +15,7 @@ import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createUpdateGeoIPDatabaseHandler } from '@core/geoip/update-geo-ip-database'
 import { getLogger } from '@core/logger'
 import { withMediaToolFetch } from '@core/media/media-tool-fetch'
+import { makeResolveMedia } from '@core/media/page-resolver'
 import type { ManagedYtdlp } from '@core/media/ytdlp/managed-ytdlp'
 import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
 import { publishEngineRestartRequired } from '@core/notifications/engine-restart-required'
@@ -108,6 +110,7 @@ import type { NatManager } from '@motrix/nat'
 import nativeMessagingExtensions from '@shared/config/native-messaging-extensions.json'
 import { AppError, ErrorCode } from '@shared/errors'
 import { EXTERNAL_URLS } from '@shared/external-urls'
+import { classifyMediaUrl } from '@shared/lib/media-url'
 import { Commands } from '@shared/protocol/commands'
 import {
   makeProtocolFailure,
@@ -388,6 +391,13 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     publishTaskUpdateNow,
   } = ctx
 
+  const desktopMediaResolver = makeResolveMedia(
+    pluginRegistry,
+    pluginHost,
+    ytdlpResolveMedia,
+    'desktop',
+    () => settingsManager.getEngine().userAgent
+  )
   const createDeps: CreateTaskDeps = {
     adapter,
     directResourceValidator: new DirectResourceValidatorService(),
@@ -422,28 +432,48 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       await waitForTasksReady?.()
     },
     assertEngineReady: () => supervisor.assertReady(),
-    // Lazy closures over bridgeManager.current so command-registration order
-    // vs bridge bootstrap order never matters. When the bridge is disabled or
-    // not yet started, resolveMedia falls back to the yt-dlp resolver alone —
-    // enough for single-stream media sites, which need no media pipeline.
-    // The bridge's own resolver already composes yt-dlp last, so the fallback
-    // only ever runs when the bridge itself is unavailable.
-    // By design the desktop path passes NO cookie header (2nd arg omitted):
-    // the app has no browser session, so desktop paste gets the site's
-    // public-quality streams.
+    // Khi bridge tắt, desktop vẫn thử plugin trước yt-dlp qua cùng resolver.
     resolveMedia: async (url, cookieHeader, options) => {
-      const resolve = bridgeManager.current?.resolveMedia ?? ytdlpResolveMedia
+      const resolve =
+        bridgeManager.current?.resolveMedia ?? desktopMediaResolver
       const result = await resolve(url, cookieHeader, options)
-      // The desktop handler calls this only for recognized or explicitly selected pages.
-      // If no resolver claims one, submitting it to aria2 would save the page HTML.
+      // Chỉ từ chối HTML khi URL được nhận diện hoặc người dùng chọn extraction.
       return (
         result ??
-        mediaExtractionFailure(
-          settingsManager.getMedia().ytdlpEnabled
-            ? 'no-direct-stream'
-            : 'disabled'
-        )
+        (classifyMediaUrl(url) === 'video-page' ||
+        options?.forcePageExtraction ||
+        options?.exactHeight ||
+        options?.sourceId
+          ? mediaExtractionFailure(
+              settingsManager.getMedia().ytdlpEnabled
+                ? 'no-direct-stream'
+                : 'disabled'
+            )
+          : null)
       )
+    },
+    dispatchHls: async (adapted: AdaptedResolvedHls) => {
+      const pipeline =
+        ctx.pageTransfers?.hls ?? bridgeManager.current?.hlsPipeline
+      if (!pipeline)
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      try {
+        return await pipeline.dispatchResolved(adapted)
+      } catch (error) {
+        if (
+          error instanceof BridgeReceiverError &&
+          error.code === 'unsupported-kind'
+        ) {
+          throw new AppError(
+            ErrorCode.EngineFeatureUnavailable,
+            i18n.t('settings.integration.media.ffmpegRequired')
+          )
+        }
+        throw error
+      }
     },
     // Share the receiver's live FFmpeg check with desktop submissions.
     dispatchMux: async (adapted: AdaptedMux) => {
@@ -495,6 +525,14 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     eventBus,
     log,
     getMediaSegmentGids,
+    pauseMedia: (taskId: string, pauseGid: (gid: string) => Promise<void>) =>
+      ctx.pageTransfers?.coordinator.pause(taskId, pauseGid) ??
+      bridgeManager.current?.pauseMedia?.(taskId, pauseGid) ??
+      Promise.resolve(false),
+    resumeMedia: (taskId: string, resumeGid: (gid: string) => Promise<void>) =>
+      ctx.pageTransfers?.coordinator.resume(taskId, resumeGid) ??
+      bridgeManager.current?.resumeMedia?.(taskId, resumeGid) ??
+      Promise.resolve(false),
     persistTask,
     persistTaskWithOccurrence,
     occurrenceDispatcher,

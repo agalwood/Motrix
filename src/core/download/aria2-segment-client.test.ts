@@ -27,6 +27,9 @@ function makeFakeRpc() {
 
   return {
     rpc: {
+      getVersion: vi.fn(async () => ({
+        enabledFeatures: ['HttpRedirectPolicyV1'],
+      })),
       addUri: vi.fn(
         (uris: string[], options: Record<string, string | string[]>) => {
           addUriCalls.push({ uris, options })
@@ -74,6 +77,83 @@ function makeFakeRpc() {
 }
 
 describe('Aria2SegmentClient', () => {
+  it('keeps task proxy and engine speed for redirect-guarded plugin segments', async () => {
+    const { rpc, addUriCalls, setTellStatus } = makeFakeRpc()
+    setTellStatus(async () => ({
+      completedLength: '100',
+      totalLength: '1000',
+      downloadSpeed: '500',
+    }))
+    const client = new Aria2SegmentClient(rpc, rpc)
+    await client.addUri(['https://cdn.example/part'], {
+      dir: '/tmp',
+      out: 'part',
+      taskProxy: 'http://proxy.example:8080',
+      'max-http-redirect': 0,
+    })
+    expect(rpc.getVersion).toHaveBeenCalledOnce()
+    expect(addUriCalls[0].options).toMatchObject({
+      'max-http-redirect': '0',
+      'http-proxy': 'http://proxy.example:8080/',
+      'https-proxy': 'http://proxy.example:8080/',
+      'no-proxy': '',
+      'https-proxy-user': '',
+      'all-proxy-passwd': '',
+    })
+    await expect(client.tellStatus('gid-1')).resolves.toEqual({
+      completedLength: 100,
+      totalLength: 1000,
+      downloadSpeed: 500,
+    })
+  })
+
+  it('rejects guarded segment requests on an engine without redirect policy support', async () => {
+    const { rpc } = makeFakeRpc()
+    rpc.getVersion.mockResolvedValue({ enabledFeatures: [] })
+    const client = new Aria2SegmentClient(rpc, rpc)
+    await expect(
+      client.addUri(['https://cdn.test/segment'], {
+        dir: '/tmp',
+        out: 'segment',
+        'max-http-redirect': 0,
+      })
+    ).rejects.toThrow('HTTP redirect policy support')
+    expect(rpc.addUri).not.toHaveBeenCalled()
+  })
+
+  it('rejects guarded segment requests when capability inspection is unavailable or fails', async () => {
+    const { rpc } = makeFakeRpc()
+    const missingMethod = new Aria2SegmentClient(
+      { ...rpc, getVersion: undefined },
+      rpc
+    )
+    const opts = { dir: '/tmp', out: 'segment', 'max-http-redirect': 0 }
+    await expect(
+      missingMethod.addUri(['https://cdn.test/segment'], opts)
+    ).rejects.toThrow('HTTP redirect policy support')
+    rpc.getVersion.mockRejectedValue(new Error('engine disconnected'))
+    await expect(
+      new Aria2SegmentClient(rpc, rpc).addUri(
+        ['https://cdn.test/segment'],
+        opts
+      )
+    ).rejects.toThrow('engine disconnected')
+    expect(rpc.addUri).not.toHaveBeenCalled()
+  })
+
+  it('checks each guarded add again after the engine capability changes', async () => {
+    const { rpc } = makeFakeRpc()
+    const client = new Aria2SegmentClient(rpc, rpc)
+    const opts = { dir: '/tmp', out: 'segment', 'max-http-redirect': 0 }
+    await client.addUri(['https://cdn.test/first'], opts)
+    rpc.getVersion.mockResolvedValue({ enabledFeatures: [] })
+    await expect(
+      client.addUri(['https://cdn.test/second'], opts)
+    ).rejects.toThrow('HTTP redirect policy support')
+    expect(rpc.getVersion).toHaveBeenCalledTimes(2)
+    expect(rpc.addUri).toHaveBeenCalledOnce()
+  })
+
   it('fan-out: two onComplete subscribers both receive the gid', () => {
     const { rpc, fireComplete } = makeFakeRpc()
     const client = new Aria2SegmentClient(rpc, rpc)
@@ -107,6 +187,7 @@ describe('Aria2SegmentClient', () => {
       header: ['Cookie: foo=bar'],
       'max-tries': 5,
       'retry-wait': 3,
+      'max-http-redirect': 0,
     })
     expect(gid).toBe('gid-1')
     expect(addUriCalls).toHaveLength(1)
@@ -117,6 +198,7 @@ describe('Aria2SegmentClient', () => {
     expect(options.header).toEqual(['Cookie: foo=bar'])
     expect(options['max-tries']).toBe('5')
     expect(options['retry-wait']).toBe('3')
+    expect(options['max-http-redirect']).toBe('0')
     expect(options.continue).toBe('false')
   })
 

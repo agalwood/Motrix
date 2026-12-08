@@ -14,6 +14,7 @@ import { ensureDirectory } from '@core/fs/ensure-directory'
 import { pathExists } from '@core/fs/path-exists'
 import { newTaskId } from '@core/lib/ids'
 import { getLogger } from '@core/logger'
+import type { MediaRequestPolicy } from '@core/media/media-request-policy'
 import type { assembleSegments } from '@core/media/segment-assembler'
 import type { SegmentDecryptor } from '@core/media/segment-decryptor'
 import type { SegmentPlan } from '@core/media/segment-plan'
@@ -67,6 +68,8 @@ export interface MediaJob {
   audio?: SegmentPlan
   manifests?: MediaManifest[]
   headers: Record<string, string>
+  keyHeaders?: Record<string, string>
+  requestPolicy?: MediaRequestPolicy
   saveDir: string
   finalName: string
   sourceMeta: SourceMeta
@@ -655,7 +658,8 @@ export class MediaTaskCoordinator {
         job.headers,
         onStreamProgress(videoBytes, TaskInstancePhase.HlsSegment),
         onFileProgress('video'),
-        job.taskProxy
+        job.taskProxy,
+        job.requestPolicy
       )
 
       const runAudio: Promise<{
@@ -668,7 +672,8 @@ export class MediaTaskCoordinator {
               job.headers,
               onStreamProgress(audioBytes, TaskInstancePhase.HlsAudio),
               onFileProgress('audio'),
-              job.taskProxy
+              job.taskProxy,
+              job.requestPolicy
             )
           : Promise.resolve(null)
 
@@ -689,10 +694,22 @@ export class MediaTaskCoordinator {
       ) {
         await changePhase('decrypting')
       }
-      await decryptPlan(job.video, videoResult, this.deps.decryptor)
+      await decryptPlan(
+        job.video,
+        videoResult,
+        this.deps.decryptor,
+        job.keyHeaders,
+        job.requestPolicy
+      )
       assertActive()
       if (job.audio && audioResult) {
-        await decryptPlan(job.audio, audioResult, this.deps.decryptor)
+        await decryptPlan(
+          job.audio,
+          audioResult,
+          this.deps.decryptor,
+          job.keyHeaders,
+          job.requestPolicy
+        )
         assertActive()
       }
 
@@ -971,6 +988,34 @@ export class MediaTaskCoordinator {
     const state = this.running.get(taskId)
     if (!state) return []
     return state.downloaders.flatMap((d) => d.getActiveGids())
+  }
+
+  async pause(
+    taskId: string,
+    controlGid: (gid: string) => Promise<void>
+  ): Promise<boolean> {
+    const state = this.running.get(taskId)
+    if (!state || state.downloaders.length === 0) return false
+    const task = this.deps.taskManager.getById(taskId)
+    if (task?.mediaProgress?.phase !== 'downloading') return false
+    await Promise.all(
+      state.downloaders.map((downloader) => downloader.pause(controlGid))
+    )
+    return this.running.get(taskId) === state
+  }
+
+  async resume(
+    taskId: string,
+    controlGid: (gid: string) => Promise<void>
+  ): Promise<boolean> {
+    const state = this.running.get(taskId)
+    if (!state || state.downloaders.length === 0) return false
+    const task = this.deps.taskManager.getById(taskId)
+    if (task?.mediaProgress?.phase !== 'downloading') return false
+    await Promise.all(
+      state.downloaders.map((downloader) => downloader.resume(controlGid))
+    )
+    return this.running.get(taskId) === state
   }
 
   // ---------------------------------------------------------------------------
@@ -1258,11 +1303,17 @@ function mapError(err: Error): string {
 async function decryptPlan(
   plan: SegmentPlan,
   result: { initPath?: string; partPaths: string[] },
-  decryptor: SegmentDecryptor
+  decryptor: SegmentDecryptor,
+  keyHeaders?: Record<string, string>,
+  requestPolicy?: MediaRequestPolicy
 ): Promise<void> {
+  const getKey = (uri: string) =>
+    keyHeaders || requestPolicy
+      ? decryptor.getKey(uri, keyHeaders, requestPolicy)
+      : decryptor.getKey(uri)
   // Decrypt init segment if it has a key
   if (plan.init?.key && result.initPath) {
-    const key = await decryptor.getKey(plan.init.key.uri)
+    const key = await getKey(plan.init.key.uri)
     const ct = await fs.promises.readFile(result.initPath)
     const pt = decryptor.decrypt(new Uint8Array(ct), key, plan.init.key.iv)
     await fs.promises.writeFile(result.initPath, pt)
@@ -1282,7 +1333,7 @@ async function decryptPlan(
         .map(async (seg, offset) => {
           const partPath = result.partPaths[i + offset]
           if (!seg.key || !partPath) return
-          const key = await decryptor.getKey(seg.key.uri)
+          const key = await getKey(seg.key.uri)
           const ct = await fs.promises.readFile(partPath)
           const pt = decryptor.decrypt(new Uint8Array(ct), key, seg.key.iv)
           await fs.promises.writeFile(partPath, pt)

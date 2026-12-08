@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns'
 import type { LookupFunction } from 'node:net'
 import { BlockList, isIP } from 'node:net'
+import type { PluginMediaPreview } from '@core/plugin/resolve-to-hls'
 import { ProxyDispatchers } from '@core/proxy/proxy-dispatchers'
 import { classifyMediaUrl } from '@shared/lib/media-url'
 import {
@@ -116,6 +117,7 @@ async function fetchCover(
 
 interface Preview {
   url: string
+  plugin?: boolean
   taskProxy?: string
   controller: AbortController
   catalog?: MediaCatalog
@@ -130,7 +132,10 @@ export class MediaDraftPreviews {
   private readonly entries = new Map<string, Preview>()
   private readonly cancelled = new Map<string, number>()
   private readonly operations = new Set<Promise<unknown>>()
-  constructor(private readonly tool: Pick<ShellYtdlpResolver, 'inspect'>) {}
+  constructor(
+    private readonly tool: Pick<ShellYtdlpResolver, 'inspect'>,
+    private readonly plugin?: PluginMediaPreview
+  ) {}
   private remove(key: string) {
     const entry = this.entries.get(key)
     if (entry) {
@@ -150,6 +155,8 @@ export class MediaDraftPreviews {
     validateRoute?: (proxy: string | undefined) => void
   ) {
     const input = mediaPreviewActionSchema.parse(raw)
+    if (input.action === 'supports')
+      return input.urls.filter((url) => this.plugin?.supports(url, input.proxy))
     const key = JSON.stringify([owner, input.id])
     for (const [id, row] of this.entries)
       if (row.expires <= Date.now()) this.remove(id)
@@ -166,10 +173,10 @@ export class MediaDraftPreviews {
       return null
     }
     if (this.cancelled.has(key)) throw new Error('Preview cancelled')
-    if (!enabled) throw new Error('Media extraction disabled')
     if (input.action === 'cover') {
       const row = this.entries.get(key)
       if (!row?.catalog || !row.image) return null
+      if (!enabled && !row.plugin) throw new Error('Media extraction disabled')
       validateRoute?.(row.taskProxy)
       row.cover ??= this.track(
         fetchCover(row.image.url, row.image.proxy, row.controller.signal).catch(
@@ -184,9 +191,13 @@ export class MediaDraftPreviews {
     validateRoute?.(input.proxy)
     const url = canonicalPublicMediaUrl(input.url)
     const kind = url && classifyMediaUrl(url)
+    const plugin = !!url && this.plugin?.supports(url, input.proxy) === true
+    if (!enabled && !plugin) throw new Error('Media extraction disabled')
     if (
       !url ||
-      (kind !== 'video-page' && !(input.explicit && kind === 'unknown'))
+      (!plugin &&
+        kind !== 'video-page' &&
+        !(input.explicit && kind === 'unknown'))
     )
       throw new Error('Invalid media page')
     if (this.entries.has(key) || this.operations.size >= 8)
@@ -195,6 +206,7 @@ export class MediaDraftPreviews {
       this.remove(this.entries.keys().next().value as string)
     const row: Preview = {
       url,
+      plugin,
       taskProxy: input.proxy,
       controller: new AbortController(),
       expires: Date.now() + 15 * 60_000,
@@ -203,7 +215,7 @@ export class MediaDraftPreviews {
     this.entries.set(key, row)
     try {
       row.catalog = await this.track(
-        this.tool.inspect(
+        (plugin && this.plugin ? this.plugin : this.tool).inspect(
           url,
           input.proxy,
           row.controller.signal,
@@ -229,6 +241,17 @@ export class MediaDraftPreviews {
       row.expires > Date.now()
       ? row.catalog && { ...row.catalog }
       : undefined
+  }
+  isPluginPreview(
+    owner: string,
+    id: string | undefined,
+    url: string,
+    proxy?: string
+  ) {
+    return (
+      !!this.catalog(owner, id, url, proxy) &&
+      this.entries.get(JSON.stringify([owner, id]))?.plugin === true
+    )
   }
   async stop() {
     for (const key of this.entries.keys()) this.remove(key)

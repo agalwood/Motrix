@@ -6,6 +6,7 @@ interface Aria2Event {
 }
 
 interface Aria2Rpc {
+  getVersion?(): Promise<{ enabledFeatures: string[] }>
   addUri(
     uris: string[],
     options: Record<string, string | string[]>
@@ -75,11 +76,21 @@ export class Aria2SegmentClient implements SegmentAria2 {
       taskProxy?: string
       'max-tries'?: number
       'retry-wait'?: number
+      'max-http-redirect'?: number
     }
   ): Promise<string> {
     uris = admitDownloadSources(uris, 'engine', ['http', 'https']).map(
       (source) => source.requestUrl
     )
+    if (opts['max-http-redirect'] === 0) {
+      // Kiểm tra mỗi lần add để không tái dùng capability của engine trước restart.
+      const version = await this.rpc.getVersion?.()
+      if (!version?.enabledFeatures.includes('HttpRedirectPolicyV1')) {
+        throw new Error(
+          'Plugin HLS requires engine HTTP redirect policy support'
+        )
+      }
+    }
     const options: Record<string, string | string[]> = {
       continue: 'false',
       dir: opts.dir,
@@ -108,6 +119,9 @@ export class Aria2SegmentClient implements SegmentAria2 {
     }
     if (opts['retry-wait'] !== undefined) {
       options['retry-wait'] = String(opts['retry-wait'])
+    }
+    if (opts['max-http-redirect'] !== undefined) {
+      options['max-http-redirect'] = String(opts['max-http-redirect'])
     }
     const gid = await this.rpc.addUri(uris, options)
     this.active.add(gid)

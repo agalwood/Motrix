@@ -1391,6 +1391,51 @@ describe('server Commands.UpdateGeoIPDatabase', () => {
 })
 
 describe('server Commands.CreateTask magnet metadata selection', () => {
+  it('dispatches resolved HLS without remote Extension or yt-dlp routing', async () => {
+    const ctx = makeFakeCtx()
+    const resolved = {
+      kind: 'hls' as const,
+      playlist: '#EXTM3U\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n',
+      baseUrl: 'https://media.example/video.m3u8',
+      container: 'mp4' as const,
+      title: 'Episode',
+      requestPolicy: { hostPermissions: ['https://media.example/*'] },
+    }
+    const resolveMedia = vi.fn(async () => resolved)
+    const dispatchHls = vi.fn(async (adapted: { taskId: string }) => ({
+      taskId: adapted.taskId,
+    }))
+    const pageResolve = vi.fn()
+    const createDownload = vi.fn()
+    const handlers = buildServerCommandHandlers({
+      ...ctx,
+      resolveMedia,
+      dispatchHls,
+      pageResolver: { resolve: pageResolve },
+      finalNamePicker: { pick: async (_dir: string, name: string) => name },
+      adapter: { createDownload },
+      taskManager: { ...ctx.taskManager, getAll: () => [] },
+    } as unknown as ServerCommandContext)
+    const result = await handlers[Commands.CreateTask]?.({
+      type: 'http',
+      uris: ['https://page.example/episode'],
+      saveDir: '/downloads',
+      headers: [],
+    })
+    expect(resolveMedia).toHaveBeenCalledExactlyOnceWith(
+      'https://page.example/episode',
+      undefined,
+      undefined
+    )
+    expect(dispatchHls.mock.calls[0][0]).toMatchObject({
+      taskId: (result as { taskId: string }).taskId,
+      finalName: 'Episode.mp4',
+      resolved,
+    })
+    expect(pageResolve).not.toHaveBeenCalled()
+    expect(createDownload).not.toHaveBeenCalled()
+  })
+
   it('returns file selection to the requesting WebUI without broadcasting', async () => {
     const ctx = makeFakeCtx()
     const selection = { taskId: 'ready-1', torrentBase64: 'dG9ycmVudA==' }
