@@ -64,6 +64,8 @@ describe('resolveSupportedLocale', () => {
     ['nb-NO', 'nb'],
     ['nl-NL', 'nl'],
     ['ro-RO', 'ro'],
+    ['sv-FI', 'sv'],
+    ['sv-SE', 'sv'],
     ['th-TH', 'th'],
     ['uk-UA', 'uk'],
   ])(

@@ -34,6 +34,7 @@ export const SUPPORTED_LOCALES = [
   { code: 'pt-BR', nativeName: 'Português (Brasil)', dir: 'ltr' },
   { code: 'ro', nativeName: 'Română', dir: 'ltr' },
   { code: 'ru', nativeName: 'Русский', dir: 'ltr' },
+  { code: 'sv', nativeName: 'Svenska', dir: 'ltr' },
   { code: 'th', nativeName: 'ไทย', dir: 'ltr' },
   { code: 'tr', nativeName: 'Türkçe', dir: 'ltr' },
   { code: 'uk', nativeName: 'Українська', dir: 'ltr' },
