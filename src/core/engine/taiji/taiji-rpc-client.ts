@@ -13,6 +13,14 @@ const versionSchema = z.object({
   enabledFeatures: z.array(z.string()),
 })
 
+const startupGid = z.string().regex(/^[0-9a-f]{16}$/)
+const startupPage = z.object({
+  sessionId: z.string().regex(/^[0-9a-f]{32}$/),
+  holdEnabled: z.boolean(),
+  tasks: z.array(z.object({ gid: startupGid, resume: z.boolean() })).max(256),
+  nextAfter: startupGid.nullable(),
+})
+
 // These belong to the Motrix aria2 fork, not the shared RPC contract.
 // Reject locally, including in batches, instead of interpreting absence as
 // success or sending recovery operations to a different persistence model.
@@ -34,6 +42,24 @@ const FORK_ONLY_METHODS = new Set([
 export class TaijiRpcClient extends Aria2RpcClient {
   async getNativeCapabilities() {
     return parseTaijiCapabilities(await this.call('taiji.getCapabilities', []))
+  }
+
+  async listStartupTasks(after?: string) {
+    return startupPage.parse(
+      await this.call('taiji.listStartupTasks', after ? [after] : [])
+    )
+  }
+
+  async releaseStartupTasks(sessionId: string, gids: string[]): Promise<void> {
+    z.literal('OK').parse(
+      await this.call('taiji.releaseStartupTasks', [sessionId, gids])
+    )
+  }
+
+  async discardStartupTask(sessionId: string, gid: string): Promise<void> {
+    z.literal('OK').parse(
+      await this.call('taiji.discardStartupTask', [sessionId, gid])
+    )
   }
 
   async replaceUris(

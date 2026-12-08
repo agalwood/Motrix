@@ -1340,8 +1340,28 @@ export class SessionManager {
       ) {
         try {
           const output = await this.adapter.getHttpOutput(primary.gid)
-          if (output.state !== 'downloading') {
-            const task = taskRowToDownloadTask(pair.task, pair.instances)
+          const task = taskRowToDownloadTask(pair.task, pair.instances)
+          if (task.status === TaskStatus.Completed) {
+            // The host transaction already committed the file references and
+            // occurrence. An unretired receipt must not reopen that transition.
+            if (
+              isCompletedDirectOutput(task) &&
+              output.state === 'published' &&
+              task.engineTaskId === primary.gid &&
+              output.finalPath === task.finalPath &&
+              output.length === task.totalBytes
+            ) {
+              try {
+                await this.adapter.removeDownloadResult(primary.gid)
+              } catch (error) {
+                if (!isNotFoundError(error))
+                  log.warn(
+                    { taskId: task.id, error },
+                    'published_http_result_retirement_deferred'
+                  )
+              }
+            }
+          } else if (output.state !== 'downloading') {
             task.diskPath = output.sourcePath ?? task.diskPath
             task.finalPath = output.finalPath ?? task.finalPath
             task.status = output.paused
