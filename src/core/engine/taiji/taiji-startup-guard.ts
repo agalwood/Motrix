@@ -19,25 +19,78 @@ export class TaijiStartupGuard implements EngineStartupGuard {
       authorizeResume?: (gid: string) => Promise<boolean>
       rpc: Pick<
         TaijiRpcClient,
-        'getGlobalOption' | 'tellStatus' | 'forceRemove' | 'changeGlobalOption'
+        | 'getGlobalOption'
+        | 'tellStatus'
+        | 'forceRemove'
+        | 'changeGlobalOption'
+        | 'getNativeCapabilities'
+        | 'listStartupTasks'
+        | 'releaseStartupTasks'
+        | 'discardStartupTask'
       >
       removeResult: (gid: string) => Promise<void>
     }
   ) {}
 
+  private async readStartupTasks(
+    isStopping: () => boolean
+  ): Promise<{ sessionId?: string; tasks: [string, boolean][] } | undefined> {
+    const rpc = this.deps.rpc
+    const { rpcExtensions } = await rpc.getNativeCapabilities()
+    const methods = [
+      'taiji.listStartupTasks',
+      'taiji.releaseStartupTasks',
+      'taiji.discardStartupTask',
+    ]
+    if (!methods.some((method) => rpcExtensions.includes(method))) {
+      const options = await rpc.getGlobalOption()
+      return {
+        tasks: startupTasks.parse(
+          JSON.parse(options['motrix-startup-tasks'] ?? 'null')
+        ),
+      }
+    }
+    if (!methods.every((method) => rpcExtensions.includes(method)))
+      throw new Error('Incomplete Taiji startup authorization capability')
+    let sessionId: string | undefined
+    let after: string | undefined
+    const tasks: [string, boolean][] = []
+    while (!isStopping()) {
+      const page = await rpc.listStartupTasks(after)
+      if (!page.holdEnabled || (sessionId && sessionId !== page.sessionId))
+        throw new Error('Taiji startup hold or session changed')
+      sessionId = page.sessionId
+      let last = after
+      for (const task of page.tasks) {
+        if (last && task.gid <= last)
+          throw new Error('Invalid Taiji startup task order')
+        tasks.push([task.gid, task.resume])
+        last = task.gid
+      }
+      if (page.nextAfter === null) return { sessionId, tasks }
+      if (!page.tasks.length || page.nextAfter !== last)
+        throw new Error('Invalid Taiji startup cursor')
+      after = page.nextAfter
+    }
+    return undefined
+  }
+
   async prepare(args: readonly string[]): Promise<PreparedEngineStartup> {
     return {
       args: [...args],
       reconcile: async (isStopping) => {
-        const options = await this.deps.rpc.getGlobalOption()
-        const tasks = startupTasks.parse(
-          JSON.parse(options['motrix-startup-tasks'] ?? 'null')
-        )
+        const listing = await this.readStartupTasks(isStopping)
+        if (!listing || isStopping()) return
+        const { tasks, sessionId } = listing
         const release: string[] = []
         for (const [gid, resume] of tasks) {
           if (isStopping()) return
           if (this.deps.heldGids?.().has(gid)) continue
           if (this.deps.completedGids().has(gid)) {
+            if (sessionId) {
+              await this.deps.rpc.discardStartupTask(sessionId, gid)
+              continue
+            }
             let state: string | undefined
             try {
               state = (await this.deps.rpc.tellStatus(gid)).status
@@ -75,9 +128,14 @@ export class TaijiStartupGuard implements EngineStartupGuard {
                 !this.deps.completedGids().has(gid) &&
                 !this.deps.heldGids?.().has(gid)
             )
-          await this.deps.rpc.changeGlobalOption({
-            'motrix-release-startup': JSON.stringify(current),
-          })
+          if (sessionId) {
+            if (current.length)
+              await this.deps.rpc.releaseStartupTasks(sessionId, current)
+          } else {
+            await this.deps.rpc.changeGlobalOption({
+              'motrix-release-startup': JSON.stringify(current),
+            })
+          }
         }
       },
     }
