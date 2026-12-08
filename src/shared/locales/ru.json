@@ -98,12 +98,8 @@
     "name": "Название:",
     "error": "Ошибка",
     "remove": "Удалить",
-    "collapse": "Свернуть",
     "apply": "Применить",
     "confirm": "Подтвердить",
-    "status": {
-      "finalizing": "Завершение…"
-    },
     "reset": "Сбросить",
     "retry": "Повторить",
     "showPassword": "Показать пароль",
@@ -123,7 +119,6 @@
   "nav": {
     "dashboard": "Обзор",
     "downloads": "Загрузки",
-    "completed": "Завершённые",
     "trackers": "Трекеры",
     "plugins": "Плагины",
     "notifications": "Уведомления",
@@ -140,12 +135,7 @@
     "sidebarDescription": "Навигация по приложению."
   },
   "tray": {
-    "newTask": "Новая задача",
-    "newTorrentTask": "Новая торрент-задача",
-    "openTorrentFile": "Открыть торрент-файл",
-    "showMotrix": "Показать Motrix",
     "manual": "Руководство",
-    "checkUpdates": "Проверить обновления",
     "preferences": "Настройки",
     "quit": "Выйти"
   },
@@ -160,7 +150,6 @@
       "title": "Обзор",
       "engine": {
         "title": "Движок",
-        "features": "Возможности",
         "startFailed": "Не удалось запустить движок aria2",
         "state": {
           "ready": "Готов",
@@ -171,7 +160,6 @@
           "stopped": "Остановлен"
         },
         "name": "Aria2",
-        "version": "Версия",
         "rpcPort": "Порт RPC",
         "listenPort": "Порт приёма подключений",
         "diagnostics": {
@@ -306,8 +294,7 @@
       "speed": {
         "up": "ОТДАЧА",
         "down": "ЗАГРУЗКА",
-        "peak": "Пик {{value}}",
-        "offline": "нет связи"
+        "peak": "Пик {{value}}"
       },
       "speedUp": {
         "title": "Скорость отдачи"
@@ -371,7 +358,6 @@
           "recovered": "Включает завершение, обнаруженное при восстановлении",
           "recoveredCount": "Восстановлено: {{count}}",
           "untracked": "Учёт ещё не вёлся",
-          "noData": "Нет данных об активности",
           "noDataOnDate": "Нет данных об активности за {{date}}",
           "completedOnDate": "Завершено за {{date}}: {{count}}",
           "partial": "Начало учёта: {{time}}",
@@ -400,24 +386,8 @@
           "recent": "Пока ничего не завершено"
         },
         "offline": "Нет связи с движком",
-        "metric": {
-          "fetching": "Получение метаданных",
-          "ready": "Готово",
-          "finalizing": "Завершение",
-          "queued": "В очереди",
-          "paused": "Приостановлено"
-        },
         "secondary": {
-          "metadata": "Получение метаданных",
-          "chooseFiles": "Ожидание выбора файлов",
-          "finalizing": "Завершение загрузки",
-          "waiting": "Ожидание запуска",
-          "eta": "Осталось: {{time}}",
-          "ratio": "Коэффициент {{ratio}}",
-          "saved": "Сохранено {{percent}}%",
           "offline": "Нет связи (последний известный прогресс)",
-          "completed": "Завершено {{time}}",
-          "failed": "Ошибка: {{reason}}",
           "technicalDetail": "Технические сведения: {{detail}}"
         },
         "progressLabel": "Прогресс: {{name}}"
@@ -480,8 +450,6 @@
       },
       "speedLimit": {
         "title": "Лимит скорости",
-        "unlimited": "Без ограничений",
-        "smart": "Автоматически",
         "settings": "Настройки лимитов скорости",
         "turtle": {
           "off": "Стандартный режим",
@@ -537,12 +505,8 @@
         "portMapping": "Внутренний порт {{internal}} на внешний {{external}}",
         "noMappings": "Нет активных правил проброса портов.",
         "state": {
-          "active": "Активно",
-          "settingUp": "Инициализация",
-          "failed": "Ошибка",
           "off": "Выключено"
         },
-        "retrying": "Повторная попытка {{attempt}}/{{max}}",
         "type": "Тип",
         "externalIp": "Внешний IP",
         "mappings": "Правила проброса",
@@ -570,31 +534,14 @@
         "lastCheckNever": "Никогда",
         "actions": {
           "group": "Управление NAT",
-          "enable": "Включить NAT",
-          "disable": "Выключить NAT",
-          "remap": "Повторить проброс принудительно",
-          "diagnose": "Запустить диагностику",
-          "troubleshoot": "Руководство по устранению неполадок NAT",
-          "short": {
-            "enable": "Включить",
-            "disable": "Выключить",
-            "remap": "Повторить проброс",
-            "diagnose": "Диагностика",
-            "help": "Справка"
-          },
-          "settings": "Настройки NAT"
+          "enable": "Включить NAT"
         },
         "rateLimited": "Слишком частые запросы — повторите попытку чуть позже",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Завершённые",
-      "desc": "Завершённые задачи загрузки"
-    },
     "trackers": {
       "title": "Трекеры",
-      "desc": "Управляйте состоянием трекеров и подписками",
       "tab": {
         "effective": "Используемые",
         "blacklist": "Чёрный список"
@@ -754,44 +701,12 @@
             "adaptive_many": "Адаптивное разрешение · {{count}} отсчётов"
           },
           "timeline": {
-            "title": "История задачи",
-            "current": "Сейчас: {{status}}",
-            "cluster_one": "+{{count}} событие",
-            "cluster_other": "+{{count}} события",
-            "cluster_few": "+{{count}} события",
-            "cluster_many": "+{{count}} событий",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_one": "Из ранней истории удалено {{count}} событие",
             "truncated_other": "Из ранней истории удалено {{count}} события",
             "truncated_few": "Из ранней истории удалено {{count}} события",
             "truncated_many": "Из ранней истории удалено {{count}} событий",
-            "truncatedAt": "Первое сокращение истории: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "Подробности: {{label}}",
-            "destination": "{{event}}: {{status}}",
-            "previous": "Показать предыдущие события на временной шкале",
-            "next": "Показать следующие события на временной шкале",
-            "event": {
-              "added": "Добавлено",
-              "started": "Запущено",
-              "paused": "Приостановлено",
-              "resumed": "Возобновлено",
-              "stage_changed": "Этап изменён",
-              "completed": "Завершено",
-              "failed": "Ошибка",
-              "observed_state": "Состояние восстановлено"
-            },
             "status": {
-              "queued": "В очереди",
-              "fetching_metadata": "Получение метаданных",
-              "metadata_ready": "Метаданные готовы",
-              "downloading": "Загрузка",
-              "finalizing": "Завершение",
-              "seeding": "Раздача",
-              "paused": "Приостановлено",
-              "completed": "Завершено",
-              "error": "Ошибка",
-              "removed": "Удалено из списка"
+              "paused": "Приостановлено"
             }
           },
           "summary": {
@@ -831,8 +746,6 @@
           "mapLabel": "Карта частей загрузки",
           "legend": {
             "done": "Завершено",
-            "active": "Загружается",
-            "endgame": "Финальная стадия",
             "pending": "Ожидание"
           },
           "empty": "Нет данных о частях",
@@ -861,10 +774,6 @@
           "summary_other": "{{count}} трекера",
           "summary_few": "{{count}} трекера",
           "summary_many": "{{count}} трекеров",
-          "driftSuffix_one": "{{count}} вне общего списка",
-          "driftSuffix_other": "{{count}} вне общего списка",
-          "driftSuffix_few": "{{count}} вне общего списка",
-          "driftSuffix_many": "{{count}} вне общего списка",
           "privateBanner": "Приватный торрент — общие трекеры не будут добавлены.",
           "empty": "Нет трекеров",
           "loadFailed": "Не удалось загрузить трекеры: {{reason}}",
@@ -915,11 +824,6 @@
           "peers": "Пиры",
           "trackers": "Трекеры",
           "activity": "Активность"
-        },
-        "placeholder": {
-          "files": "Список файлов.",
-          "peers": "Список пиров.",
-          "trackers": "Список трекеров."
         }
       },
       "action": {
@@ -993,7 +897,6 @@
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
         "fnosHostRequired": "Откройте Motrix с рабочего стола fnOS или из мобильного приложения, чтобы выполнить это действие с файлом."
       },
-      "titleCount": "Показано: {{shown}} · Всего: {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "Magnet",
@@ -1006,12 +909,8 @@
         "activeTypeFilters": "Фильтр по типу: {{types}}",
         "filters": "Фильтры",
         "resetFilters": "Сбросить фильтры",
-        "clearQuery": "Очистить поиск",
         "activeQuery": "Поиск: {{query}}",
-        "scopeLabel": "Тип",
-        "clear": "Очистить",
-        "empty": "Нет подходящих задач",
-        "emptyHint": "Попробуйте сбросить фильтр по типу или ввести другое слово"
+        "scopeLabel": "Тип"
       },
       "stale": {
         "banner": "Список задач может быть устаревшим — повторное подключение…"
@@ -1138,11 +1037,8 @@
       "seedRatio": "Коэффициент раздачи",
       "unlimited": "Без ограничений",
       "browse": "обзор",
-      "pickPathTitle": "Выберите папку сохранения",
-      "pickPathCustom": "Свой путь",
       "saveTo": "Сохранить в",
       "saveDirEmpty": "Выберите папку…",
-      "changeSaveDir": "Изменить папку сохранения",
       "created": "Задача добавлена",
       "batchCreated": "Добавлено задач: {{count}}",
       "createdCopy": "Добавлена отдельная копия",
@@ -1215,10 +1111,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Разрешите всплывающие окна для этого сайта и выберите папку ещё раз."
     },
-    "detail": {
-      "peers": "Пиры: {{count}}",
-      "seeds": "Сиды: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Имя файла",
@@ -1229,26 +1121,16 @@
       "fileSelected_other": "Выбрано {{count}} файла",
       "fileSelected_few": "Выбрано {{count}} файла",
       "fileSelected_many": "Выбрано {{count}} файлов",
-      "selectAll": "Выбрать всё",
-      "video": "Видео",
-      "audio": "Аудио",
-      "image": "Изображение",
-      "doc": "Документ"
+      "selectAll": "Выбрать всё"
     },
     "remove": {
       "title": "Удалить задачу из списка?",
       "description": "Задача «{{name}}» будет удалена из списка загрузок.",
       "deleteFilesLabel": "Удалить скачанные файлы",
-      "confirm": "Удалить",
-      "cancel": "Отмена",
-      "orphanToast": "Задача удалена из списка. Файлы сохранены в {{path}}.",
-      "notAvailableDuringFinalize": "Дождитесь завершения обработки задачи."
+      "orphanToast": "Задача удалена из списка. Файлы сохранены в {{path}}."
     },
     "recovery": {
       "toast": "Восстановлено прерванных задач: {{count}}. Нажмите, чтобы просмотреть.",
-      "finalizeRenameFailed": "Не удалось переименовать файл. Скачанный файл остался с суффиксом .motrix.",
-      "reseedFailed": "Загрузка завершена, но не удалось начать раздачу.",
-      "metaMissing": "Метаданные торрента отсутствуют. Невозможно начать раздачу.",
       "startup": {
         "torrentMetaMissing": "Невозможно восстановить эту задачу BitTorrent: отсутствует файл метаданных .torrent. Удалите задачу из списка и добавьте её заново.",
         "reAddFailed": "Невозможно восстановить эту задачу: движок отклонил запрос повторного добавления. Удалите задачу из списка и добавьте её заново вручную.",
@@ -1340,7 +1222,6 @@
   },
   "settings": {
     "title": "Настройки",
-    "desc": "Настройте Motrix",
     "cards": {
       "general": {
         "title": "Основные",
@@ -1455,13 +1336,10 @@
       "runMode": "Показывать приложение",
       "runModeStandard": "В Dock и в строке меню",
       "runModeTray": "Только в строке меню",
-      "runModeHideTray": "Только в Dock",
       "runModeLaunch": "При открытии Motrix",
       "runModeStandardDesktop": "Открывать главное окно",
       "runModeTrayDesktop": "Запускать в системном трее",
       "runModeLinuxDesc": "Доступность системного трея и поведение при активации зависят от окружения рабочего стола.",
-      "lightweightMode": "Режим экономии памяти",
-      "lightweightModeDesc": "Экономить память при закрытом окне. Загрузки продолжатся, но повторное открытие займёт больше времени и очистит несохранённые данные.",
       "keepStatsBarVisible": "Показывать статистику при открытых подробностях",
       "keepStatsBarVisibleDesc": "Оставлять панель статистики загрузок под панелью сведений о задаче.",
       "byteUnitSystem": "Единицы размера и скорости",
@@ -1486,7 +1364,6 @@
       "languageAndDisplay": "Язык и отображение",
       "menuBar": "Строка меню",
       "description": "Тема, язык и отображение",
-      "systemTray": "Системный трей",
       "followSystem": "Как в системе"
     },
     "advanced": {
@@ -1530,7 +1407,6 @@
       "webVersionNote": "Эту веб-версию обновляет администратор сервера.",
       "update": {
         "title": "Обновления приложения",
-        "currentVersion": "Текущая версия {{version}}",
         "idleTitle": "Поддерживайте Motrix в актуальном состоянии",
         "idle": "Установлена версия {{version}}. Проверьте обновления сейчас или разрешите Motrix проверять их при запуске.",
         "managedTitle": "Обновления из источника установки",
@@ -1577,7 +1453,6 @@
         "manualCrossVolume": "Автоматическая установка между дисками сейчас недоступна. Скачайте новую версию и замените Motrix вручную."
       },
       "details": {
-        "author": "Автор",
         "createdBy": "Разработчик",
         "license": "Лицензия",
         "licenseValue": "Лицензия {{license}}"
@@ -1585,15 +1460,11 @@
       "resources": {
         "title": "Ресурсы",
         "repository": "Репозиторий исходного кода",
-        "repositoryDescription": "Посмотреть код на GitHub",
         "manual": "Руководство",
-        "manualDescription": "Прочитать руководство пользователя",
         "plugins": "Плагины",
         "changelog": "История изменений",
         "website": "Официальный сайт",
-        "websiteDescription": "Перейти на motrix.app",
-        "acknowledgments": "Благодарности",
-        "acknowledgmentsDescription": "Узнать об участниках проекта на motrix.app"
+        "acknowledgments": "Благодарности"
       }
     },
     "bittorrent": {
@@ -1635,10 +1506,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Обновлять автоматически",
         "autoUpdateDesc": "Проверять наличие новых данных о расположении примерно раз в неделю.",
-        "status.loaded": "Готово",
         "status.notDownloaded": "Данные о расположении не скачаны",
-        "status.downloading": "Загрузка…",
-        "status.error": "Ошибка обновления",
         "customUrlDesc": "Ссылка на базу стран в формате .mmdb.",
         "saveBeforeUpdate": "Сохраните изменения перед обновлением данных о расположении.",
         "updateFailed": "Не удалось обновить данные о расположении. Повторите попытку."
@@ -1663,8 +1531,7 @@
         "magnetFileSelectionAutoDownload": "Скачать всё, если файлы не выбраны",
         "magnetFileSelectionAutoDownloadDesc": "Загрузка начнётся через указанное ниже время, даже если окно приложения или браузер закрыты.",
         "magnetFileSelectionTimeoutSeconds": "Время на выбор файлов (с)",
-        "magnetFileSelectionTimeoutSecondsDesc": "Отсчёт начинается, когда список файлов готов. Изменения также применяются к уже ожидающим задачам.",
-        "magnetFileSelectionTimeoutInvalid": "Введите целое число от {{min}} до {{max}} секунд."
+        "magnetFileSelectionTimeoutSecondsDesc": "Отсчёт начинается, когда список файлов готов. Изменения также применяются к уже ожидающим задачам."
       },
       "seeding": {
         "title": "Раздача",
@@ -1758,44 +1625,28 @@
         "sessionSaveIntervalDesc": "Более частое сохранение уменьшает потери прогресса при сбое."
       },
       "magnet": {
-        "title": "Magnet",
         "magnetResolveTimeout": "Время ожидания magnet-ссылки (с)",
         "magnetResolveTimeoutDesc": "Как долго ожидать список файлов."
       },
       "speedLimit": {
         "title": "Ограничения скорости",
-        "titleDesc": "Настройте использование подключения в режимах «Стандартный», «Низкая скорость» и «Автоматически».",
-        "modeSection": "Режим скорости",
-        "modeSectionDesc": "Выберите, как Motrix будет использовать подключение.",
         "turtle": "Режим скорости",
-        "turtleDesc_off": "Использовать стандартные ограничения скорости.",
-        "turtleDesc_on": "Использовать пониженную скорость, чтобы оставить пропускную способность другим приложениям.",
-        "turtleDesc_auto": "Автоматически регулировать скорость с учётом времени и пропускной способности подключения.",
         "turtle_off": "Стандартный",
         "turtle_on": "Низкая скорость",
         "turtle_auto": "Автоматически",
         "unitFor": "Единица для {{field}}",
         "baseSection": "Стандартные ограничения",
-        "baseSectionDesc": "Используются в стандартном режиме и когда не действует правило низкой скорости.",
         "baseDownload": "Загрузка",
-        "baseDownloadDesc": "Максимальная скорость повседневной загрузки.",
         "baseUpload": "Отдача",
-        "baseUploadDesc": "Максимальная скорость повседневной отдачи.",
         "unlimited": "Без ограничений",
         "setUnlimited": "Без ограничений",
         "standardLimit": "Стандартное",
         "useStandardLimit": "Использовать стандартное ограничение",
         "altSection": "Ограничения низкой скорости",
-        "altSectionDesc": "Используются в режиме низкой скорости или когда автоматическое правило выбирает этот профиль.",
         "altDownload": "Загрузка",
-        "altDownloadDesc": "Максимальная скорость загрузки в режиме «Низкая скорость».",
         "altUpload": "Отдача",
-        "altUploadDesc": "Максимальная скорость отдачи в режиме «Низкая скорость».",
         "autoSection": "Автоматические правила",
-        "autoSectionDesc": "Эти правила действуют только в режиме «Автоматически».",
-        "autoSchedule": "Снижение скорости по расписанию",
         "scheduleEnabled": "Включить расписание низкой скорости",
-        "scheduleEnabledDesc": "Переходить на пониженную скорость в выбранные дни и часы.",
         "scheduleFrom": "Начало",
         "scheduleTo": "Конец",
         "scheduleTimeFormat": "24-часовой формат (ЧЧ:мм)",
@@ -1831,32 +1682,16 @@
             "long": "Суббота"
           }
         },
-        "autoAdaptive": "Оставлять пропускную способность другим приложениям",
         "adaptiveEnabled": "Резервировать пропускную способность для других приложений",
         "adaptiveEnabledDesc": "Укажите скорость подключения ниже, чтобы рассчитать ограничение.",
         "linkDown": "Скорость входящего подключения",
-        "linkDownDesc": "Максимальная скорость загрузки, доступная вашему интернет-подключению.",
         "linkUp": "Скорость исходящего подключения",
-        "linkUpDesc": "Максимальная скорость отдачи, доступная вашему интернет-подключению.",
         "fillFromPeak": "Оценить скорость подключения",
-        "fillFromPeakHint": "На основе наибольшей скорости недавних загрузок и отдачи.",
         "estimateEmpty": "История скорости пока отсутствует. Завершите загрузку без ограничения скорости или укажите пропускную способность вручную.",
         "estimateSuccess": "Пропускная способность заполнена на основе недавних значений скорости.",
         "estimateError": "Не удалось прочитать историю скорости. Укажите пропускную способность вручную.",
         "headroomPercent": "Резерв для других приложений",
-        "headroomPercentDesc": "Сейчас зарезервировано {{reserved}} %; Motrix может использовать до {{motrix}} %.",
         "effect": {
-          "title": "Текущие ограничения",
-          "standard": "Действуют стандартные ограничения: загрузка {{download}}, отдача {{upload}}.",
-          "lowSpeed": "Сейчас действует пониженная скорость: загрузка {{download}}, отдача {{upload}}.",
-          "noAutoRules": "Автоматические правила не включены. Сейчас используется стандартный режим.",
-          "standardValues": "Стандартные ограничения: загрузка {{download}}, отдача {{upload}}.",
-          "scheduleRule": "использовать пониженную скорость с {{from}} до {{to}}{{nextDay}}",
-          "nextDay": " следующего дня",
-          "adaptiveRule": "резервировать {{reserved}} % пропускной способности для других приложений",
-          "adaptiveRulePending": "резервировать {{reserved}} % пропускной способности для других приложений после указания скорости подключения",
-          "ruleSeparator": " и ",
-          "autoRules": "Motrix будет {{rules}}.",
           "profileSelection": "Действуют ограничения выбранного режима. Пустые поля низкой скорости используют стандартные значения; автоматический режим может добавить адаптивное ограничение."
         },
         "bandwidthUsed": "Motrix может использовать до {{motrix}} %.",
@@ -1883,9 +1718,7 @@
       "proxy": {
         "title": "Прокси",
         "enable": "Включить прокси",
-        "enableDesc": "Использовать прокси для выбранных ниже подключений.",
         "server": "Сервер",
-        "protocol": "Протокол",
         "host": "Адрес сервера",
         "hostPlaceholder": "proxy.example.com",
         "port": "Порт",
@@ -1899,13 +1732,9 @@
         "bypassDesc": "Один домен, IP-адрес или CIDR на строку. Начните с . для совпадения только с поддоменами. При загрузке файлов подстановочный знак * не поддерживается.",
         "bypassScopeNote": "Только загрузки, плагины и обновления приложения",
         "scopes": "Использовать прокси для",
-        "scopesDesc": "Выберите, какие виды трафика направлять через прокси.",
         "scopeDownload": "Загрузки файлов",
-        "scopeDownloadDesc": "Для BT через прокси идёт только HTTP(S). Пиры, DHT и UDP-трекеры подключаются напрямую.",
         "scopeUpdateApp": "Обновления приложения и установка инструментов",
-        "scopeUpdateAppDesc": "Использовать прокси для проверки обновлений Motrix и загрузки yt-dlp и FFmpeg.",
         "scopeUpdateTrackers": "Обновления списков трекеров",
-        "scopeUpdateTrackersDesc": "Скачивать списки трекеров через прокси; трафик BT не затрагивается.",
         "importFromSystem": "Импортировать из системы",
         "importedToast": "Системный прокси импортирован: {{host}}:{{port}}",
         "noSystemProxy": "Системный прокси не настроен.",
@@ -1923,11 +1752,9 @@
         "enableDesc": "Запрашивать у маршрутизатора открытие портов из настроек BitTorrent.",
         "preferredProtocol": "Предпочтительный протокол",
         "mappingTtl": "Срок действия проброса (с)",
-        "btPortHint": "Проброс применяется к портам BT/DHT, указанным в настройках BitTorrent.",
         "automatic": "Автоматически"
       },
       "stun": {
-        "title": "Определение типа NAT",
         "privacyHint": "Используются сторонние STUN-серверы.",
         "enable": "Определять тип NAT",
         "servers": "STUN-серверы",
@@ -1935,7 +1762,6 @@
         "addServer": "Добавить STUN-сервер"
       },
       "reachability": {
-        "title": "Проверка входящих портов",
         "privacyHint": "Для проверки доступности из интернета используется сторонняя служба.",
         "enable": "Проверять входящие порты",
         "endpoints": "Службы проверки (HTTPS)",
@@ -1943,7 +1769,6 @@
         "addEndpoint": "Добавить службу проверки"
       },
       "diagnostic": {
-        "title": "Автоматические проверки сети",
         "enable": "Автоматические проверки",
         "interval": "Интервал проверки (с)",
         "enableDesc": "Повторять включённые выше проверки."
@@ -1953,11 +1778,6 @@
     },
     "common": {
       "browse": "Обзор…",
-      "add": "Добавить",
-      "remove": "Удалить",
-      "preset": "Быстрый выбор:",
-      "noChange": "Нет изменений для сохранения",
-      "setAsDefault": "Использовать по умолчанию",
       "openHelp": "Открыть справку",
       "generate": "Сгенерировать",
       "changeDirectory": "Изменить папку",
@@ -2044,10 +1864,8 @@
           "add": "Добавить расширение",
           "idPlaceholder": "ID расширения",
           "labelPlaceholder": "Метка (необязательно)",
-          "browserLabel": "Браузер",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "Отмена",
           "addAction": "Добавить"
         },
         "pairToast": {
@@ -2174,10 +1992,8 @@
       "media": {
         "title": "Инструменты для медиа",
         "desc": "Объединяет медиафайлы или меняет их формат.",
-        "notDetected": "FFmpeg не обнаружен",
         "refresh": "Обновить",
         "binaryPath": "Свой путь к FFmpeg",
-        "browse": "Обзор…",
         "download": {
           "action": "Установить {{tool}}",
           "verifyInstall": "Установить",
@@ -2219,8 +2035,6 @@
           "usingSource": "Используется: {{source}}",
           "unavailableDesc": "Укажите свой путь, установите FFmpeg или добавьте его в PATH, затем обновите сведения.",
           "untrustedDesc": "Файл существует, но не прошёл проверку безопасности macOS. Установите доверенную сборку или разрешите её запуск в разделе «Конфиденциальность и безопасность», затем обновите сведения.",
-          "showDetails": "Показать сведения о поиске",
-          "hideDetails": "Скрыть сведения о поиске",
           "sourcesChecked_one": "Проверен {{count}} источник",
           "sourcesChecked_other": "Проверено {{count}} источника",
           "sourcesChecked_few": "Проверено {{count}} источника",
@@ -2260,13 +2074,7 @@
         "stagingMBDesc": "Отдельно для каждого плагина и задачи.",
         "opTimeoutSec": "Время ожидания FFmpeg (с)",
         "opTimeoutSecDesc": "От 60 до 3600 секунд на операцию.",
-        "cleanupStaging": "Очистить временные файлы",
-        "cleanupConfirm": "Удалить все временные каталоги FFmpeg?",
         "restartHint": "Сохранено. Перезапустите Motrix, чтобы активные плагины обнаружили изменения.",
-        "restartNow": "Перезапустить сейчас",
-        "validation": {
-          "fileMissing": "Файл по этому пути не существует."
-        },
         "applyHint": "После сохранения запустите повторное сканирование в расширении браузера.",
         "savedTitle": "Настройки FFmpeg сохранены",
         "desktopSavedHint": "Новые загрузки медиа используют сохранённый путь. Перезапустите Motrix, чтобы активные плагины обнаружили изменение.",
@@ -2433,11 +2241,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Уже существует слишком много файлов с таким именем (>9999).",
         "mediaTaskProxyUnsupported": "Для видеозадач поддерживается HTTP-прокси без авторизации. Проверьте адрес прокси и список исключений.",
         "mediaExtractionDisabled": "Чтобы скачать видео, включите yt-dlp в разделе «Настройки → Интеграция», сохраните изменения и отправьте ссылку ещё раз.",
-        "mediaExtractionFailed": "yt-dlp не удалось извлечь поток для скачивания ({{reason}}). Проверьте настройки yt-dlp и повторите попытку.",
-        "torrentMetaFailed": "Не удалось сохранить метаданные торрента."
+        "mediaExtractionFailed": "yt-dlp не удалось извлечь поток для скачивания ({{reason}}). Проверьте настройки yt-dlp и повторите попытку."
       }
     }
   },
@@ -2509,7 +2315,6 @@
       "column": {
         "url": "URL",
         "health": "Состояние",
-        "responseTimeMs": "Отклик (мс)",
         "lastProbedAt": "Последняя проверка",
         "source": "Источник"
       }
@@ -2519,7 +2324,6 @@
       "enabledDesc": "Блокировать подключения к серверам трекеров со статусом «Подозрительный» и «Ошибка».",
       "disabled": "Отключено — включите, чтобы просмотреть чёрный список.",
       "empty": "Чёрный список пуст.",
-      "summary": "Действующих URL: {{count}}",
       "column": {
         "url": "URL",
         "source": "Источник"
@@ -2596,7 +2400,6 @@
   },
   "plugins": {
     "title": "Плагины",
-    "empty": "Плагины ещё не установлены.",
     "errors_one": "{{count}} ошибка",
     "errors_other": "{{count}} ошибки",
     "errors_few": "{{count}} ошибки",
@@ -2609,12 +2412,7 @@
     },
     "install": {
       "title": "Добавить плагин",
-      "github": "GitHub",
-      "github.spec": "Репозиторий GitHub (owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "URL пакета (.moext)",
       "local": "Локальный файл",
-      "local.pick": "Выберите файл .moext",
       "lead": "Вставьте адрес плагина, выберите файл .moext или перетащите файл в поле ввода.",
       "reviewLead": "Проверьте разрешения плагина перед установкой.",
       "preparing": "Подготовка…",
@@ -2635,8 +2433,6 @@
       "localUnavailable": "Установка из локального файла недоступна на этом хосте.",
       "localPrepareFailed": "Не удалось подготовить файл плагина: {{detail}}",
       "dropHint": "Перетащите файл .moext сюда, чтобы проверить плагин",
-      "dragDisabledHint": "Перетаскивание не поддерживается в этой среде. Используйте адрес GitHub или URL.",
-      "warning": "Перед установкой убедитесь, что доверяете автору и согласны с использованием плагином указанного выше доступа.",
       "officialVerified": "Официальная подпись Motrix проверена",
       "officialSignatureInvalid": "Не удалось проверить официальную подпись плагина. Обновите каталог.",
       "officialBuiltinOnly": "Эта версия требует прав встроенного плагина. Установите более новую версию с поддержкой необязательной установки.",
@@ -2659,8 +2455,7 @@
       "source": "Источник: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Широкий доступ к хостам",
-        "body": "Этот плагин может читать и изменять загрузки с любого URL. Устанавливайте, только если доверяете источнику.",
-        "tag": "Широкий"
+        "body": "Этот плагин может читать и изменять загрузки с любого URL. Устанавливайте, только если доверяете источнику."
       },
       "diff": {
         "title": "Изменения с последнего согласия",
@@ -2679,17 +2474,13 @@
       "overview": "Обзор",
       "settings": "Настройки",
       "logs": "Журналы",
-      "about": "О плагине",
       "loading": "Загрузка…",
-      "back": "Все плагины",
       "author": "Автор",
       "homepage": "Домашняя страница",
       "uninstall": "Удалить",
       "uninstallConfirm": "Удалить этот плагин? Его данные будут удалены.",
       "enabled": "Включён",
-      "disabled": "Отключён",
       "access": "Доступ",
-      "advanced": "Дополнительно",
       "accessGranted": "Что этому плагину уже разрешено",
       "accessOptional": "Необязательный доступ",
       "hero": {
@@ -2720,17 +2511,13 @@
       "runtimeFailed": "Среда выполнения плагина неожиданно остановилась",
       "attentionGeneric": "Подробности в журналах.",
       "viewIssue": "Посмотреть проблему",
-      "removeTitle": "Удаление плагина",
-      "removeDesc": "При удалении плагина также удаляются его данные, хранящиеся в Motrix.",
       "uninstallConfirmTitle": "Удалить {{name}}?",
       "uninstallConfirmDesc": "Плагин и его сохранённые настройки будут удалены из Motrix.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "Этот плагин не запрашивает разрешений.",
-      "granted": "Разрешено",
-      "denied": "Запрещено"
+      "empty": "Этот плагин не запрашивает разрешений."
     },
     "logs": {
       "verbose": "Подробный режим",
@@ -2748,7 +2535,6 @@
       "copy": "Копировать логи со скрытыми данными",
       "clear": "Очистить",
       "clearFailed": "Не удалось очистить журналы. Попробуйте снова.",
-      "output": "Вывод в реальном времени",
       "entryCount_one": "{{count}} запись",
       "entryCount_other": "{{count}} записи",
       "entryCount_few": "{{count}} записи",
@@ -2757,7 +2543,6 @@
       "emptyHint": "Новая активность плагина будет появляться здесь автоматически.",
       "emptyFiltered": "Нет записей выбранного уровня."
     },
-    "lead": "Добавляйте небольшие функции в Motrix. Оставляйте доверенные плагины, а остальные отключайте.",
     "search": "Найти плагин",
     "registry": {
       "availableTitle": "Доступные плагины",
@@ -2793,8 +2578,6 @@
     },
     "card": {
       "advancedDetails": "Подробные сведения",
-      "commandsInvoked": "Вызываемых команд: {{count}}",
-      "commandsServing": "Предоставляемых команд: {{count}}",
       "primaryAction": {
         "settings": "Настройки",
         "open": "Открыть",
@@ -3087,10 +2870,6 @@
     "disclaimer": {
       "title": "Уведомление об использовании",
       "language": "Язык",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Прочитайте следующую информацию, прежде чем продолжить.",
       "body": "Motrix предназначен только для управления загрузками. Он не предоставляет, не хранит, не размещает и не рекомендует содержимое для скачивания. Вы должны убедиться, что доступ к содержимому, его использование или распространение через Motrix разрешены законом и соответствуют применимым нормам авторского права и другим законам. Вы несёте ответственность за любые последствия скачивания, использования или распространения содержимого. Нажимая «Принять и продолжить», вы подтверждаете, что прочитали и поняли это уведомление.",
       "highlights": {
@@ -3318,77 +3097,23 @@
     "stoppedSplit": "Остановленные задачи разделены на завершённые и ошибки. Открыты все загрузки.",
     "invalidStatus": "Недопустимая категория. Открыты все загрузки."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Вы можете выполнить перенос позже в разделе {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3397,8 +3122,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3485,16 +3208,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3503,28 +3217,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3546,29 +3250,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3672,7 +3361,6 @@
     "pieceLength": "Размер куска",
     "pieceAuto": "Автоматически",
     "hashing": "Вычисление хешей…",
-    "resultName": "Имя",
     "resultSize": "Размер",
     "resultInfoHash": "Info-хеш",
     "saveFile": "Сохранить .torrent",

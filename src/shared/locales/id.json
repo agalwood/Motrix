@@ -98,12 +98,8 @@
     "name": "Nama:",
     "error": "Kesalahan",
     "remove": "Hapus",
-    "collapse": "Ciutkan",
     "apply": "Terapkan",
     "confirm": "Konfirmasi",
-    "status": {
-      "finalizing": "Menyelesaikan…"
-    },
     "reset": "Atur ulang",
     "retry": "Coba lagi",
     "showPassword": "Tampilkan kata sandi",
@@ -120,7 +116,6 @@
   "nav": {
     "dashboard": "Dasbor",
     "downloads": "Unduhan",
-    "completed": "Selesai",
     "trackers": "Pelacak",
     "plugins": "Plugin",
     "notifications": "Notifikasi",
@@ -137,12 +132,7 @@
     "sidebarDescription": "Navigasi aplikasi."
   },
   "tray": {
-    "newTask": "Tugas baru",
-    "newTorrentTask": "Tugas torrent baru",
-    "openTorrentFile": "Buka berkas torrent",
-    "showMotrix": "Tampilkan Motrix",
     "manual": "Panduan",
-    "checkUpdates": "Periksa pembaruan",
     "preferences": "Pengaturan",
     "quit": "Keluar"
   },
@@ -157,7 +147,6 @@
       "title": "Dasbor",
       "engine": {
         "title": "Mesin",
-        "features": "Fitur",
         "startFailed": "Mesin aria2 tidak dapat dimulai",
         "state": {
           "ready": "Siap",
@@ -168,7 +157,6 @@
           "stopped": "Berhenti"
         },
         "name": "Aria2",
-        "version": "Versi",
         "rpcPort": "Port RPC",
         "listenPort": "Port penerima",
         "diagnostics": {
@@ -303,8 +291,7 @@
       "speed": {
         "up": "UNGGAH",
         "down": "UNDUH",
-        "peak": "Puncak {{value}}",
-        "offline": "luring"
+        "peak": "Puncak {{value}}"
       },
       "speedUp": {
         "title": "Kecepatan unggah"
@@ -368,7 +355,6 @@
           "recovered": "Termasuk unduhan selesai yang terdeteksi saat pemulihan",
           "recoveredCount": "{{count}} dipulihkan",
           "untracked": "Belum dilacak",
-          "noData": "Tidak ada data aktivitas",
           "noDataOnDate": "Tidak ada data aktivitas pada {{date}}",
           "completedOnDate": "{{count}} selesai pada {{date}}",
           "partial": "Pelacakan dimulai pada {{time}}",
@@ -397,24 +383,8 @@
           "recent": "Belum ada yang selesai"
         },
         "offline": "Mesin luring",
-        "metric": {
-          "fetching": "Mengambil",
-          "ready": "Siap",
-          "finalizing": "Menyelesaikan",
-          "queued": "Dalam antrean",
-          "paused": "Dijeda"
-        },
         "secondary": {
-          "metadata": "Mengambil metadata",
-          "chooseFiles": "Menunggu pemilihan berkas",
-          "finalizing": "Menyelesaikan unduhan",
-          "waiting": "Menunggu dimulai",
-          "eta": "Perkiraan sisa {{time}}",
-          "ratio": "Rasio {{ratio}}",
-          "saved": "{{percent}}% tersimpan",
           "offline": "Luring (progres terakhir yang diketahui)",
-          "completed": "Selesai {{time}}",
-          "failed": "Gagal: {{reason}}",
           "technicalDetail": "Detail teknis: {{detail}}"
         },
         "progressLabel": "Progres {{name}}"
@@ -477,8 +447,6 @@
       },
       "speedLimit": {
         "title": "Batas kecepatan",
-        "unlimited": "Tanpa batas",
-        "smart": "Otomatis",
         "settings": "Pengaturan batas kecepatan",
         "turtle": {
           "off": "Mode standar",
@@ -531,12 +499,8 @@
         "portMapping": "Internal {{internal}} ke eksternal {{external}}",
         "noMappings": "Tidak ada pemetaan port aktif.",
         "state": {
-          "active": "Aktif",
-          "settingUp": "Menginisialisasi",
-          "failed": "Gagal",
           "off": "Nonaktif"
         },
-        "retrying": "Mencoba lagi {{attempt}}/{{max}}",
         "type": "Jenis",
         "externalIp": "IP eksternal",
         "mappings": "Pemetaan",
@@ -561,31 +525,14 @@
         "lastCheckNever": "Belum pernah",
         "actions": {
           "group": "Kontrol NAT",
-          "enable": "Aktifkan NAT",
-          "disable": "Nonaktifkan NAT",
-          "remap": "Paksa pemetaan ulang",
-          "diagnose": "Jalankan diagnostik",
-          "troubleshoot": "Panduan pemecahan masalah NAT",
-          "short": {
-            "enable": "Aktifkan",
-            "disable": "Nonaktifkan",
-            "remap": "Petakan ulang",
-            "diagnose": "Diagnosis",
-            "help": "Bantuan"
-          },
-          "settings": "Pengaturan NAT"
+          "enable": "Aktifkan NAT"
         },
         "rateLimited": "Terlalu sering — tunggu sebentar, lalu coba lagi",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Selesai",
-      "desc": "Tugas unduhan yang selesai"
-    },
     "trackers": {
       "title": "Pelacak",
-      "desc": "Kelola kondisi dan langganan pelacak",
       "tab": {
         "effective": "Digunakan",
         "blacklist": "Daftar blokir"
@@ -742,38 +689,9 @@
             "adaptive_other": "Resolusi adaptif · {{count}} sampel"
           },
           "timeline": {
-            "title": "Riwayat tugas",
-            "current": "Saat ini {{status}}",
-            "cluster_other": "+{{count}} peristiwa",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_other": "{{count}} peristiwa dari riwayat terdahulu dipangkas",
-            "truncatedAt": "Pemangkasan paling awal: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "Detail {{label}}",
-            "destination": "{{event}} {{status}}",
-            "previous": "Tampilkan peristiwa linimasa sebelumnya",
-            "next": "Tampilkan peristiwa linimasa berikutnya",
-            "event": {
-              "added": "Ditambahkan",
-              "started": "Dimulai",
-              "paused": "Dijeda",
-              "resumed": "Dilanjutkan",
-              "stage_changed": "Tahap berubah",
-              "completed": "Selesai",
-              "failed": "Gagal",
-              "observed_state": "Status dipulihkan"
-            },
             "status": {
-              "queued": "Dalam antrean",
-              "fetching_metadata": "Mengambil metadata",
-              "metadata_ready": "Metadata siap",
-              "downloading": "Mengunduh",
-              "finalizing": "Menyelesaikan",
-              "seeding": "Seeding",
-              "paused": "Dijeda",
-              "completed": "Selesai",
-              "error": "Gagal",
-              "removed": "Dihapus dari daftar"
+              "paused": "Dijeda"
             }
           },
           "summary": {
@@ -807,8 +725,6 @@
           "mapLabel": "Peta potongan unduhan",
           "legend": {
             "done": "Selesai",
-            "active": "Mengunduh",
-            "endgame": "Tahap akhir",
             "pending": "Menunggu"
           },
           "empty": "Tidak ada data potongan",
@@ -831,7 +747,6 @@
         },
         "trackers": {
           "summary_other": "{{count}} pelacak",
-          "driftSuffix_other": "{{count}} tidak ada dalam daftar global",
           "privateBanner": "Torrent privat — pelacak global tidak akan digabungkan.",
           "empty": "Tidak ada pelacak",
           "loadFailed": "Gagal memuat pelacak: {{reason}}",
@@ -879,11 +794,6 @@
           "peers": "Peer",
           "trackers": "Pelacak",
           "activity": "Aktivitas"
-        },
-        "placeholder": {
-          "files": "Daftar berkas.",
-          "peers": "Daftar peer.",
-          "trackers": "Daftar pelacak."
         }
       },
       "action": {
@@ -957,7 +867,6 @@
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
         "fnosHostRequired": "Buka Motrix dari desktop fnOS atau aplikasi seluler untuk menggunakan tindakan berkas ini."
       },
-      "titleCount": "{{shown}} ditampilkan · {{total}} total",
       "type": {
         "http": "HTTP",
         "magnet": "Magnet",
@@ -970,12 +879,8 @@
         "activeTypeFilters": "Filter jenis: {{types}}",
         "filters": "Filter",
         "resetFilters": "Atur ulang filter",
-        "clearQuery": "Hapus pencarian",
         "activeQuery": "Pencarian: {{query}}",
-        "scopeLabel": "Jenis",
-        "clear": "Hapus",
-        "empty": "Tidak ada tugas yang cocok",
-        "emptyHint": "Coba hapus filter jenis atau gunakan kata kunci lain"
+        "scopeLabel": "Jenis"
       },
       "stale": {
         "banner": "Daftar tugas mungkin belum diperbarui — menghubungkan kembali…"
@@ -1099,11 +1004,8 @@
       "seedRatio": "Rasio berbagi",
       "unlimited": "Tanpa batas",
       "browse": "telusuri",
-      "pickPathTitle": "Pilih folder penyimpanan",
-      "pickPathCustom": "Jalur khusus",
       "saveTo": "Simpan ke",
       "saveDirEmpty": "Pilih folder…",
-      "changeSaveDir": "Ubah folder penyimpanan",
       "created": "Tugas ditambahkan",
       "batchCreated": "{{count}} tugas ditambahkan",
       "createdCopy": "Salinan terpisah ditambahkan",
@@ -1176,10 +1078,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Izinkan pop-up untuk situs ini, lalu pilih folder lagi."
     },
-    "detail": {
-      "peers": "Peer: {{count}}",
-      "seeds": "Seeder: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Nama berkas",
@@ -1187,26 +1085,16 @@
         "size": "Ukuran"
       },
       "fileSelected_other": "{{count}} berkas dipilih",
-      "selectAll": "Pilih semua",
-      "video": "Video",
-      "audio": "Audio",
-      "image": "Gambar",
-      "doc": "Dokumen"
+      "selectAll": "Pilih semua"
     },
     "remove": {
       "title": "Hapus tugas dari daftar?",
       "description": "“{{name}}” akan dihapus dari daftar unduhan.",
       "deleteFilesLabel": "Hapus berkas yang telah diunduh",
-      "confirm": "Hapus",
-      "cancel": "Batal",
-      "orphanToast": "Tugas dihapus dari daftar. Berkas tetap disimpan di {{path}}.",
-      "notAvailableDuringFinalize": "Tugas sedang diselesaikan. Harap tunggu."
+      "orphanToast": "Tugas dihapus dari daftar. Berkas tetap disimpan di {{path}}."
     },
     "recovery": {
       "toast": "{{count}} tugas yang terputus dipulihkan. Klik untuk meninjau.",
-      "finalizeRenameFailed": "Gagal mengganti nama berkas. Berkas unduhan tetap memiliki akhiran .motrix.",
-      "reseedFailed": "Unduhan selesai, tetapi seeding gagal dimulai.",
-      "metaMissing": "Metadata torrent tidak ada. Seeding tidak dapat dimulai.",
       "startup": {
         "torrentMetaMissing": "Tugas BitTorrent ini tidak dapat dipulihkan: berkas metadata .torrent tidak ada. Hapus tugas dari daftar, lalu tambahkan kembali.",
         "reAddFailed": "Tugas ini tidak dapat dipulihkan: mesin menolak permintaan penambahan ulang. Hapus tugas dari daftar dan tambahkan kembali secara manual.",
@@ -1298,7 +1186,6 @@
   },
   "settings": {
     "title": "Pengaturan",
-    "desc": "Atur Motrix",
     "cards": {
       "general": {
         "title": "Umum",
@@ -1413,13 +1300,10 @@
       "runMode": "Tampilkan aplikasi di",
       "runModeStandard": "Dock dan bar menu",
       "runModeTray": "Hanya bar menu",
-      "runModeHideTray": "Hanya Dock",
       "runModeLaunch": "Saat membuka Motrix",
       "runModeStandardDesktop": "Buka jendela utama",
       "runModeTrayDesktop": "Mulai di baki sistem",
       "runModeLinuxDesc": "Ketersediaan baki sistem dan perilaku aktivasinya bergantung pada lingkungan desktop.",
-      "lightweightMode": "Mode ringan",
-      "lightweightModeDesc": "Hemat memori saat jendela ditutup. Unduhan tetap berjalan, tetapi jendela lebih lama dibuka kembali dan isian yang belum disimpan akan dihapus.",
       "keepStatsBarVisible": "Tetap tampilkan statistik saat detail terbuka",
       "keepStatsBarVisibleDesc": "Pertahankan bilah statistik unduhan di bawah panel detail tugas.",
       "byteUnitSystem": "Satuan ukuran dan kecepatan",
@@ -1444,7 +1328,6 @@
       "languageAndDisplay": "Bahasa dan tampilan",
       "menuBar": "Bar menu",
       "description": "Tema, bahasa, dan tampilan",
-      "systemTray": "Baki sistem",
       "followSystem": "Ikuti sistem"
     },
     "advanced": {
@@ -1488,7 +1371,6 @@
       "webVersionNote": "Edisi web ini diperbarui oleh administrator yang mengelolanya.",
       "update": {
         "title": "Pembaruan aplikasi",
-        "currentVersion": "Versi saat ini {{version}}",
         "idleTitle": "Pastikan Motrix selalu terbaru",
         "idle": "Versi {{version}} terpasang. Periksa sekarang atau izinkan Motrix memeriksa saat dibuka.",
         "managedTitle": "Pembaruan melalui sumber instalasi",
@@ -1535,7 +1417,6 @@
         "manualCrossVolume": "Pemasangan otomatis antar disk saat ini tidak tersedia. Unduh versi baru dan ganti Motrix secara manual."
       },
       "details": {
-        "author": "Pembuat",
         "createdBy": "Dibuat oleh",
         "license": "Lisensi",
         "licenseValue": "Lisensi {{license}}"
@@ -1543,15 +1424,11 @@
       "resources": {
         "title": "Sumber daya",
         "repository": "Repositori sumber",
-        "repositoryDescription": "Lihat kode di GitHub",
         "manual": "Panduan",
-        "manualDescription": "Baca panduan pengguna",
         "plugins": "Plugin",
         "changelog": "Riwayat perubahan",
         "website": "Situs resmi",
-        "websiteDescription": "Kunjungi motrix.app",
-        "acknowledgments": "Ucapan terima kasih",
-        "acknowledgmentsDescription": "Lihat kontributor dan pendukung proyek di motrix.app"
+        "acknowledgments": "Ucapan terima kasih"
       }
     },
     "bittorrent": {
@@ -1593,10 +1470,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Perbarui secara otomatis",
         "autoUpdateDesc": "Periksa data lokasi baru sekitar seminggu sekali.",
-        "status.loaded": "Siap",
         "status.notDownloaded": "Data lokasi belum diunduh",
-        "status.downloading": "Mengunduh…",
-        "status.error": "Pembaruan gagal",
         "customUrlDesc": "Tautan ke basis data negara dalam format .mmdb.",
         "saveBeforeUpdate": "Simpan perubahan sebelum memperbarui data lokasi.",
         "updateFailed": "Data lokasi tidak dapat diperbarui. Coba lagi."
@@ -1621,8 +1495,7 @@
         "magnetFileSelectionAutoDownload": "Unduh semua jika tidak ada pilihan",
         "magnetFileSelectionAutoDownloadDesc": "Dimulai setelah waktu di bawah ini berlalu, meskipun jendela aplikasi atau browser ditutup.",
         "magnetFileSelectionTimeoutSeconds": "Waktu untuk memilih berkas (dtk)",
-        "magnetFileSelectionTimeoutSecondsDesc": "Dimulai saat daftar berkas siap. Perubahan juga berlaku untuk tugas yang sudah menunggu.",
-        "magnetFileSelectionTimeoutInvalid": "Masukkan bilangan bulat antara {{min}} dan {{max}} detik."
+        "magnetFileSelectionTimeoutSecondsDesc": "Dimulai saat daftar berkas siap. Perubahan juga berlaku untuk tugas yang sudah menunggu."
       },
       "seeding": {
         "title": "Seeding",
@@ -1716,44 +1589,28 @@
         "sessionSaveIntervalDesc": "Simpan lebih sering untuk mengurangi progres yang hilang setelah aplikasi berhenti mendadak."
       },
       "magnet": {
-        "title": "Magnet",
         "magnetResolveTimeout": "Batas waktu pemuatan magnet (dtk)",
         "magnetResolveTimeoutDesc": "Lama waktu menunggu daftar berkas."
       },
       "speedLimit": {
         "title": "Batas kecepatan",
-        "titleDesc": "Pilih cara Motrix menggunakan koneksi Anda dalam mode Standar, Kecepatan rendah, dan Otomatis.",
-        "modeSection": "Mode kecepatan",
-        "modeSectionDesc": "Pilih cara Motrix menggunakan koneksi Anda.",
         "turtle": "Mode kecepatan",
-        "turtleDesc_off": "Gunakan batas kecepatan standar.",
-        "turtleDesc_on": "Gunakan batas kecepatan rendah sekarang untuk menyisakan kapasitas bagi aplikasi lain.",
-        "turtleDesc_auto": "Sesuaikan kecepatan secara otomatis berdasarkan waktu dan bandwidth koneksi.",
         "turtle_off": "Standar",
         "turtle_on": "Kecepatan rendah",
         "turtle_auto": "Otomatis",
         "unitFor": "Satuan untuk {{field}}",
         "baseSection": "Batas standar",
-        "baseSectionDesc": "Digunakan dalam mode standar dan saat tidak ada aturan kecepatan rendah yang aktif.",
         "baseDownload": "Unduh",
-        "baseDownloadDesc": "Kecepatan unduh maksimum untuk penggunaan sehari-hari.",
         "baseUpload": "Unggah",
-        "baseUploadDesc": "Kecepatan unggah maksimum untuk penggunaan sehari-hari.",
         "unlimited": "Tanpa batas",
         "setUnlimited": "Atur tanpa batas",
         "standardLimit": "Gunakan standar",
         "useStandardLimit": "Gunakan batas standar",
         "altSection": "Batas kecepatan rendah",
-        "altSectionDesc": "Digunakan dalam mode kecepatan rendah atau saat aturan otomatis memilih profil ini.",
         "altDownload": "Unduh",
-        "altDownloadDesc": "Kecepatan unduh maksimum saat mode Kecepatan rendah aktif.",
         "altUpload": "Unggah",
-        "altUploadDesc": "Kecepatan unggah maksimum saat mode Kecepatan rendah aktif.",
         "autoSection": "Aturan otomatis",
-        "autoSectionDesc": "Aturan ini hanya berlaku dalam mode Otomatis.",
-        "autoSchedule": "Perlambatan terjadwal",
         "scheduleEnabled": "Jadwalkan kecepatan rendah",
-        "scheduleEnabledDesc": "Beralih ke batas kecepatan rendah pada hari dan waktu yang dipilih.",
         "scheduleFrom": "Mulai",
         "scheduleTo": "Selesai",
         "scheduleTimeFormat": "Format 24 jam (HH:mm)",
@@ -1789,32 +1646,16 @@
             "long": "Sabtu"
           }
         },
-        "autoAdaptive": "Sisakan bandwidth untuk aplikasi lain",
         "adaptiveEnabled": "Cadangkan bandwidth untuk aplikasi lain",
         "adaptiveEnabledDesc": "Masukkan kecepatan koneksi di bawah untuk menghitung batasnya.",
         "linkDown": "Kecepatan unduh koneksi",
-        "linkDownDesc": "Kecepatan unduh yang dapat dicapai oleh koneksi internet Anda.",
         "linkUp": "Kecepatan unggah koneksi",
-        "linkUpDesc": "Kecepatan unggah yang dapat dicapai oleh koneksi internet Anda.",
         "fillFromPeak": "Perkirakan kecepatan koneksi",
-        "fillFromPeakHint": "Berdasarkan kecepatan unduh dan unggah tertinggi baru-baru ini.",
         "estimateEmpty": "Riwayat kecepatan belum tersedia. Selesaikan unduhan tanpa batas kecepatan atau masukkan bandwidth secara manual.",
         "estimateSuccess": "Bandwidth koneksi diisi berdasarkan kecepatan terbaru.",
         "estimateError": "Riwayat kecepatan terbaru tidak dapat dibaca. Masukkan bandwidth secara manual.",
         "headroomPercent": "Cadangan untuk aplikasi lain",
-        "headroomPercentDesc": "Saat ini dicadangkan {{reserved}}%; Motrix dapat menggunakan hingga {{motrix}}%.",
         "effect": {
-          "title": "Efek saat ini",
-          "standard": "Menggunakan batas standar: unduh {{download}}, unggah {{upload}}.",
-          "lowSpeed": "Sedang menggunakan batas kecepatan rendah: unduh {{download}}, unggah {{upload}}.",
-          "noAutoRules": "Tidak ada aturan otomatis yang aktif. Saat ini perilakunya sama dengan mode Standar.",
-          "standardValues": "Batas standar: unduh {{download}}, unggah {{upload}}.",
-          "scheduleRule": "menggunakan batas kecepatan rendah dari {{from}} hingga {{to}}{{nextDay}}",
-          "nextDay": " pada hari berikutnya",
-          "adaptiveRule": "mencadangkan {{reserved}}% bandwidth untuk aplikasi lain",
-          "adaptiveRulePending": "mencadangkan {{reserved}}% bandwidth untuk aplikasi lain setelah bandwidth koneksi dimasukkan",
-          "ruleSeparator": " dan ",
-          "autoRules": "Motrix akan {{rules}}.",
           "profileSelection": "Batas mode yang dipilih berlaku. Batas kecepatan rendah yang kosong mengikuti batas standar; mode otomatis dapat menambahkan batas adaptif."
         },
         "bandwidthUsed": "Motrix dapat menggunakan hingga {{motrix}}%.",
@@ -1841,9 +1682,7 @@
       "proxy": {
         "title": "Proxy",
         "enable": "Aktifkan proxy",
-        "enableDesc": "Gunakan proxy untuk koneksi yang dipilih di bawah.",
         "server": "Server",
-        "protocol": "Protokol",
         "host": "Alamat server",
         "hostPlaceholder": "proxy.example.com",
         "port": "Port",
@@ -1857,13 +1696,9 @@
         "bypassDesc": "Satu domain, IP, atau CIDR per baris. Awali dengan . untuk mencocokkan subdomain saja. Unduhan berkas tidak mendukung karakter pengganti *.",
         "bypassScopeNote": "Hanya unduhan, plugin, dan pembaruan aplikasi",
         "scopes": "Gunakan proxy untuk",
-        "scopesDesc": "Pilih jenis lalu lintas yang melalui proxy.",
         "scopeDownload": "Unduhan berkas",
-        "scopeDownloadDesc": "Untuk BT, hanya HTTP(S) yang menggunakan proxy. Peer, DHT, dan pelacak UDP terhubung langsung.",
         "scopeUpdateApp": "Pembaruan aplikasi dan pemasangan alat",
-        "scopeUpdateAppDesc": "Gunakan proksi untuk memeriksa pembaruan Motrix serta mengunduh yt-dlp dan FFmpeg.",
         "scopeUpdateTrackers": "Pembaruan daftar pelacak",
-        "scopeUpdateTrackersDesc": "Unduh daftar pelacak melalui proxy; lalu lintas BT tidak terpengaruh.",
         "importFromSystem": "Impor dari sistem",
         "importedToast": "Proxy sistem diimpor: {{host}}:{{port}}",
         "noSystemProxy": "Tidak ada proxy sistem yang dikonfigurasi.",
@@ -1881,11 +1716,9 @@
         "enableDesc": "Minta router membuka port yang ditentukan dalam pengaturan BitTorrent.",
         "preferredProtocol": "Protokol pilihan",
         "mappingTtl": "Durasi pemetaan (dtk)",
-        "btPortHint": "Pemetaan berlaku untuk port BT/DHT yang dikonfigurasi di BitTorrent.",
         "automatic": "Otomatis"
       },
       "stun": {
-        "title": "Deteksi jenis NAT",
         "privacyHint": "Menggunakan server STUN pihak ketiga.",
         "enable": "Deteksi jenis NAT",
         "servers": "Server STUN",
@@ -1893,7 +1726,6 @@
         "addServer": "Tambahkan server STUN"
       },
       "reachability": {
-        "title": "Pemeriksaan port masuk",
         "privacyHint": "Menggunakan layanan pihak ketiga untuk memeriksa akses dari internet.",
         "enable": "Periksa port masuk",
         "endpoints": "Layanan pemeriksaan (HTTPS)",
@@ -1901,7 +1733,6 @@
         "addEndpoint": "Tambahkan layanan pemeriksaan"
       },
       "diagnostic": {
-        "title": "Pemeriksaan jaringan otomatis",
         "enable": "Pemeriksaan otomatis",
         "interval": "Interval pemeriksaan (dtk)",
         "enableDesc": "Ulangi pemeriksaan yang diaktifkan di atas."
@@ -1911,11 +1742,6 @@
     },
     "common": {
       "browse": "Telusuri…",
-      "add": "Tambahkan",
-      "remove": "Hapus",
-      "preset": "Pilihan cepat:",
-      "noChange": "Tidak ada perubahan untuk disimpan",
-      "setAsDefault": "Jadikan bawaan",
       "openHelp": "Buka bantuan",
       "generate": "Buat",
       "changeDirectory": "Ubah direktori",
@@ -2002,10 +1828,8 @@
           "add": "Tambahkan ekstensi",
           "idPlaceholder": "ID ekstensi",
           "labelPlaceholder": "Label (opsional)",
-          "browserLabel": "Browser",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "Batal",
           "addAction": "Tambahkan"
         },
         "pairToast": {
@@ -2132,10 +1956,8 @@
       "media": {
         "title": "Alat media",
         "desc": "Menggabungkan atau mengonversi file media.",
-        "notDetected": "FFmpeg tidak terdeteksi",
         "refresh": "Muat ulang",
         "binaryPath": "Jalur FFmpeg khusus",
-        "browse": "Telusuri…",
         "download": {
           "action": "Pasang {{tool}}",
           "verifyInstall": "Pasang",
@@ -2177,8 +1999,6 @@
           "usingSource": "Menggunakan {{source}}",
           "unavailableDesc": "Tentukan jalur khusus, pasang FFmpeg, atau tambahkan ke PATH, lalu muat ulang.",
           "untrustedDesc": "Berkas ada, tetapi tidak lolos verifikasi keamanan macOS. Pasang versi tepercaya atau izinkan melalui Privasi & Keamanan, lalu muat ulang.",
-          "showDetails": "Tampilkan detail deteksi",
-          "hideDetails": "Sembunyikan detail deteksi",
           "sourcesChecked_other": "{{count}} sumber diperiksa",
           "source": "Sumber",
           "location": "Lokasi yang diperiksa",
@@ -2215,13 +2035,7 @@
         "stagingMBDesc": "Berlaku untuk tiap plugin dan tiap tugas.",
         "opTimeoutSec": "Batas waktu FFmpeg (detik)",
         "opTimeoutSecDesc": "60–3.600 detik per operasi.",
-        "cleanupStaging": "Bersihkan berkas sementara",
-        "cleanupConfirm": "Hapus semua direktori sementara FFmpeg?",
         "restartHint": "Disimpan. Mulai ulang Motrix agar plugin aktif mendeteksi perubahan.",
-        "restartNow": "Mulai ulang sekarang",
-        "validation": {
-          "fileMissing": "Berkas tidak ada pada jalur ini."
-        },
         "applyHint": "Setelah menyimpan, pindai ulang di ekstensi browser.",
         "savedTitle": "Pengaturan FFmpeg disimpan",
         "desktopSavedHint": "Unduhan media baru menggunakan jalur yang disimpan. Mulai ulang Motrix agar plugin aktif mendeteksi perubahan.",
@@ -2388,11 +2202,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Sudah ada terlalu banyak berkas dengan nama ini (>9999).",
         "mediaTaskProxyUnsupported": "Tugas video mendukung proksi HTTP tanpa autentikasi. Periksa alamat proksi dan daftar pengecualian.",
         "mediaExtractionDisabled": "Untuk mengunduh video ini, aktifkan yt-dlp di Pengaturan → Integrasi, simpan perubahan, lalu kirim ulang tautannya.",
-        "mediaExtractionFailed": "yt-dlp tidak dapat mengekstrak aliran yang bisa diunduh ({{reason}}). Periksa pengaturan yt-dlp, lalu coba lagi.",
-        "torrentMetaFailed": "Metadata torrent gagal disimpan."
+        "mediaExtractionFailed": "yt-dlp tidak dapat mengekstrak aliran yang bisa diunduh ({{reason}}). Periksa pengaturan yt-dlp, lalu coba lagi."
       }
     }
   },
@@ -2464,7 +2276,6 @@
       "column": {
         "url": "URL",
         "health": "Kondisi",
-        "responseTimeMs": "Respons (ms)",
         "lastProbedAt": "Terakhir diperiksa",
         "source": "Sumber"
       }
@@ -2474,7 +2285,6 @@
       "enabledDesc": "Blokir koneksi ke server pelacak yang mencurigakan atau mengalami kesalahan.",
       "disabled": "Nonaktif — aktifkan untuk melihat daftar blokir.",
       "empty": "Daftar blokir kosong.",
-      "summary": "{{count}} URL berlaku",
       "column": {
         "url": "URL",
         "source": "Sumber"
@@ -2551,7 +2361,6 @@
   },
   "plugins": {
     "title": "Plugin",
-    "empty": "Belum ada plugin yang terpasang.",
     "errors_other": "{{count}} kesalahan",
     "status": {
       "active": "Aktif",
@@ -2561,12 +2370,7 @@
     },
     "install": {
       "title": "Tambahkan plugin",
-      "github": "GitHub",
-      "github.spec": "Repositori GitHub (owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "URL paket (.moext)",
       "local": "Berkas lokal",
-      "local.pick": "Pilih berkas .moext",
       "lead": "Tempelkan alamat plugin, pilih berkas .moext, atau letakkan berkas pada kolom isian.",
       "reviewLead": "Tinjau izin plugin sebelum memasang.",
       "preparing": "Menyiapkan…",
@@ -2587,8 +2391,6 @@
       "localUnavailable": "Pemasangan dari berkas lokal tidak tersedia pada host ini.",
       "localPrepareFailed": "Berkas plugin ini tidak dapat disiapkan: {{detail}}",
       "dropHint": "Letakkan berkas .moext di sini untuk memeriksa plugin",
-      "dragDisabledHint": "Seret dan lepas tidak didukung dalam lingkungan ini. Gunakan alamat GitHub atau URL.",
-      "warning": "Sebelum memasang: lanjutkan hanya jika Anda memercayai pembuatnya dan penggunaan akses yang tercantum di atas sesuai dengan yang Anda harapkan.",
       "officialVerified": "Tanda tangan resmi Motrix terverifikasi",
       "officialSignatureInvalid": "Tanda tangan resmi plugin tidak dapat diverifikasi. Coba segarkan katalog plugin.",
       "officialBuiltinOnly": "Versi ini memerlukan hak akses plugin bawaan. Instal versi lebih baru yang mendukung instalasi opsional.",
@@ -2611,8 +2413,7 @@
       "source": "Sumber: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Akses host luas",
-        "body": "Plugin ini dapat membaca dan mengubah unduhan dari URL mana pun. Pasang hanya jika Anda memercayai sumbernya.",
-        "tag": "Luas"
+        "body": "Plugin ini dapat membaca dan mengubah unduhan dari URL mana pun. Pasang hanya jika Anda memercayai sumbernya."
       },
       "diff": {
         "title": "Perubahan sejak persetujuan terakhir",
@@ -2631,17 +2432,13 @@
       "overview": "Ringkasan",
       "settings": "Pengaturan",
       "logs": "Log",
-      "about": "Tentang",
       "loading": "Memuat…",
-      "back": "Semua plugin",
       "author": "Pembuat",
       "homepage": "Halaman utama",
       "uninstall": "Copot pemasangan",
       "uninstallConfirm": "Copot plugin ini? Datanya akan dihapus.",
       "enabled": "Aktif",
-      "disabled": "Nonaktif",
       "access": "Akses",
-      "advanced": "Lanjutan",
       "accessGranted": "Yang sudah dapat dilakukan plugin ini",
       "accessOptional": "Akses opsional",
       "hero": {
@@ -2666,17 +2463,13 @@
       "runtimeFailed": "Lingkungan eksekusi plugin berhenti secara tidak terduga",
       "attentionGeneric": "Lihat log untuk detailnya.",
       "viewIssue": "Lihat masalah",
-      "removeTitle": "Hapus plugin",
-      "removeDesc": "Menghapus plugin ini juga menghapus datanya yang tersimpan di Motrix.",
       "uninstallConfirmTitle": "Copot {{name}}?",
       "uninstallConfirmDesc": "Plugin dan pengaturannya yang tersimpan akan dihapus dari Motrix.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "Plugin ini tidak meminta izin apa pun.",
-      "granted": "Diberikan",
-      "denied": "Ditolak"
+      "empty": "Plugin ini tidak meminta izin apa pun."
     },
     "logs": {
       "verbose": "Mode terperinci",
@@ -2694,13 +2487,11 @@
       "copy": "Salin log tersamarkan",
       "clear": "Hapus",
       "clearFailed": "Tidak dapat menghapus log. Coba lagi.",
-      "output": "Keluaran langsung",
       "entryCount_other": "{{count}} entri",
       "empty": "Belum ada entri log",
       "emptyHint": "Aktivitas terbaru plugin akan muncul di sini secara otomatis.",
       "emptyFiltered": "Tidak ada entri yang cocok dengan tingkat ini."
     },
-    "lead": "Tambahkan fitur kecil ke Motrix. Pertahankan plugin yang Anda percaya dan nonaktifkan sisanya.",
     "search": "Cari plugin",
     "registry": {
       "availableTitle": "Plugin tersedia",
@@ -2736,8 +2527,6 @@
     },
     "card": {
       "advancedDetails": "Detail lanjutan",
-      "commandsInvoked": "Perintah yang dipanggil: {{count}}",
-      "commandsServing": "Perintah yang disediakan: {{count}}",
       "primaryAction": {
         "settings": "Pengaturan",
         "open": "Buka",
@@ -3024,10 +2813,6 @@
     "disclaimer": {
       "title": "Pemberitahuan penggunaan",
       "language": "Bahasa",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Baca informasi berikut sebelum melanjutkan.",
       "body": "Motrix hanya menyediakan pengelolaan unduhan. Motrix tidak menyediakan, menyimpan, menghosting, atau merekomendasikan konten untuk diunduh. Anda harus memastikan bahwa setiap tindakan mengakses, menggunakan, atau membagikan konten melalui Motrix memiliki izin yang sah dan mematuhi hukum hak cipta serta hukum lain yang berlaku. Anda bertanggung jawab atas segala konsekuensi dari mengunduh, menggunakan, atau membagikan konten. Dengan memilih “Setuju dan lanjutkan”, Anda menyatakan telah membaca dan memahami pemberitahuan ini.",
       "highlights": {
@@ -3252,77 +3037,23 @@
     "stoppedSplit": "Tugas yang dihentikan dikelompokkan ke Selesai dan Galat. Semua unduhan telah dibuka.",
     "invalidStatus": "Kategori unduhan tidak valid. Semua unduhan telah dibuka."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Anda dapat melakukan migrasi nanti melalui {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3062,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3148,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3157,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3190,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_other": "{{count}} tasks",
       "selectedNote_other": "Selected {{count}} tasks. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3600,7 +3295,6 @@
     "pieceLength": "Ukuran potongan",
     "pieceAuto": "Otomatis",
     "hashing": "Menghitung hash…",
-    "resultName": "Nama",
     "resultSize": "Ukuran",
     "resultInfoHash": "Hash info",
     "saveFile": "Simpan .torrent",

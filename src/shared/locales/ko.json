@@ -98,12 +98,8 @@
     "name": "이름:",
     "error": "오류",
     "remove": "제거",
-    "collapse": "접기",
     "apply": "적용",
     "confirm": "확인",
-    "status": {
-      "finalizing": "마무리 중…"
-    },
     "reset": "초기화",
     "retry": "다시 시도",
     "showPassword": "비밀번호 표시",
@@ -120,7 +116,6 @@
   "nav": {
     "dashboard": "대시보드",
     "downloads": "다운로드",
-    "completed": "완료됨",
     "trackers": "트래커",
     "plugins": "플러그인",
     "notifications": "알림",
@@ -137,12 +132,7 @@
     "sidebarDescription": "앱 탐색 메뉴입니다."
   },
   "tray": {
-    "newTask": "새 작업",
-    "newTorrentTask": "새 토렌트 작업",
-    "openTorrentFile": "토렌트 파일 열기",
-    "showMotrix": "Motrix 표시",
     "manual": "사용 설명서",
-    "checkUpdates": "업데이트 확인",
     "preferences": "설정",
     "quit": "종료"
   },
@@ -157,7 +147,6 @@
       "title": "대시보드",
       "engine": {
         "title": "엔진",
-        "features": "기능",
         "startFailed": "aria2 엔진을 시작하지 못했습니다",
         "state": {
           "ready": "준비됨",
@@ -168,7 +157,6 @@
           "stopped": "중지됨"
         },
         "name": "Aria2",
-        "version": "버전",
         "rpcPort": "RPC 포트",
         "listenPort": "수신 포트",
         "diagnostics": {
@@ -303,8 +291,7 @@
       "speed": {
         "up": "업로드",
         "down": "다운로드",
-        "peak": "최고 {{value}}",
-        "offline": "오프라인"
+        "peak": "최고 {{value}}"
       },
       "speedUp": {
         "title": "업로드 속도"
@@ -368,7 +355,6 @@
           "recovered": "복구 중 감지한 완료 항목 포함",
           "recoveredCount": "{{count}}개 복구됨",
           "untracked": "아직 기록하지 않음",
-          "noData": "활동 데이터 없음",
           "noDataOnDate": "{{date}}의 활동 데이터 없음",
           "completedOnDate": "{{date}}에 {{count}}개 완료",
           "partial": "{{time}}에 기록 시작",
@@ -397,24 +383,8 @@
           "recent": "아직 완료된 작업 없음"
         },
         "offline": "엔진 오프라인",
-        "metric": {
-          "fetching": "가져오는 중",
-          "ready": "준비됨",
-          "finalizing": "마무리 중",
-          "queued": "대기열에 있음",
-          "paused": "일시 정지됨"
-        },
         "secondary": {
-          "metadata": "메타데이터를 가져오는 중",
-          "chooseFiles": "파일 선택 대기 중",
-          "finalizing": "다운로드 마무리 중",
-          "waiting": "시작 대기 중",
-          "eta": "남은 시간 {{time}}",
-          "ratio": "비율 {{ratio}}",
-          "saved": "{{percent}}% 저장됨",
           "offline": "오프라인(마지막으로 확인된 진행률)",
-          "completed": "{{time}}에 완료됨",
-          "failed": "실패: {{reason}}",
           "technicalDetail": "기술 세부 정보: {{detail}}"
         },
         "progressLabel": "{{name}} 진행률"
@@ -477,8 +447,6 @@
       },
       "speedLimit": {
         "title": "속도 제한",
-        "unlimited": "무제한",
-        "smart": "자동",
         "settings": "속도 제한 설정",
         "turtle": {
           "off": "표준 모드",
@@ -531,12 +499,8 @@
         "portMapping": "내부 {{internal}} → 외부 {{external}}",
         "noMappings": "활성 포트 매핑이 없습니다.",
         "state": {
-          "active": "활성",
-          "settingUp": "초기화 중",
-          "failed": "실패",
           "off": "끔"
         },
-        "retrying": "재시도 {{attempt}}/{{max}}",
         "type": "유형",
         "externalIp": "외부 IP",
         "mappings": "매핑",
@@ -561,31 +525,14 @@
         "lastCheckNever": "확인한 적 없음",
         "actions": {
           "group": "NAT 제어",
-          "enable": "NAT 켜기",
-          "disable": "NAT 끄기",
-          "remap": "강제로 다시 매핑",
-          "diagnose": "진단 실행",
-          "troubleshoot": "NAT 문제 해결 가이드",
-          "short": {
-            "enable": "켜기",
-            "disable": "끄기",
-            "remap": "다시 매핑",
-            "diagnose": "진단",
-            "help": "도움말"
-          },
-          "settings": "NAT 설정"
+          "enable": "NAT 켜기"
         },
         "rateLimited": "요청이 너무 잦습니다. 잠시 후 다시 시도하세요",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "완료됨",
-      "desc": "완료된 다운로드 작업"
-    },
     "trackers": {
       "title": "트래커",
-      "desc": "트래커 상태 및 구독 관리",
       "tab": {
         "effective": "유효한 트래커",
         "blacklist": "차단 목록"
@@ -742,38 +689,9 @@
             "adaptive_other": "적응형 해상도 · 표본 {{count}}개"
           },
           "timeline": {
-            "title": "작업 기록",
-            "current": "현재 {{status}}",
-            "cluster_other": "이벤트 {{count}}개 더 있음",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_other": "이전 기록에서 이벤트 {{count}}개가 생략되었습니다",
-            "truncatedAt": "가장 이른 생략 시점: {{time}}",
-            "timeRange": "{{start}}~{{end}}",
-            "detailTitle": "{{label}} 상세 정보",
-            "destination": "{{event}} {{status}}",
-            "previous": "이전 타임라인 이벤트 표시",
-            "next": "다음 타임라인 이벤트 표시",
-            "event": {
-              "added": "추가됨",
-              "started": "시작됨",
-              "paused": "일시 정지됨",
-              "resumed": "재개됨",
-              "stage_changed": "단계 변경됨",
-              "completed": "완료됨",
-              "failed": "실패",
-              "observed_state": "상태 복구됨"
-            },
             "status": {
-              "queued": "대기열에 있음",
-              "fetching_metadata": "메타데이터를 가져오는 중",
-              "metadata_ready": "메타데이터 준비됨",
-              "downloading": "다운로드 중",
-              "finalizing": "마무리 중",
-              "seeding": "시딩 중",
-              "paused": "일시 정지됨",
-              "completed": "완료됨",
-              "error": "실패",
-              "removed": "제거됨"
+              "paused": "일시 정지됨"
             }
           },
           "summary": {
@@ -807,8 +725,6 @@
           "mapLabel": "다운로드 조각 맵",
           "legend": {
             "done": "완료됨",
-            "active": "다운로드 중",
-            "endgame": "마지막 조각 처리",
             "pending": "대기 중"
           },
           "empty": "조각 데이터 없음",
@@ -831,7 +747,6 @@
         },
         "trackers": {
           "summary_other": "트래커 {{count}}개",
-          "driftSuffix_other": "{{count}}개가 전역 목록에 없음",
           "privateBanner": "비공개 토렌트에는 전역 트래커를 병합하지 않습니다.",
           "empty": "트래커 없음",
           "loadFailed": "트래커를 불러오지 못했습니다: {{reason}}",
@@ -879,11 +794,6 @@
           "peers": "피어",
           "trackers": "트래커",
           "activity": "활동"
-        },
-        "placeholder": {
-          "files": "파일 목록.",
-          "peers": "피어 목록.",
-          "trackers": "트래커 목록."
         }
       },
       "action": {
@@ -957,7 +867,6 @@
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
         "fnosHostRequired": "이 파일 작업을 사용하려면 fnOS 데스크톱 또는 모바일 앱에서 Motrix를 여세요."
       },
-      "titleCount": "{{shown}}개 표시 · 전체 {{total}}개",
       "type": {
         "http": "HTTP",
         "magnet": "마그넷",
@@ -970,12 +879,8 @@
         "activeTypeFilters": "유형 필터: {{types}}",
         "filters": "필터",
         "resetFilters": "필터 초기화",
-        "clearQuery": "검색 지우기",
         "activeQuery": "검색: {{query}}",
-        "scopeLabel": "유형",
-        "clear": "지우기",
-        "empty": "일치하는 작업 없음",
-        "emptyHint": "유형 필터를 해제하거나 다른 검색어를 사용해 보세요"
+        "scopeLabel": "유형"
       },
       "stale": {
         "banner": "작업 목록이 최신 정보가 아닐 수 있습니다. 다시 연결하는 중…"
@@ -1099,11 +1004,8 @@
       "seedRatio": "공유 비율",
       "unlimited": "무제한",
       "browse": "찾아보기",
-      "pickPathTitle": "저장 폴더 선택",
-      "pickPathCustom": "사용자 지정 경로",
       "saveTo": "저장 위치",
       "saveDirEmpty": "폴더 선택…",
-      "changeSaveDir": "저장 폴더 변경",
       "created": "작업이 추가되었습니다",
       "batchCreated": "작업 {{count}}개가 추가되었습니다",
       "createdCopy": "별도 사본이 추가되었습니다",
@@ -1176,10 +1078,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "이 사이트의 팝업을 허용한 다음 폴더를 다시 선택하세요."
     },
-    "detail": {
-      "peers": "피어: {{count}}",
-      "seeds": "시드: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "파일 이름",
@@ -1187,26 +1085,16 @@
         "size": "크기"
       },
       "fileSelected_other": "파일 {{count}}개 선택됨",
-      "selectAll": "모두 선택",
-      "video": "비디오",
-      "audio": "오디오",
-      "image": "이미지",
-      "doc": "문서"
+      "selectAll": "모두 선택"
     },
     "remove": {
       "title": "작업을 제거하시겠습니까?",
       "description": "다운로드 목록에서 “{{name}}” 작업을 제거합니다.",
       "deleteFilesLabel": "다운로드한 파일 삭제",
-      "confirm": "제거",
-      "cancel": "취소",
-      "orphanToast": "작업이 제거되었습니다. 파일은 {{path}}에 보관되어 있습니다.",
-      "notAvailableDuringFinalize": "작업의 마무리 처리가 끝날 때까지 기다려 주세요."
+      "orphanToast": "작업이 제거되었습니다. 파일은 {{path}}에 보관되어 있습니다."
     },
     "recovery": {
       "toast": "중단된 작업 {{count}}개를 복구했습니다. 클릭하여 확인하세요.",
-      "finalizeRenameFailed": "파일 이름을 변경하지 못했습니다. 다운로드 파일은 이름 끝에 .motrix가 붙은 상태로 남아 있습니다.",
-      "reseedFailed": "다운로드는 완료되었지만 시딩을 시작하지 못했습니다.",
-      "metaMissing": "토렌트 메타데이터가 없어 시딩을 시작할 수 없습니다.",
       "startup": {
         "torrentMetaMissing": ".torrent 메타데이터 파일이 없어 이 BitTorrent 작업을 복구할 수 없습니다. 작업을 제거한 후 다시 추가하세요.",
         "reAddFailed": "엔진이 다시 추가 요청을 거부하여 이 작업을 복구할 수 없습니다. 작업을 제거한 후 직접 다시 추가하세요.",
@@ -1298,7 +1186,6 @@
   },
   "settings": {
     "title": "설정",
-    "desc": "Motrix 설정",
     "cards": {
       "general": {
         "title": "일반",
@@ -1413,13 +1300,10 @@
       "runMode": "앱 표시 위치",
       "runModeStandard": "Dock 및 메뉴 막대",
       "runModeTray": "메뉴 막대만",
-      "runModeHideTray": "Dock만",
       "runModeLaunch": "Motrix를 열 때",
       "runModeStandardDesktop": "기본 창 열기",
       "runModeTrayDesktop": "시스템 트레이에서 시작",
       "runModeLinuxDesc": "시스템 트레이 지원 여부와 활성화 동작은 데스크톱 환경에 따라 다릅니다.",
-      "lightweightMode": "경량 모드",
-      "lightweightModeDesc": "창을 닫으면 메모리를 절약합니다. 다운로드는 계속되지만 창을 다시 여는 데 더 오래 걸리며 저장하지 않은 입력 내용은 지워집니다.",
       "keepStatsBarVisible": "세부 정보가 열려 있을 때 통계 표시",
       "keepStatsBarVisibleDesc": "작업 세부 정보 패널 아래에 다운로드 통계 표시줄을 유지합니다.",
       "byteUnitSystem": "크기 및 속도 단위",
@@ -1444,7 +1328,6 @@
       "languageAndDisplay": "언어 및 표시",
       "menuBar": "메뉴 막대",
       "description": "테마, 언어 및 표시",
-      "systemTray": "시스템 트레이",
       "followSystem": "시스템 설정 따르기"
     },
     "advanced": {
@@ -1488,7 +1371,6 @@
       "webVersionNote": "이 웹 버전은 배포 관리자가 업데이트합니다.",
       "update": {
         "title": "앱 업데이트",
-        "currentVersion": "현재 버전 {{version}}",
         "idleTitle": "Motrix를 최신 상태로 유지하세요",
         "idle": "현재 설치된 버전은 {{version}}입니다. 지금 업데이트를 확인하거나 Motrix를 열 때 확인하도록 설정하세요.",
         "managedTitle": "설치 출처를 통한 업데이트",
@@ -1535,7 +1417,6 @@
         "manualCrossVolume": "현재 다른 디스크 간 자동 설치는 지원되지 않습니다. 새 버전을 다운로드하고 Motrix를 수동으로 교체하세요."
       },
       "details": {
-        "author": "제작자",
         "createdBy": "제작",
         "license": "라이선스",
         "licenseValue": "{{license}} 라이선스"
@@ -1543,15 +1424,11 @@
       "resources": {
         "title": "관련 자료",
         "repository": "소스 저장소",
-        "repositoryDescription": "GitHub에서 코드 보기",
         "manual": "사용 설명서",
-        "manualDescription": "사용 설명서 읽기",
         "plugins": "플러그인",
         "changelog": "변경 기록",
         "website": "공식 웹사이트",
-        "websiteDescription": "motrix.app 방문",
-        "acknowledgments": "감사의 말",
-        "acknowledgmentsDescription": "motrix.app에서 프로젝트 기여자 확인"
+        "acknowledgments": "감사의 말"
       }
     },
     "bittorrent": {
@@ -1593,10 +1470,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "자동 업데이트",
         "autoUpdateDesc": "약 일주일에 한 번 새 위치 데이터를 확인합니다.",
-        "status.loaded": "준비됨",
         "status.notDownloaded": "위치 데이터가 다운로드되지 않음",
-        "status.downloading": "다운로드 중…",
-        "status.error": "업데이트 실패",
         "customUrlDesc": ".mmdb 형식의 국가 데이터베이스 링크입니다.",
         "saveBeforeUpdate": "위치 데이터를 업데이트하기 전에 변경 사항을 저장하세요.",
         "updateFailed": "위치 데이터를 업데이트하지 못했습니다. 다시 시도하세요."
@@ -1621,8 +1495,7 @@
         "magnetFileSelectionAutoDownload": "파일을 선택하지 않으면 모두 다운로드",
         "magnetFileSelectionAutoDownloadDesc": "앱 창이나 브라우저를 닫아도 아래 시간이 지나면 시작합니다.",
         "magnetFileSelectionTimeoutSeconds": "파일 선택 시간(초)",
-        "magnetFileSelectionTimeoutSecondsDesc": "파일 목록이 준비되면 제한 시간의 카운트가 시작됩니다. 변경 사항은 이미 대기 중인 작업에도 적용됩니다.",
-        "magnetFileSelectionTimeoutInvalid": "{{min}}~{{max}}초 사이의 정수를 입력하세요."
+        "magnetFileSelectionTimeoutSecondsDesc": "파일 목록이 준비되면 제한 시간의 카운트가 시작됩니다. 변경 사항은 이미 대기 중인 작업에도 적용됩니다."
       },
       "seeding": {
         "title": "시딩",
@@ -1716,44 +1589,28 @@
         "sessionSaveIntervalDesc": "자주 저장하면 비정상 종료 시 잃는 진행 상황을 줄일 수 있습니다."
       },
       "magnet": {
-        "title": "마그넷",
         "magnetResolveTimeout": "마그넷 불러오기 제한 시간(초)",
         "magnetResolveTimeoutDesc": "파일 목록을 기다리는 시간입니다."
       },
       "speedLimit": {
         "title": "속도 제한",
-        "titleDesc": "표준, 저속 및 자동 모드에서 Motrix가 네트워크 연결을 사용하는 방식을 선택하세요.",
-        "modeSection": "속도 모드",
-        "modeSectionDesc": "Motrix가 네트워크 연결을 사용하는 방식을 선택하세요.",
         "turtle": "속도 모드",
-        "turtleDesc_off": "표준 속도 제한을 사용합니다.",
-        "turtleDesc_on": "지금 저속 제한을 적용하여 다른 앱에 대역폭을 남겨 둡니다.",
-        "turtleDesc_auto": "시간과 연결 대역폭에 따라 속도를 자동으로 조절합니다.",
         "turtle_off": "표준",
         "turtle_on": "저속",
         "turtle_auto": "자동",
         "unitFor": "{{field}} 단위",
         "baseSection": "표준 제한",
-        "baseSectionDesc": "기본 모드에서, 또는 활성화된 저속 규칙이 없을 때 사용합니다.",
         "baseDownload": "다운로드",
-        "baseDownloadDesc": "일반적인 사용 시 최대 다운로드 속도입니다.",
         "baseUpload": "업로드",
-        "baseUploadDesc": "일반적인 사용 시 최대 업로드 속도입니다.",
         "unlimited": "무제한",
         "setUnlimited": "무제한으로 설정",
         "standardLimit": "표준값 사용",
         "useStandardLimit": "표준 제한 사용",
         "altSection": "저속 제한",
-        "altSectionDesc": "저속 모드에서, 또는 자동 규칙이 이 프로필을 선택할 때 사용합니다.",
         "altDownload": "다운로드",
-        "altDownloadDesc": "저속 모드가 활성화되었을 때의 최대 다운로드 속도입니다.",
         "altUpload": "업로드",
-        "altUploadDesc": "저속 모드가 활성화되었을 때의 최대 업로드 속도입니다.",
         "autoSection": "자동 규칙",
-        "autoSectionDesc": "이 규칙은 자동 모드에서만 적용됩니다.",
-        "autoSchedule": "예약된 속도 줄이기",
         "scheduleEnabled": "저속 모드 예약",
-        "scheduleEnabledDesc": "선택한 요일과 시간에 저속 제한으로 전환합니다.",
         "scheduleFrom": "시작",
         "scheduleTo": "종료",
         "scheduleTimeFormat": "24시간제(HH:mm)",
@@ -1789,32 +1646,16 @@
             "long": "토요일"
           }
         },
-        "autoAdaptive": "다른 앱에 대역폭 남겨 두기",
         "adaptiveEnabled": "다른 앱을 위한 대역폭 확보",
         "adaptiveEnabledDesc": "아래에 연결 속도를 입력하면 제한값을 계산합니다.",
         "linkDown": "회선 다운로드 속도",
-        "linkDownDesc": "인터넷 연결에서 도달할 수 있는 다운로드 속도입니다.",
         "linkUp": "회선 업로드 속도",
-        "linkUpDesc": "인터넷 연결에서 도달할 수 있는 업로드 속도입니다.",
         "fillFromPeak": "회선 속도 추정",
-        "fillFromPeakHint": "최근의 가장 빠른 다운로드 및 업로드 속도를 기준으로 합니다.",
         "estimateEmpty": "아직 속도 기록이 없습니다. 속도 제한 없이 다운로드를 완료하거나 대역폭을 직접 입력하세요.",
         "estimateSuccess": "최근 속도를 기준으로 회선 대역폭을 입력했습니다.",
         "estimateError": "최근 속도 기록을 읽지 못했습니다. 대역폭을 직접 입력하세요.",
         "headroomPercent": "다른 앱에 남겨 둘 비율",
-        "headroomPercentDesc": "현재 {{reserved}}%를 남겨 두며 Motrix는 최대 {{motrix}}%를 사용할 수 있습니다.",
         "effect": {
-          "title": "현재 적용 내용",
-          "standard": "표준 제한 사용 중: 다운로드 {{download}}, 업로드 {{upload}}.",
-          "lowSpeed": "현재 저속 제한 사용 중: 다운로드 {{download}}, 업로드 {{upload}}.",
-          "noAutoRules": "활성화된 자동 규칙이 없습니다. 현재는 표준 모드와 동일하게 동작합니다.",
-          "standardValues": "표준 제한: 다운로드 {{download}}, 업로드 {{upload}}.",
-          "scheduleRule": "{{from}}부터 {{nextDay}}{{to}}까지 저속 제한을 적용",
-          "nextDay": "다음 날 ",
-          "adaptiveRule": "다른 앱을 위해 대역폭의 {{reserved}}%를 확보",
-          "adaptiveRulePending": "회선 대역폭을 입력하면 다른 앱을 위해 대역폭의 {{reserved}}%를 확보",
-          "ruleSeparator": "하고 ",
-          "autoRules": "Motrix가 {{rules}}합니다.",
           "profileSelection": "선택한 모드의 제한이 적용됩니다. 저속 제한이 비어 있으면 기본 제한을 사용하며, 자동 모드에서는 적응형 제한이 추가로 적용될 수 있습니다."
         },
         "bandwidthUsed": "Motrix는 최대 {{motrix}}%를 사용할 수 있습니다.",
@@ -1841,9 +1682,7 @@
       "proxy": {
         "title": "프록시",
         "enable": "프록시 사용",
-        "enableDesc": "아래에서 선택한 연결에 프록시를 사용합니다.",
         "server": "서버",
-        "protocol": "프로토콜",
         "host": "서버 주소",
         "hostPlaceholder": "proxy.example.com",
         "port": "포트",
@@ -1857,13 +1696,9 @@
         "bypassDesc": "한 줄에 도메인, IP 또는 CIDR 하나를 입력하세요. 하위 도메인만 일치시키려면 .으로 시작하세요. 파일 다운로드에서는 * 와일드카드를 지원하지 않습니다.",
         "bypassScopeNote": "다운로드, 플러그인 및 앱 업데이트에만 적용",
         "scopes": "프록시 적용 대상",
-        "scopesDesc": "프록시를 거칠 트래픽 유형을 선택하세요.",
         "scopeDownload": "파일 다운로드",
-        "scopeDownloadDesc": "BT에서는 HTTP(S)만 프록시를 사용합니다. 피어, DHT 및 UDP 트래커는 직접 연결합니다.",
         "scopeUpdateApp": "앱 업데이트 및 도구 설치",
-        "scopeUpdateAppDesc": "Motrix 업데이트 확인과 yt-dlp 및 FFmpeg 다운로드에 프록시를 사용합니다.",
         "scopeUpdateTrackers": "트래커 목록 업데이트",
-        "scopeUpdateTrackersDesc": "프록시를 통해 트래커 목록을 다운로드합니다. BT 트래픽에는 영향을 주지 않습니다.",
         "importFromSystem": "시스템에서 가져오기",
         "importedToast": "시스템 프록시를 가져왔습니다: {{host}}:{{port}}",
         "noSystemProxy": "설정된 시스템 프록시가 없습니다.",
@@ -1881,11 +1716,9 @@
         "enableDesc": "라우터에 BitTorrent 설정에서 지정한 포트를 열도록 요청합니다.",
         "preferredProtocol": "선호 프로토콜",
         "mappingTtl": "매핑 유지 시간(초)",
-        "btPortHint": "BitTorrent에서 설정한 BT/DHT 포트에 매핑을 적용합니다.",
         "automatic": "자동"
       },
       "stun": {
-        "title": "NAT 유형 감지",
         "privacyHint": "타사 STUN 서버를 사용합니다.",
         "enable": "NAT 유형 감지",
         "servers": "STUN 서버",
@@ -1893,7 +1726,6 @@
         "addServer": "STUN 서버 추가"
       },
       "reachability": {
-        "title": "외부 연결 포트 확인",
         "privacyHint": "타사 서비스를 통해 인터넷에서 접근 가능한지 확인합니다.",
         "enable": "들어오는 연결 포트 확인",
         "endpoints": "확인 서비스(HTTPS)",
@@ -1901,7 +1733,6 @@
         "addEndpoint": "확인 서비스 추가"
       },
       "diagnostic": {
-        "title": "자동 네트워크 점검",
         "enable": "자동 점검",
         "interval": "점검 간격(초)",
         "enableDesc": "위에서 활성화한 점검을 반복합니다."
@@ -1911,11 +1742,6 @@
     },
     "common": {
       "browse": "찾아보기…",
-      "add": "추가",
-      "remove": "제거",
-      "preset": "빠른 설정:",
-      "noChange": "저장할 변경 사항이 없습니다",
-      "setAsDefault": "기본값으로 설정",
       "openHelp": "도움말 열기",
       "generate": "생성",
       "changeDirectory": "폴더 변경",
@@ -2002,10 +1828,8 @@
           "add": "확장 프로그램 추가",
           "idPlaceholder": "확장 프로그램 ID",
           "labelPlaceholder": "이름(선택 사항)",
-          "browserLabel": "브라우저",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "취소",
           "addAction": "추가"
         },
         "pairToast": {
@@ -2132,10 +1956,8 @@
       "media": {
         "title": "미디어 도구",
         "desc": "미디어 파일을 병합하거나 형식을 변환합니다.",
-        "notDetected": "FFmpeg가 감지되지 않음",
         "refresh": "새로고침",
         "binaryPath": "사용자 지정 FFmpeg 경로",
-        "browse": "찾아보기…",
         "download": {
           "action": "{{tool}} 설치",
           "verifyInstall": "설치",
@@ -2177,8 +1999,6 @@
           "usingSource": "{{source}} 사용 중",
           "unavailableDesc": "사용자 지정 경로를 설정하거나 FFmpeg를 설치하거나 PATH에 추가한 후 새로고침하세요.",
           "untrustedDesc": "파일은 존재하지만 macOS 보안 검증을 통과하지 못했습니다. 신뢰할 수 있는 빌드를 설치하거나 개인정보 보호 및 보안에서 허용한 후 새로고침하세요.",
-          "showDetails": "감지 세부 정보 표시",
-          "hideDetails": "감지 세부 정보 숨기기",
           "sourcesChecked_other": "소스 {{count}}개 확인됨",
           "source": "소스",
           "location": "확인한 위치",
@@ -2215,13 +2035,7 @@
         "stagingMBDesc": "플러그인 및 작업별로 적용됩니다.",
         "opTimeoutSec": "FFmpeg 제한 시간(초)",
         "opTimeoutSecDesc": "작업당 60~3,600초로 설정할 수 있습니다.",
-        "cleanupStaging": "임시 파일 정리",
-        "cleanupConfirm": "모든 FFmpeg 임시 디렉터리를 제거하시겠습니까?",
         "restartHint": "저장되었습니다. 활성 플러그인이 변경 사항을 감지하도록 Motrix를 재시작하세요.",
-        "restartNow": "지금 재시작",
-        "validation": {
-          "fileMissing": "이 경로에 파일이 없습니다."
-        },
         "applyHint": "저장한 후 브라우저 확장 프로그램에서 다시 검색하세요.",
         "savedTitle": "FFmpeg 설정이 저장되었습니다",
         "desktopSavedHint": "새 미디어 다운로드는 저장된 경로를 사용합니다. 활성 플러그인이 변경 사항을 감지하도록 Motrix를 재시작하세요.",
@@ -2388,11 +2202,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "같은 이름의 파일이 너무 많습니다(9999개 초과).",
         "mediaTaskProxyUnsupported": "동영상 작업에는 인증이 필요 없는 HTTP 프록시를 사용할 수 있습니다. 프록시 주소와 예외 목록을 확인하세요.",
         "mediaExtractionDisabled": "이 동영상을 다운로드하려면 설정 → 연동에서 yt-dlp를 켜고 저장한 다음 링크를 다시 제출하세요.",
-        "mediaExtractionFailed": "yt-dlp가 다운로드할 수 있는 스트림을 추출하지 못했습니다({{reason}}). yt-dlp 설정을 확인하고 다시 시도하세요.",
-        "torrentMetaFailed": "토렌트 메타데이터를 저장하지 못했습니다."
+        "mediaExtractionFailed": "yt-dlp가 다운로드할 수 있는 스트림을 추출하지 못했습니다({{reason}}). yt-dlp 설정을 확인하고 다시 시도하세요."
       }
     }
   },
@@ -2464,7 +2276,6 @@
       "column": {
         "url": "URL",
         "health": "상태",
-        "responseTimeMs": "응답 시간(ms)",
         "lastProbedAt": "마지막 점검",
         "source": "소스"
       }
@@ -2474,7 +2285,6 @@
       "enabledDesc": "의심스럽거나 오류가 있는 트래커 서버로의 연결을 차단합니다.",
       "disabled": "비활성화됨. 차단 목록을 보려면 켜세요.",
       "empty": "차단 목록이 비어 있습니다.",
-      "summary": "URL {{count}}개 적용 중",
       "column": {
         "url": "URL",
         "source": "소스"
@@ -2551,7 +2361,6 @@
   },
   "plugins": {
     "title": "플러그인",
-    "empty": "아직 설치된 플러그인이 없습니다.",
     "errors_other": "오류 {{count}}개",
     "status": {
       "active": "활성",
@@ -2561,12 +2370,7 @@
     },
     "install": {
       "title": "플러그인 추가",
-      "github": "GitHub",
-      "github.spec": "GitHub 저장소(owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "번들 URL(.moext)",
       "local": "로컬 파일",
-      "local.pick": ".moext 파일 선택",
       "lead": "플러그인 주소를 붙여넣거나 .moext 파일을 선택하거나 입력란에 파일을 끌어다 놓으세요.",
       "reviewLead": "설치하기 전에 플러그인의 권한을 확인하세요.",
       "preparing": "준비 중…",
@@ -2587,8 +2391,6 @@
       "localUnavailable": "이 호스트에서는 로컬 파일 설치를 사용할 수 없습니다.",
       "localPrepareFailed": "이 플러그인 파일을 준비하지 못했습니다: {{detail}}",
       "dropHint": "이 플러그인을 확인하려면 .moext 파일을 여기에 끌어다 놓으세요",
-      "dragDisabledHint": "이 환경에서는 끌어다 놓기를 지원하지 않습니다. GitHub 주소 또는 URL을 사용하세요.",
-      "warning": "설치 전 확인: 제작자를 신뢰하고 위에 나열된 접근 권한을 사용할 것으로 예상하는 경우에만 계속하세요.",
       "officialVerified": "Motrix 공식 서명 확인됨",
       "officialSignatureInvalid": "플러그인의 공식 서명을 확인할 수 없습니다. 마켓을 새로 고침해 주세요.",
       "officialBuiltinOnly": "이 버전은 내장 플러그인 전용 권한이 필요합니다. 선택 설치를 지원하는 최신 버전을 설치해 주세요.",
@@ -2611,8 +2413,7 @@
       "source": "출처: {{type}} · {{url}}",
       "broadAccess": {
         "title": "광범위한 호스트 접근",
-        "body": "이 플러그인은 모든 URL의 다운로드를 읽고 수정할 수 있습니다. 출처를 신뢰하는 경우에만 설치하세요.",
-        "tag": "광범위"
+        "body": "이 플러그인은 모든 URL의 다운로드를 읽고 수정할 수 있습니다. 출처를 신뢰하는 경우에만 설치하세요."
       },
       "diff": {
         "title": "마지막 동의 이후 변경 사항",
@@ -2631,17 +2432,13 @@
       "overview": "개요",
       "settings": "설정",
       "logs": "로그",
-      "about": "정보",
       "loading": "불러오는 중…",
-      "back": "모든 플러그인",
       "author": "제작자",
       "homepage": "홈페이지",
       "uninstall": "제거",
       "uninstallConfirm": "이 플러그인을 제거하시겠습니까? 플러그인 데이터도 삭제됩니다.",
       "enabled": "활성화됨",
-      "disabled": "비활성화됨",
       "access": "접근 권한",
-      "advanced": "고급",
       "accessGranted": "이 플러그인에 이미 허용된 기능",
       "accessOptional": "선택적 접근 권한",
       "hero": {
@@ -2666,17 +2463,13 @@
       "runtimeFailed": "플러그인 실행 환경이 예기치 않게 중지되었습니다",
       "attentionGeneric": "자세한 내용은 로그를 확인하세요.",
       "viewIssue": "문제 보기",
-      "removeTitle": "플러그인 제거",
-      "removeDesc": "이 플러그인을 제거하면 Motrix에 저장된 플러그인 데이터도 삭제됩니다.",
       "uninstallConfirmTitle": "{{name}}을(를) 제거하시겠습니까?",
       "uninstallConfirmDesc": "Motrix에서 플러그인과 저장된 설정을 제거합니다.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "이 플러그인은 권한을 요청하지 않습니다.",
-      "granted": "허용됨",
-      "denied": "거부됨"
+      "empty": "이 플러그인은 권한을 요청하지 않습니다."
     },
     "logs": {
       "verbose": "상세 로그 모드",
@@ -2694,13 +2487,11 @@
       "copy": "민감 정보를 가린 로그 복사",
       "clear": "지우기",
       "clearFailed": "로그를 지울 수 없습니다. 다시 시도하세요.",
-      "output": "실시간 출력",
       "entryCount_other": "항목 {{count}}개",
       "empty": "아직 로그 항목이 없습니다",
       "emptyHint": "새로운 플러그인 활동이 여기에 자동으로 표시됩니다.",
       "emptyFiltered": "이 수준에 해당하는 항목이 없습니다."
     },
-    "lead": "Motrix에 작은 기능을 추가하세요. 신뢰하는 플러그인을 사용하고 나머지는 끄세요.",
     "search": "플러그인 찾기",
     "registry": {
       "availableTitle": "사용 가능한 플러그인",
@@ -2736,8 +2527,6 @@
     },
     "card": {
       "advancedDetails": "고급 세부 정보",
-      "commandsInvoked": "호출하는 명령: {{count}}개",
-      "commandsServing": "제공하는 명령: {{count}}개",
       "primaryAction": {
         "settings": "설정",
         "open": "열기",
@@ -3024,10 +2813,6 @@
     "disclaimer": {
       "title": "이용 안내",
       "language": "언어",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "계속하기 전에 다음 내용을 읽어 주세요.",
       "body": "Motrix는 다운로드 관리 기능만 제공합니다. 다운로드할 콘텐츠를 제공, 저장, 호스팅하거나 추천하지 않습니다. Motrix를 통해 접근, 이용 또는 공유하는 모든 콘텐츠가 법적으로 허용되며 관련 저작권법 및 기타 법률을 준수하는지 확인해야 합니다. 콘텐츠의 다운로드, 이용 또는 공유로 인해 발생하는 결과에 대한 책임은 사용자에게 있습니다. “동의하고 계속”을 선택하면 이 안내를 읽고 이해했음을 확인하는 것입니다.",
       "highlights": {
@@ -3252,77 +3037,23 @@
     "stoppedSplit": "중지된 작업은 완료 및 오류로 분류됩니다. 모든 다운로드를 열었습니다.",
     "invalidStatus": "잘못된 다운로드 분류입니다. 모든 다운로드를 열었습니다."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "나중에 {{settings}} → {{advanced}}에서 마이그레이션할 수 있습니다.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3062,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3148,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3157,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3190,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_other": "{{count}} tasks",
       "selectedNote_other": "Selected {{count}} tasks. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3600,7 +3295,6 @@
     "pieceLength": "조각 크기",
     "pieceAuto": "자동",
     "hashing": "해시 계산 중…",
-    "resultName": "이름",
     "resultSize": "크기",
     "resultInfoHash": "Info 해시",
     "saveFile": ".torrent 저장",

@@ -98,12 +98,8 @@
     "name": "Ad:",
     "error": "Hata",
     "remove": "Kaldır",
-    "collapse": "Daralt",
     "apply": "Uygula",
     "confirm": "Onayla",
-    "status": {
-      "finalizing": "Sonlandırılıyor…"
-    },
     "reset": "Sıfırla",
     "retry": "Yeniden dene",
     "showPassword": "Parolayı göster",
@@ -121,7 +117,6 @@
   "nav": {
     "dashboard": "Genel bakış",
     "downloads": "İndirmeler",
-    "completed": "Tamamlananlar",
     "trackers": "İzleyiciler",
     "plugins": "Eklentiler",
     "notifications": "Bildirimler",
@@ -138,12 +133,7 @@
     "sidebarDescription": "Uygulama gezintisi."
   },
   "tray": {
-    "newTask": "Yeni görev",
-    "newTorrentTask": "Yeni torrent görevi",
-    "openTorrentFile": "Torrent dosyası aç",
-    "showMotrix": "Motrix’i göster",
     "manual": "Kılavuz",
-    "checkUpdates": "Güncellemeleri denetle",
     "preferences": "Ayarlar",
     "quit": "Çık"
   },
@@ -158,7 +148,6 @@
       "title": "Genel bakış",
       "engine": {
         "title": "Motor",
-        "features": "Özellikler",
         "startFailed": "aria2 motoru başlatılamadı",
         "state": {
           "ready": "Hazır",
@@ -169,7 +158,6 @@
           "stopped": "Durduruldu"
         },
         "name": "Aria2",
-        "version": "Sürüm",
         "rpcPort": "RPC bağlantı noktası",
         "listenPort": "Dinleme bağlantı noktası",
         "diagnostics": {
@@ -304,8 +292,7 @@
       "speed": {
         "up": "GÖNDERME",
         "down": "İNDİRME",
-        "peak": "En yüksek {{value}}",
-        "offline": "çevrimdışı"
+        "peak": "En yüksek {{value}}"
       },
       "speedUp": {
         "title": "Gönderme Hızı"
@@ -369,7 +356,6 @@
           "recovered": "Kurtarma sırasında tamamlandığı algılanan bir indirmeyi içerir",
           "recoveredCount": "{{count}} kurtarıldı",
           "untracked": "Henüz izlenmiyor",
-          "noData": "Etkinlik verisi yok",
           "noDataOnDate": "{{date}} tarihinde etkinlik verisi yok",
           "completedOnDate": "{{date}} tarihinde {{count}} tamamlandı",
           "partial": "İzleme başlangıcı: {{time}}",
@@ -398,24 +384,8 @@
           "recent": "Henüz tamamlanan görev yok"
         },
         "offline": "Motor çevrimdışı",
-        "metric": {
-          "fetching": "Alınıyor",
-          "ready": "Hazır",
-          "finalizing": "Sonlandırılıyor",
-          "queued": "Kuyrukta",
-          "paused": "Duraklatıldı"
-        },
         "secondary": {
-          "metadata": "Meta veriler alınıyor",
-          "chooseFiles": "Dosya seçimi bekleniyor",
-          "finalizing": "İndirme tamamlanıyor",
-          "waiting": "Başlamak için bekliyor",
-          "eta": "Kalan süre {{time}}",
-          "ratio": "Oran {{ratio}}",
-          "saved": "%{{percent}} kaydedildi",
           "offline": "Çevrimdışı (bilinen son ilerleme)",
-          "completed": "Tamamlanma: {{time}}",
-          "failed": "Başarısız: {{reason}}",
           "technicalDetail": "Teknik ayrıntı: {{detail}}"
         },
         "progressLabel": "{{name}} ilerlemesi"
@@ -478,8 +448,6 @@
       },
       "speedLimit": {
         "title": "Hız Sınırı",
-        "unlimited": "Sınırsız",
-        "smart": "Otomatik",
         "settings": "Hız sınırı ayarları",
         "turtle": {
           "off": "Standart mod",
@@ -533,12 +501,8 @@
         "portMapping": "İç {{internal}} → dış {{external}}",
         "noMappings": "Etkin bağlantı noktası eşlemesi yok.",
         "state": {
-          "active": "Etkin",
-          "settingUp": "Başlatılıyor",
-          "failed": "Başarısız",
           "off": "Kapalı"
         },
-        "retrying": "Yeniden deneniyor {{attempt}}/{{max}}",
         "type": "Tür",
         "externalIp": "Dış IP",
         "mappings": "Eşlemeler",
@@ -564,31 +528,14 @@
         "lastCheckNever": "Hiçbir zaman",
         "actions": {
           "group": "NAT kontrolleri",
-          "enable": "NAT’ı etkinleştir",
-          "disable": "NAT’ı devre dışı bırak",
-          "remap": "Yeniden eşlemeyi zorla",
-          "diagnose": "Tanılamayı çalıştır",
-          "troubleshoot": "NAT sorun giderme kılavuzu",
-          "short": {
-            "enable": "Etkinleştir",
-            "disable": "Devre dışı bırak",
-            "remap": "Yeniden eşle",
-            "diagnose": "Tanıla",
-            "help": "Yardım"
-          },
-          "settings": "NAT ayarları"
+          "enable": "NAT’ı etkinleştir"
         },
         "rateLimited": "Çok sık denediniz; biraz sonra tekrar deneyin",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Tamamlananlar",
-      "desc": "Tamamlanan indirme görevleri"
-    },
     "trackers": {
       "title": "İzleyiciler",
-      "desc": "İzleyici sağlığını ve aboneliklerini yönetin",
       "tab": {
         "effective": "Kullanılanlar",
         "blacklist": "Engellenenler"
@@ -746,40 +693,10 @@
             "adaptive_other": "Uyarlanabilir çözünürlük · {{count}} örnek"
           },
           "timeline": {
-            "title": "Görev geçmişi",
-            "current": "Şimdi: {{status}}",
-            "cluster_one": "+{{count}} olay",
-            "cluster_other": "+{{count}} olay",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_one": "Önceki kayıtlardan {{count}} olay çıkarıldı",
             "truncated_other": "Önceki kayıtlardan {{count}} olay çıkarıldı",
-            "truncatedAt": "İlk çıkarılma zamanı: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "{{label}} ayrıntıları",
-            "destination": "{{event}} {{status}}",
-            "previous": "Zaman çizelgesindeki önceki olayları göster",
-            "next": "Zaman çizelgesindeki sonraki olayları göster",
-            "event": {
-              "added": "Eklendi",
-              "started": "Başlatıldı",
-              "paused": "Duraklatıldı",
-              "resumed": "Sürdürüldü",
-              "stage_changed": "Aşama değişti",
-              "completed": "Tamamlandı",
-              "failed": "Başarısız oldu",
-              "observed_state": "Durum kurtarıldı"
-            },
             "status": {
-              "queued": "Kuyrukta",
-              "fetching_metadata": "Meta veriler alınıyor",
-              "metadata_ready": "Meta veriler hazır",
-              "downloading": "İndiriliyor",
-              "finalizing": "Sonlandırılıyor",
-              "seeding": "Paylaşılıyor",
-              "paused": "Duraklatıldı",
-              "completed": "Tamamlandı",
-              "error": "Başarısız oldu",
-              "removed": "Listeden kaldırıldı"
+              "paused": "Duraklatıldı"
             }
           },
           "summary": {
@@ -815,8 +732,6 @@
           "mapLabel": "İndirme parça haritası",
           "legend": {
             "done": "Tamamlandı",
-            "active": "İndiriliyor",
-            "endgame": "Son aşama",
             "pending": "Bekliyor"
           },
           "empty": "Parça verisi yok",
@@ -841,8 +756,6 @@
         "trackers": {
           "summary_one": "{{count}} izleyici",
           "summary_other": "{{count}} izleyici",
-          "driftSuffix_one": "{{count}} izleyici genel listede yok",
-          "driftSuffix_other": "{{count}} izleyici genel listede yok",
           "privateBanner": "Özel torrent; genel izleyiciler eklenmeyecek.",
           "empty": "İzleyici yok",
           "loadFailed": "İzleyiciler yüklenemedi: {{reason}}",
@@ -891,11 +804,6 @@
           "peers": "Eşler",
           "trackers": "İzleyiciler",
           "activity": "Etkinlik"
-        },
-        "placeholder": {
-          "files": "Dosya listesi.",
-          "peers": "Eş listesi.",
-          "trackers": "İzleyici listesi."
         }
       },
       "action": {
@@ -969,7 +877,6 @@
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
         "fnosHostRequired": "Bu dosya işlemini kullanmak için Motrix’i fnOS masaüstünden veya mobil uygulamadan açın."
       },
-      "titleCount": "{{shown}} gösteriliyor · toplam {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "Magnet",
@@ -982,12 +889,8 @@
         "activeTypeFilters": "Tür filtresi: {{types}}",
         "filters": "Filtreler",
         "resetFilters": "Filtreleri sıfırla",
-        "clearQuery": "Aramayı temizle",
         "activeQuery": "Arama: {{query}}",
-        "scopeLabel": "Tür",
-        "clear": "Temizle",
-        "empty": "Eşleşen görev yok",
-        "emptyHint": "Tür filtresini temizlemeyi veya başka bir anahtar sözcük kullanmayı deneyin"
+        "scopeLabel": "Tür"
       },
       "stale": {
         "banner": "Görev listesi güncel olmayabilir; yeniden bağlanılıyor…"
@@ -1112,11 +1015,8 @@
       "seedRatio": "Paylaşım oranı",
       "unlimited": "Sınırsız",
       "browse": "göz at",
-      "pickPathTitle": "Kayıt klasörünü seçin",
-      "pickPathCustom": "Özel yol",
       "saveTo": "Kayıt konumu",
       "saveDirEmpty": "Klasör seçin…",
-      "changeSaveDir": "Kayıt klasörünü değiştir",
       "created": "Görev eklendi",
       "batchCreated": "{{count}} görev eklendi",
       "createdCopy": "Ayrı kopya eklendi",
@@ -1189,10 +1089,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Bu site için açılır pencerelere izin verin ve klasörü yeniden seçin."
     },
-    "detail": {
-      "peers": "Eş: {{count}}",
-      "seeds": "Kaynak: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Dosya adı",
@@ -1201,26 +1097,16 @@
       },
       "fileSelected_one": "{{count}} dosya seçildi",
       "fileSelected_other": "{{count}} dosya seçildi",
-      "selectAll": "Tümünü seç",
-      "video": "Video",
-      "audio": "Ses",
-      "image": "Görsel",
-      "doc": "Belge"
+      "selectAll": "Tümünü seç"
     },
     "remove": {
       "title": "Görev listeden kaldırılsın mı?",
       "description": "“{{name}}” indirme listesinden kaldırılacak.",
       "deleteFilesLabel": "İndirilen dosyaları sil",
-      "confirm": "Listeden kaldır",
-      "cancel": "İptal",
-      "orphanToast": "Görev listeden kaldırıldı. Dosyalar {{path}} konumunda tutuldu.",
-      "notAvailableDuringFinalize": "Görevin sonlandırılmasını bekleyin."
+      "orphanToast": "Görev listeden kaldırıldı. Dosyalar {{path}} konumunda tutuldu."
     },
     "recovery": {
       "toast": "Kesintiye uğrayan {{count}} görev kurtarıldı. Gözden geçirmek için tıklayın.",
-      "finalizeRenameFailed": "Dosya yeniden adlandırılamadı. İndirilen dosya .motrix uzantısıyla duruyor.",
-      "reseedFailed": "İndirme tamamlandı ancak paylaşım başlatılamadı.",
-      "metaMissing": "Torrent meta verileri eksik. Paylaşım başlatılamıyor.",
       "startup": {
         "torrentMetaMissing": "Bu BitTorrent görevi kurtarılamıyor: .torrent meta veri dosyası eksik. Görevi listeden kaldırıp yeniden ekleyin.",
         "reAddFailed": "Bu görev kurtarılamıyor: motor, yeniden ekleme isteğini reddetti. Görevi listeden kaldırıp elle yeniden ekleyin.",
@@ -1312,7 +1198,6 @@
   },
   "settings": {
     "title": "Ayarlar",
-    "desc": "Motrix’i yapılandırın",
     "cards": {
       "general": {
         "title": "Genel",
@@ -1427,13 +1312,10 @@
       "runMode": "Uygulamanın gösterileceği yer",
       "runModeStandard": "Dock ve Menü Çubuğu",
       "runModeTray": "Yalnızca Menü Çubuğu",
-      "runModeHideTray": "Yalnızca Dock",
       "runModeLaunch": "Motrix açıldığında",
       "runModeStandardDesktop": "Ana Pencereyi Aç",
       "runModeTrayDesktop": "Sistem Tepsisinde Başlat",
       "runModeLinuxDesc": "Sistem tepsisinin kullanılabilirliği ve etkinleştirme davranışı masaüstü ortamınıza bağlıdır.",
-      "lightweightMode": "Hafif mod",
-      "lightweightModeDesc": "Pencere kapalıyken bellekten tasarruf edin. İndirmeler devam eder ancak pencerenin yeniden açılması daha uzun sürer ve kaydedilmemiş girişler temizlenir.",
       "keepStatsBarVisible": "Ayrıntılar açıkken istatistikleri görünür tut",
       "keepStatsBarVisibleDesc": "İndirme istatistikleri çubuğunu görev ayrıntıları panelinin altında tut.",
       "byteUnitSystem": "Boyut ve hız birimleri",
@@ -1458,7 +1340,6 @@
       "languageAndDisplay": "Dil ve görüntüleme",
       "menuBar": "Menü çubuğu",
       "description": "Tema, dil ve görüntüleme",
-      "systemTray": "Sistem tepsisi",
       "followSystem": "Sistem dilini kullan"
     },
     "advanced": {
@@ -1502,7 +1383,6 @@
       "webVersionNote": "Bu web sürümü, dağıtım yöneticisi tarafından güncellenir.",
       "update": {
         "title": "Uygulama güncellemeleri",
-        "currentVersion": "Geçerli sürüm {{version}}",
         "idleTitle": "Motrix’i güncel tutun",
         "idle": "{{version}} sürümü yüklü. Şimdi denetleyin veya Motrix açıldığında denetlemesine izin verin.",
         "managedTitle": "Yükleme kaynağından güncellemeler",
@@ -1549,7 +1429,6 @@
         "manualCrossVolume": "Diskler arasında otomatik yükleme şu anda kullanılamıyor. Yeni sürümü indirin ve Motrix’i elle değiştirin."
       },
       "details": {
-        "author": "Yazar",
         "createdBy": "Geliştiren",
         "license": "Lisans",
         "licenseValue": "{{license}} Lisansı"
@@ -1557,15 +1436,11 @@
       "resources": {
         "title": "Kaynaklar",
         "repository": "Kaynak kodu deposu",
-        "repositoryDescription": "GitHub’da koda göz atın",
         "manual": "Kılavuz",
-        "manualDescription": "Kullanım kılavuzunu okuyun",
         "plugins": "Eklentiler",
         "changelog": "Değişiklik günlüğü",
         "website": "Resmî web sitesi",
-        "websiteDescription": "motrix.app adresini ziyaret edin",
-        "acknowledgments": "Teşekkürler",
-        "acknowledgmentsDescription": "motrix.app adresinde projeye katkıda bulunanları görün"
+        "acknowledgments": "Teşekkürler"
       }
     },
     "bittorrent": {
@@ -1607,10 +1482,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Otomatik güncelle",
         "autoUpdateDesc": "Yeni konum verilerini yaklaşık haftada bir kontrol edin.",
-        "status.loaded": "Hazır",
         "status.notDownloaded": "Konum verileri indirilmedi",
-        "status.downloading": "İndiriliyor…",
-        "status.error": "Güncelleme başarısız oldu",
         "customUrlDesc": ".mmdb biçiminde bir ülke veri tabanının bağlantısı.",
         "saveBeforeUpdate": "Konum verilerini güncellemeden önce değişiklikleri kaydedin.",
         "updateFailed": "Konum verileri güncellenemedi. Tekrar deneyin."
@@ -1635,8 +1507,7 @@
         "magnetFileSelectionAutoDownload": "Seçim yapılmazsa tümünü indir",
         "magnetFileSelectionAutoDownloadDesc": "Uygulama penceresi veya tarayıcı kapalı olsa bile aşağıdaki sürenin sonunda başlar.",
         "magnetFileSelectionTimeoutSeconds": "Dosya seçme süresi (sn)",
-        "magnetFileSelectionTimeoutSecondsDesc": "Dosya listesi hazır olduğunda başlar. Değişiklikler hâlihazırda bekleyen görevlere de uygulanır.",
-        "magnetFileSelectionTimeoutInvalid": "{{min}} ile {{max}} saniye arasında bir tam sayı girin."
+        "magnetFileSelectionTimeoutSecondsDesc": "Dosya listesi hazır olduğunda başlar. Değişiklikler hâlihazırda bekleyen görevlere de uygulanır."
       },
       "seeding": {
         "title": "Paylaşım",
@@ -1730,44 +1601,28 @@
         "sessionSaveIntervalDesc": "Çökme sonrasında kaybolan ilerlemeyi azaltmak için daha sık kaydedin."
       },
       "magnet": {
-        "title": "Magnet",
         "magnetResolveTimeout": "Magnet yükleme zaman aşımı (sn)",
         "magnetResolveTimeoutDesc": "Dosya listesi için beklenecek süre."
       },
       "speedLimit": {
         "title": "Hız sınırları",
-        "titleDesc": "Motrix’in Standart, Düşük hız ve Otomatik modlarında bağlantınızı nasıl kullanacağını seçin.",
-        "modeSection": "Hız modu",
-        "modeSectionDesc": "Motrix’in bağlantınızı nasıl kullanacağını seçin.",
         "turtle": "Hız modu",
-        "turtleDesc_off": "Standart hız sınırlarını kullanın.",
-        "turtleDesc_on": "Diğer uygulamalara yer bırakmak için şimdi düşük hız sınırlarını kullanın.",
-        "turtleDesc_auto": "Hızı zamana ve bağlantı bant genişliğine göre otomatik ayarlayın.",
         "turtle_off": "Standart",
         "turtle_on": "Düşük hız",
         "turtle_auto": "Otomatik",
         "unitFor": "{{field}} birimi",
         "baseSection": "Standart sınırlar",
-        "baseSectionDesc": "Standart modda ve hiçbir düşük hız kuralı etkin değilken kullanılır.",
         "baseDownload": "İndirme",
-        "baseDownloadDesc": "Günlük kullanım için en yüksek indirme hızı.",
         "baseUpload": "Gönderme",
-        "baseUploadDesc": "Günlük kullanım için en yüksek gönderme hızı.",
         "unlimited": "Sınırsız",
         "setUnlimited": "Sınırsız yap",
         "standardLimit": "Standart sınırı kullan",
         "useStandardLimit": "Standart sınırı kullan",
         "altSection": "Düşük hız sınırları",
-        "altSectionDesc": "Düşük hız modunda veya otomatik bir kural bu profili seçtiğinde kullanılır.",
         "altDownload": "İndirme",
-        "altDownloadDesc": "Düşük hız modu etkinken en yüksek indirme hızı.",
         "altUpload": "Gönderme",
-        "altUploadDesc": "Düşük hız modu etkinken en yüksek gönderme hızı.",
         "autoSection": "Otomatik kurallar",
-        "autoSectionDesc": "Bu kurallar yalnızca Otomatik modda uygulanır.",
-        "autoSchedule": "Zamanlanmış yavaşlatma",
         "scheduleEnabled": "Düşük hızı zamanla",
-        "scheduleEnabledDesc": "Seçilen gün ve saatlerde düşük hız sınırlarına geçin.",
         "scheduleFrom": "Başlangıç",
         "scheduleTo": "Bitiş",
         "scheduleTimeFormat": "24 saat biçimi (HH:mm)",
@@ -1803,32 +1658,16 @@
             "long": "Cumartesi"
           }
         },
-        "autoAdaptive": "Diğer uygulamalar için bant genişliği bırak",
         "adaptiveEnabled": "Diğer uygulamalar için bant genişliği ayır",
         "adaptiveEnabledDesc": "Sınırı hesaplamak için bağlantı hızlarınızı aşağıya girin.",
         "linkDown": "Bağlantının indirme hızı",
-        "linkDownDesc": "İnternet bağlantınızın ulaşabileceği indirme hızı.",
         "linkUp": "Bağlantının gönderme hızı",
-        "linkUpDesc": "İnternet bağlantınızın ulaşabileceği gönderme hızı.",
         "fillFromPeak": "Bağlantı hızını tahmin et",
-        "fillFromPeakHint": "Son indirme ve göndermelerdeki en yüksek hızlara göre hesaplanır.",
         "estimateEmpty": "Henüz hız geçmişi yok. Hız sınırı olmayan bir indirmeyi tamamlayın veya bant genişliğini elle girin.",
         "estimateSuccess": "Bağlantı bant genişliği son hızlara göre dolduruldu.",
         "estimateError": "Son hız geçmişi okunamadı. Bant genişliğini elle girin.",
         "headroomPercent": "Diğer uygulamalara ayrılan pay",
-        "headroomPercentDesc": "Şu anda %{{reserved}} ayrılıyor; Motrix en fazla %{{motrix}} kullanabilir.",
         "effect": {
-          "title": "Güncel etki",
-          "standard": "Standart sınırlar kullanılıyor: indirme {{download}}, gönderme {{upload}}.",
-          "lowSpeed": "Şu anda düşük hız sınırları kullanılıyor: indirme {{download}}, gönderme {{upload}}.",
-          "noAutoRules": "Etkin otomatik kural yok. Şu anda Standart mod gibi çalışır.",
-          "standardValues": "Standart sınırlar: indirme {{download}}, gönderme {{upload}}.",
-          "scheduleRule": "{{from}} saatinden{{nextDay}} {{to}} saatine kadar düşük hız sınırlarını kullanır",
-          "nextDay": " ertesi gün",
-          "adaptiveRule": "diğer uygulamalar için %{{reserved}} bant genişliği ayırır",
-          "adaptiveRulePending": "bağlantı bant genişliği girildikten sonra diğer uygulamalar için %{{reserved}} bant genişliği ayırır",
-          "ruleSeparator": " ve ",
-          "autoRules": "Motrix {{rules}}.",
           "profileSelection": "Seçilen modun sınırları uygulanır. Boş bırakılan düşük hız sınırları standart değerleri kullanır; otomatik mod ek bir uyarlanabilir sınır uygulayabilir."
         },
         "bandwidthUsed": "Motrix en fazla %{{motrix}} kullanabilir.",
@@ -1855,9 +1694,7 @@
       "proxy": {
         "title": "Vekil sunucu",
         "enable": "Vekil sunucuyu etkinleştir",
-        "enableDesc": "Aşağıda seçilen bağlantılarda vekil sunucu kullanın.",
         "server": "Sunucu",
-        "protocol": "Protokol",
         "host": "Sunucu adresi",
         "hostPlaceholder": "proxy.example.com",
         "port": "Bağlantı noktası",
@@ -1871,13 +1708,9 @@
         "bypassDesc": "Her satıra bir alan adı, IP veya CIDR girin. Yalnızca alt alan adlarını eşleştirmek için . ile başlayın. Dosya indirmeleri * joker karakterini desteklemez.",
         "bypassScopeNote": "Yalnızca indirmeler, eklentiler ve uygulama güncellemeleri",
         "scopes": "Vekil sunucunun kullanılacağı işlemler",
-        "scopesDesc": "Vekil sunucudan geçecek trafik türlerini seçin.",
         "scopeDownload": "Dosya indirmeleri",
-        "scopeDownloadDesc": "BT için yalnızca HTTP(S) vekil sunucuyu kullanır. Eşler, DHT ve UDP izleyicileri doğrudan bağlanır.",
         "scopeUpdateApp": "Uygulama güncellemeleri ve araç kurulumu",
-        "scopeUpdateAppDesc": "Motrix güncellemelerini denetlemek ve yt-dlp ile FFmpeg indirmek için vekil sunucuyu kullan.",
         "scopeUpdateTrackers": "İzleyici listesi güncellemeleri",
-        "scopeUpdateTrackersDesc": "İzleyici listelerini vekil sunucu üzerinden indirin; BT trafiği etkilenmez.",
         "importFromSystem": "Sistemden içe aktar",
         "importedToast": "Sistem vekil sunucusu içe aktarıldı: {{host}}:{{port}}",
         "noSystemProxy": "Sistem vekil sunucusu yapılandırılmamış.",
@@ -1895,11 +1728,9 @@
         "enableDesc": "Yönlendiriciden BitTorrent ayarlarında belirtilen bağlantı noktalarını açmasını isteyin.",
         "preferredProtocol": "Tercih edilen protokol",
         "mappingTtl": "Eşleme süresi (sn)",
-        "btPortHint": "Eşleme, BitTorrent’te yapılandırılan BT/DHT bağlantı noktalarına uygulanır.",
         "automatic": "Otomatik"
       },
       "stun": {
-        "title": "NAT türü algılama",
         "privacyHint": "Üçüncü taraf STUN sunucularını kullanır.",
         "enable": "NAT türünü algıla",
         "servers": "STUN sunucuları",
@@ -1907,7 +1738,6 @@
         "addServer": "STUN sunucusu ekle"
       },
       "reachability": {
-        "title": "Gelen bağlantı noktası kontrolü",
         "privacyHint": "İnternetten erişimi kontrol etmek için üçüncü taraf bir hizmet kullanır.",
         "enable": "Gelen bağlantı noktalarını kontrol et",
         "endpoints": "Kontrol hizmetleri (HTTPS)",
@@ -1915,7 +1745,6 @@
         "addEndpoint": "Kontrol hizmeti ekle"
       },
       "diagnostic": {
-        "title": "Otomatik ağ kontrolleri",
         "enable": "Otomatik kontroller",
         "interval": "Kontrol aralığı (sn)",
         "enableDesc": "Yukarıda etkinleştirilen kontrolleri tekrarlayın."
@@ -1925,11 +1754,6 @@
     },
     "common": {
       "browse": "Göz at…",
-      "add": "Ekle",
-      "remove": "Kaldır",
-      "preset": "Hızlı seçim:",
-      "noChange": "Kaydedilecek değişiklik yok",
-      "setAsDefault": "Varsayılan yap",
       "openHelp": "Yardımı aç",
       "generate": "Oluştur",
       "changeDirectory": "Klasörü değiştir",
@@ -2016,10 +1840,8 @@
           "add": "Uzantı ekle",
           "idPlaceholder": "Uzantı kimliği",
           "labelPlaceholder": "Etiket (isteğe bağlı)",
-          "browserLabel": "Tarayıcı",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "İptal",
           "addAction": "Ekle"
         },
         "pairToast": {
@@ -2146,10 +1968,8 @@
       "media": {
         "title": "Medya araçları",
         "desc": "Medya dosyalarını birleştirir veya dönüştürür.",
-        "notDetected": "FFmpeg algılanmadı",
         "refresh": "Yenile",
         "binaryPath": "Özel FFmpeg yolu",
-        "browse": "Göz at…",
         "download": {
           "action": "{{tool}} kur",
           "verifyInstall": "Yükle",
@@ -2191,8 +2011,6 @@
           "usingSource": "Kullanılan kaynak: {{source}}",
           "unavailableDesc": "Özel bir yol ayarlayın, FFmpeg’i yükleyin veya PATH değişkenine ekleyin; ardından yenileyin.",
           "untrustedDesc": "Dosya mevcut ancak macOS güvenlik doğrulamasından geçemedi. Güvenilir bir sürüm yükleyin veya Gizlilik ve Güvenlik bölümünde onaylayın, ardından yenileyin.",
-          "showDetails": "Algılama ayrıntılarını göster",
-          "hideDetails": "Algılama ayrıntılarını gizle",
           "sourcesChecked_one": "{{count}} kaynak kontrol edildi",
           "sourcesChecked_other": "{{count}} kaynak kontrol edildi",
           "source": "Kaynak",
@@ -2230,13 +2048,7 @@
         "stagingMBDesc": "Her eklenti ve görev için ayrı uygulanır.",
         "opTimeoutSec": "FFmpeg zaman aşımı (saniye)",
         "opTimeoutSecDesc": "İşlem başına 60–3.600 saniye.",
-        "cleanupStaging": "Geçici dosyaları temizle",
-        "cleanupConfirm": "Tüm FFmpeg geçici klasörleri silinsin mi?",
         "restartHint": "Kaydedildi. Etkin eklentilerin değişiklikleri algılaması için Motrix’i yeniden başlatın.",
-        "restartNow": "Şimdi yeniden başlat",
-        "validation": {
-          "fileMissing": "Bu yolda dosya yok."
-        },
         "applyHint": "Kaydettikten sonra tarayıcı uzantısında yeniden tarayın.",
         "savedTitle": "FFmpeg ayarları kaydedildi",
         "desktopSavedHint": "Yeni medya indirmeleri kaydedilen yolu kullanır. Etkin eklentilerin değişikliği algılaması için Motrix’i yeniden başlatın.",
@@ -2403,11 +2215,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Bu ada sahip çok fazla dosya var (>9999).",
         "mediaTaskProxyUnsupported": "Video görevleri kimlik doğrulamasız HTTP vekil sunucularını destekler. Adresi ve istisna listesini kontrol edin.",
         "mediaExtractionDisabled": "Bu videoyu indirmek için Ayarlar → Entegrasyon bölümünde yt-dlp’yi etkinleştirin, değişiklikleri kaydedin ve bağlantıyı yeniden gönderin.",
-        "mediaExtractionFailed": "yt-dlp indirilebilir bir akış bulamadı ({{reason}}). yt-dlp ayarlarını denetleyip yeniden deneyin.",
-        "torrentMetaFailed": "Torrent meta verileri kaydedilemedi."
+        "mediaExtractionFailed": "yt-dlp indirilebilir bir akış bulamadı ({{reason}}). yt-dlp ayarlarını denetleyip yeniden deneyin."
       }
     }
   },
@@ -2479,7 +2289,6 @@
       "column": {
         "url": "URL",
         "health": "Sağlık",
-        "responseTimeMs": "Yanıt (ms)",
         "lastProbedAt": "Son kontrol",
         "source": "Kaynak"
       }
@@ -2489,7 +2298,6 @@
       "enabledDesc": "Şüpheli ve Hatalı izleyici sunucularına bağlantıları engelleyin.",
       "disabled": "Devre dışı. Engellenenler listesini görmek için açın.",
       "empty": "Engellenenler listesi boş.",
-      "summary": "{{count}} URL etkin",
       "column": {
         "url": "URL",
         "source": "Kaynak"
@@ -2566,7 +2374,6 @@
   },
   "plugins": {
     "title": "Eklentiler",
-    "empty": "Henüz yüklü eklenti yok.",
     "errors_one": "{{count}} hata",
     "errors_other": "{{count}} hata",
     "status": {
@@ -2577,12 +2384,7 @@
     },
     "install": {
       "title": "Eklenti ekle",
-      "github": "GitHub",
-      "github.spec": "GitHub deposu (owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "Paket URL’si (.moext)",
       "local": "Yerel dosya",
-      "local.pick": "Bir .moext dosyası seçin",
       "lead": "Eklenti adresi yapıştırın, bir .moext dosyası seçin veya giriş alanına bir dosya bırakın.",
       "reviewLead": "Yüklemeden önce eklentinin izinlerini inceleyin.",
       "preparing": "Hazırlanıyor…",
@@ -2603,8 +2405,6 @@
       "localUnavailable": "Bu ortamda yerel dosyadan yükleme kullanılamıyor.",
       "localPrepareFailed": "Bu eklenti dosyası hazırlanamadı: {{detail}}",
       "dropHint": "Bu eklentiyi kontrol etmek için buraya bir .moext dosyası bırakın",
-      "dragDisabledHint": "Bu ortamda sürükleyip bırakma desteklenmiyor. GitHub adresi veya URL kullanın.",
-      "warning": "Yüklemeden önce: yalnızca yazara güveniyorsanız ve eklentinin yukarıda belirtilen erişimleri kullanmasını bekliyorsanız devam edin.",
       "officialVerified": "Resmî Motrix imzası doğrulandı",
       "officialSignatureInvalid": "Eklentinin resmî imzası doğrulanamadı. Eklenti mağazasını yenilemeyi deneyin.",
       "officialBuiltinOnly": "Bu sürüm yerleşik eklenti yetkileri gerektirir. İsteğe bağlı kurulumu destekleyen daha yeni bir sürüm yükleyin.",
@@ -2627,8 +2427,7 @@
       "source": "Kaynak: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Geniş site erişimi",
-        "body": "Bu eklenti herhangi bir URL’den yapılan indirmeleri okuyabilir ve değiştirebilir. Yalnızca kaynağa güveniyorsanız yükleyin.",
-        "tag": "Geniş"
+        "body": "Bu eklenti herhangi bir URL’den yapılan indirmeleri okuyabilir ve değiştirebilir. Yalnızca kaynağa güveniyorsanız yükleyin."
       },
       "diff": {
         "title": "Son onaydan bu yana değişiklikler",
@@ -2647,17 +2446,13 @@
       "overview": "Genel bakış",
       "settings": "Ayarlar",
       "logs": "Günlükler",
-      "about": "Hakkında",
       "loading": "Yükleniyor…",
-      "back": "Tüm eklentiler",
       "author": "Yazar",
       "homepage": "Ana sayfa",
       "uninstall": "Kaldır",
       "uninstallConfirm": "Bu eklenti kaldırılsın mı? Verileri de silinecek.",
       "enabled": "Etkin",
-      "disabled": "Devre dışı",
       "access": "Erişim",
-      "advanced": "Gelişmiş",
       "accessGranted": "Bu eklentinin şu anda yapabildikleri",
       "accessOptional": "İsteğe bağlı erişim",
       "hero": {
@@ -2684,17 +2479,13 @@
       "runtimeFailed": "Eklenti çalışma ortamı beklenmedik şekilde durdu",
       "attentionGeneric": "Ayrıntılar için günlüklere bakın.",
       "viewIssue": "Sorunu görüntüle",
-      "removeTitle": "Eklentiyi kaldır",
-      "removeDesc": "Bu eklentiyi kaldırmak, Motrix’te saklanan verilerini de siler.",
       "uninstallConfirmTitle": "{{name}} kaldırılsın mı?",
       "uninstallConfirmDesc": "Eklenti ve kaydedilmiş ayarları Motrix’ten kaldırılacak.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "Bu eklenti herhangi bir izin istemiyor.",
-      "granted": "İzin verildi",
-      "denied": "Reddedildi"
+      "empty": "Bu eklenti herhangi bir izin istemiyor."
     },
     "logs": {
       "verbose": "Ayrıntılı mod",
@@ -2712,14 +2503,12 @@
       "copy": "Hassas verileri gizlenmiş günlükleri kopyala",
       "clear": "Temizle",
       "clearFailed": "Günlükler temizlenemedi. Tekrar deneyin.",
-      "output": "Canlı çıktı",
       "entryCount_one": "{{count}} kayıt",
       "entryCount_other": "{{count}} kayıt",
       "empty": "Henüz günlük kaydı yok",
       "emptyHint": "Yeni eklenti etkinliği burada otomatik olarak görünür.",
       "emptyFiltered": "Bu düzeyle eşleşen kayıt yok."
     },
-    "lead": "Motrix’e küçük özellikler ekleyin. Güvendiklerinizi tutun, diğerlerini kapatın.",
     "search": "Eklenti bul",
     "registry": {
       "availableTitle": "Kullanılabilir eklentiler",
@@ -2755,8 +2544,6 @@
     },
     "card": {
       "advancedDetails": "Gelişmiş ayrıntılar",
-      "commandsInvoked": "Çağrılan komutlar: {{count}}",
-      "commandsServing": "Sunulan komutlar: {{count}}",
       "primaryAction": {
         "settings": "Ayarlar",
         "open": "Aç",
@@ -3045,10 +2832,6 @@
     "disclaimer": {
       "title": "Kullanım bildirimi",
       "language": "Dil",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Devam etmeden önce aşağıdaki bilgileri okuyun.",
       "body": "Motrix yalnızca indirme yönetimi sağlar. İndirilebilir içerik sunmaz, saklamaz, barındırmaz veya önermez. Motrix üzerinden içeriğe erişmek, içeriği kullanmak veya paylaşmak için yasal izne sahip olmalı ve geçerli telif hakkı yasalarına ve diğer yasalara uymalısınız. İçerik indirmenin, kullanmanın veya paylaşmanın sonuçlarından siz sorumlusunuz. “Kabul et ve devam et” seçeneğini seçerek bu bildirimi okuduğunuzu ve anladığınızı onaylarsınız.",
       "highlights": {
@@ -3274,77 +3057,23 @@
     "stoppedSplit": "Durdurulan görevler Tamamlanan ve Hatalar altında gruplanır. Tüm indirmeler açıldı.",
     "invalidStatus": "Geçersiz indirme kategorisi. Tüm indirmeler açıldı."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Daha sonra {{settings}} → {{advanced}} bölümünden taşıma yapabilirsiniz.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3353,8 +3082,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3441,16 +3168,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3459,28 +3177,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3502,29 +3210,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3624,7 +3317,6 @@
     "pieceLength": "Parça boyutu",
     "pieceAuto": "Otomatik",
     "hashing": "Hash hesaplanıyor…",
-    "resultName": "Ad",
     "resultSize": "Boyut",
     "resultInfoHash": "Info hash",
     "saveFile": ".torrent kaydet",

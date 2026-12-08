@@ -52,7 +52,6 @@
     "cancel": "Annuleren",
     "clearSearch": "Zoekopdracht wissen",
     "close": "Sluiten",
-    "collapse": "Inklappen",
     "confirm": "Bevestigen",
     "download": "Downloaden",
     "error": "Fout",
@@ -63,10 +62,7 @@
     "reset": "Herstellen",
     "retry": "Opnieuw proberen",
     "save": "Opslaan",
-    "showPassword": "Wachtwoord tonen",
-    "status": {
-      "finalizing": "Afronden…"
-    }
+    "showPassword": "Wachtwoord tonen"
   },
   "directoryPicker": {
     "back": "Terug",
@@ -193,11 +189,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Er bestaan al te veel bestanden met deze naam (>9999).",
         "mediaTaskProxyUnsupported": "Videotaken ondersteunen HTTP-proxy’s zonder verificatie. Controleer het proxyadres en de uitzonderingen.",
         "mediaExtractionDisabled": "Schakel yt-dlp in bij Instellingen → Integratie, sla de wijzigingen op en dien de link opnieuw in om deze video te downloaden.",
-        "mediaExtractionFailed": "yt-dlp kon geen downloadbare stream ophalen ({{reason}}). Controleer de instellingen van yt-dlp en probeer het opnieuw.",
-        "torrentMetaFailed": "De torrentmetadata konden niet worden opgeslagen."
+        "mediaExtractionFailed": "yt-dlp kon geen downloadbare stream ophalen ({{reason}}). Controleer de instellingen van yt-dlp en probeer het opnieuw."
       }
     }
   },
@@ -261,7 +255,6 @@
     }
   },
   "nav": {
-    "completed": "Voltooid",
     "dashboard": "Dashboard",
     "downloads": "Downloads",
     "notifications": "Meldingen",
@@ -322,10 +315,6 @@
         "responsibility": "Je bent verantwoordelijk"
       },
       "language": "Taal",
-      "languages": {
-        "chinese": "简体中文",
-        "english": "English"
-      },
       "localConsent": "Je keuze wordt op dit apparaat opgeslagen.",
       "quit": "Afsluiten",
       "retry": "Opnieuw proberen",
@@ -424,10 +413,6 @@
     "openDsm": "Open DSM to sign in"
   },
   "panel": {
-    "completed": {
-      "desc": "Voltooide downloadtaken",
-      "title": "Voltooid"
-    },
     "connection": {
       "originMismatch": "Toegangsadres komt niet overeen",
       "polling": "Periodieke updates",
@@ -458,7 +443,6 @@
           "completedOnDate": "{{count}} voltooid op {{date}}",
           "coverage": "De registratie is mogelijk onvolledig sinds {{time}}",
           "coverageShort": "Gegevens zijn mogelijk onvolledig",
-          "noData": "Geen activiteitsgegevens",
           "noDataOnDate": "Geen activiteitsgegevens op {{date}}",
           "partial": "Registratie begonnen om {{time}}",
           "partialShort": "Gedeeltelijke dag",
@@ -660,7 +644,6 @@
           },
           "versionUnknown": "Versie niet beschikbaar"
         },
-        "features": "Functies",
         "listenPort": "Luisterpoort",
         "name": "Aria2",
         "rpcPort": "RPC-poort",
@@ -673,8 +656,7 @@
           "starting": "Starten…",
           "stopped": "Gestopt"
         },
-        "title": "Engine",
-        "version": "Versie"
+        "title": "Engine"
       },
       "errors": {
         "retry": "Opnieuw proberen",
@@ -682,20 +664,8 @@
       },
       "nat": {
         "actions": {
-          "diagnose": "Diagnose uitvoeren",
-          "disable": "NAT uitschakelen",
           "enable": "NAT inschakelen",
-          "group": "NAT-bediening",
-          "remap": "Nieuwe poortdoorsturing afdwingen",
-          "settings": "NAT-instellingen",
-          "short": {
-            "diagnose": "Diagnose",
-            "disable": "Uitschakelen",
-            "enable": "Inschakelen",
-            "help": "Help",
-            "remap": "Opnieuw doorsturen"
-          },
-          "troubleshoot": "Handleiding voor NAT-problemen"
+          "group": "NAT-bediening"
         },
         "caption": {
           "failed": "Automatische poortdoorsturing niet beschikbaar.",
@@ -752,19 +722,14 @@
         "none": "—",
         "portMapping": "Intern {{internal}} naar extern {{external}}",
         "rateLimited": "Te vaak — probeer het zo weer",
-        "retrying": "Nieuwe poging {{attempt}}/{{max}}",
         "state": {
-          "active": "Actief",
-          "failed": "Mislukt",
-          "off": "Uit",
-          "settingUp": "Initialiseren"
+          "off": "Uit"
         },
         "title": "NAT",
         "type": "Type"
       },
       "speed": {
         "down": "DOWNLOAD",
-        "offline": "offline",
         "peak": "Piek {{value}}",
         "up": "UPLOAD"
       },
@@ -780,7 +745,6 @@
           "videoApp": "Videoapp"
         },
         "settings": "Instellingen voor snelheidslimieten",
-        "smart": "Automatisch",
         "title": "Snelheidslimiet",
         "tooltip": {
           "auto": "De snelheid automatisch aanpassen op basis van het schema en de bandbreedte",
@@ -791,8 +755,7 @@
           "auto": "Automatische modus",
           "off": "Standaardmodus",
           "on": "Lagesnelheidsmodus"
-        },
-        "unlimited": "Onbeperkt"
+        }
       },
       "speedUp": {
         "title": "Uploadsnelheid"
@@ -804,30 +767,14 @@
           "recent": "Nog niets voltooid"
         },
         "loading": "Taken laden",
-        "metric": {
-          "fetching": "Ophalen",
-          "finalizing": "Afronden",
-          "paused": "Gepauzeerd",
-          "queued": "In wachtrij",
-          "ready": "Gereed"
-        },
         "more": "+{{count}} meer",
         "newTask": "Nieuwe taak",
         "offline": "Engine offline",
         "progressLabel": "Voortgang van {{name}}",
         "retry": "Opnieuw proberen",
         "secondary": {
-          "chooseFiles": "Wachten op bestandsselectie",
-          "completed": "Voltooid {{time}}",
-          "eta": "Resterend {{time}}",
-          "failed": "Mislukt: {{reason}}",
-          "finalizing": "Download afronden",
-          "metadata": "Metadata ophalen",
           "offline": "Offline (laatst bekende voortgang)",
-          "ratio": "Verhouding {{ratio}}",
-          "saved": "{{percent}}% opgeslagen",
-          "technicalDetail": "Technisch detail: {{detail}}",
-          "waiting": "Wachten om te starten"
+          "technicalDetail": "Technisch detail: {{detail}}"
         },
         "title": "Taken",
         "unavailable": "Taken niet beschikbaar",
@@ -1029,39 +976,9 @@
             "title": "Huidige samenvatting"
           },
           "timeline": {
-            "cluster_one": "+{{count}} gebeurtenis",
-            "cluster_other": "+{{count}} gebeurtenissen",
-            "current": "Nu {{status}}",
-            "destination": "{{event}} {{status}}",
-            "detailTitle": "Details van {{label}}",
-            "event": {
-              "added": "Toegevoegd",
-              "completed": "Voltooid",
-              "failed": "Mislukt",
-              "observed_state": "Status hersteld",
-              "paused": "Gepauzeerd",
-              "resumed": "Hervat",
-              "stage_changed": "Fase gewijzigd",
-              "started": "Gestart"
-            },
-            "next": "Volgende gebeurtenissen op de tijdlijn tonen",
-            "previous": "Vorige gebeurtenissen op de tijdlijn tonen",
-            "repeated": "{{label}} ×{{count}}",
             "status": {
-              "completed": "Voltooid",
-              "downloading": "Downloaden",
-              "error": "Mislukt",
-              "fetching_metadata": "Metadata ophalen",
-              "finalizing": "Afronden",
-              "metadata_ready": "Metadata gereed",
-              "paused": "Gepauzeerd",
-              "queued": "In wachtrij",
-              "removed": "Verwijderd",
-              "seeding": "Seeden"
+              "paused": "Gepauzeerd"
             },
-            "timeRange": "{{start}}–{{end}}",
-            "title": "Taakgeschiedenis",
-            "truncatedAt": "Eerste weglating: {{time}}",
             "truncated_one": "{{count}} gebeurtenis uit de eerdere geschiedenis weggelaten",
             "truncated_other": "{{count}} gebeurtenissen uit de eerdere geschiedenis weggelaten"
           },
@@ -1126,19 +1043,12 @@
         "pieces": {
           "empty": "Geen gegevens over stukken",
           "legend": {
-            "active": "Downloaden",
             "done": "Voltooid",
-            "endgame": "Eindfase",
             "pending": "In afwachting"
           },
           "mapLabel": "Overzicht van downloadstukken",
           "pieceLength": "Stukgrootte",
           "totalPieces": "Totaal aantal stukken"
-        },
-        "placeholder": {
-          "files": "Bestandslijst.",
-          "peers": "Peerlijst.",
-          "trackers": "Trackerlijst."
         },
         "tab": {
           "activity": "Activiteit",
@@ -1157,8 +1067,6 @@
             "sync": "Synchroniseren"
           },
           "deleteFailed": "Tracker kon niet worden verwijderd: {{reason}}",
-          "driftSuffix_one": "{{count}} ontbreekt in de globale lijst",
-          "driftSuffix_other": "{{count}} ontbreken in de globale lijst",
           "editHint": "Deze trackers vervangen de bt-tracker-lijst die voor de taak wordt gebruikt. Vermeldingen in de announce-list van het .torrent-bestand blijven ongewijzigd.",
           "editPlaceholder": "Eén tracker-URL per regel. Alleen http(s)/udp/ws(s).",
           "empty": "Geen trackers",
@@ -1204,10 +1112,6 @@
       "search": {
         "activeQuery": "Zoekopdracht: {{query}}",
         "activeTypeFilters": "Typefilter: {{types}}",
-        "clear": "Wissen",
-        "clearQuery": "Zoekopdracht wissen",
-        "empty": "Geen overeenkomende taken",
-        "emptyHint": "Wis het typefilter of probeer een ander zoekwoord",
         "filters": "Filters",
         "placeholder": "Downloads zoeken",
         "resetFilters": "Filters herstellen",
@@ -1274,7 +1178,6 @@
         "relativeDateTime": "{{date}}, {{time}}"
       },
       "title": "Downloads",
-      "titleCount": "{{shown}} getoond · {{total}} totaal",
       "type": {
         "bt": "BitTorrent",
         "ftp": "FTP",
@@ -1311,7 +1214,6 @@
       }
     },
     "trackers": {
-      "desc": "Beheer trackerkwaliteit en abonnementen",
       "searchPlaceholder": "Filteren op URL…",
       "syncNow": "Nu synchroniseren",
       "tab": {
@@ -1343,8 +1245,6 @@
   "plugins": {
     "card": {
       "advancedDetails": "Geavanceerde details",
-      "commandsInvoked": "Aangeroepen opdrachten: {{count}}",
-      "commandsServing": "Aangeboden opdrachten: {{count}}",
       "plain": {
         "off": "Deze plug-in is uitgeschakeld.",
         "optional": "Deze plug-in werkt zonder extra toegang. Je kunt later meer toegang verlenen.",
@@ -1365,7 +1265,6 @@
     "consent": {
       "broadAccess": {
         "body": "Deze plug-in kan downloads van elke URL lezen en wijzigen. Installeer deze alleen als je de bron vertrouwt.",
-        "tag": "Breed",
         "title": "Brede toegang tot websites"
       },
       "calleeMissing": "Niet geïnstalleerd",
@@ -1392,7 +1291,6 @@
       "upgradeTitle": "{{name}} bijwerken naar {{version}}?"
     },
     "detail": {
-      "about": "Over",
       "access": "Toegang",
       "accessBroad": "Kan elke website lezen",
       "accessGranted": "Wat deze plug-in al kan doen",
@@ -1400,14 +1298,11 @@
       "accessHosts_other": "Kan {{count}} websites lezen",
       "accessNone": "Alleen eigen instellingen",
       "accessOptional": "Optionele toegang",
-      "advanced": "Geavanceerd",
       "attentionGeneric": "Bekijk de logboeken voor details.",
       "attentionTitle": "Deze plug-in heeft een probleem gemeld",
       "runtimeStartFailed": "De uitvoeromgeving van de plug-in kon niet starten",
       "runtimeFailed": "De uitvoeromgeving van de plug-in is onverwacht gestopt",
       "author": "Auteur",
-      "back": "Alle plug-ins",
-      "disabled": "Uitgeschakeld",
       "enabled": "Ingeschakeld",
       "healthIssues_one": "{{count}} probleem gemeld in de afgelopen dag",
       "healthIssues_other": "{{count}} problemen gemeld in de afgelopen dag",
@@ -1428,8 +1323,6 @@
         "purpose": "Doel"
       },
       "overview": "Overzicht",
-      "removeDesc": "Bij het verwijderen van deze plug-in worden ook de bijbehorende gegevens in Motrix verwijderd.",
-      "removeTitle": "Plug-in verwijderen",
       "settings": "Instellingen",
       "uninstall": "De-installeren",
       "uninstallConfirm": "Deze plug-in de-installeren? De bijbehorende gegevens worden verwijderd.",
@@ -1552,7 +1445,6 @@
       "intro": "Bekijk geslaagde aanroepen tussen plug-ins van de afgelopen 24 uur.",
       "title": "Diagnostiek"
     },
-    "empty": "Nog geen plug-ins geïnstalleerd.",
     "errors_one": "{{count}} fout",
     "errors_other": "{{count}} fouten",
     "help": {
@@ -1578,24 +1470,17 @@
         "localSupported": "Lokale .moext-bestanden ondersteund",
         "ok": "Herkend als {{type}}"
       },
-      "dragDisabledHint": "Slepen en neerzetten wordt niet ondersteund in deze omgeving. Gebruik een GitHub-adres of URL.",
       "dropHint": "Sleep hier een .moext-bestand naartoe om deze plug-in te controleren",
-      "github": "GitHub",
-      "github.spec": "GitHub-repository (owner/repo[@tag])",
       "install": "Plug-in installeren",
       "lead": "Plak een plug-inadres, kies een .moext-bestand of sleep een bestand naar het invoerveld.",
       "reviewLead": "Controleer de machtigingen van de plug-in vóór de installatie.",
       "preparing": "Voorbereiden…",
       "local": "Lokaal bestand",
-      "local.pick": "Kies een .moext-bestand",
       "localPrepareFailed": "Dit plug-inbestand kon niet worden voorbereid: {{detail}}",
       "localUnavailable": "Installatie vanuit een lokaal bestand is niet beschikbaar op deze host.",
       "pickLocal": "Een lokaal .moext-bestand kiezen",
       "placeholder": "Plak een GitHub-adres of URL, of kies een lokaal .moext-bestand",
       "title": "Plug-in toevoegen",
-      "url": "URL",
-      "url.spec": "Bundel-URL (.moext)",
-      "warning": "Vóór installatie: ga alleen door als je de auteur vertrouwt en verwacht dat de plug-in de hierboven vermelde toegang gebruikt.",
       "officialVerified": "Officiële Motrix-handtekening geverifieerd",
       "officialSignatureInvalid": "De officiële handtekening van de plug-in kon niet worden geverifieerd. Vernieuw de catalogus.",
       "officialBuiltinOnly": "Deze versie vereist rechten van een ingebouwde plug-in. Installeer een nieuwere versie die optionele installatie ondersteunt.",
@@ -1605,7 +1490,6 @@
       "optionalHint": "Standaard uit; schakel in indien nodig",
       "optionalLater": "Je kunt optionele machtigingen na installatie wijzigen in de plugininstellingen."
     },
-    "lead": "Voeg kleine functies toe aan Motrix. Laat de plug-ins die je vertrouwt ingeschakeld en schakel de rest uit.",
     "logs": {
       "clear": "Wissen",
       "clearFailed": "De logboeken konden niet worden gewist. Probeer het opnieuw.",
@@ -1625,7 +1509,6 @@
         "trace": "Trace",
         "warn": "Waarschuwing"
       },
-      "output": "Live-uitvoer",
       "verbose": "Uitgebreide logboekmodus",
       "verboseWarning": "Registreert volledige URL's en headers gedurende 1 uur. Gebruik dit voorzichtig."
     },
@@ -1708,9 +1591,7 @@
       }
     },
     "permissions": {
-      "denied": "Geweigerd",
-      "empty": "Deze plug-in vraagt geen machtigingen.",
-      "granted": "Toegestaan"
+      "empty": "Deze plug-in vraagt geen machtigingen."
     },
     "registry": {
       "actionFailed": "De actie kon niet worden voltooid.",
@@ -1789,23 +1670,18 @@
     "about": {
       "appIconAlt": "Motrix-apppictogram",
       "details": {
-        "author": "Auteur",
         "createdBy": "Gemaakt door",
         "license": "Licentie",
         "licenseValue": "{{license}}-licentie"
       },
       "resources": {
         "acknowledgments": "Dankbetuigingen",
-        "acknowledgmentsDescription": "Bekijk op motrix.app wie aan het project heeft bijgedragen.",
         "changelog": "Wijzigingslogboek",
         "manual": "Handleiding",
-        "manualDescription": "Lees de gebruikershandleiding",
         "plugins": "Plug-ins",
         "repository": "Broncoderepository",
-        "repositoryDescription": "Bekijk de code op GitHub",
         "title": "Bronnen",
-        "website": "Officiële website",
-        "websiteDescription": "Bezoek motrix.app"
+        "website": "Officiële website"
       },
       "tagline": "Bewaar wat echt telt voordat inhoud verdwijnt en geef schoonheid een plek in je verzameling.",
       "update": {
@@ -1829,7 +1705,6 @@
         "checking": "Controleren…",
         "checkingDescription": "Verbinding maken met de Motrix-updatedienst…",
         "checkingTitle": "Zoeken naar updates…",
-        "currentVersion": "Huidige versie {{version}}",
         "download": "Update downloaden",
         "downloaded": "Motrix {{version}} is klaar voor installatie.",
         "downloadedTitle": "Update klaar voor installatie",
@@ -1905,8 +1780,6 @@
       "followSystem": "Systeem volgen",
       "language": "Taal",
       "languageAndDisplay": "Taal en weergave",
-      "lightweightMode": "Geheugenbesparende modus",
-      "lightweightModeDesc": "Geheugen besparen wanneer het venster gesloten is. Downloads gaan door, maar opnieuw openen duurt langer en wist niet-opgeslagen invoer.",
       "liquidGlassEffect": "Liquid Glass",
       "liquidGlassEffectDesc": "De downloadwerkbalk een doorschijnend glaseffect geven.",
       "liquidGlassEffectMacDesc": "Geldt ook voor het venster op macOS 26 en nieuwer. Het venster wordt opnieuw geopend bij een wijziging.",
@@ -1918,7 +1791,6 @@
       "hardwareAccelerationRecoveryTitle": "Hardwareversnelling is uitgeschakeld",
       "hardwareAccelerationRecoveryBody": "Motrix heeft hardwareversnelling uitgeschakeld na herhaalde weergavecrashes. Je kunt dit weer inschakelen via Instellingen → Weergave en Motrix herstarten.",
       "runMode": "App tonen in",
-      "runModeHideTray": "Alleen Dock",
       "runModeLaunch": "Bij het openen van Motrix",
       "runModeLinuxDesc": "De beschikbaarheid en het activeringsgedrag van het systeemvak hangen af van je desktopomgeving.",
       "runModeStandard": "Dock en menubalk",
@@ -1938,7 +1810,6 @@
         "pink": "Roze",
         "violet": "Violet"
       },
-      "systemTray": "Systeemvak",
       "theme": "Thema",
       "themeAndEffects": "Thema en effecten",
       "themeAuto": "Systeem",
@@ -1978,9 +1849,6 @@
         "source.maxmind": "MaxMind (officieel)",
         "source.p3terx": "P3TERX (spiegel van de gemeenschap)",
         "sourceDesc": "Kies de bron voor het downloaden van locatiegegevens.",
-        "status.downloading": "Downloaden…",
-        "status.error": "Update mislukt",
-        "status.loaded": "Gereed",
         "status.notDownloaded": "Locatiegegevens niet gedownload",
         "title": "Peerlocaties",
         "updateFailed": "De locatiegegevens konden niet worden bijgewerkt. Probeer het opnieuw.",
@@ -2006,7 +1874,6 @@
         "magnetFileSelectionAutoDownload": "Alles downloaden als er niets is geselecteerd",
         "magnetFileSelectionAutoDownloadDesc": "Start na de onderstaande tijd, ook als het appvenster of de browser gesloten is.",
         "magnetFileSelectionDesc": "Bestandsselectie tonen nadat een magnetlink is geladen.",
-        "magnetFileSelectionTimeoutInvalid": "Voer een geheel getal van {{min}} tot {{max}} seconden in.",
         "magnetFileSelectionTimeoutSeconds": "Tijd om bestanden te kiezen (s)",
         "magnetFileSelectionTimeoutSecondsDesc": "Begint zodra de bestandslijst gereed is. Wijzigingen gelden ook voor taken die al wachten.",
         "title": "Peers"
@@ -2077,17 +1944,12 @@
       }
     },
     "common": {
-      "add": "Toevoegen",
       "browse": "Bladeren…",
       "changeDirectory": "Map wijzigen",
       "directoryEmpty": "(geen map geselecteerd)",
       "generate": "Genereren",
       "hideSecret": "Geheim verbergen",
-      "noChange": "Geen wijzigingen om op te slaan",
       "openHelp": "Help openen",
-      "preset": "Snelkeuze:",
-      "remove": "Verwijderen",
-      "setAsDefault": "Als standaard instellen",
       "showSecret": "Geheim tonen"
     },
     "connection": {
@@ -2096,7 +1958,6 @@
       "originMismatchBody": "Realtime updates zijn niet beschikbaar. Gebruik het ingestelde serveradres of vraag de beheerder dit te corrigeren.",
       "originMismatchTitle": "Het toegangsadres van de server komt niet overeen."
     },
-    "desc": "Motrix configureren",
     "downloads": {
       "autofillFromClipboard": "Links automatisch invullen vanuit klembord",
       "defaultDownloadFolder": "Standaarddownloadmap",
@@ -2126,8 +1987,7 @@
       "fillInLinksWhenOpeningNewTask": "Gekopieerde links plakken bij het openen van een nieuwe taak.",
       "magnet": {
         "magnetResolveTimeout": "Time-out voor laden van magnetlinks (s)",
-        "magnetResolveTimeoutDesc": "Hoelang op de bestandslijst wordt gewacht.",
-        "title": "Magnet"
+        "magnetResolveTimeoutDesc": "Hoelang op de bestandslijst wordt gewacht."
       },
       "newTasks": "Nieuwe taken",
       "performance": {
@@ -2195,66 +2055,35 @@
         "adaptiveEnabled": "Bandbreedte reserveren voor andere apps",
         "adaptiveEnabledDesc": "Voer hieronder je verbindingssnelheden in om de limiet te berekenen.",
         "altDownload": "Download",
-        "altDownloadDesc": "De maximale downloadsnelheid in de lagesnelheidsmodus.",
         "altSection": "Lage snelheidslimieten",
-        "altSectionDesc": "Gebruikt bij lage snelheid of wanneer een automatische regel dit profiel kiest.",
         "altUpload": "Upload",
-        "altUploadDesc": "De maximale uploadsnelheid in de lagesnelheidsmodus.",
-        "autoAdaptive": "Bandbreedte vrijhouden voor andere apps",
-        "autoSchedule": "Geplande snelheidsverlaging",
         "autoSection": "Automatische regels",
-        "autoSectionDesc": "Deze regels gelden alleen in de automatische modus.",
         "bandwidthPending": "Voer beide verbindingssnelheden in om deze limiet toe te passen.",
         "bandwidthUsed": "Motrix kan maximaal {{motrix}}% gebruiken.",
         "baseDownload": "Download",
-        "baseDownloadDesc": "De maximale downloadsnelheid voor dagelijks gebruik.",
         "unitFor": "Eenheid voor {{field}}",
         "baseSection": "Standaardlimieten",
-        "baseSectionDesc": "Gebruikt in de standaardmodus en wanneer geen regel voor lage snelheid actief is.",
         "baseUpload": "Upload",
-        "baseUploadDesc": "De maximale uploadsnelheid voor dagelijks gebruik.",
         "effect": {
-          "adaptiveRule": "{{reserved}}% van de bandbreedte voor andere apps reserveren",
-          "adaptiveRulePending": "{{reserved}}% van de bandbreedte voor andere apps reserveren nadat de verbindingsbandbreedte is ingevoerd",
-          "autoRules": "Motrix zal {{rules}}.",
-          "lowSpeed": "Lage snelheidslimieten nu actief: download {{download}}, upload {{upload}}.",
-          "profileSelection": "De limieten van de gekozen modus gelden. Lege limieten voor lage snelheid gebruiken de standaardlimieten; de automatische modus kan een extra adaptieve limiet toepassen.",
-          "nextDay": " op de volgende dag",
-          "noAutoRules": "Er zijn geen automatische regels ingeschakeld. Dit werkt momenteel als de standaardmodus.",
-          "ruleSeparator": " en ",
-          "scheduleRule": "van {{from}} tot {{to}}{{nextDay}} de lage snelheidslimieten gebruiken",
-          "standard": "Standaardlimieten actief: download {{download}}, upload {{upload}}.",
-          "standardValues": "Standaardlimieten: download {{download}}, upload {{upload}}.",
-          "title": "Huidig effect"
+          "profileSelection": "De limieten van de gekozen modus gelden. Lege limieten voor lage snelheid gebruiken de standaardlimieten; de automatische modus kan een extra adaptieve limiet toepassen."
         },
         "estimateEmpty": "Er is nog geen snelheidsgeschiedenis beschikbaar. Voltooi een download zonder snelheidslimiet of voer de bandbreedte handmatig in.",
         "estimateError": "De recente snelheidsgeschiedenis kon niet worden gelezen. Voer de bandbreedte handmatig in.",
         "estimateSuccess": "Verbindingsbandbreedte ingevuld op basis van recente snelheden.",
         "fillFromPeak": "Verbindingssnelheid schatten",
-        "fillFromPeakHint": "Gebaseerd op de snelste recente downloads en uploads.",
         "headroomPercent": "Reserveren voor andere apps",
-        "headroomPercentDesc": "Er wordt {{reserved}}% gereserveerd; Motrix kan maximaal {{motrix}}% gebruiken.",
         "linkDown": "Downloadsnelheid van verbinding",
-        "linkDownDesc": "De downloadsnelheid die je internetverbinding kan bereiken.",
         "linkUp": "Uploadsnelheid van verbinding",
-        "linkUpDesc": "De uploadsnelheid die je internetverbinding kan bereiken.",
-        "modeSection": "Snelheidsmodus",
-        "modeSectionDesc": "Kies hoe Motrix je verbinding moet gebruiken.",
         "scheduleDays": "Dagen",
         "scheduleDaysHint": "Als de eindtijd vóór de begintijd ligt, eindigt het tijdvak op de volgende dag.",
         "scheduleEnabled": "Lage snelheid plannen",
-        "scheduleEnabledDesc": "Op geselecteerde dagen en tijden overschakelen naar de lage snelheidslimieten.",
         "scheduleFrom": "Begin",
         "scheduleTimeFormat": "24-uursnotatie (HH:mm)",
         "scheduleTo": "Einde",
         "setUnlimited": "Onbeperkt instellen",
         "standardLimit": "Standaard gebruiken",
         "title": "Snelheidslimieten",
-        "titleDesc": "Kies hoe Motrix je verbinding gebruikt in de standaardmodus, lagesnelheidsmodus en automatische modus.",
         "turtle": "Snelheidsmodus",
-        "turtleDesc_auto": "De snelheid automatisch aanpassen op basis van de tijd en verbindingsbandbreedte.",
-        "turtleDesc_off": "De standaardsnelheidslimieten gebruiken.",
-        "turtleDesc_on": "Nu de lage snelheidslimieten gebruiken om ruimte voor andere apps vrij te houden.",
         "turtle_auto": "Automatisch",
         "turtle_off": "Standaard",
         "turtle_on": "Lage snelheid",
@@ -2398,8 +2227,6 @@
         "addTrusted": {
           "add": "Extensie toevoegen",
           "addAction": "Toevoegen",
-          "browserLabel": "Browser",
-          "cancel": "Annuleren",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
           "idPlaceholder": "Extensie-ID",
@@ -2553,26 +2380,21 @@
       "media": {
         "applyHint": "Scan na het opslaan opnieuw in de browserextensie.",
         "binaryPath": "Aangepast FFmpeg-pad",
-        "browse": "Bladeren…",
         "candidateKind": {
           "env": "MOTRIX_FFMPEG_BIN",
           "manual": "Aangepast pad",
           "path": "Systeem-PATH",
           "userData": "Motrix-gegevensmap"
         },
-        "cleanupConfirm": "Alle tijdelijke FFmpeg-mappen verwijderen?",
-        "cleanupStaging": "Tijdelijke bestanden opruimen",
         "desc": "Voegt mediabestanden samen of zet ze om.",
         "desktopSavedHint": "Nieuwe mediadownloads gebruiken het opgeslagen pad. Herstart Motrix zodat actieve plug-ins de wijziging herkennen.",
         "detection": {
           "copyManagedPath": "Motrix-FFmpeg-pad kopiëren",
           "editCustomPath": "Aangepast FFmpeg-pad bewerken",
           "finishEditingCustomPath": "Bewerken van aangepast FFmpeg-pad afronden",
-          "hideDetails": "Detectiedetails verbergen",
           "location": "Gecontroleerde locatie",
           "notConfigured": "Niet ingesteld",
           "result": "Resultaat",
-          "showDetails": "Detectiedetails tonen",
           "source": "Bron",
           "sourcesChecked_one": "{{count}} bron gecontroleerd",
           "sourcesChecked_other": "{{count}} bronnen gecontroleerd",
@@ -2626,13 +2448,11 @@
           }
         },
         "ffmpegRequired": "Deze download vereist FFmpeg. Configureer het via Instellingen → Integratie → Mediahulpmiddelen, sla op en probeer het opnieuw.",
-        "notDetected": "FFmpeg niet gedetecteerd",
         "opTimeoutSec": "FFmpeg-time-out (seconden)",
         "opTimeoutSecDesc": "60–3.600 seconden per bewerking.",
         "pipelineUnavailable": "Ondersteuning voor mediadownloads is niet beschikbaar.",
         "refresh": "Vernieuwen",
         "restartHint": "Opgeslagen. Herstart Motrix zodat actieve plug-ins de wijzigingen herkennen.",
-        "restartNow": "Nu herstarten",
         "savedTitle": "FFmpeg-instellingen opgeslagen",
         "stagingMB": "Limiet voor tijdelijke bestanden (MB)",
         "stagingMBDesc": "Geldt per plug-in en per taak.",
@@ -2646,9 +2466,6 @@
           "verificationUnavailable": "Verificatie niet beschikbaar"
         },
         "title": "Mediahulpmiddelen",
-        "validation": {
-          "fileMissing": "Er bestaat geen bestand op dit pad."
-        },
         "advanced": "Geavanceerde opties",
         "ytdlp": {
           "title": "Webvideo’s downloaden",
@@ -2731,8 +2548,7 @@
       "diagnostic": {
         "enable": "Automatische controles",
         "enableDesc": "De hierboven ingeschakelde controles herhalen.",
-        "interval": "Controle-interval (s)",
-        "title": "Automatische netwerkcontroles"
+        "interval": "Controle-interval (s)"
       },
       "diagnostics": "Netwerkdiagnostiek",
       "dns": {
@@ -2745,7 +2561,6 @@
       },
       "nat": {
         "automatic": "Automatisch",
-        "btPortHint": "Poortdoorsturing geldt voor de BT/DHT-poorten die in BitTorrent zijn ingesteld.",
         "enable": "Poortdoorsturing inschakelen",
         "enableDesc": "De router vragen de poorten uit de BitTorrent-instellingen te openen.",
         "mappingTtl": "Duur van poortdoorsturing (s)",
@@ -2760,7 +2575,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Alleen downloads, plugins en app-updates",
         "enable": "Proxy inschakelen",
-        "enableDesc": "Een proxy gebruiken voor de hieronder geselecteerde verbindingen.",
         "hidePassword": "Wachtwoord verbergen",
         "host": "Serveradres",
         "hostPlaceholder": "proxy.example.com",
@@ -2769,19 +2583,14 @@
         "noSystemProxy": "Geen systeemproxy ingesteld.",
         "password": "Wachtwoord",
         "port": "Poort",
-        "protocol": "Protocol",
         "scopeChoose": "Selecteren…",
         "scopeDownload": "Bestandsdownloads",
-        "scopeDownloadDesc": "Bij BT gebruikt alleen HTTP(S) de proxy. Peers, DHT en UDP-trackers verbinden rechtstreeks.",
         "scopeHint": "BT-peers, DHT en UDP-trackers verbinden rechtstreeks.",
         "scopeNone": "Niets geselecteerd",
         "scopeSeparator": ", ",
         "scopeUpdateApp": "App-updates en installatie van hulpmiddelen",
-        "scopeUpdateAppDesc": "Gebruik de proxy om te controleren op Motrix-updates en om yt-dlp en FFmpeg te downloaden.",
         "scopeUpdateTrackers": "Updates van trackerlijsten",
-        "scopeUpdateTrackersDesc": "Trackerlijsten downloaden via de proxy; BT-verkeer blijft ongewijzigd.",
         "scopes": "Proxy gebruiken voor",
-        "scopesDesc": "Kies welke soorten verkeer via de proxy gaan.",
         "server": "Server",
         "showPassword": "Wachtwoord tonen",
         "title": "Proxy",
@@ -2794,16 +2603,14 @@
         "empty": "Voeg minstens één controledienst toe.",
         "enable": "Inkomende poorten controleren",
         "endpoints": "Controlediensten (HTTPS)",
-        "privacyHint": "Gebruikt een dienst van derden om de bereikbaarheid vanaf internet te controleren.",
-        "title": "Inkomende poorten controleren"
+        "privacyHint": "Gebruikt een dienst van derden om de bereikbaarheid vanaf internet te controleren."
       },
       "stun": {
         "addServer": "STUN-server toevoegen",
         "empty": "Voeg minstens één STUN-server toe.",
         "enable": "NAT-type detecteren",
         "privacyHint": "Gebruikt STUN-servers van derden.",
-        "servers": "STUN-servers",
-        "title": "NAT-type detecteren"
+        "servers": "STUN-servers"
       }
     },
     "title": "Instellingen",
@@ -2916,7 +2723,6 @@
       "authorization": "Authorization",
       "batchCreated": "{{count}} taken toegevoegd",
       "browse": "bladeren",
-      "changeSaveDir": "Opslagmap wijzigen",
       "clearSelection": "Selectie wissen",
       "cookie": "Cookie",
       "createFailed": "De downloadtaak kon niet worden aangemaakt.",
@@ -2963,8 +2769,6 @@
       "links": "Links",
       "parseFailed": "Het torrentbestand kon niet worden verwerkt.",
       "unsupportedTorrent": "Deze torrent gebruikt functies die de huidige downloadengine niet ondersteunt.",
-      "pickPathCustom": "Aangepast pad",
-      "pickPathTitle": "Opslagmap kiezen",
       "queueAdvanceFailed": "De volgende torrent kon niet worden geopend.",
       "referer": "Referer",
       "saveDirEmpty": "Kies een map…",
@@ -3019,10 +2823,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Sta pop-ups toe voor deze website en selecteer de map opnieuw."
     },
-    "detail": {
-      "peers": "Peers: {{count}}",
-      "seeds": "Seeders: {{count}}"
-    },
     "error": {
       "detail": {
         "filesMissing": "Er ontbreken bestanden na het herstarten van de app",
@@ -3068,9 +2868,6 @@
       }
     },
     "recovery": {
-      "finalizeRenameFailed": "Het bestand kon niet worden hernoemd. Het downloadbestand behoudt het achtervoegsel .motrix.",
-      "metaMissing": "De torrentmetadata ontbreken. Seeden kan niet worden gestart.",
-      "reseedFailed": "Download voltooid, maar het seeden kon niet worden gestart.",
       "startup": {
         "dirtyMetadata": "Deze taak kan niet worden hersteld: de identificatiegegevens die nodig zijn om te hervatten ontbreken.",
         "mediaInterrupted": "Deze mediadownload is onderbroken door een herstart van de app en kan niet worden hervat. Voeg deze opnieuw toe om het nogmaals te proberen.",
@@ -3087,27 +2884,20 @@
       "toast": "Herstelde onderbroken taken: {{count}}. Klik om ze te bekijken."
     },
     "remove": {
-      "cancel": "Annuleren",
-      "confirm": "Verwijderen",
       "deleteFilesLabel": "Gedownloade bestanden verwijderen",
       "description": "‘{{name}}’ wordt uit de downloadlijst verwijderd.",
-      "notAvailableDuringFinalize": "Wacht tot de taak is afgerond.",
       "orphanToast": "Taak verwijderd. Bestanden bewaard in {{path}}.",
       "title": "Taak verwijderen?"
     },
     "torrent": {
-      "audio": "Audio",
       "column": {
         "name": "Bestandsnaam",
         "size": "Grootte",
         "type": "Bestandstype"
       },
-      "doc": "Document",
       "fileSelected_one": "{{count}} bestand geselecteerd",
       "fileSelected_other": "{{count}} bestanden geselecteerd",
-      "image": "Afbeelding",
-      "selectAll": "Alles selecteren",
-      "video": "Video"
+      "selectAll": "Alles selecteren"
     },
     "storage": {
       "move": "Move files…",
@@ -3149,8 +2939,7 @@
       "disabled": "Uitgeschakeld — schakel in om de blokkeerlijst te bekijken.",
       "empty": "De blokkeerlijst is leeg.",
       "enabled": "Blokkeerlijstfilter toepassen",
-      "enabledDesc": "Verbindingen met verdachte en foutieve trackerservers blokkeren.",
-      "summary": "{{count}} URL's van toepassing"
+      "enabledDesc": "Verbindingen met verdachte en foutieve trackerservers blokkeren."
     },
     "combobox": {
       "addSource": "Toevoegen",
@@ -3166,7 +2955,6 @@
       "column": {
         "health": "Kwaliteit",
         "lastProbedAt": "Laatst gecontroleerd",
-        "responseTimeMs": "Reactietijd (ms)",
         "source": "Bron",
         "url": "URL"
       },
@@ -3235,14 +3023,9 @@
     }
   },
   "tray": {
-    "checkUpdates": "Zoeken naar updates",
     "manual": "Handleiding",
-    "newTask": "Nieuwe taak",
-    "newTorrentTask": "Nieuwe torrenttaak",
-    "openTorrentFile": "Torrentbestand openen",
     "preferences": "Instellingen",
-    "quit": "Afsluiten",
-    "showMotrix": "Motrix tonen"
+    "quit": "Afsluiten"
   },
   "units": {
     "bytes": {
@@ -3274,77 +3057,23 @@
     "stoppedSplit": "Gestopte taken staan onder Voltooid en Fouten. Alle downloads zijn geopend.",
     "invalidStatus": "Deze categorie is ongeldig. Alle downloads zijn geopend."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Je kunt later migreren via {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3353,8 +3082,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3441,16 +3168,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3459,28 +3177,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3502,29 +3210,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3624,7 +3317,6 @@
     "pieceLength": "Piece-grootte",
     "pieceAuto": "Automatisch",
     "hashing": "Hashes worden berekend…",
-    "resultName": "Naam",
     "resultSize": "Grootte",
     "resultInfoHash": "Info-hash",
     "saveFile": ".torrent opslaan",
