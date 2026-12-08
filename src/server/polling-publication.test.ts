@@ -9,11 +9,22 @@ import { describe, expect, it } from 'vitest'
 // snapshot every second to every SSE/WS consumer for no change at all.
 describe('server poll tick publication', () => {
   it('publishes only when the poll observed an engine delta', () => {
-    const source = readFileSync(
+    const serverSource = readFileSync(
       path.resolve(process.cwd(), 'src/server/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    expect(serverSource).toContain(
+      'const handlePolledTasks = createPolledTasksHandler('
+    )
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     expect(handler).toBeGreaterThan(-1)
 
     const dirtyInit = source.indexOf('let dirty = false', handler)

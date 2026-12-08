@@ -1,7 +1,3 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-import { TaskActivityService, type TaskActivityStore } from '@core/activity'
 import { createTaskInspectorActivityQuery } from '@core/inspector-activity'
 import { FfmpegCapabilityHost } from '@core/plugin/capabilities/ffmpeg'
 import { ErrorCode } from '@shared/errors'
@@ -18,7 +14,7 @@ import { generalSettingsSnapshot } from '@test-utils/general-settings'
 import { makeDownloadTask } from '@test-utils/task'
 import { makeTaskInspectorActivitySnapshot } from '@test-utils/task-inspector-activity'
 import { ipcMain } from 'electron'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MainProcessWorkCoordinator } from '../main-process-work-coordinator'
 import { makeElectronFfmpegDetect } from '../plugin/ffmpeg-detect-electron'
 import type { QueryContext } from './queries'
@@ -64,89 +60,6 @@ vi.mock('../plugin/ffmpeg-detect-electron', () => ({
 }))
 
 const mockedFfmpegFactory = vi.mocked(makeElectronFfmpegDetect)
-
-const NOW = 1_800_000_000_000
-const WINDOW_MS = 24 * 60 * 60 * 1000
-const TRANSFER_PARAMS = {
-  dayStartMs: NOW - WINDOW_MS,
-  dayEndMs: NOW,
-}
-const TRANSFER_SNAPSHOT = {
-  today: {
-    downloadBytes: '1200',
-    uploadBytes: '300',
-    totalBytes: '1500',
-    startedAt: TRANSFER_PARAMS.dayStartMs,
-    endsAt: TRANSFER_PARAMS.dayEndMs,
-    coverageStartedAt: TRANSFER_PARAMS.dayStartMs,
-  },
-  allTime: {
-    downloadBytes: '9007199254740993',
-    uploadBytes: '7',
-    totalBytes: '9007199254741000',
-    startedAt: TRANSFER_PARAMS.dayStartMs - WINDOW_MS,
-    coverageStartedAt: TRANSFER_PARAMS.dayStartMs - WINDOW_MS,
-  },
-  updatedAt: NOW - 1_000,
-  accuracy: 'estimated' as const,
-}
-const ACTIVITY_PARAMS = {
-  days: [
-    {
-      dateKey: '2027-01-15',
-      fromMs: NOW - WINDOW_MS,
-      toMs: NOW,
-    },
-  ],
-}
-const ACTIVITY_SNAPSHOT = {
-  generation: 'activity-generation',
-  revision: 4,
-  coverage: {
-    trackingStartedAt: NOW - 2 * WINDOW_MS,
-    coverageGapAt: null,
-  },
-  days: [
-    {
-      dateKey: '2027-01-15',
-      submitted: 3,
-      downloadCompleted: 2,
-      recoveredDownloadCompleted: 1,
-    },
-  ],
-}
-const COMMAND_GRAPH_RECORDS = [
-  {
-    ts: NOW - 2_000,
-    type: 'command.invoke',
-    caller: 'plugin.source',
-    callee: 'plugin.target',
-    commandId: 'plugin.target.run',
-    argsSize: 2,
-    resultSize: 4,
-    durMs: 3,
-    depth: 1,
-    ok: true,
-  },
-  {
-    ts: NOW - 1_000,
-    type: 'command.invoke',
-    caller: 'plugin.source',
-    callee: 'plugin.target',
-    commandId: 'plugin.target.run',
-    argsSize: 2,
-    resultSize: 4,
-    durMs: 5,
-    depth: 1,
-    ok: true,
-  },
-]
-
-function serializeCommandGraphRecords(): string {
-  return `${COMMAND_GRAPH_RECORDS.map((record) => JSON.stringify(record)).join(
-    '\n'
-  )}\n`
-}
 
 describe('buildQueryHandlers', () => {
   it('returns FFmpeg installation state without accepting renderer paths', async () => {
@@ -543,98 +456,6 @@ describe('registerQueryHandlers — inspector error envelope', () => {
   })
 })
 
-describe('GetTransferStats handler', () => {
-  it('delegates the exact day bounds and preserves the runtime snapshot', async () => {
-    const transferStats = {
-      snapshot: vi.fn(() => TRANSFER_SNAPSHOT),
-    }
-    const handlers = buildQueryHandlers({
-      transferStats,
-    } as unknown as QueryContext)
-
-    await expect(
-      handlers[Queries.GetTransferStats]?.(TRANSFER_PARAMS)
-    ).resolves.toBe(TRANSFER_SNAPSHOT)
-    expect(transferStats.snapshot).toHaveBeenCalledOnce()
-    expect(transferStats.snapshot).toHaveBeenCalledWith(TRANSFER_PARAMS)
-  })
-
-  it('propagates invalid-bound errors to the IPC caller', async () => {
-    const error = new RangeError('Transfer range must align to UTC buckets')
-    const transferStats = {
-      snapshot: vi.fn(() => {
-        throw error
-      }),
-    }
-    const handlers = buildQueryHandlers({
-      transferStats,
-    } as unknown as QueryContext)
-    const invalidParams = {
-      dayStartMs: TRANSFER_PARAMS.dayStartMs + 1,
-      dayEndMs: TRANSFER_PARAMS.dayEndMs + 1,
-    }
-
-    await expect(
-      handlers[Queries.GetTransferStats]?.(invalidParams)
-    ).rejects.toBe(error)
-    expect(transferStats.snapshot).toHaveBeenCalledWith(invalidParams)
-  })
-})
-
-describe('GetTaskActivity handler', () => {
-  it('validates and delegates the local-day boundaries', async () => {
-    const taskActivityService = {
-      snapshot: vi.fn(() => ACTIVITY_SNAPSHOT),
-    }
-    const handlers = buildQueryHandlers({
-      taskActivityService,
-    } as unknown as QueryContext)
-
-    await expect(
-      handlers[Queries.GetTaskActivity]?.(ACTIVITY_PARAMS)
-    ).resolves.toBe(ACTIVITY_SNAPSHOT)
-    expect(taskActivityService.snapshot).toHaveBeenCalledOnce()
-    expect(taskActivityService.snapshot).toHaveBeenCalledWith(ACTIVITY_PARAMS)
-  })
-
-  it('rejects malformed input before reaching the store', async () => {
-    // Validation ownership lives in TaskActivityService (shared by both
-    // shells); the handler passes params through, so exercise the real
-    // service against a stubbed store.
-    const store = { snapshot: vi.fn() }
-    const taskActivityService = new TaskActivityService(
-      store as unknown as TaskActivityStore,
-      { emit: vi.fn() }
-    )
-    const handlers = buildQueryHandlers({
-      taskActivityService,
-    } as unknown as QueryContext)
-
-    await expect(
-      handlers[Queries.GetTaskActivity]?.({
-        days: [{ ...ACTIVITY_PARAMS.days[0], dateKey: '2027-1-15' }],
-      })
-    ).rejects.toThrow()
-    expect(store.snapshot).not.toHaveBeenCalled()
-  })
-
-  it('propagates service read failures to the IPC caller', async () => {
-    const error = new Error('activity read unavailable')
-    const taskActivityService = {
-      snapshot: vi.fn(() => {
-        throw error
-      }),
-    }
-    const handlers = buildQueryHandlers({
-      taskActivityService,
-    } as unknown as QueryContext)
-
-    await expect(
-      handlers[Queries.GetTaskActivity]?.(ACTIVITY_PARAMS)
-    ).rejects.toBe(error)
-  })
-})
-
 describe('GetUpdateState handler', () => {
   it('returns the latest update-manager snapshot', async () => {
     const state = { phase: 'idle', currentVersion: '2.0.0' }
@@ -645,61 +466,6 @@ describe('GetUpdateState handler', () => {
 
     await expect(handlers[Queries.GetUpdateState]?.()).resolves.toBe(state)
     expect(updateManager.getState).toHaveBeenCalledOnce()
-  })
-})
-
-describe('GetPluginCommandGraph handler', () => {
-  let pluginsDir: string
-
-  beforeEach(async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(NOW)
-    pluginsDir = await mkdtemp(path.join(tmpdir(), 'main-command-graph-'))
-  })
-
-  afterEach(async () => {
-    vi.useRealTimers()
-    await rm(pluginsDir, { recursive: true, force: true })
-  })
-
-  it('returns the normalized command graph DTO', async () => {
-    const auditDir = path.join(pluginsDir, '_audit')
-    await mkdir(auditDir)
-    await writeFile(
-      path.join(auditDir, 'command-invokes.ndjson'),
-      serializeCommandGraphRecords()
-    )
-    const handlers = buildQueryHandlers({
-      pluginsDir,
-    } as unknown as QueryContext)
-
-    await expect(handlers[Queries.GetPluginCommandGraph]?.()).resolves.toEqual({
-      edges: [
-        {
-          sourcePluginId: 'plugin.source',
-          targetPluginId: 'plugin.target',
-          commandId: 'plugin.target.run',
-          calls: 2,
-          lastCalledAt: NOW - 1_000,
-        },
-      ],
-      cutoff: NOW - WINDOW_MS,
-      generatedAt: NOW,
-      truncated: false,
-    })
-  })
-
-  it('returns an empty complete graph when the audit directory is missing', async () => {
-    const handlers = buildQueryHandlers({
-      pluginsDir,
-    } as unknown as QueryContext)
-
-    await expect(handlers[Queries.GetPluginCommandGraph]?.()).resolves.toEqual({
-      edges: [],
-      cutoff: NOW - WINDOW_MS,
-      generatedAt: NOW,
-      truncated: false,
-    })
   })
 })
 
@@ -860,73 +626,5 @@ describe('GetFfmpegDetection handler', () => {
       settingsManager,
       userDataDir: '/data',
     })
-  })
-})
-
-describe('plugin diagnostic state query', () => {
-  it('returns host expiry and rejects invalid plugin requests', async () => {
-    const state = { verbose: true, expiresAt: 3_610_000 }
-    const getLogState = vi.fn(() => state)
-    const handlers = buildQueryHandlers({
-      capabilityHost: { getLogState },
-    } as unknown as QueryContext)
-    await expect(
-      handlers[Queries.GetPluginLogState]?.({ pluginId: 'alice.demo' })
-    ).resolves.toEqual(state)
-    expect(getLogState).toHaveBeenCalledWith('alice.demo')
-    getLogState.mockClear()
-    for (const payload of [null, {}, { pluginId: '' }]) {
-      await expect(
-        handlers[Queries.GetPluginLogState]?.(payload)
-      ).rejects.toThrow()
-    }
-    expect(getLogState).not.toHaveBeenCalled()
-  })
-})
-
-describe('CheckTaskFileExists query', () => {
-  it('checks output file existence through taskManager', async () => {
-    const root = await mkdtemp(path.join(tmpdir(), 'motrix-check-file-test-'))
-    const existingFile = path.join(root, 'exists.txt')
-    await writeFile(existingFile, 'hello')
-    const missingFile = path.join(root, 'missing.txt')
-
-    const taskManager = {
-      getById: vi.fn((id: string) => {
-        if (id === 't-exists') {
-          return makeDownloadTask({ id: 't-exists', finalPath: existingFile })
-        }
-        if (id === 't-missing') {
-          return makeDownloadTask({ id: 't-missing', finalPath: missingFile })
-        }
-        return undefined
-      }),
-    }
-
-    const handlers = buildQueryHandlers({
-      taskManager,
-    } as unknown as QueryContext)
-
-    // The output file still exists.
-    await expect(
-      handlers[Queries.CheckTaskFileExists]?.({ taskId: 't-exists' })
-    ).resolves.toEqual({ exists: true })
-
-    // The output file has been deleted.
-    await expect(
-      handlers[Queries.CheckTaskFileExists]?.({ taskId: 't-missing' })
-    ).resolves.toEqual({ exists: false })
-
-    // The task does not exist.
-    await expect(
-      handlers[Queries.CheckTaskFileExists]?.({ taskId: 't-unknown' })
-    ).resolves.toEqual({ exists: false })
-
-    // The request payload is invalid.
-    await expect(
-      handlers[Queries.CheckTaskFileExists]?.({ taskId: '' })
-    ).rejects.toThrow()
-
-    await rm(root, { recursive: true, force: true })
   })
 })

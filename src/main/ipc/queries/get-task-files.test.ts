@@ -1,3 +1,4 @@
+import { createGetTaskFilesHandler } from '@core/task/get-task-files'
 import type { DownloadTask } from '@shared/types/task'
 import {
   TaskInstancePhase,
@@ -8,7 +9,6 @@ import {
 } from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
 import { describe, expect, it, vi } from 'vitest'
-import { createGetTaskFilesHandler } from './get-task-files'
 
 const mkTask = (over: Partial<DownloadTask> = {}): DownloadTask =>
   makeDownloadTask({
