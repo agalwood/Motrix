@@ -133,7 +133,7 @@ function ErrorPanel({ task }: { task: DownloadTask }) {
               type="submit"
               disabled={verifying || !/^[0-9a-f]{64}$/i.test(sha256.trim())}
             >
-              {t('panel.downloads.action.retry')}
+              {t('common.retry')}
             </Button>
           </form>
         )}
@@ -146,7 +146,7 @@ function ErrorPanel({ task }: { task: DownloadTask }) {
               onClick={() => void onRetry()}
             >
               <ResetIcon data-icon="inline-start" />
-              {t('panel.downloads.action.retry')}
+              {t('common.retry')}
             </Button>
           </AlertAction>
         )}

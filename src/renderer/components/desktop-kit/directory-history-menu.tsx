@@ -228,7 +228,7 @@ function HistoryItems({
             {t(`directoryPreferences.errors.${error}`)}
           </div>
           <DropdownMenuItem closeOnClick={false} onClick={() => void refresh()}>
-            {t('directoryPreferences.retry')}
+            {t('common.retry')}
           </DropdownMenuItem>
         </>
       )}

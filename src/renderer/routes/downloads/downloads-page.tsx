@@ -91,7 +91,7 @@ function TaskListUnavailable({ onRetry }: { onRetry(): void }) {
         {t('panel.downloads.empty.unavailable')}
       </p>
       <Button size="sm" variant="outline" onClick={onRetry}>
-        {t('panel.downloads.action.retry')}
+        {t('common.retry')}
       </Button>
     </div>
   )
@@ -110,7 +110,7 @@ function TaskListStaleBanner({ onRetry }: { onRetry(): void }) {
     >
       <span>{t('panel.downloads.stale.banner')}</span>
       <Button size="sm" variant="outline" onClick={onRetry}>
-        {t('panel.downloads.action.retry')}
+        {t('common.retry')}
       </Button>
     </div>
   )

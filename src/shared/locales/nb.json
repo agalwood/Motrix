@@ -11,7 +11,6 @@
     "logoutConfirm": "Logg ut",
     "logoutDescription": "Dette logger også ut andre faner som bruker samme nettleserøkt. Nedlastingene fortsetter på serveren. Ulagrede inndata i disse fanene forkastes.",
     "logoutTitle": "Logge ut av denne serveren?",
-    "retry": "Prøv igjen",
     "serverUnavailable": "Serveren er utilgjengelig. Du er ikke logget ut av økten.",
     "signOut": "Logg ut…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Lukk",
     "maximize": "Maksimer",
     "minimize": "Minimer",
     "newTask": "Ny oppgave",
@@ -52,7 +50,6 @@
     "cancel": "Avbryt",
     "clearSearch": "Tøm søket",
     "close": "Lukk",
-    "collapse": "Trekk sammen",
     "confirm": "Bekreft",
     "download": "Last ned",
     "error": "Feil",
@@ -63,10 +60,7 @@
     "reset": "Tilbakestill",
     "retry": "Prøv igjen",
     "save": "Lagre",
-    "showPassword": "Vis passord",
-    "status": {
-      "finalizing": "Fullfører…"
-    }
+    "showPassword": "Vis passord"
   },
   "directoryPicker": {
     "back": "Tilbake",
@@ -112,7 +106,6 @@
     },
     "refresh": "Oppdater",
     "refreshAfterCreateFailed": "Mappen ble opprettet, men listen kunne ikke oppdateres.",
-    "retry": "Prøv igjen",
     "selectFolder": "Velg mappe",
     "selectedPath": "Valgt mappe",
     "showHidden": "Vis skjulte mapper",
@@ -186,18 +179,15 @@
     "recent": "Nylige mapper",
     "removeFavorite": "Fjern favoritt",
     "removeRecent": "Fjern nylig mappe",
-    "retry": "Prøv igjen",
     "sectionDescription": "Ha ofte brukte mapper lett tilgjengelig.",
     "title": "Administrer mapper"
   },
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Det finnes allerede for mange filer med dette navnet (>9999).",
         "mediaTaskProxyUnsupported": "Videooppgaver støtter HTTP-proxyer uten autentisering. Sjekk proxyadressen og unntakslisten.",
         "mediaExtractionDisabled": "For å laste ned denne videoen må du slå på yt-dlp under Innstillinger → Integrasjon, lagre endringene og sende inn lenken på nytt.",
-        "mediaExtractionFailed": "yt-dlp kunne ikke hente en nedlastbar strøm ({{reason}}). Sjekk innstillingene for yt-dlp og prøv igjen.",
-        "torrentMetaFailed": "Kunne ikke lagre torrentmetadata."
+        "mediaExtractionFailed": "yt-dlp kunne ikke hente en nedlastbar strøm ({{reason}}). Sjekk innstillingene for yt-dlp og prøv igjen."
       }
     }
   },
@@ -251,7 +241,6 @@
       "title": "Oppgave"
     },
     "window": {
-      "close": "Lukk",
       "front": "Legg alle øverst",
       "minimize": "Minimer",
       "reload": "Last inn på nytt",
@@ -261,7 +250,6 @@
     }
   },
   "nav": {
-    "completed": "Fullførte",
     "dashboard": "Oversikt",
     "downloads": "Nedlastinger",
     "notifications": "Varsler",
@@ -322,13 +310,8 @@
         "responsibility": "Du er ansvarlig"
       },
       "language": "Språk",
-      "languages": {
-        "chinese": "简体中文",
-        "english": "English"
-      },
       "localConsent": "Valget ditt lagres på denne enheten.",
       "quit": "Avslutt",
-      "retry": "Prøv igjen",
       "saveFailed": "Kunne ikke lagre samtykket ditt. Kontroller diskplassen og prøv igjen.",
       "summary": "Les følgende før du fortsetter.",
       "title": "Informasjon om bruk"
@@ -424,10 +407,6 @@
     "openDsm": "Open DSM to sign in"
   },
   "panel": {
-    "completed": {
-      "desc": "Fullførte nedlastingsoppgaver",
-      "title": "Fullførte"
-    },
     "connection": {
       "originMismatch": "Tilgangsadressen stemmer ikke",
       "polling": "Periodiske oppdateringer",
@@ -458,7 +437,6 @@
           "completedOnDate": "Fullført {{date}}: {{count}}",
           "coverage": "Dekningen kan være ufullstendig fra {{time}}",
           "coverageShort": "Dataene kan være ufullstendige",
-          "noData": "Ingen aktivitetsdata",
           "noDataOnDate": "Ingen aktivitetsdata for {{date}}",
           "partial": "Registreringen startet {{time}}",
           "partialShort": "Delvis dag",
@@ -483,13 +461,11 @@
         "action": "Tilpass",
         "addTile": "Legg til",
         "addTitle": "Legg til en rute",
-        "apply": "Bruk",
         "availabilityHints": {
           "bounds": "Flytt ruten innover først.",
           "space": "Gjør en annen rute mindre eller fjern den.",
           "unsupported": "Velg en støttet størrelse."
         },
-        "cancel": "Avbryt",
         "currentSize": "Gjeldende størrelse: {{width}} × {{height}}",
         "drag": "Dra rute",
         "expandHint": "Gjør vinduet større for å tilpasse oversiktsoppsettet.",
@@ -512,7 +488,6 @@
           "undo": "Angre siste forhåndsinnstilling"
         },
         "removeTile": "Fjern rute",
-        "reset": "Tilbakestill",
         "resizeTile": "Endre rutestørrelse",
         "saveFailed": "Kunne ikke lagre oppsettet. Prøv igjen.",
         "size": "{{width}} × {{height}}",
@@ -660,7 +635,6 @@
           },
           "versionUnknown": "Versjon utilgjengelig"
         },
-        "features": "Funksjoner",
         "listenPort": "Lytteport",
         "name": "Aria2",
         "rpcPort": "RPC-port",
@@ -673,29 +647,15 @@
           "starting": "Starter…",
           "stopped": "Stoppet"
         },
-        "title": "Nedlastingsmotor",
-        "version": "Versjon"
+        "title": "Nedlastingsmotor"
       },
       "errors": {
-        "retry": "Prøv igjen",
         "tileFailed": "{{tile}}: visning mislyktes"
       },
       "nat": {
         "actions": {
-          "diagnose": "Kjør diagnostikk",
-          "disable": "Deaktiver NAT",
           "enable": "Aktiver NAT",
-          "group": "NAT-kontroller",
-          "remap": "Tving ny videresending",
-          "settings": "NAT-innstillinger",
-          "short": {
-            "diagnose": "Diagnostiser",
-            "disable": "Deaktiver",
-            "enable": "Aktiver",
-            "help": "Hjelp",
-            "remap": "Videresend på nytt"
-          },
-          "troubleshoot": "Feilsøkingsveiledning for NAT"
+          "group": "NAT-kontroller"
         },
         "caption": {
           "failed": "Automatisk videresending er utilgjengelig.",
@@ -752,19 +712,14 @@
         "none": "—",
         "portMapping": "Intern {{internal}} til ekstern {{external}}",
         "rateLimited": "For hyppige forsøk — prøv igjen om litt",
-        "retrying": "Prøver igjen {{attempt}}/{{max}}",
         "state": {
-          "active": "Aktiv",
-          "failed": "Mislyktes",
-          "off": "Av",
-          "settingUp": "Initialiserer"
+          "off": "Av"
         },
         "title": "NAT",
         "type": "Type"
       },
       "speed": {
         "down": "NEDLASTING",
-        "offline": "frakoblet",
         "peak": "Topp {{value}}",
         "up": "OPPLASTING"
       },
@@ -780,7 +735,6 @@
           "videoApp": "Videoapp"
         },
         "settings": "Innstillinger for hastighetsgrenser",
-        "smart": "Automatisk",
         "title": "Hastighetsgrense",
         "tooltip": {
           "auto": "Juster hastigheten automatisk etter tidsplan og båndbredde",
@@ -791,8 +745,7 @@
           "auto": "Automatisk modus",
           "off": "Standardmodus",
           "on": "Lavhastighetsmodus"
-        },
-        "unlimited": "Ubegrenset"
+        }
       },
       "speedUp": {
         "title": "Opplastingshastighet"
@@ -804,30 +757,13 @@
           "recent": "Ingen fullførte oppgaver ennå"
         },
         "loading": "Laster inn oppgaver",
-        "metric": {
-          "fetching": "Henter",
-          "finalizing": "Fullfører",
-          "paused": "På pause",
-          "queued": "I kø",
-          "ready": "Klar"
-        },
         "more": "+{{count}} til",
         "newTask": "Ny oppgave",
         "offline": "Motor frakoblet",
         "progressLabel": "Fremdrift for {{name}}",
-        "retry": "Prøv igjen",
         "secondary": {
-          "chooseFiles": "Venter på filvalg",
-          "completed": "Fullført {{time}}",
-          "eta": "Gjenstående tid {{time}}",
-          "failed": "Mislyktes: {{reason}}",
-          "finalizing": "Fullfører nedlastingen",
-          "metadata": "Henter metadata",
           "offline": "Frakoblet (siste kjente fremdrift)",
-          "ratio": "Forhold {{ratio}}",
-          "saved": "{{percent}}% lagret",
-          "technicalDetail": "Teknisk detalj: {{detail}}",
-          "waiting": "Venter på å starte"
+          "technicalDetail": "Teknisk detalj: {{detail}}"
         },
         "title": "Oppgaver",
         "unavailable": "Oppgaver er utilgjengelige",
@@ -848,7 +784,6 @@
         "loading": "Laster inn overføringsdata",
         "outOfDate": "Dataene kan være utdaterte",
         "rangeLabel": "Overføringsperiode",
-        "retry": "Prøv igjen",
         "scope": {
           "allTime": "Hele perioden",
           "today": "I dag"
@@ -865,7 +800,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Vellykket: {{ok}}, mislyktes: {{failed}}",
-        "cancel": "Avbryt",
         "chooseFiles": "Velg filer…",
         "copied": "Kopiert til utklippstavlen",
         "copyError": "Kopier feilinformasjon",
@@ -910,7 +844,6 @@
         "reseedTooltipBatch": "Start deling igjen: {{n}} / {{total}} i utvalget",
         "resume": "Fortsett",
         "resumeTooltipBatch": "Fortsett: {{n}} / {{total}} i utvalget",
-        "retry": "Prøv igjen",
         "retryTooltipBatch": "Prøv igjen: {{n}} / {{total}} i utvalget",
         "retryWithDialog": "Prøv igjen med alternativer… (Alt+klikk)",
         "selectFiles": "Velg filer",
@@ -951,7 +884,6 @@
         "up": "Opplasting"
       },
       "empty": {
-        "clearSearch": "Tøm søket",
         "motion": {
           "breathing": "Pulserende lys",
           "description": "Utviklingsforhåndsvisning",
@@ -1014,7 +946,6 @@
             "lifetime": "Hele perioden",
             "session": "Siste 60 s"
           },
-          "retry": "Prøv igjen",
           "stale": {
             "message": "Dataene kan være utdaterte. Sist oppdatert {{time}}.",
             "short": "Utdaterte data."
@@ -1029,39 +960,9 @@
             "title": "Gjeldende sammendrag"
           },
           "timeline": {
-            "cluster_one": "+{{count}} hendelse",
-            "cluster_other": "+{{count}} hendelser",
-            "current": "Nå: {{status}}",
-            "destination": "{{event}} {{status}}",
-            "detailTitle": "Detaljer for {{label}}",
-            "event": {
-              "added": "Lagt til",
-              "completed": "Fullført",
-              "failed": "Mislyktes",
-              "observed_state": "Tilstand gjenopprettet",
-              "paused": "Satt på pause",
-              "resumed": "Fortsatt",
-              "stage_changed": "Fase endret",
-              "started": "Startet"
-            },
-            "next": "Vis senere hendelser i tidslinjen",
-            "previous": "Vis tidligere hendelser i tidslinjen",
-            "repeated": "{{label}} ×{{count}}",
             "status": {
-              "completed": "Fullført",
-              "downloading": "Laster ned",
-              "error": "Mislyktes",
-              "fetching_metadata": "Henter metadata",
-              "finalizing": "Fullfører",
-              "metadata_ready": "Metadata klare",
-              "paused": "På pause",
-              "queued": "I kø",
-              "removed": "Fjernet",
-              "seeding": "Deler"
+              "paused": "På pause"
             },
-            "timeRange": "{{start}}–{{end}}",
-            "title": "Oppgavehistorikk",
-            "truncatedAt": "Tidligste avkorting: {{time}}",
             "truncated_one": "{{count}} hendelse utelatt fra eldre historikk",
             "truncated_other": "{{count}} hendelser utelatt fra eldre historikk"
           },
@@ -1126,19 +1027,12 @@
         "pieces": {
           "empty": "Ingen data om deler",
           "legend": {
-            "active": "Laster ned",
             "done": "Fullført",
-            "endgame": "Sluttfase",
             "pending": "Venter"
           },
           "mapLabel": "Kart over nedlastingsdeler",
           "pieceLength": "Delstørrelse",
           "totalPieces": "Antall deler"
-        },
-        "placeholder": {
-          "files": "Filliste.",
-          "peers": "Nodeliste.",
-          "trackers": "Trackerliste."
         },
         "tab": {
           "activity": "Aktivitet",
@@ -1150,15 +1044,11 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Avbryt",
             "delete": "Fjern tracker",
             "edit": "Rediger",
-            "save": "Lagre",
             "sync": "Synkroniser"
           },
           "deleteFailed": "Kunne ikke fjerne tracker: {{reason}}",
-          "driftSuffix_one": "{{count}} mangler i den globale listen",
-          "driftSuffix_other": "{{count}} mangler i den globale listen",
           "editHint": "Disse trackerne erstatter oppgavens gjeldende bt-tracker-liste. Oppføringene i .torrent-filens announce-list påvirkes ikke.",
           "editPlaceholder": "Én tracker-URL per linje. Bare http(s)/udp/ws(s).",
           "empty": "Ingen trackere",
@@ -1204,10 +1094,6 @@
       "search": {
         "activeQuery": "Søk: {{query}}",
         "activeTypeFilters": "Typefilter: {{types}}",
-        "clear": "Tøm",
-        "clearQuery": "Tøm søket",
-        "empty": "Ingen samsvarende oppgaver",
-        "emptyHint": "Prøv å fjerne typefilteret eller bruke et annet søkeord",
         "filters": "Filtre",
         "placeholder": "Søk i nedlastinger",
         "resetFilters": "Tilbakestill filtre",
@@ -1243,7 +1129,6 @@
         "natDisable": "Slå av NAT-videresending",
         "natHelp": "Nettverksveiledning",
         "natMapping": "NAT-videresending",
-        "natRetry": "Prøv igjen",
         "natRetrying": "Automatiske nye forsøk ({{attempt}}/{{max}})",
         "natSettingUp": "NAT-videresending",
         "natSettings": "Nettverksinnstillinger",
@@ -1274,7 +1159,6 @@
         "relativeDateTime": "{{date}}, {{time}}"
       },
       "title": "Nedlastinger",
-      "titleCount": "Vises: {{shown}} · Totalt: {{total}}",
       "type": {
         "bt": "BitTorrent",
         "ftp": "FTP",
@@ -1311,7 +1195,6 @@
       }
     },
     "trackers": {
-      "desc": "Administrer trackertilstand og abonnementer",
       "searchPlaceholder": "Filtrer etter URL…",
       "syncNow": "Synkroniser nå",
       "tab": {
@@ -1343,8 +1226,6 @@
   "plugins": {
     "card": {
       "advancedDetails": "Avanserte detaljer",
-      "commandsInvoked": "Kommandoer som kalles: {{count}}",
-      "commandsServing": "Kommandoer som tilbys: {{count}}",
       "plain": {
         "off": "Dette programtillegget er slått av.",
         "optional": "Dette programtillegget fungerer uten ekstra tilgang. Du kan gi mer tilgang senere.",
@@ -1361,11 +1242,9 @@
         "viewIssue": "Vis problem"
       }
     },
-    "clearSearch": "Tøm søket",
     "consent": {
       "broadAccess": {
         "body": "Dette programtillegget kan lese og endre nedlastinger fra enhver URL. Installer bare hvis du stoler på kilden.",
-        "tag": "Omfattende",
         "title": "Omfattende tilgang til nettsteder"
       },
       "calleeMissing": "Ikke installert",
@@ -1392,7 +1271,6 @@
       "upgradeTitle": "Oppgradere {{name}} til {{version}}?"
     },
     "detail": {
-      "about": "Om",
       "access": "Tilgang",
       "accessBroad": "Kan lese ethvert nettsted",
       "accessGranted": "Hva dette programtillegget allerede kan gjøre",
@@ -1400,14 +1278,11 @@
       "accessHosts_other": "Kan lese {{count}} nettsteder",
       "accessNone": "Bare egne innstillinger",
       "accessOptional": "Valgfri tilgang",
-      "advanced": "Avansert",
       "attentionGeneric": "Se loggene for detaljer.",
       "attentionTitle": "Dette programtillegget rapporterte et problem",
       "runtimeStartFailed": "Kjøremiljøet for programtillegget kunne ikke starte",
       "runtimeFailed": "Kjøremiljøet for programtillegget stoppet uventet",
       "author": "Utvikler",
-      "back": "Alle programtillegg",
-      "disabled": "Deaktivert",
       "enabled": "Aktivert",
       "healthIssues_one": "{{count}} problem rapportert det siste døgnet",
       "healthIssues_other": "{{count}} problemer rapportert det siste døgnet",
@@ -1428,8 +1303,6 @@
         "purpose": "Formål"
       },
       "overview": "Oversikt",
-      "removeDesc": "Hvis du fjerner dette programtillegget, slettes også dataene det har lagret i Motrix.",
-      "removeTitle": "Fjern programtillegg",
       "settings": "Innstillinger",
       "uninstall": "Avinstaller",
       "uninstallConfirm": "Avinstallere dette programtillegget? Dataene blir fjernet.",
@@ -1552,7 +1425,6 @@
       "intro": "Undersøk vellykkede kall mellom programtillegg fra de siste 24 timene.",
       "title": "Diagnostikk"
     },
-    "empty": "Ingen programtillegg er installert ennå.",
     "errors_one": "{{count}} feil",
     "errors_other": "{{count}} feil",
     "help": {
@@ -1578,24 +1450,17 @@
         "localSupported": "Lokale .moext-filer støttes",
         "ok": "Gjenkjent som {{type}}"
       },
-      "dragDisabledHint": "Dra og slipp støttes ikke i dette miljøet. Bruk en GitHub-adresse eller URL.",
       "dropHint": "Slipp en .moext-fil her for å kontrollere dette programtillegget",
-      "github": "GitHub",
-      "github.spec": "GitHub-kodelager (owner/repo[@tag])",
       "install": "Installer programtillegg",
       "lead": "Lim inn en adresse til et programtillegg, velg en .moext-fil eller slipp en fil i inndatafeltet.",
       "reviewLead": "Se gjennom tillatelsene til programtillegget før installasjon.",
       "preparing": "Klargjør…",
       "local": "Lokal fil",
-      "local.pick": "Velg en .moext-fil",
       "localPrepareFailed": "Kunne ikke klargjøre denne programtilleggsfilen: {{detail}}",
       "localUnavailable": "Installering fra lokal fil er ikke tilgjengelig på denne verten.",
       "pickLocal": "Velg en lokal .moext-fil",
       "placeholder": "Lim inn en GitHub-adresse eller URL, eller velg en lokal .moext-fil",
       "title": "Legg til programtillegg",
-      "url": "URL",
-      "url.spec": "Pakke-URL (.moext)",
-      "warning": "Før installering: Fortsett bare hvis du stoler på utvikleren og forventer at tillegget bruker tilgangen som er oppført ovenfor.",
       "officialVerified": "Offisiell Motrix-signatur bekreftet",
       "officialSignatureInvalid": "Kunne ikke bekrefte den offisielle signaturen til programtillegget. Oppdater katalogen.",
       "officialBuiltinOnly": "Denne versjonen krever rettigheter for innebygde programtillegg. Installer en nyere versjon som støtter valgfri installasjon.",
@@ -1605,7 +1470,6 @@
       "optionalHint": "Av som standard; slå på ved behov",
       "optionalLater": "Du kan endre valgfrie tillatelser i utvidelsens innstillinger etter installasjon."
     },
-    "lead": "Legg til små funksjoner i Motrix. Behold dem du stoler på, og slå av resten.",
     "logs": {
       "clear": "Tøm",
       "clearFailed": "Kunne ikke tømme loggene. Prøv igjen.",
@@ -1625,7 +1489,6 @@
         "trace": "Sporing",
         "warn": "Advarsel"
       },
-      "output": "Sanntidsutdata",
       "verbose": "Detaljert logging",
       "verboseWarning": "Registrerer fullstendige URL-er og hoder i 1 time. Bruk med forsiktighet."
     },
@@ -1708,9 +1571,7 @@
       }
     },
     "permissions": {
-      "denied": "Avvist",
-      "empty": "Dette programtillegget ber ikke om tillatelser.",
-      "granted": "Innvilget"
+      "empty": "Dette programtillegget ber ikke om tillatelser."
     },
     "registry": {
       "actionFailed": "Handlingen kunne ikke fullføres.",
@@ -1789,23 +1650,18 @@
     "about": {
       "appIconAlt": "Motrix-appikon",
       "details": {
-        "author": "Utvikler",
         "createdBy": "Laget av",
         "license": "Lisens",
         "licenseValue": "{{license}}-lisens"
       },
       "resources": {
         "acknowledgments": "Takk til",
-        "acknowledgmentsDescription": "Se bidragsyterne på motrix.app",
         "changelog": "Endringslogg",
         "manual": "Brukerhåndbok",
-        "manualDescription": "Les brukerhåndboken",
         "plugins": "Programtillegg",
         "repository": "Kildekodelager",
-        "repositoryDescription": "Se koden på GitHub",
         "title": "Ressurser",
-        "website": "Offisielt nettsted",
-        "websiteDescription": "Besøk motrix.app"
+        "website": "Offisielt nettsted"
       },
       "tagline": "Før innhold går tapt, ta vare på det som virkelig betyr noe, og gi skjønnheten en plass i samlingen din.",
       "update": {
@@ -1829,7 +1685,6 @@
         "checking": "Kontrollerer…",
         "checkingDescription": "Kontakter Motrix sin oppdateringstjeneste…",
         "checkingTitle": "Ser etter oppdateringer…",
-        "currentVersion": "Gjeldende versjon {{version}}",
         "download": "Last ned oppdatering",
         "downloaded": "Motrix {{version}} er klar til installering.",
         "downloadedTitle": "Oppdateringen er klar til installering",
@@ -1842,7 +1697,6 @@
         "idle": "Versjon {{version}} er installert. Se etter oppdateringer nå, eller la Motrix gjøre det ved oppstart.",
         "idleTitle": "Hold Motrix oppdatert",
         "restart": "Start på nytt og installer",
-        "retry": "Prøv igjen",
         "title": "Appoppdateringer",
         "unsupported": "Denne versjonen kan ikke oppdateres automatisk. Last ned den nyeste versjonen fra det offisielle nettstedet.",
         "managedTitle": "Oppdateringer fra installasjonskilden",
@@ -1905,8 +1759,6 @@
       "followSystem": "Følg systemet",
       "language": "Språk",
       "languageAndDisplay": "Språk og visning",
-      "lightweightMode": "Lettvektsmodus",
-      "lightweightModeDesc": "Spar minne når vinduet er lukket. Nedlastingene fortsetter, men det tar lengre tid å åpne vinduet igjen, og ulagrede inndata tømmes.",
       "liquidGlassEffect": "Liquid Glass",
       "liquidGlassEffectDesc": "Gi nedlastingsverktøylinjen en gjennomskinnelig glasseffekt.",
       "liquidGlassEffectMacDesc": "Gjelder også vinduet på macOS 26 eller nyere. Vinduet åpnes på nytt når dette endres.",
@@ -1918,7 +1770,6 @@
       "hardwareAccelerationRecoveryTitle": "Maskinvareakselerasjon er slått av",
       "hardwareAccelerationRecoveryBody": "Motrix slo av maskinvareakselerasjon etter gjentatte skjermkrasj. Du kan slå den på igjen i Innstillinger → Utseende og starte Motrix på nytt.",
       "runMode": "Vis appen i",
-      "runModeHideTray": "Bare Dock",
       "runModeLaunch": "Når Motrix åpnes",
       "runModeLinuxDesc": "Tilgjengelighet og aktivering av systemstatusfeltet avhenger av skrivebordsmiljøet.",
       "runModeStandard": "Dock og menylinje",
@@ -1938,7 +1789,6 @@
         "pink": "Rosa",
         "violet": "Fiolett"
       },
-      "systemTray": "Systemstatusfelt",
       "theme": "Tema",
       "themeAndEffects": "Tema og effekter",
       "themeAuto": "System",
@@ -1978,9 +1828,6 @@
         "source.maxmind": "MaxMind (offisiell)",
         "source.p3terx": "P3TERX (fellesskapsspeil)",
         "sourceDesc": "Velg hvor plasseringsdata skal lastes ned fra.",
-        "status.downloading": "Laster ned…",
-        "status.error": "Oppdateringen mislyktes",
-        "status.loaded": "Klar",
         "status.notDownloaded": "Plasseringsdata er ikke lastet ned",
         "title": "Nodeplasseringer",
         "updateFailed": "Kunne ikke oppdatere plasseringsdata. Prøv igjen.",
@@ -2006,7 +1853,6 @@
         "magnetFileSelectionAutoDownload": "Last ned alle hvis ingen filer velges",
         "magnetFileSelectionAutoDownloadDesc": "Starter etter tiden nedenfor, selv om appvinduet eller nettleseren er lukket.",
         "magnetFileSelectionDesc": "Vis filvalg etter at en magnetlenke er lastet inn.",
-        "magnetFileSelectionTimeoutInvalid": "Skriv inn et heltall fra {{min}} til {{max}} sekunder.",
         "magnetFileSelectionTimeoutSeconds": "Tid til å velge filer (s)",
         "magnetFileSelectionTimeoutSecondsDesc": "Starter når fillisten er klar. Endringer gjelder også oppgaver som allerede venter.",
         "title": "Noder"
@@ -2077,17 +1923,12 @@
       }
     },
     "common": {
-      "add": "Legg til",
       "browse": "Bla gjennom…",
       "changeDirectory": "Endre mappe",
       "directoryEmpty": "(ingen mappe valgt)",
       "generate": "Generer",
       "hideSecret": "Skjul hemmelighet",
-      "noChange": "Ingen endringer å lagre",
       "openHelp": "Åpne hjelp",
-      "preset": "Hurtigvalg:",
-      "remove": "Fjern",
-      "setAsDefault": "Bruk som standard",
       "showSecret": "Vis hemmelighet"
     },
     "connection": {
@@ -2096,7 +1937,6 @@
       "originMismatchBody": "Sanntidsoppdateringer er utilgjengelige. Bruk den konfigurerte serveradressen eller be administratoren rette den.",
       "originMismatchTitle": "Serverens tilgangsadresse stemmer ikke."
     },
-    "desc": "Konfigurer Motrix",
     "downloads": {
       "autofillFromClipboard": "Fyll inn lenker fra utklippstavlen automatisk",
       "defaultDownloadFolder": "Standard nedlastingsmappe",
@@ -2126,8 +1966,7 @@
       "fillInLinksWhenOpeningNewTask": "Lim inn kopierte lenker når en ny oppgave åpnes.",
       "magnet": {
         "magnetResolveTimeout": "Tidsgrense for magnetinnlasting (s)",
-        "magnetResolveTimeoutDesc": "Hvor lenge det skal ventes på fillisten.",
-        "title": "Magnet"
+        "magnetResolveTimeoutDesc": "Hvor lenge det skal ventes på fillisten."
       },
       "newTasks": "Nye oppgaver",
       "performance": {
@@ -2195,66 +2034,35 @@
         "adaptiveEnabled": "Reserver båndbredde til andre apper",
         "adaptiveEnabledDesc": "Skriv inn tilkoblingshastighetene nedenfor for å beregne grensen.",
         "altDownload": "Nedlasting",
-        "altDownloadDesc": "Maksimal nedlastingshastighet når lavhastighetsmodus er aktiv.",
         "altSection": "Grenser for lav hastighet",
-        "altSectionDesc": "Brukes i lavhastighetsmodus eller når en automatisk regel velger denne profilen.",
         "altUpload": "Opplasting",
-        "altUploadDesc": "Maksimal opplastingshastighet når lavhastighetsmodus er aktiv.",
-        "autoAdaptive": "La andre apper få båndbredde",
-        "autoSchedule": "Planlagt hastighetsreduksjon",
         "autoSection": "Automatiske regler",
-        "autoSectionDesc": "Disse reglene gjelder bare i automatisk modus.",
         "bandwidthPending": "Angi begge tilkoblingshastighetene for å ta i bruk denne grensen.",
         "bandwidthUsed": "Motrix kan bruke opptil {{motrix}}%.",
         "baseDownload": "Nedlasting",
-        "baseDownloadDesc": "Maksimal nedlastingshastighet til daglig bruk.",
         "unitFor": "Enhet for {{field}}",
         "baseSection": "Standardgrenser",
-        "baseSectionDesc": "Brukes i standardmodus og når ingen lavhastighetsregel er aktiv.",
         "baseUpload": "Opplasting",
-        "baseUploadDesc": "Maksimal opplastingshastighet til daglig bruk.",
         "effect": {
-          "adaptiveRule": "reservere {{reserved}}% av båndbredden til andre apper",
-          "adaptiveRulePending": "reservere {{reserved}}% av båndbredden til andre apper etter at tilkoblingens båndbredde er angitt",
-          "autoRules": "Motrix vil {{rules}}.",
-          "lowSpeed": "Bruker nå grensene for lav hastighet: nedlasting {{download}}, opplasting {{upload}}.",
-          "profileSelection": "Grensene for valgt modus gjelder. Tomme lavhastighetsgrenser bruker standardgrensene; automatisk modus kan legge til en adaptiv grense.",
-          "nextDay": " neste dag",
-          "noAutoRules": "Ingen automatiske regler er aktivert. Dette fungerer foreløpig som standardmodus.",
-          "ruleSeparator": " og ",
-          "scheduleRule": "bruke grensene for lav hastighet fra {{from}} til {{to}}{{nextDay}}",
-          "standard": "Bruker standardgrenser: nedlasting {{download}}, opplasting {{upload}}.",
-          "standardValues": "Standardgrenser: nedlasting {{download}}, opplasting {{upload}}.",
-          "title": "Gjeldende virkning"
+          "profileSelection": "Grensene for valgt modus gjelder. Tomme lavhastighetsgrenser bruker standardgrensene; automatisk modus kan legge til en adaptiv grense."
         },
         "estimateEmpty": "Ingen hastighetshistorikk er tilgjengelig ennå. Fullfør en nedlasting uten hastighetsgrense eller angi båndbredden manuelt.",
         "estimateError": "Kunne ikke lese nylig hastighetshistorikk. Angi båndbredden manuelt.",
         "estimateSuccess": "Tilkoblingens båndbredde er fylt inn fra nylige hastigheter.",
         "fillFromPeak": "Anslå tilkoblingshastighet",
-        "fillFromPeakHint": "Basert på de raskeste nylige nedlastingene og opplastingene.",
         "headroomPercent": "Reserver til andre apper",
-        "headroomPercentDesc": "Reserverer nå {{reserved}}%; Motrix kan bruke opptil {{motrix}}%.",
         "linkDown": "Tilkoblingens nedlastingshastighet",
-        "linkDownDesc": "Nedlastingshastigheten internettilkoblingen kan oppnå.",
         "linkUp": "Tilkoblingens opplastingshastighet",
-        "linkUpDesc": "Opplastingshastigheten internettilkoblingen kan oppnå.",
-        "modeSection": "Hastighetsmodus",
-        "modeSectionDesc": "Velg hvordan Motrix skal bruke tilkoblingen.",
         "scheduleDays": "Dager",
         "scheduleDaysHint": "Hvis sluttiden er før starttiden, varer perioden til neste dag.",
         "scheduleEnabled": "Planlegg lav hastighet",
-        "scheduleEnabledDesc": "Bytt til grensene for lav hastighet på valgte dager og tidspunkter.",
         "scheduleFrom": "Start",
         "scheduleTimeFormat": "24-timersformat (HH:mm)",
         "scheduleTo": "Slutt",
         "setUnlimited": "Sett til ubegrenset",
         "standardLimit": "Bruk standard",
         "title": "Hastighetsgrenser",
-        "titleDesc": "Velg hvordan Motrix bruker tilkoblingen i modusene Standard, Lav hastighet og Automatisk.",
         "turtle": "Hastighetsmodus",
-        "turtleDesc_auto": "Juster hastigheten automatisk etter tidspunkt og tilkoblingens båndbredde.",
-        "turtleDesc_off": "Bruk standard hastighetsgrenser.",
-        "turtleDesc_on": "Bruk grensene for lav hastighet nå for å gi plass til andre apper.",
         "turtle_auto": "Automatisk",
         "turtle_off": "Standard",
         "turtle_on": "Lav hastighet",
@@ -2398,8 +2206,6 @@
         "addTrusted": {
           "add": "Legg til utvidelse",
           "addAction": "Legg til",
-          "browserLabel": "Nettleser",
-          "cancel": "Avbryt",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
           "idPlaceholder": "Utvidelses-ID",
@@ -2455,7 +2261,6 @@
           "description": "Motrix kunne ikke oppdatere registreringene for sammenkoblede utvidelser trygt. Eksisterende utvidelsesøkter er lukket, og ny tilgang er blokkert for denne kjøringen. Start Motrix på nytt for å prøve reparasjonen igjen; ikke stol på listen nedenfor før denne meldingen forsvinner.",
           "title": "Tilgang for utvidelser er midlertidig stengt"
         },
-        "removeTrusted": "Fjern",
         "revoke": "Koble fra",
         "sourceLabel": {
           "builtin": "Innebygd",
@@ -2553,26 +2358,21 @@
       "media": {
         "applyHint": "Søk på nytt i nettleserutvidelsen etter lagring.",
         "binaryPath": "Egendefinert FFmpeg-sti",
-        "browse": "Bla gjennom…",
         "candidateKind": {
           "env": "MOTRIX_FFMPEG_BIN",
           "manual": "Egendefinert sti",
           "path": "Systemets PATH",
           "userData": "Motrix-datamappe"
         },
-        "cleanupConfirm": "Slette alle midlertidige FFmpeg-mapper?",
-        "cleanupStaging": "Rydd midlertidige filer",
         "desc": "Slår sammen eller konverterer mediefiler.",
         "desktopSavedHint": "Nye medienedlastinger leser den lagrede stien. Start Motrix på nytt slik at aktive programtillegg oppdager endringen.",
         "detection": {
           "copyManagedPath": "Kopier Motrix sin FFmpeg-sti",
           "editCustomPath": "Rediger egendefinert FFmpeg-sti",
           "finishEditingCustomPath": "Fullfør redigering av egendefinert FFmpeg-sti",
-          "hideDetails": "Skjul søkedetaljer",
           "location": "Kontrollert plassering",
           "notConfigured": "Ikke angitt",
           "result": "Resultat",
-          "showDetails": "Vis søkedetaljer",
           "source": "Kilde",
           "sourcesChecked_one": "{{count}} kilde kontrollert",
           "sourcesChecked_other": "{{count}} kilder kontrollert",
@@ -2626,13 +2426,11 @@
           }
         },
         "ffmpegRequired": "Denne nedlastingen krever FFmpeg. Konfigurer det under Innstillinger → Integrasjon → Medieverktøy, lagre og prøv igjen.",
-        "notDetected": "FFmpeg ble ikke funnet",
         "opTimeoutSec": "Tidsgrense for FFmpeg (sekunder)",
         "opTimeoutSecDesc": "60–3 600 sekunder per operasjon.",
         "pipelineUnavailable": "Støtte for medienedlasting er utilgjengelig.",
         "refresh": "Oppdater",
         "restartHint": "Lagret. Start Motrix på nytt slik at aktive programtillegg oppdager endringene.",
-        "restartNow": "Start på nytt nå",
         "savedTitle": "FFmpeg-innstillingene er lagret",
         "stagingMB": "Grense for midlertidige filer (MB)",
         "stagingMBDesc": "Gjelder per tillegg og per oppgave.",
@@ -2646,9 +2444,6 @@
           "verificationUnavailable": "Verifisering utilgjengelig"
         },
         "title": "Medieverktøy",
-        "validation": {
-          "fileMissing": "Filen finnes ikke på denne stien."
-        },
         "advanced": "Avanserte alternativer",
         "ytdlp": {
           "title": "Nedlasting av nettvideoer",
@@ -2731,8 +2526,7 @@
       "diagnostic": {
         "enable": "Automatiske kontroller",
         "enableDesc": "Gjenta kontrollene som er aktivert ovenfor.",
-        "interval": "Kontrollintervall (s)",
-        "title": "Automatiske nettverkskontroller"
+        "interval": "Kontrollintervall (s)"
       },
       "diagnostics": "Nettverksdiagnostikk",
       "dns": {
@@ -2745,7 +2539,6 @@
       },
       "nat": {
         "automatic": "Automatisk",
-        "btPortHint": "Videresending gjelder BT/DHT-portene som er konfigurert i BitTorrent.",
         "enable": "Aktiver portvideresending",
         "enableDesc": "Be ruteren åpne portene som er angitt i BitTorrent-innstillingene.",
         "mappingTtl": "Varighet for videresending (s)",
@@ -2760,8 +2553,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Bare nedlastinger, programtillegg og appoppdateringer",
         "enable": "Aktiver mellomtjener",
-        "enableDesc": "Bruk en mellomtjener for tilkoblingene som er valgt nedenfor.",
-        "hidePassword": "Skjul passord",
         "host": "Serveradresse",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importer fra systemet",
@@ -2769,21 +2560,15 @@
         "noSystemProxy": "Ingen mellomtjener er konfigurert i systemet.",
         "password": "Passord",
         "port": "Port",
-        "protocol": "Protokoll",
         "scopeChoose": "Velg…",
         "scopeDownload": "Filnedlastinger",
-        "scopeDownloadDesc": "For BT bruker bare HTTP(S) mellomtjeneren. Noder, DHT og UDP-trackere kobler til direkte.",
         "scopeHint": "BT-noder, DHT og UDP-trackere kobler til direkte.",
         "scopeNone": "Ingen valgt",
         "scopeSeparator": ", ",
         "scopeUpdateApp": "Appoppdateringer og verktøyinstallasjon",
-        "scopeUpdateAppDesc": "Bruk mellomtjeneren til å se etter Motrix-oppdateringer og laste ned yt-dlp og FFmpeg.",
         "scopeUpdateTrackers": "Oppdateringer av trackerlister",
-        "scopeUpdateTrackersDesc": "Last ned trackerlister gjennom mellomtjeneren; BT-trafikk påvirkes ikke.",
         "scopes": "Bruk mellomtjener for",
-        "scopesDesc": "Velg hvilke typer trafikk som går gjennom mellomtjeneren.",
         "server": "Server",
-        "showPassword": "Vis passord",
         "title": "Mellomtjener",
         "user": "Brukernavn",
         "scopePlugins": "Installasjon og oppdatering av programtillegg",
@@ -2794,16 +2579,14 @@
         "empty": "Legg til minst én kontrolltjeneste.",
         "enable": "Kontroller innkommende porter",
         "endpoints": "Kontrolltjenester (HTTPS)",
-        "privacyHint": "Bruker en tredjepartstjeneste for å kontrollere tilgang fra internett.",
-        "title": "Kontroll av innkommende porter"
+        "privacyHint": "Bruker en tredjepartstjeneste for å kontrollere tilgang fra internett."
       },
       "stun": {
         "addServer": "Legg til STUN-server",
         "empty": "Legg til minst én STUN-server.",
         "enable": "Registrer NAT-type",
         "privacyHint": "Bruker STUN-servere fra tredjeparter.",
-        "servers": "STUN-servere",
-        "title": "Registrering av NAT-type"
+        "servers": "STUN-servere"
       }
     },
     "title": "Innstillinger",
@@ -2916,7 +2699,6 @@
       "authorization": "Authorization",
       "batchCreated": "Oppgaver lagt til: {{count}}",
       "browse": "bla gjennom",
-      "changeSaveDir": "Endre lagringsmappe",
       "clearSelection": "Fjern valg",
       "cookie": "Cookie",
       "createFailed": "Kunne ikke opprette nedlastingsoppgaven.",
@@ -2963,8 +2745,6 @@
       "links": "Lenker",
       "parseFailed": "Kunne ikke tolke torrentfilen.",
       "unsupportedTorrent": "Denne torrenten bruker funksjoner som den nåværende nedlastingsmotoren ikke støtter.",
-      "pickPathCustom": "Egendefinert sti",
-      "pickPathTitle": "Velg lagringsmappe",
       "queueAdvanceFailed": "Kunne ikke åpne neste torrent.",
       "referer": "Referer",
       "saveDirEmpty": "Velg en mappe…",
@@ -3019,10 +2799,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Tillat sprettoppvinduer for dette nettstedet, og velg mappen på nytt."
     },
-    "detail": {
-      "peers": "Noder: {{count}}",
-      "seeds": "Delere: {{count}}"
-    },
     "error": {
       "detail": {
         "filesMissing": "Filer mangler etter at appen startet på nytt",
@@ -3068,9 +2844,6 @@
       }
     },
     "recovery": {
-      "finalizeRenameFailed": "Kunne ikke endre filnavnet. Nedlastingsfilen beholder endelsen .motrix.",
-      "metaMissing": "Torrentmetadata mangler. Kan ikke starte deling.",
-      "reseedFailed": "Nedlastingen er fullført, men deling kunne ikke startes.",
       "startup": {
         "dirtyMetadata": "Kan ikke gjenopprette denne oppgaven: den mangler identifiserende informasjon som kreves for å fortsette.",
         "mediaInterrupted": "Denne medienedlastingen ble avbrutt da appen startet på nytt, og kan ikke fortsette. Legg den til igjen for å prøve på nytt.",
@@ -3087,27 +2860,20 @@
       "toast": "Gjenopprettede avbrutte oppgaver: {{count}}. Klikk for å se gjennom dem."
     },
     "remove": {
-      "cancel": "Avbryt",
-      "confirm": "Fjern",
       "deleteFilesLabel": "Slett nedlastede filer",
       "description": "«{{name}}» fjernes fra nedlastingslisten.",
-      "notAvailableDuringFinalize": "Vent mens oppgaven fullføres.",
       "orphanToast": "Oppgaven er fjernet. Filene er beholdt i {{path}}.",
       "title": "Fjerne oppgaven?"
     },
     "torrent": {
-      "audio": "Lyd",
       "column": {
         "name": "Filnavn",
         "size": "Størrelse",
         "type": "Filtype"
       },
-      "doc": "Dokument",
       "fileSelected_one": "{{count}} fil valgt",
       "fileSelected_other": "{{count}} filer valgt",
-      "image": "Bilde",
-      "selectAll": "Velg alle",
-      "video": "Video"
+      "selectAll": "Velg alle"
     },
     "storage": {
       "move": "Move files…",
@@ -3149,8 +2915,7 @@
       "disabled": "Deaktivert — slå på for å se blokkeringslisten.",
       "empty": "Blokkeringslisten er tom.",
       "enabled": "Bruk blokkeringslistefilter",
-      "enabledDesc": "Blokker tilkoblinger til trackerservere med status Mistenkelig eller Feil.",
-      "summary": "URL-er i bruk: {{count}}"
+      "enabledDesc": "Blokker tilkoblinger til trackerservere med status Mistenkelig eller Feil."
     },
     "combobox": {
       "addSource": "Legg til",
@@ -3166,7 +2931,6 @@
       "column": {
         "health": "Tilstand",
         "lastProbedAt": "Sist kontrollert",
-        "responseTimeMs": "Svartid (ms)",
         "source": "Kilde",
         "url": "URL"
       },
@@ -3235,14 +2999,9 @@
     }
   },
   "tray": {
-    "checkUpdates": "Se etter oppdateringer",
     "manual": "Brukerhåndbok",
-    "newTask": "Ny oppgave",
-    "newTorrentTask": "Ny torrentoppgave",
-    "openTorrentFile": "Åpne torrentfil",
     "preferences": "Innstillinger",
-    "quit": "Avslutt",
-    "showMotrix": "Vis Motrix"
+    "quit": "Avslutt"
   },
   "units": {
     "bytes": {
@@ -3274,77 +3033,23 @@
     "stoppedSplit": "Stoppede oppgaver er gruppert under Fullførte og Feil. Alle nedlastinger er åpnet.",
     "invalidStatus": "Ugyldig nedlastingskategori. Alle nedlastinger er åpnet."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Du kan migrere senere fra {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3353,8 +3058,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3441,16 +3144,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3459,28 +3153,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3502,29 +3186,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3624,7 +3293,6 @@
     "pieceLength": "Stykkestørrelse",
     "pieceAuto": "Automatisk",
     "hashing": "Beregner sjekksummer…",
-    "resultName": "Navn",
     "resultSize": "Størrelse",
     "resultInfoHash": "Info-sjekksum",
     "saveFile": "Lagre .torrent",

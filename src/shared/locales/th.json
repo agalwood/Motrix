@@ -11,7 +11,6 @@
     "logoutConfirm": "ออกจากระบบ",
     "logoutDescription": "แท็บอื่นที่ใช้เซสชันเบราว์เซอร์เดียวกันจะออกจากระบบด้วย การดาวน์โหลดบนเซิร์ฟเวอร์จะดำเนินต่อ ข้อมูลที่ยังไม่ได้บันทึกในแท็บเหล่านั้นจะถูกทิ้ง",
     "logoutTitle": "ออกจากระบบเซิร์ฟเวอร์นี้หรือไม่",
-    "retry": "ลองอีกครั้ง",
     "serverUnavailable": "เซิร์ฟเวอร์ไม่พร้อมใช้งาน เซสชันของคุณยังไม่ได้ออกจากระบบ",
     "signOut": "ออกจากระบบ…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "ปิด",
     "maximize": "ขยายหน้าต่าง",
     "minimize": "ย่อหน้าต่าง",
     "newTask": "งานใหม่",
@@ -52,7 +50,6 @@
     "cancel": "ยกเลิก",
     "clearSearch": "ล้างการค้นหา",
     "close": "ปิด",
-    "collapse": "ยุบ",
     "confirm": "ยืนยัน",
     "download": "ดาวน์โหลด",
     "error": "ข้อผิดพลาด",
@@ -63,10 +60,7 @@
     "reset": "รีเซ็ต",
     "retry": "ลองอีกครั้ง",
     "save": "บันทึก",
-    "showPassword": "แสดงรหัสผ่าน",
-    "status": {
-      "finalizing": "กำลังดำเนินการขั้นสุดท้าย…"
-    }
+    "showPassword": "แสดงรหัสผ่าน"
   },
   "directoryPicker": {
     "back": "ย้อนกลับ",
@@ -112,7 +106,6 @@
     },
     "refresh": "รีเฟรช",
     "refreshAfterCreateFailed": "สร้างโฟลเดอร์แล้ว แต่รีเฟรชรายการไม่ได้",
-    "retry": "ลองอีกครั้ง",
     "selectFolder": "เลือกโฟลเดอร์",
     "selectedPath": "โฟลเดอร์ที่เลือก",
     "showHidden": "แสดงโฟลเดอร์ที่ซ่อนอยู่",
@@ -186,18 +179,15 @@
     "recent": "โฟลเดอร์ล่าสุด",
     "removeFavorite": "นำออกจากโฟลเดอร์โปรด",
     "removeRecent": "นำออกจากโฟลเดอร์ล่าสุด",
-    "retry": "ลองอีกครั้ง",
     "sectionDescription": "เก็บโฟลเดอร์ที่ใช้บ่อยไว้ให้เข้าถึงได้สะดวก",
     "title": "จัดการโฟลเดอร์"
   },
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "มีไฟล์ชื่อนี้อยู่แล้วมากเกินไป (>9999)",
         "mediaTaskProxyUnsupported": "งานวิดีโอรองรับพร็อกซี HTTP ที่ไม่ต้องยืนยันตัวตน โปรดตรวจสอบที่อยู่พร็อกซีและรายการยกเว้น",
         "mediaExtractionDisabled": "หากต้องการดาวน์โหลดวิดีโอนี้ ให้เปิด yt-dlp ในการตั้งค่า → การผสานการทำงาน บันทึกการเปลี่ยนแปลง แล้วส่งลิงก์อีกครั้ง",
-        "mediaExtractionFailed": "yt-dlp ไม่สามารถดึงสตรีมที่ดาวน์โหลดได้ ({{reason}}) โปรดตรวจสอบการตั้งค่า yt-dlp แล้วลองอีกครั้ง",
-        "torrentMetaFailed": "บันทึกข้อมูลเมตาของทอร์เรนต์ไม่ได้"
+        "mediaExtractionFailed": "yt-dlp ไม่สามารถดึงสตรีมที่ดาวน์โหลดได้ ({{reason}}) โปรดตรวจสอบการตั้งค่า yt-dlp แล้วลองอีกครั้ง"
       }
     }
   },
@@ -251,7 +241,6 @@
       "title": "งาน"
     },
     "window": {
-      "close": "ปิด",
       "front": "นำหน้าต่างทั้งหมดมาไว้ด้านหน้า",
       "minimize": "ย่อหน้าต่าง",
       "reload": "โหลดใหม่",
@@ -261,7 +250,6 @@
     }
   },
   "nav": {
-    "completed": "เสร็จสิ้น",
     "dashboard": "แดชบอร์ด",
     "downloads": "ดาวน์โหลด",
     "notifications": "การแจ้งเตือน",
@@ -321,13 +309,8 @@
         "responsibility": "คุณรับผิดชอบ"
       },
       "language": "ภาษา",
-      "languages": {
-        "chinese": "简体中文",
-        "english": "English"
-      },
       "localConsent": "ตัวเลือกของคุณจะถูกบันทึกไว้ในอุปกรณ์นี้",
       "quit": "ออก",
-      "retry": "ลองอีกครั้ง",
       "saveFailed": "บันทึกการยอมรับไม่ได้ ตรวจสอบพื้นที่ดิสก์แล้วลองอีกครั้ง",
       "summary": "โปรดอ่านข้อความต่อไปนี้ก่อนดำเนินการต่อ",
       "title": "ข้อควรทราบในการใช้งาน"
@@ -423,10 +406,6 @@
     "openDsm": "Open DSM to sign in"
   },
   "panel": {
-    "completed": {
-      "desc": "งานดาวน์โหลดที่เสร็จสิ้น",
-      "title": "เสร็จสิ้น"
-    },
     "connection": {
       "originMismatch": "ที่อยู่สำหรับเข้าถึงไม่ตรงกัน",
       "polling": "อัปเดตเป็นระยะ",
@@ -457,7 +436,6 @@
           "completedOnDate": "เสร็จสิ้น {{count}} รายการในวันที่ {{date}}",
           "coverage": "ข้อมูลที่บันทึกอาจไม่ครบถ้วนตั้งแต่ {{time}}",
           "coverageShort": "ข้อมูลอาจไม่ครบถ้วน",
-          "noData": "ไม่มีข้อมูลกิจกรรม",
           "noDataOnDate": "ไม่มีข้อมูลกิจกรรมในวันที่ {{date}}",
           "partial": "เริ่มติดตามเมื่อ {{time}}",
           "partialShort": "ข้อมูลบางส่วนของวัน",
@@ -482,13 +460,11 @@
         "action": "ตั้งค่า",
         "addTile": "เพิ่ม",
         "addTitle": "เพิ่มการ์ด",
-        "apply": "นำไปใช้",
         "availabilityHints": {
           "bounds": "ย้ายการ์ดเข้าด้านในก่อน",
           "space": "ย่อหรือนำการ์ดอื่นออก",
           "unsupported": "เลือกขนาดที่รองรับ"
         },
-        "cancel": "ยกเลิก",
         "currentSize": "ขนาดปัจจุบัน: {{width}} × {{height}}",
         "drag": "ลากการ์ด",
         "expandHint": "ขยายหน้าต่างเพื่อตั้งค่าเค้าโครงแดชบอร์ด",
@@ -511,7 +487,6 @@
           "undo": "เลิกทำการใช้รูปแบบล่าสุด"
         },
         "removeTile": "นำการ์ดออก",
-        "reset": "รีเซ็ต",
         "resizeTile": "ปรับขนาดการ์ด",
         "saveFailed": "บันทึกเค้าโครงไม่ได้ ลองอีกครั้ง",
         "size": "{{width}} × {{height}}",
@@ -659,7 +634,6 @@
           },
           "versionUnknown": "ไม่มีข้อมูลเวอร์ชัน"
         },
-        "features": "ความสามารถ",
         "listenPort": "พอร์ตรับการเชื่อมต่อ",
         "name": "Aria2",
         "rpcPort": "พอร์ต RPC",
@@ -672,29 +646,15 @@
           "starting": "กำลังเริ่ม…",
           "stopped": "หยุดแล้ว"
         },
-        "title": "เอนจิน",
-        "version": "เวอร์ชัน"
+        "title": "เอนจิน"
       },
       "errors": {
-        "retry": "ลองอีกครั้ง",
         "tileFailed": "{{tile}}: แสดงผลไม่ได้"
       },
       "nat": {
         "actions": {
-          "diagnose": "เรียกใช้การวินิจฉัย",
-          "disable": "ปิดใช้ NAT",
           "enable": "เปิดใช้ NAT",
-          "group": "การควบคุม NAT",
-          "remap": "บังคับแมปใหม่",
-          "settings": "การตั้งค่า NAT",
-          "short": {
-            "diagnose": "วินิจฉัย",
-            "disable": "ปิดใช้",
-            "enable": "เปิดใช้",
-            "help": "วิธีใช้",
-            "remap": "แมปใหม่"
-          },
-          "troubleshoot": "คู่มือแก้ปัญหา NAT"
+          "group": "การควบคุม NAT"
         },
         "caption": {
           "failed": "การแมปอัตโนมัติไม่พร้อมใช้งาน",
@@ -749,19 +709,14 @@
         "none": "—",
         "portMapping": "ภายใน {{internal}} ไปยังภายนอก {{external}}",
         "rateLimited": "ถี่เกินไป — รอสักครู่แล้วลองอีกครั้ง",
-        "retrying": "กำลังลองใหม่ {{attempt}}/{{max}}",
         "state": {
-          "active": "กำลังใช้งาน",
-          "failed": "ล้มเหลว",
-          "off": "ปิด",
-          "settingUp": "กำลังเริ่มต้น"
+          "off": "ปิด"
         },
         "title": "NAT",
         "type": "ประเภท"
       },
       "speed": {
         "down": "ดาวน์โหลด",
-        "offline": "ออฟไลน์",
         "peak": "สูงสุด {{value}}",
         "up": "อัปโหลด"
       },
@@ -777,7 +732,6 @@
           "videoApp": "แอปวิดีโอ"
         },
         "settings": "การตั้งค่าจำกัดความเร็ว",
-        "smart": "อัตโนมัติ",
         "title": "จำกัดความเร็ว",
         "tooltip": {
           "auto": "ปรับความเร็วอัตโนมัติตามตารางเวลาและแบนด์วิดท์",
@@ -788,8 +742,7 @@
           "auto": "โหมดอัตโนมัติ",
           "off": "โหมดมาตรฐาน",
           "on": "โหมดความเร็วต่ำ"
-        },
-        "unlimited": "ไม่จำกัด"
+        }
       },
       "speedUp": {
         "title": "ความเร็วอัปโหลด"
@@ -801,30 +754,13 @@
           "recent": "ยังไม่มีงานเสร็จสิ้น"
         },
         "loading": "กำลังโหลดงาน",
-        "metric": {
-          "fetching": "กำลังดึงข้อมูล",
-          "finalizing": "กำลังดำเนินการขั้นสุดท้าย",
-          "paused": "พักอยู่",
-          "queued": "อยู่ในคิว",
-          "ready": "พร้อม"
-        },
         "more": "อีก {{count}} รายการ",
         "newTask": "งานใหม่",
         "offline": "เอนจินออฟไลน์",
         "progressLabel": "ความคืบหน้าของ {{name}}",
-        "retry": "ลองอีกครั้ง",
         "secondary": {
-          "chooseFiles": "รอเลือกไฟล์",
-          "completed": "เสร็จสิ้น {{time}}",
-          "eta": "เวลาที่เหลือ {{time}}",
-          "failed": "ล้มเหลว: {{reason}}",
-          "finalizing": "กำลังดำเนินการดาวน์โหลดขั้นสุดท้าย",
-          "metadata": "กำลังดึงข้อมูลเมตา",
           "offline": "ออฟไลน์ (ความคืบหน้าล่าสุดที่ทราบ)",
-          "ratio": "อัตราส่วน {{ratio}}",
-          "saved": "บันทึกแล้ว {{percent}}%",
-          "technicalDetail": "รายละเอียดทางเทคนิค: {{detail}}",
-          "waiting": "รอเริ่ม"
+          "technicalDetail": "รายละเอียดทางเทคนิค: {{detail}}"
         },
         "title": "งาน",
         "unavailable": "งานไม่พร้อมใช้งาน",
@@ -845,7 +781,6 @@
         "loading": "กำลังโหลดข้อมูลการรับส่ง",
         "outOfDate": "ข้อมูลอาจไม่เป็นปัจจุบัน",
         "rangeLabel": "ช่วงเวลาการรับส่งข้อมูล",
-        "retry": "ลองอีกครั้ง",
         "scope": {
           "allTime": "ทุกช่วงเวลา",
           "today": "วันนี้"
@@ -862,7 +797,6 @@
     "downloads": {
       "action": {
         "batchPartial": "สำเร็จ {{ok}} รายการ ล้มเหลว {{failed}} รายการ",
-        "cancel": "ยกเลิก",
         "chooseFiles": "เลือกไฟล์…",
         "copied": "คัดลอกไปยังคลิปบอร์ดแล้ว",
         "copyError": "คัดลอกข้อมูลข้อผิดพลาด",
@@ -907,7 +841,6 @@
         "reseedTooltipBatch": "ปล่อยไฟล์อีกครั้ง {{n}} จาก {{total}} งานที่เลือก",
         "resume": "ดำเนินการต่อ",
         "resumeTooltipBatch": "ดำเนินการต่อ {{n}} จาก {{total}} งานที่เลือก",
-        "retry": "ลองอีกครั้ง",
         "retryTooltipBatch": "ลองอีกครั้ง {{n}} จาก {{total}} งานที่เลือก",
         "retryWithDialog": "ลองอีกครั้งพร้อมตัวเลือก… (Alt+คลิก)",
         "selectFiles": "เลือกไฟล์",
@@ -948,7 +881,6 @@
         "up": "อัปโหลด"
       },
       "empty": {
-        "clearSearch": "ล้างการค้นหา",
         "motion": {
           "breathing": "แสงสว่างเป็นจังหวะ",
           "description": "ตัวอย่างสำหรับการพัฒนา",
@@ -1008,7 +940,6 @@
             "lifetime": "ตลอดอายุงาน",
             "session": "60 วินาทีล่าสุด"
           },
-          "retry": "ลองอีกครั้ง",
           "stale": {
             "message": "ข้อมูลอาจไม่เป็นปัจจุบัน อัปเดตล่าสุด {{time}}",
             "short": "ข้อมูลไม่เป็นปัจจุบัน"
@@ -1023,38 +954,9 @@
             "title": "สรุปปัจจุบัน"
           },
           "timeline": {
-            "cluster_other": "อีก {{count}} เหตุการณ์",
-            "current": "ขณะนี้ {{status}}",
-            "destination": "{{event}} {{status}}",
-            "detailTitle": "รายละเอียด {{label}}",
-            "event": {
-              "added": "เพิ่มแล้ว",
-              "completed": "เสร็จสิ้น",
-              "failed": "ล้มเหลว",
-              "observed_state": "กู้คืนสถานะแล้ว",
-              "paused": "พักแล้ว",
-              "resumed": "ดำเนินการต่อแล้ว",
-              "stage_changed": "เปลี่ยนขั้นตอนแล้ว",
-              "started": "เริ่มแล้ว"
-            },
-            "next": "แสดงเหตุการณ์ถัดไปในเส้นเวลา",
-            "previous": "แสดงเหตุการณ์ก่อนหน้าในเส้นเวลา",
-            "repeated": "{{label}} ×{{count}}",
             "status": {
-              "completed": "เสร็จสิ้น",
-              "downloading": "กำลังดาวน์โหลด",
-              "error": "ล้มเหลว",
-              "fetching_metadata": "กำลังดึงข้อมูลเมตา",
-              "finalizing": "กำลังดำเนินการขั้นสุดท้าย",
-              "metadata_ready": "ข้อมูลเมตาพร้อม",
-              "paused": "พักอยู่",
-              "queued": "อยู่ในคิว",
-              "removed": "นำออกแล้ว",
-              "seeding": "กำลังปล่อยไฟล์"
+              "paused": "พักอยู่"
             },
-            "timeRange": "{{start}}–{{end}}",
-            "title": "ประวัติงาน",
-            "truncatedAt": "การตัดข้อมูลครั้งแรก: {{time}}",
             "truncated_other": "ตัดเหตุการณ์เก่าออก {{count}} เหตุการณ์"
           },
           "transferTitle": {
@@ -1117,19 +1019,12 @@
         "pieces": {
           "empty": "ไม่มีข้อมูลชิ้นส่วน",
           "legend": {
-            "active": "กำลังดาวน์โหลด",
             "done": "เสร็จสิ้น",
-            "endgame": "ช่วงท้าย",
             "pending": "กำลังรอ"
           },
           "mapLabel": "แผนผังชิ้นส่วนการดาวน์โหลด",
           "pieceLength": "ขนาดชิ้นส่วน",
           "totalPieces": "จำนวนชิ้นส่วนทั้งหมด"
-        },
-        "placeholder": {
-          "files": "รายการไฟล์",
-          "peers": "รายการเพียร์",
-          "trackers": "รายการแทร็กเกอร์"
         },
         "tab": {
           "activity": "กิจกรรม",
@@ -1141,14 +1036,11 @@
         },
         "trackers": {
           "action": {
-            "cancel": "ยกเลิก",
             "delete": "ลบแทร็กเกอร์",
             "edit": "แก้ไข",
-            "save": "บันทึก",
             "sync": "ซิงค์"
           },
           "deleteFailed": "นำแทร็กเกอร์ออกไม่ได้: {{reason}}",
-          "driftSuffix_other": "{{count}} รายการไม่อยู่ในรายการส่วนกลาง",
           "editHint": "แทร็กเกอร์เหล่านี้จะแทนที่รายการ bt-tracker ที่งานใช้อยู่ รายการ announce-list จากไฟล์ .torrent จะไม่เปลี่ยนแปลง",
           "editPlaceholder": "หนึ่ง URL แทร็กเกอร์ต่อบรรทัด ใช้ได้เฉพาะ http(s)/udp/ws(s)",
           "empty": "ไม่มีแทร็กเกอร์",
@@ -1192,10 +1084,6 @@
       "search": {
         "activeQuery": "ค้นหา: {{query}}",
         "activeTypeFilters": "ตัวกรองประเภท: {{types}}",
-        "clear": "ล้าง",
-        "clearQuery": "ล้างการค้นหา",
-        "empty": "ไม่มีงานที่ตรงกัน",
-        "emptyHint": "ลองล้างตัวกรองประเภทหรือใช้คำค้นอื่น",
         "filters": "ตัวกรอง",
         "placeholder": "ค้นหาการดาวน์โหลด",
         "resetFilters": "รีเซ็ตตัวกรอง",
@@ -1231,7 +1119,6 @@
         "natDisable": "ปิดการแมป NAT",
         "natHelp": "คู่มือเครือข่าย",
         "natMapping": "การแมป NAT",
-        "natRetry": "ลองอีกครั้ง",
         "natRetrying": "ลองใหม่อัตโนมัติ ({{attempt}}/{{max}})",
         "natSettingUp": "การแมป NAT",
         "natSettings": "การตั้งค่าเครือข่าย",
@@ -1262,7 +1149,6 @@
         "relativeDateTime": "{{date}}, {{time}}"
       },
       "title": "ดาวน์โหลด",
-      "titleCount": "แสดง {{shown}} · ทั้งหมด {{total}}",
       "type": {
         "bt": "BitTorrent",
         "ftp": "FTP",
@@ -1299,7 +1185,6 @@
       }
     },
     "trackers": {
-      "desc": "จัดการสถานะแทร็กเกอร์และแหล่งรายการที่ติดตาม",
       "searchPlaceholder": "กรองตาม URL…",
       "syncNow": "ซิงค์ตอนนี้",
       "tab": {
@@ -1331,8 +1216,6 @@
   "plugins": {
     "card": {
       "advancedDetails": "รายละเอียดขั้นสูง",
-      "commandsInvoked": "คำสั่งที่เรียกใช้: {{count}}",
-      "commandsServing": "คำสั่งที่ให้บริการ: {{count}}",
       "plain": {
         "off": "ปลั๊กอินนี้ปิดอยู่",
         "optional": "ปลั๊กอินนี้ทำงานได้โดยไม่ต้องมีสิทธิ์เพิ่มเติม คุณให้สิทธิ์เพิ่มภายหลังได้",
@@ -1349,11 +1232,9 @@
         "viewIssue": "ดูปัญหา"
       }
     },
-    "clearSearch": "ล้างการค้นหา",
     "consent": {
       "broadAccess": {
         "body": "ปลั๊กอินนี้อ่านและแก้ไขการดาวน์โหลดจากทุก URL ได้ ติดตั้งเฉพาะเมื่อเชื่อถือแหล่งที่มา",
-        "tag": "กว้างขวาง",
         "title": "การเข้าถึงเว็บไซต์อย่างกว้างขวาง"
       },
       "calleeMissing": "ยังไม่ได้ติดตั้ง",
@@ -1380,21 +1261,17 @@
       "upgradeTitle": "อัปเดต {{name}} เป็น {{version}} หรือไม่"
     },
     "detail": {
-      "about": "เกี่ยวกับ",
       "access": "การเข้าถึง",
       "accessBroad": "อ่านเว็บไซต์ใดก็ได้",
       "accessGranted": "สิ่งที่ปลั๊กอินนี้ทำได้แล้ว",
       "accessHosts_other": "อ่านได้ {{count}} เว็บไซต์",
       "accessNone": "เฉพาะการตั้งค่าของตัวเอง",
       "accessOptional": "การเข้าถึงที่เลือกให้ได้",
-      "advanced": "ขั้นสูง",
       "attentionGeneric": "ดูรายละเอียดในบันทึก",
       "attentionTitle": "ปลั๊กอินนี้รายงานปัญหา",
       "runtimeStartFailed": "ไม่สามารถเริ่มสภาพแวดล้อมการทำงานของปลั๊กอินได้",
       "runtimeFailed": "สภาพแวดล้อมการทำงานของปลั๊กอินหยุดทำงานโดยไม่คาดคิด",
       "author": "ผู้เขียน",
-      "back": "ปลั๊กอินทั้งหมด",
-      "disabled": "ปิดใช้",
       "enabled": "เปิดใช้",
       "healthIssues_other": "มีรายงานปัญหา {{count}} รายการในหนึ่งวันที่ผ่านมา",
       "healthOk": "ทุกอย่างปกติ",
@@ -1414,8 +1291,6 @@
         "purpose": "วัตถุประสงค์"
       },
       "overview": "ภาพรวม",
-      "removeDesc": "การนำปลั๊กอินนี้ออกจะลบข้อมูลของปลั๊กอินที่เก็บไว้ใน Motrix ด้วย",
-      "removeTitle": "นำปลั๊กอินออก",
       "settings": "การตั้งค่า",
       "uninstall": "ถอนการติดตั้ง",
       "uninstallConfirm": "ถอนการติดตั้งปลั๊กอินนี้หรือไม่ ข้อมูลของปลั๊กอินจะถูกลบ",
@@ -1536,7 +1411,6 @@
       "intro": "ตรวจสอบการเรียกที่สำเร็จระหว่างปลั๊กอินใน 24 ชั่วโมงที่ผ่านมา",
       "title": "การวินิจฉัย"
     },
-    "empty": "ยังไม่ได้ติดตั้งปลั๊กอิน",
     "errors_other": "ข้อผิดพลาด {{count}} รายการ",
     "help": {
       "guidance": {
@@ -1561,24 +1435,17 @@
         "localSupported": "รองรับ .moext ในเครื่อง",
         "ok": "ตรวจพบเป็น {{type}}"
       },
-      "dragDisabledHint": "สภาพแวดล้อมนี้ไม่รองรับการลากแล้ววาง ใช้ที่อยู่ GitHub หรือ URL",
       "dropHint": "วางไฟล์ .moext ที่นี่เพื่อตรวจสอบปลั๊กอินนี้",
-      "github": "GitHub",
-      "github.spec": "คลัง GitHub (owner/repo[@tag])",
       "install": "ติดตั้งปลั๊กอิน",
       "lead": "วางที่อยู่ปลั๊กอิน เลือกไฟล์ .moext หรือลากไฟล์ลงในช่องป้อนข้อมูล",
       "reviewLead": "ตรวจสอบสิทธิ์ของปลั๊กอินก่อนติดตั้ง",
       "preparing": "กำลังเตรียม…",
       "local": "ไฟล์ในเครื่อง",
-      "local.pick": "เลือกไฟล์ .moext",
       "localPrepareFailed": "เตรียมไฟล์ปลั๊กอินนี้ไม่ได้: {{detail}}",
       "localUnavailable": "โฮสต์นี้ไม่รองรับการติดตั้งจากไฟล์ในเครื่อง",
       "pickLocal": "เลือกไฟล์ .moext ในเครื่อง",
       "placeholder": "วางที่อยู่ GitHub หรือ URL หรือเลือกไฟล์ .moext ในเครื่อง",
       "title": "เพิ่มปลั๊กอิน",
-      "url": "URL",
-      "url.spec": "URL แพ็กเกจ (.moext)",
-      "warning": "ก่อนติดตั้ง: ดำเนินการต่อเฉพาะเมื่อเชื่อถือผู้เขียนและคาดหมายให้ปลั๊กอินใช้สิทธิ์ที่แสดงไว้ข้างต้น",
       "officialVerified": "ตรวจสอบลายเซ็นอย่างเป็นทางการของ Motrix แล้ว",
       "officialSignatureInvalid": "ไม่สามารถตรวจสอบลายเซ็นอย่างเป็นทางการของปลั๊กอินได้ ลองรีเฟรชตลาดปลั๊กอิน",
       "officialBuiltinOnly": "เวอร์ชันนี้ต้องใช้สิทธิ์ของปลั๊กอินในตัว โปรดติดตั้งเวอร์ชันใหม่ที่รองรับการติดตั้งแบบเลือกได้",
@@ -1588,7 +1455,6 @@
       "optionalHint": "ปิดไว้ตามค่าเริ่มต้น เปิดเมื่อจำเป็น",
       "optionalLater": "คุณเปลี่ยนสิทธิ์เพิ่มเติมได้ในการตั้งค่าปลั๊กอินหลังติดตั้ง"
     },
-    "lead": "เพิ่มความสามารถเล็กๆ ให้ Motrix เปิดใช้เฉพาะปลั๊กอินที่เชื่อถือและปิดที่เหลือ",
     "logs": {
       "clear": "ล้าง",
       "clearFailed": "ไม่สามารถล้างบันทึกได้ โปรดลองอีกครั้ง",
@@ -1607,7 +1473,6 @@
         "trace": "ติดตาม",
         "warn": "คำเตือน"
       },
-      "output": "ผลลัพธ์แบบเรียลไทม์",
       "verbose": "โหมดบันทึกละเอียด",
       "verboseWarning": "บันทึก URL และส่วนหัวทั้งหมดเป็นเวลา 1 ชั่วโมง ใช้อย่างระมัดระวัง"
     },
@@ -1690,9 +1555,7 @@
       }
     },
     "permissions": {
-      "denied": "ปฏิเสธแล้ว",
-      "empty": "ปลั๊กอินนี้ไม่ขอสิทธิ์ใดๆ",
-      "granted": "อนุญาตแล้ว"
+      "empty": "ปลั๊กอินนี้ไม่ขอสิทธิ์ใดๆ"
     },
     "registry": {
       "actionFailed": "ดำเนินการไม่สำเร็จ",
@@ -1770,23 +1633,18 @@
     "about": {
       "appIconAlt": "ไอคอนแอป Motrix",
       "details": {
-        "author": "ผู้เขียน",
         "createdBy": "สร้างโดย",
         "license": "สัญญาอนุญาต",
         "licenseValue": "สัญญาอนุญาต {{license}}"
       },
       "resources": {
         "acknowledgments": "ขอขอบคุณ",
-        "acknowledgmentsDescription": "ดูรายชื่อผู้มีส่วนร่วมในโครงการที่ motrix.app",
         "changelog": "ประวัติการเปลี่ยนแปลง",
         "manual": "คู่มือ",
-        "manualDescription": "อ่านคู่มือผู้ใช้",
         "plugins": "ปลั๊กอิน",
         "repository": "คลังซอร์สโค้ด",
-        "repositoryDescription": "ดูโค้ดบน GitHub",
         "title": "แหล่งข้อมูล",
-        "website": "เว็บไซต์ทางการ",
-        "websiteDescription": "ไปที่ motrix.app"
+        "website": "เว็บไซต์ทางการ"
       },
       "tagline": "ก่อนเนื้อหาจะเลือนหาย เก็บสิ่งที่มีความหมายอย่างแท้จริง และให้ความงามเป็นส่วนหนึ่งของสิ่งที่คุณรักษาไว้",
       "update": {
@@ -1810,7 +1668,6 @@
         "checking": "กำลังตรวจสอบ…",
         "checkingDescription": "กำลังติดต่อบริการอัปเดต Motrix…",
         "checkingTitle": "กำลังตรวจหาการอัปเดต…",
-        "currentVersion": "เวอร์ชันปัจจุบัน {{version}}",
         "download": "ดาวน์โหลดการอัปเดต",
         "downloaded": "Motrix {{version}} พร้อมติดตั้งแล้ว",
         "downloadedTitle": "การอัปเดตพร้อมติดตั้ง",
@@ -1823,7 +1680,6 @@
         "idle": "ติดตั้งเวอร์ชัน {{version}} แล้ว ตรวจสอบตอนนี้หรือให้ Motrix ตรวจสอบเมื่อเปิดแอป",
         "idleTitle": "อัปเดต Motrix ให้เป็นปัจจุบัน",
         "restart": "เริ่มใหม่และติดตั้ง",
-        "retry": "ลองอีกครั้ง",
         "title": "การอัปเดตแอป",
         "unsupported": "รุ่นนี้อัปเดตอัตโนมัติไม่ได้ ดาวน์โหลดรุ่นล่าสุดจากเว็บไซต์ทางการ",
         "managedTitle": "อัปเดตผ่านแหล่งติดตั้งเดิม",
@@ -1886,8 +1742,6 @@
       "followSystem": "ตามระบบ",
       "language": "ภาษา",
       "languageAndDisplay": "ภาษาและการแสดงผล",
-      "lightweightMode": "โหมดประหยัดหน่วยความจำ",
-      "lightweightModeDesc": "ประหยัดหน่วยความจำเมื่อปิดหน้าต่าง การดาวน์โหลดจะดำเนินต่อ แต่การเปิดใหม่จะใช้เวลานานขึ้นและล้างข้อมูลที่ยังไม่ได้บันทึก",
       "liquidGlassEffect": "Liquid Glass",
       "liquidGlassEffectDesc": "ใช้เอฟเฟ็กต์กระจกโปร่งแสงกับแถบเครื่องมือดาวน์โหลด",
       "liquidGlassEffectMacDesc": "ใช้กับหน้าต่างด้วยบน macOS 26 ขึ้นไป หน้าต่างจะเปิดใหม่เมื่อเปลี่ยนค่า",
@@ -1899,7 +1753,6 @@
       "hardwareAccelerationRecoveryTitle": "ปิดการเร่งด้วยฮาร์ดแวร์แล้ว",
       "hardwareAccelerationRecoveryBody": "Motrix ปิดการเร่งด้วยฮาร์ดแวร์หลังเกิดข้อผิดพลาดในการแสดงผลซ้ำหลายครั้ง คุณเปิดอีกครั้งได้ที่ การตั้งค่า → รูปลักษณ์ แล้วเริ่ม Motrix ใหม่",
       "runMode": "แสดงแอปใน",
-      "runModeHideTray": "Dock เท่านั้น",
       "runModeLaunch": "เมื่อเปิด Motrix",
       "runModeLinuxDesc": "การรองรับถาดระบบและพฤติกรรมการเรียกใช้งานขึ้นอยู่กับสภาพแวดล้อมเดสก์ท็อป",
       "runModeStandard": "Dock และแถบเมนู",
@@ -1919,7 +1772,6 @@
         "pink": "ชมพู",
         "violet": "ม่วง"
       },
-      "systemTray": "ถาดระบบ",
       "theme": "ธีม",
       "themeAndEffects": "ธีมและเอฟเฟ็กต์",
       "themeAuto": "ระบบ",
@@ -1959,9 +1811,6 @@
         "source.maxmind": "MaxMind (ทางการ)",
         "source.p3terx": "P3TERX (แหล่งสำรองของชุมชน)",
         "sourceDesc": "เลือกแหล่งดาวน์โหลดข้อมูลตำแหน่ง",
-        "status.downloading": "กำลังดาวน์โหลด…",
-        "status.error": "อัปเดตล้มเหลว",
-        "status.loaded": "พร้อม",
         "status.notDownloaded": "ยังไม่ได้ดาวน์โหลดข้อมูลตำแหน่ง",
         "title": "ตำแหน่งเพียร์",
         "updateFailed": "อัปเดตข้อมูลตำแหน่งไม่ได้ ลองอีกครั้ง",
@@ -1987,7 +1836,6 @@
         "magnetFileSelectionAutoDownload": "ดาวน์โหลดทั้งหมดหากไม่ได้เลือกไฟล์",
         "magnetFileSelectionAutoDownloadDesc": "เริ่มเมื่อครบเวลาที่กำหนดด้านล่าง แม้จะปิดหน้าต่างแอปหรือเบราว์เซอร์แล้ว",
         "magnetFileSelectionDesc": "แสดงหน้าเลือกไฟล์หลังโหลดลิงก์แมกเน็ต",
-        "magnetFileSelectionTimeoutInvalid": "ป้อนจำนวนเต็มตั้งแต่ {{min}} ถึง {{max}} วินาที",
         "magnetFileSelectionTimeoutSeconds": "เวลาเลือกไฟล์ (วินาที)",
         "magnetFileSelectionTimeoutSecondsDesc": "เริ่มนับเมื่อรายการไฟล์พร้อม การเปลี่ยนแปลงมีผลกับงานที่รออยู่ด้วย",
         "title": "เพียร์"
@@ -2058,17 +1906,12 @@
       }
     },
     "common": {
-      "add": "เพิ่ม",
       "browse": "เรียกดู…",
       "changeDirectory": "เปลี่ยนโฟลเดอร์",
       "directoryEmpty": "(ยังไม่ได้เลือกโฟลเดอร์)",
       "generate": "สร้าง",
       "hideSecret": "ซ่อนข้อมูลลับ",
-      "noChange": "ไม่มีการเปลี่ยนแปลงให้บันทึก",
       "openHelp": "เปิดวิธีใช้",
-      "preset": "ตั้งค่าด่วน:",
-      "remove": "นำออก",
-      "setAsDefault": "ตั้งเป็นค่าเริ่มต้น",
       "showSecret": "แสดงข้อมูลลับ"
     },
     "connection": {
@@ -2077,7 +1920,6 @@
       "originMismatchBody": "การอัปเดตแบบเรียลไทม์ไม่พร้อมใช้งาน ใช้ที่อยู่เซิร์ฟเวอร์ที่ตั้งไว้หรือขอให้ผู้ดูแลระบบแก้ไข",
       "originMismatchTitle": "ที่อยู่สำหรับเข้าถึงเซิร์ฟเวอร์ไม่ตรงกัน"
     },
-    "desc": "ตั้งค่า Motrix",
     "downloads": {
       "autofillFromClipboard": "กรอกลิงก์จากคลิปบอร์ดอัตโนมัติ",
       "defaultDownloadFolder": "โฟลเดอร์ดาวน์โหลดเริ่มต้น",
@@ -2107,8 +1949,7 @@
       "fillInLinksWhenOpeningNewTask": "วางลิงก์ที่คัดลอกไว้เมื่อเปิดงานใหม่",
       "magnet": {
         "magnetResolveTimeout": "เวลารอโหลดแมกเน็ต (วินาที)",
-        "magnetResolveTimeoutDesc": "ระยะเวลาที่รอรายการไฟล์",
-        "title": "แมกเน็ต"
+        "magnetResolveTimeoutDesc": "ระยะเวลาที่รอรายการไฟล์"
       },
       "newTasks": "งานใหม่",
       "performance": {
@@ -2176,66 +2017,35 @@
         "adaptiveEnabled": "สำรองแบนด์วิดท์ให้แอปอื่น",
         "adaptiveEnabledDesc": "ป้อนความเร็วการเชื่อมต่อด้านล่างเพื่อคำนวณขีดจำกัด",
         "altDownload": "ดาวน์โหลด",
-        "altDownloadDesc": "ความเร็วดาวน์โหลดสูงสุดเมื่อใช้โหมดความเร็วต่ำ",
         "altSection": "ขีดจำกัดความเร็วต่ำ",
-        "altSectionDesc": "ใช้ในโหมดความเร็วต่ำหรือเมื่อกฎอัตโนมัติเลือกโปรไฟล์นี้",
         "altUpload": "อัปโหลด",
-        "altUploadDesc": "ความเร็วอัปโหลดสูงสุดเมื่อใช้โหมดความเร็วต่ำ",
-        "autoAdaptive": "เหลือแบนด์วิดท์ให้แอปอื่น",
-        "autoSchedule": "ลดความเร็วตามตาราง",
         "autoSection": "กฎอัตโนมัติ",
-        "autoSectionDesc": "กฎเหล่านี้ใช้เฉพาะในโหมดอัตโนมัติ",
         "bandwidthPending": "ป้อนความเร็วการเชื่อมต่อทั้งสองค่าจึงจะใช้ขีดจำกัดนี้ได้",
         "bandwidthUsed": "Motrix ใช้ได้สูงสุด {{motrix}}%",
         "baseDownload": "ดาวน์โหลด",
-        "baseDownloadDesc": "ความเร็วดาวน์โหลดสูงสุดสำหรับการใช้งานทั่วไป",
         "unitFor": "หน่วยของ {{field}}",
         "baseSection": "ขีดจำกัดมาตรฐาน",
-        "baseSectionDesc": "ใช้ในโหมดปกติและเมื่อไม่มีกฎความเร็วต่ำทำงานอยู่",
         "baseUpload": "อัปโหลด",
-        "baseUploadDesc": "ความเร็วอัปโหลดสูงสุดสำหรับการใช้งานทั่วไป",
         "effect": {
-          "adaptiveRule": "สำรองแบนด์วิดท์ {{reserved}}% ให้แอปอื่น",
-          "adaptiveRulePending": "สำรองแบนด์วิดท์ {{reserved}}% ให้แอปอื่นหลังจากป้อนแบนด์วิดท์การเชื่อมต่อ",
-          "autoRules": "Motrix จะ{{rules}}",
-          "lowSpeed": "ใช้ขีดจำกัดความเร็วต่ำตอนนี้: ดาวน์โหลด {{download}} อัปโหลด {{upload}}",
-          "profileSelection": "ใช้ขีดจำกัดของโหมดที่เลือก ช่องขีดจำกัดความเร็วต่ำที่เว้นว่างจะใช้ค่าปกติ และโหมดอัตโนมัติอาจเพิ่มขีดจำกัดแบบปรับตามสภาพ",
-          "nextDay": " ในวันถัดไป",
-          "noAutoRules": "ยังไม่ได้เปิดกฎอัตโนมัติ ขณะนี้จึงทำงานเหมือนโหมดมาตรฐาน",
-          "ruleSeparator": " และ",
-          "scheduleRule": "ใช้ขีดจำกัดความเร็วต่ำตั้งแต่ {{from}} ถึง {{to}}{{nextDay}}",
-          "standard": "ใช้ขีดจำกัดมาตรฐาน: ดาวน์โหลด {{download}} อัปโหลด {{upload}}",
-          "standardValues": "ขีดจำกัดมาตรฐาน: ดาวน์โหลด {{download}} อัปโหลด {{upload}}",
-          "title": "ผลที่ใช้อยู่"
+          "profileSelection": "ใช้ขีดจำกัดของโหมดที่เลือก ช่องขีดจำกัดความเร็วต่ำที่เว้นว่างจะใช้ค่าปกติ และโหมดอัตโนมัติอาจเพิ่มขีดจำกัดแบบปรับตามสภาพ"
         },
         "estimateEmpty": "ยังไม่มีประวัติความเร็ว ดาวน์โหลดให้เสร็จหนึ่งงานโดยไม่จำกัดความเร็ว หรือป้อนแบนด์วิดท์ด้วยตนเอง",
         "estimateError": "อ่านประวัติความเร็วล่าสุดไม่ได้ ป้อนแบนด์วิดท์ด้วยตนเอง",
         "estimateSuccess": "กรอกแบนด์วิดท์การเชื่อมต่อจากความเร็วล่าสุดแล้ว",
         "fillFromPeak": "ประมาณความเร็วการเชื่อมต่อ",
-        "fillFromPeakHint": "อ้างอิงจากความเร็วดาวน์โหลดและอัปโหลดสูงสุดล่าสุด",
         "headroomPercent": "สำรองให้แอปอื่น",
-        "headroomPercentDesc": "ขณะนี้สำรอง {{reserved}}% Motrix ใช้ได้สูงสุด {{motrix}}%",
         "linkDown": "ความเร็วดาวน์โหลดของการเชื่อมต่อ",
-        "linkDownDesc": "ความเร็วดาวน์โหลดที่การเชื่อมต่ออินเทอร์เน็ตของคุณทำได้",
         "linkUp": "ความเร็วอัปโหลดของการเชื่อมต่อ",
-        "linkUpDesc": "ความเร็วอัปโหลดที่การเชื่อมต่ออินเทอร์เน็ตของคุณทำได้",
-        "modeSection": "โหมดความเร็ว",
-        "modeSectionDesc": "เลือกวิธีที่ Motrix ใช้การเชื่อมต่อ",
         "scheduleDays": "วัน",
         "scheduleDaysHint": "หากเวลาสิ้นสุดอยู่ก่อนเวลาเริ่ม ช่วงเวลาจะต่อไปถึงวันถัดไป",
         "scheduleEnabled": "ตั้งเวลาความเร็วต่ำ",
-        "scheduleEnabledDesc": "เปลี่ยนเป็นขีดจำกัดความเร็วต่ำในวันและเวลาที่เลือก",
         "scheduleFrom": "เริ่ม",
         "scheduleTimeFormat": "รูปแบบ 24 ชั่วโมง (HH:mm)",
         "scheduleTo": "สิ้นสุด",
         "setUnlimited": "ตั้งเป็นไม่จำกัด",
         "standardLimit": "ใช้ค่ามาตรฐาน",
         "title": "ขีดจำกัดความเร็ว",
-        "titleDesc": "เลือกวิธีใช้การเชื่อมต่อของ Motrix ในโหมดมาตรฐาน ความเร็วต่ำ และอัตโนมัติ",
         "turtle": "โหมดความเร็ว",
-        "turtleDesc_auto": "ปรับความเร็วอัตโนมัติตามเวลาและแบนด์วิดท์การเชื่อมต่อ",
-        "turtleDesc_off": "ใช้ขีดจำกัดความเร็วมาตรฐาน",
-        "turtleDesc_on": "ใช้ขีดจำกัดความเร็วต่ำตอนนี้ เพื่อเหลือแบนด์วิดท์ให้แอปอื่น",
         "turtle_auto": "อัตโนมัติ",
         "turtle_off": "มาตรฐาน",
         "turtle_on": "ความเร็วต่ำ",
@@ -2379,8 +2189,6 @@
         "addTrusted": {
           "add": "เพิ่มส่วนขยาย",
           "addAction": "เพิ่ม",
-          "browserLabel": "เบราว์เซอร์",
-          "cancel": "ยกเลิก",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
           "idPlaceholder": "ID ส่วนขยาย",
@@ -2436,7 +2244,6 @@
           "description": "Motrix ไม่สามารถอัปเดตระเบียนส่วนขยายที่จับคู่แล้วได้อย่างปลอดภัย เซสชันส่วนขยายที่มีอยู่ถูกปิด และการเข้าถึงใหม่ถูกบล็อกสำหรับการเปิดแอปครั้งนี้ เริ่ม Motrix ใหม่เพื่อลองซ่อมอีกครั้ง อย่าอ้างอิงรายการด้านล่างจนกว่าข้อความนี้จะหายไป",
           "title": "ปิดการเข้าถึงของส่วนขยายชั่วคราว"
         },
-        "removeTrusted": "นำออก",
         "revoke": "ตัดการเชื่อมต่อ",
         "sourceLabel": {
           "builtin": "ในตัว",
@@ -2534,26 +2341,21 @@
       "media": {
         "applyHint": "หลังบันทึก ให้สแกนใหม่ในส่วนขยายเบราว์เซอร์",
         "binaryPath": "เส้นทาง FFmpeg ที่กำหนดเอง",
-        "browse": "เรียกดู…",
         "candidateKind": {
           "env": "MOTRIX_FFMPEG_BIN",
           "manual": "เส้นทางที่กำหนดเอง",
           "path": "PATH ของระบบ",
           "userData": "โฟลเดอร์ข้อมูล Motrix"
         },
-        "cleanupConfirm": "ลบโฟลเดอร์ชั่วคราว FFmpeg ทั้งหมดหรือไม่",
-        "cleanupStaging": "ล้างไฟล์ชั่วคราว",
         "desc": "รวมไฟล์สื่อหรือแปลงรูปแบบ",
         "desktopSavedHint": "การดาวน์โหลดสื่อใหม่ใช้เส้นทางที่บันทึกไว้ เริ่ม Motrix ใหม่เพื่อให้ปลั๊กอินที่กำลังทำงานตรวจพบการเปลี่ยนแปลง",
         "detection": {
           "copyManagedPath": "คัดลอกเส้นทาง FFmpeg ของ Motrix",
           "editCustomPath": "แก้ไขเส้นทาง FFmpeg ที่กำหนดเอง",
           "finishEditingCustomPath": "เสร็จสิ้นการแก้ไขเส้นทาง FFmpeg ที่กำหนดเอง",
-          "hideDetails": "ซ่อนรายละเอียดการตรวจพบ",
           "location": "ตำแหน่งที่ตรวจสอบ",
           "notConfigured": "ยังไม่ได้ตั้งค่า",
           "result": "ผลลัพธ์",
-          "showDetails": "แสดงรายละเอียดการตรวจพบ",
           "source": "แหล่งที่มา",
           "sourcesChecked_other": "ตรวจสอบแล้ว {{count}} แหล่ง",
           "unavailableDesc": "กำหนดเส้นทางเอง ติดตั้ง FFmpeg หรือเพิ่มใน PATH แล้วรีเฟรช",
@@ -2606,13 +2408,11 @@
           }
         },
         "ffmpegRequired": "การดาวน์โหลดนี้ต้องใช้ FFmpeg ตั้งค่าใน การตั้งค่า → การผสานการทำงาน → เครื่องมือสื่อ บันทึก แล้วลองอีกครั้ง",
-        "notDetected": "ตรวจไม่พบ FFmpeg",
         "opTimeoutSec": "เวลารอ FFmpeg (วินาที)",
         "opTimeoutSecDesc": "60–3,600 วินาทีต่อการดำเนินการ",
         "pipelineUnavailable": "การดาวน์โหลดสื่อไม่พร้อมใช้งาน",
         "refresh": "รีเฟรช",
         "restartHint": "บันทึกแล้ว เริ่ม Motrix ใหม่เพื่อให้ปลั๊กอินที่กำลังทำงานตรวจพบการเปลี่ยนแปลง",
-        "restartNow": "เริ่มใหม่ตอนนี้",
         "savedTitle": "บันทึกการตั้งค่า FFmpeg แล้ว",
         "stagingMB": "ขีดจำกัดไฟล์ชั่วคราว (MB)",
         "stagingMBDesc": "จำกัดแยกตามปลั๊กอินและงาน",
@@ -2626,9 +2426,6 @@
           "verificationUnavailable": "ไม่สามารถตรวจสอบได้"
         },
         "title": "เครื่องมือสื่อ",
-        "validation": {
-          "fileMissing": "ไม่มีไฟล์ที่เส้นทางนี้"
-        },
         "advanced": "ตัวเลือกขั้นสูง",
         "ytdlp": {
           "title": "ดาวน์โหลดวิดีโอจากเว็บ",
@@ -2711,8 +2508,7 @@
       "diagnostic": {
         "enable": "ตรวจสอบอัตโนมัติ",
         "enableDesc": "ทำการตรวจสอบที่เปิดไว้ข้างต้นซ้ำเป็นระยะ",
-        "interval": "ช่วงเวลาตรวจสอบ (วินาที)",
-        "title": "การตรวจสอบเครือข่ายอัตโนมัติ"
+        "interval": "ช่วงเวลาตรวจสอบ (วินาที)"
       },
       "diagnostics": "วินิจฉัยเครือข่าย",
       "dns": {
@@ -2725,7 +2521,6 @@
       },
       "nat": {
         "automatic": "อัตโนมัติ",
-        "btPortHint": "แมปพอร์ต BT/DHT ที่กำหนดใน BitTorrent",
         "enable": "เปิดใช้การแมปพอร์ต",
         "enableDesc": "ขอให้เราเตอร์เปิดพอร์ตที่กำหนดในการตั้งค่า BitTorrent",
         "mappingTtl": "ระยะเวลาการแมป (วินาที)",
@@ -2740,8 +2535,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "เฉพาะการดาวน์โหลด ปลั๊กอิน และการอัปเดตแอป",
         "enable": "เปิดใช้พร็อกซี",
-        "enableDesc": "ใช้พร็อกซีสำหรับการเชื่อมต่อที่เลือกด้านล่าง",
-        "hidePassword": "ซ่อนรหัสผ่าน",
         "host": "ที่อยู่เซิร์ฟเวอร์",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "นำเข้าจากระบบ",
@@ -2749,21 +2542,15 @@
         "noSystemProxy": "ไม่ได้ตั้งค่าพร็อกซีระบบ",
         "password": "รหัสผ่าน",
         "port": "พอร์ต",
-        "protocol": "โพรโทคอล",
         "scopeChoose": "เลือก…",
         "scopeDownload": "การดาวน์โหลดไฟล์",
-        "scopeDownloadDesc": "สำหรับ BT มีเฉพาะ HTTP(S) ที่ใช้พร็อกซี เพียร์ DHT และแทร็กเกอร์ UDP เชื่อมต่อโดยตรง",
         "scopeHint": "เพียร์ BT, DHT และแทร็กเกอร์ UDP เชื่อมต่อโดยตรง",
         "scopeNone": "ไม่ได้เลือก",
         "scopeSeparator": ", ",
         "scopeUpdateApp": "อัปเดตแอปและติดตั้งเครื่องมือ",
-        "scopeUpdateAppDesc": "ใช้พร็อกซีเพื่อตรวจสอบการอัปเดต Motrix และดาวน์โหลด yt-dlp กับ FFmpeg",
         "scopeUpdateTrackers": "การอัปเดตรายการแทร็กเกอร์",
-        "scopeUpdateTrackersDesc": "ดาวน์โหลดรายการแทร็กเกอร์ผ่านพร็อกซี ไม่กระทบการรับส่งข้อมูล BT",
         "scopes": "ใช้พร็อกซีสำหรับ",
-        "scopesDesc": "เลือกประเภทการรับส่งข้อมูลที่จะผ่านพร็อกซี",
         "server": "เซิร์ฟเวอร์",
-        "showPassword": "แสดงรหัสผ่าน",
         "title": "พร็อกซี",
         "user": "ชื่อผู้ใช้",
         "scopePlugins": "การติดตั้งและอัปเดตปลั๊กอิน",
@@ -2774,16 +2561,14 @@
         "empty": "เพิ่มบริการตรวจสอบอย่างน้อยหนึ่งแห่ง",
         "enable": "ตรวจสอบพอร์ตขาเข้า",
         "endpoints": "บริการตรวจสอบ (HTTPS)",
-        "privacyHint": "ใช้บริการของบุคคลที่สามเพื่อตรวจสอบการเข้าถึงจากอินเทอร์เน็ต",
-        "title": "การตรวจสอบพอร์ตขาเข้า"
+        "privacyHint": "ใช้บริการของบุคคลที่สามเพื่อตรวจสอบการเข้าถึงจากอินเทอร์เน็ต"
       },
       "stun": {
         "addServer": "เพิ่มเซิร์ฟเวอร์ STUN",
         "empty": "เพิ่มเซิร์ฟเวอร์ STUN อย่างน้อยหนึ่งแห่ง",
         "enable": "ตรวจจับประเภท NAT",
         "privacyHint": "ใช้เซิร์ฟเวอร์ STUN ของบุคคลที่สาม",
-        "servers": "เซิร์ฟเวอร์ STUN",
-        "title": "การตรวจจับประเภท NAT"
+        "servers": "เซิร์ฟเวอร์ STUN"
       }
     },
     "title": "การตั้งค่า",
@@ -2896,7 +2681,6 @@
       "authorization": "Authorization",
       "batchCreated": "เพิ่ม {{count}} งานแล้ว",
       "browse": "เรียกดู",
-      "changeSaveDir": "เปลี่ยนโฟลเดอร์บันทึก",
       "clearSelection": "ล้างการเลือก",
       "cookie": "Cookie",
       "createFailed": "สร้างงานดาวน์โหลดไม่ได้",
@@ -2943,8 +2727,6 @@
       "links": "ลิงก์",
       "parseFailed": "อ่านข้อมูลไฟล์ทอร์เรนต์ไม่ได้",
       "unsupportedTorrent": "ทอร์เรนต์นี้ใช้คุณสมบัติที่เอนจินดาวน์โหลดปัจจุบันไม่รองรับ",
-      "pickPathCustom": "เส้นทางที่กำหนดเอง",
-      "pickPathTitle": "เลือกโฟลเดอร์บันทึก",
       "queueAdvanceFailed": "เปิดทอร์เรนต์ถัดไปไม่ได้",
       "referer": "Referer",
       "saveDirEmpty": "เลือกโฟลเดอร์…",
@@ -2998,10 +2780,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "อนุญาตป๊อปอัปสำหรับเว็บไซต์นี้ แล้วเลือกโฟลเดอร์อีกครั้ง"
     },
-    "detail": {
-      "peers": "เพียร์: {{count}}",
-      "seeds": "ผู้ปล่อยไฟล์: {{count}}"
-    },
     "error": {
       "detail": {
         "filesMissing": "ไฟล์หายไปหลังจากเริ่มแอปใหม่",
@@ -3047,9 +2825,6 @@
       }
     },
     "recovery": {
-      "finalizeRenameFailed": "เปลี่ยนชื่อไฟล์ไม่ได้ ไฟล์ดาวน์โหลดยังคงมีส่วนต่อท้าย .motrix",
-      "metaMissing": "ข้อมูลเมตาของทอร์เรนต์หายไป เริ่มปล่อยไฟล์ไม่ได้",
-      "reseedFailed": "ดาวน์โหลดเสร็จแล้ว แต่เริ่มปล่อยไฟล์ไม่ได้",
       "startup": {
         "dirtyMetadata": "กู้คืนงานนี้ไม่ได้: ไม่มีข้อมูลระบุไฟล์ที่จำเป็นสำหรับการดาวน์โหลดต่อ",
         "mediaInterrupted": "การดาวน์โหลดสื่อนี้ถูกขัดจังหวะจากการเริ่มแอปใหม่และไม่สามารถดาวน์โหลดต่อได้ เพิ่มงานใหม่เพื่อลองอีกครั้ง",
@@ -3066,26 +2841,19 @@
       "toast": "กู้คืนงานที่ถูกขัดจังหวะ {{count}} งานแล้ว คลิกเพื่อตรวจสอบ"
     },
     "remove": {
-      "cancel": "ยกเลิก",
-      "confirm": "นำออก",
       "deleteFilesLabel": "ลบไฟล์ที่ดาวน์โหลด",
       "description": "“{{name}}” จะถูกนำออกจากรายการดาวน์โหลด",
-      "notAvailableDuringFinalize": "โปรดรอให้งานดำเนินการขั้นสุดท้ายเสร็จ",
       "orphanToast": "นำงานออกแล้ว ไฟล์ยังอยู่ที่ {{path}}",
       "title": "นำงานออกหรือไม่"
     },
     "torrent": {
-      "audio": "เสียง",
       "column": {
         "name": "ชื่อไฟล์",
         "size": "ขนาด",
         "type": "ประเภทไฟล์"
       },
-      "doc": "เอกสาร",
       "fileSelected_other": "เลือก {{count}} ไฟล์แล้ว",
-      "image": "รูปภาพ",
-      "selectAll": "เลือกทั้งหมด",
-      "video": "วิดีโอ"
+      "selectAll": "เลือกทั้งหมด"
     },
     "storage": {
       "move": "Move files…",
@@ -3127,8 +2895,7 @@
       "disabled": "ปิดอยู่ — เปิดเพื่อดูรายการบล็อก",
       "empty": "รายการบล็อกว่างอยู่",
       "enabled": "ใช้ตัวกรองรายการบล็อก",
-      "enabledDesc": "บล็อกการเชื่อมต่อกับเซิร์ฟเวอร์แทร็กเกอร์ที่น่าสงสัยหรือมีข้อผิดพลาด",
-      "summary": "มีผลกับ {{count}} URL"
+      "enabledDesc": "บล็อกการเชื่อมต่อกับเซิร์ฟเวอร์แทร็กเกอร์ที่น่าสงสัยหรือมีข้อผิดพลาด"
     },
     "combobox": {
       "addSource": "เพิ่ม",
@@ -3144,7 +2911,6 @@
       "column": {
         "health": "สถานะ",
         "lastProbedAt": "ตรวจสอบล่าสุด",
-        "responseTimeMs": "การตอบสนอง (ms)",
         "source": "แหล่งที่มา",
         "url": "URL"
       },
@@ -3213,14 +2979,9 @@
     }
   },
   "tray": {
-    "checkUpdates": "ตรวจหาการอัปเดต",
     "manual": "คู่มือ",
-    "newTask": "งานใหม่",
-    "newTorrentTask": "งานทอร์เรนต์ใหม่",
-    "openTorrentFile": "เปิดไฟล์ทอร์เรนต์",
     "preferences": "การตั้งค่า",
-    "quit": "ออก",
-    "showMotrix": "แสดง Motrix"
+    "quit": "ออก"
   },
   "units": {
     "bytes": {
@@ -3252,77 +3013,23 @@
     "stoppedSplit": "งานที่หยุดแบ่งเป็นเสร็จสิ้นและข้อผิดพลาด ได้เปิดการดาวน์โหลดทั้งหมดแล้ว",
     "invalidStatus": "หมวดการดาวน์โหลดไม่ถูกต้อง ได้เปิดการดาวน์โหลดทั้งหมดแล้ว"
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "คุณสามารถย้ายข้อมูลภายหลังได้ที่ {{settings}} → {{advanced}}",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3038,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3124,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3133,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3166,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_other": "{{count}} tasks",
       "selectedNote_other": "Selected {{count}} tasks. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3600,7 +3271,6 @@
     "pieceLength": "ขนาดชิ้นข้อมูล",
     "pieceAuto": "อัตโนมัติ",
     "hashing": "กำลังคำนวณแฮช…",
-    "resultName": "ชื่อ",
     "resultSize": "ขนาด",
     "resultInfoHash": "แฮช info",
     "saveFile": "บันทึก .torrent",

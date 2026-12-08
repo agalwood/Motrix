@@ -1,4 +1,3 @@
-import type { TrackerSettings } from '@shared/types/settings'
 import type { TrackerSource } from '@shared/types/tracker'
 import { z } from 'zod'
 import { settingsInputObject } from './settings-input'
@@ -134,6 +133,8 @@ export const trackerSettingsSchema = z.object({
     .array(trackerSourceSchema)
     .catch(BUILTIN_BLACKLIST_SOURCES),
 })
+
+export type TrackerSettings = z.infer<typeof trackerSettingsSchema>
 
 export const DEFAULT_TRACKER_SETTINGS: TrackerSettings =
   trackerSettingsSchema.parse({})

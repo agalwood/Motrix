@@ -579,7 +579,7 @@ function PickerSession({ request, controller }: Session) {
                   variant="ghost"
                   size="icon-sm"
                   disabled={creating}
-                  aria-label={t('chrome.close')}
+                  aria-label={t('common.close')}
                   className="absolute top-2 end-2"
                 />
               }
@@ -979,7 +979,7 @@ function PickerSession({ request, controller }: Session) {
                         controller.refreshLocations()
                       }}
                     >
-                      {t('directoryPicker.retry')}
+                      {t('common.retry')}
                     </Button>
                   </div>
                 )}
@@ -1054,7 +1054,7 @@ function PickerSession({ request, controller }: Session) {
                       disabled={locked}
                       onClick={() => controller.refresh()}
                     >
-                      {t('directoryPicker.retry')}
+                      {t('common.retry')}
                     </Button>
                   </div>
                 )}

@@ -364,8 +364,8 @@ export function ProxySection({ form }: { form: UseFormReturn<NetworkFields> }) {
                             variant="ghost"
                             aria-label={t(
                               revealPassword
-                                ? 'settings.network.proxy.hidePassword'
-                                : 'settings.network.proxy.showPassword'
+                                ? 'common.hidePassword'
+                                : 'common.showPassword'
                             )}
                             onClick={() => setRevealPassword((v) => !v)}
                           >

@@ -46,7 +46,7 @@ export function TaskFormDialog({
       {children}
       <DialogClose
         disabled={busy}
-        aria-label={t('chrome.close')}
+        aria-label={t('common.close')}
         className="app-no-drag absolute top-3.5 end-3.5 flex size-7 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-foreground outline-none transition-colors [&>svg]:opacity-65 hover:bg-accent hover:text-accent-foreground hover:[&>svg]:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <WindowChromeCaptionIcon name="close" />

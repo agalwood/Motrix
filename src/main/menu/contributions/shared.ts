@@ -105,7 +105,7 @@ export function contributeSharedMenubar(menuReg: MenuRegistry): void {
     group: '1_basic',
     order: 20,
     role: 'close',
-    titleOverride: 'menu.window.close',
+    titleOverride: 'common.close',
   })
   menuReg.appendItem({
     id: MenuItemIds.WindowMinimize,

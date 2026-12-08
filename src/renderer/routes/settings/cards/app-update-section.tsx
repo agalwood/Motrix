@@ -284,7 +284,7 @@ function updateAction(
     case 'cancelled':
     case 'error':
       return {
-        label: t('settings.about.update.retry'),
+        label: t('common.retry'),
         icon: <RefreshIcon data-icon="inline-start" aria-hidden="true" />,
         variant: 'default',
         run: state.availableVersion ? actions.download : actions.check,

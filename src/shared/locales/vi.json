@@ -98,12 +98,8 @@
     "name": "Tên:",
     "error": "Lỗi",
     "remove": "Xóa",
-    "collapse": "Thu gọn",
     "apply": "Áp dụng",
     "confirm": "Xác nhận",
-    "status": {
-      "finalizing": "Đang hoàn tất…"
-    },
     "reset": "Đặt lại",
     "retry": "Thử lại",
     "showPassword": "Hiện mật khẩu",
@@ -120,7 +116,6 @@
   "nav": {
     "dashboard": "Tổng quan",
     "downloads": "Tải xuống",
-    "completed": "Đã hoàn tất",
     "trackers": "Máy chủ theo dõi",
     "plugins": "Tiện ích",
     "notifications": "Thông báo",
@@ -130,19 +125,13 @@
     "minimize": "Thu nhỏ",
     "maximize": "Phóng to",
     "restore": "Khôi phục",
-    "close": "Đóng",
     "toggleSidebar": "Ẩn/hiện thanh bên",
     "newTask": "Tác vụ mới",
     "sidebarTitle": "Thanh bên",
     "sidebarDescription": "Điều hướng ứng dụng."
   },
   "tray": {
-    "newTask": "Tác vụ mới",
-    "newTorrentTask": "Tác vụ torrent mới",
-    "openTorrentFile": "Mở tệp torrent",
-    "showMotrix": "Hiện Motrix",
     "manual": "Hướng dẫn sử dụng",
-    "checkUpdates": "Kiểm tra bản cập nhật",
     "preferences": "Cài đặt",
     "quit": "Thoát"
   },
@@ -157,7 +146,6 @@
       "title": "Tổng quan",
       "engine": {
         "title": "Bộ máy tải xuống",
-        "features": "Tính năng",
         "startFailed": "Không thể khởi động bộ máy aria2",
         "state": {
           "ready": "Sẵn sàng",
@@ -168,7 +156,6 @@
           "stopped": "Đã dừng"
         },
         "name": "Aria2",
-        "version": "Phiên bản",
         "rpcPort": "Cổng RPC",
         "listenPort": "Cổng lắng nghe",
         "diagnostics": {
@@ -303,8 +290,7 @@
       "speed": {
         "up": "TẢI LÊN",
         "down": "TẢI XUỐNG",
-        "peak": "Cao nhất {{value}}",
-        "offline": "ngoại tuyến"
+        "peak": "Cao nhất {{value}}"
       },
       "speedUp": {
         "title": "Tốc độ tải lên"
@@ -337,7 +323,6 @@
         },
         "loading": "Đang tải dữ liệu lưu lượng",
         "unavailable": "Không thể tải dữ liệu lưu lượng",
-        "retry": "Thử lại",
         "updated": "Cập nhật {{time}}",
         "outOfDate": "Dữ liệu có thể đã cũ",
         "totalLabel": "Tổng lưu lượng {{scope}}: {{value}}"
@@ -368,7 +353,6 @@
           "recovered": "Bao gồm một lượt tải hoàn tất được phát hiện khi khôi phục",
           "recoveredCount": "{{count}} được khôi phục",
           "untracked": "Chưa theo dõi",
-          "noData": "Không có dữ liệu hoạt động",
           "noDataOnDate": "Không có dữ liệu hoạt động vào {{date}}",
           "completedOnDate": "{{count}} hoàn tất vào {{date}}",
           "partial": "Bắt đầu theo dõi lúc {{time}}",
@@ -390,31 +374,14 @@
         "more": "Xem thêm {{count}} tác vụ",
         "loading": "Đang tải tác vụ",
         "unavailable": "Không thể tải danh sách tác vụ",
-        "retry": "Thử lại",
         "empty": {
           "active": "Không có tác vụ đang hoạt động",
           "failed": "Không có tác vụ thất bại",
           "recent": "Chưa có lượt tải nào hoàn tất"
         },
         "offline": "Bộ máy ngoại tuyến",
-        "metric": {
-          "fetching": "Đang lấy dữ liệu",
-          "ready": "Sẵn sàng",
-          "finalizing": "Đang hoàn tất",
-          "queued": "Đang trong hàng đợi",
-          "paused": "Đã tạm dừng"
-        },
         "secondary": {
-          "metadata": "Đang lấy siêu dữ liệu",
-          "chooseFiles": "Đang chờ chọn tệp",
-          "finalizing": "Đang hoàn tất tải xuống",
-          "waiting": "Đang chờ bắt đầu",
-          "eta": "Còn khoảng {{time}}",
-          "ratio": "Tỷ lệ {{ratio}}",
-          "saved": "Đã lưu {{percent}}%",
           "offline": "Ngoại tuyến (tiến độ đã biết gần nhất)",
-          "completed": "Hoàn tất {{time}}",
-          "failed": "Thất bại: {{reason}}",
           "technicalDetail": "Chi tiết kỹ thuật: {{detail}}"
         },
         "progressLabel": "Tiến độ của {{name}}"
@@ -423,9 +390,6 @@
         "action": "Cấu hình",
         "addTile": "Thêm",
         "addTitle": "Thêm ô thông tin",
-        "apply": "Áp dụng",
-        "cancel": "Hủy",
-        "reset": "Đặt lại",
         "drag": "Kéo ô thông tin",
         "removeTile": "Xóa ô thông tin",
         "resizeTile": "Đổi kích thước ô thông tin",
@@ -472,13 +436,10 @@
         "expandHint": "Mở rộng cửa sổ để cấu hình bố cục Tổng quan."
       },
       "errors": {
-        "tileFailed": "{{tile}}: không thể hiển thị",
-        "retry": "Thử lại"
+        "tileFailed": "{{tile}}: không thể hiển thị"
       },
       "speedLimit": {
         "title": "Giới hạn tốc độ",
-        "unlimited": "Không giới hạn",
-        "smart": "Tự động",
         "settings": "Cài đặt giới hạn tốc độ",
         "turtle": {
           "off": "Chế độ tiêu chuẩn",
@@ -531,12 +492,8 @@
         "portMapping": "Cổng nội bộ {{internal}} đến cổng bên ngoài {{external}}",
         "noMappings": "Không có ánh xạ cổng đang hoạt động.",
         "state": {
-          "active": "Đang hoạt động",
-          "settingUp": "Đang khởi tạo",
-          "failed": "Thất bại",
           "off": "Tắt"
         },
-        "retrying": "Đang thử lại {{attempt}}/{{max}}",
         "type": "Loại",
         "externalIp": "IP bên ngoài",
         "mappings": "Ánh xạ",
@@ -561,31 +518,14 @@
         "lastCheckNever": "Chưa từng",
         "actions": {
           "group": "Điều khiển NAT",
-          "enable": "Bật NAT",
-          "disable": "Tắt NAT",
-          "remap": "Buộc ánh xạ lại",
-          "diagnose": "Chạy chẩn đoán",
-          "troubleshoot": "Hướng dẫn khắc phục sự cố NAT",
-          "short": {
-            "enable": "Bật",
-            "disable": "Tắt",
-            "remap": "Ánh xạ lại",
-            "diagnose": "Chẩn đoán",
-            "help": "Trợ giúp"
-          },
-          "settings": "Cài đặt NAT"
+          "enable": "Bật NAT"
         },
         "rateLimited": "Thao tác quá thường xuyên — hãy thử lại sau giây lát",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Đã hoàn tất",
-      "desc": "Các tác vụ tải xuống đã hoàn tất"
-    },
     "trackers": {
       "title": "Máy chủ theo dõi",
-      "desc": "Quản lý tình trạng máy chủ theo dõi và các nguồn đăng ký",
       "tab": {
         "effective": "Đang áp dụng",
         "blacklist": "Danh sách chặn"
@@ -647,7 +587,6 @@
         "noTasksCta": "Nhấn + để thêm",
         "noMatchFilter": "Không có tác vụ khớp với bộ lọc này",
         "noMatchSearch": "Không có tác vụ khớp với “{{query}}”",
-        "clearSearch": "Xóa nội dung tìm kiếm",
         "unavailable": "Không thể tải danh sách tác vụ",
         "motion": {
           "open": "Điều chỉnh chuyển động kính",
@@ -678,7 +617,6 @@
         "natMapping": "Ánh xạ NAT",
         "natUnavailable": "Không thể tự động ánh xạ",
         "natUnavailableDesc": "Không ảnh hưởng đến tải xuống từ liên kết. Kết nối BT có thể bị hạn chế.",
-        "natRetry": "Thử lại",
         "natDisable": "Tắt ánh xạ NAT",
         "natSettings": "Cài đặt mạng",
         "natHelp": "Hướng dẫn mạng"
@@ -728,7 +666,6 @@
           "lifetimeEmpty": "Chưa có lịch sử toàn bộ thời gian.",
           "noTraffic": "Hiện không có lưu lượng mạng.",
           "unavailable": "Không thể tải dữ liệu hoạt động của toàn bộ thời gian.",
-          "retry": "Thử lại",
           "notAvailable": "Không khả dụng",
           "stale": {
             "short": "Dữ liệu đã cũ.",
@@ -742,38 +679,9 @@
             "adaptive_other": "Độ phân giải thích ứng · {{count}} mẫu"
           },
           "timeline": {
-            "title": "Lịch sử tác vụ",
-            "current": "Hiện tại: {{status}}",
-            "cluster_other": "+{{count}} sự kiện",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_other": "Đã lược bớt {{count}} sự kiện trong phần lịch sử trước đó",
-            "truncatedAt": "Lần lược bớt sớm nhất: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "Chi tiết {{label}}",
-            "destination": "{{event}} {{status}}",
-            "previous": "Hiện các sự kiện trước trên dòng thời gian",
-            "next": "Hiện các sự kiện tiếp theo trên dòng thời gian",
-            "event": {
-              "added": "Đã thêm",
-              "started": "Đã bắt đầu",
-              "paused": "Đã tạm dừng",
-              "resumed": "Đã tiếp tục",
-              "stage_changed": "Đã đổi giai đoạn",
-              "completed": "Đã hoàn tất",
-              "failed": "Đã thất bại",
-              "observed_state": "Đã khôi phục trạng thái"
-            },
             "status": {
-              "queued": "Đang trong hàng đợi",
-              "fetching_metadata": "Đang lấy siêu dữ liệu",
-              "metadata_ready": "Siêu dữ liệu sẵn sàng",
-              "downloading": "Đang tải xuống",
-              "finalizing": "Đang hoàn tất",
-              "seeding": "Đang chia sẻ",
-              "paused": "Đã tạm dừng",
-              "completed": "Đã hoàn tất",
-              "error": "Thất bại",
-              "removed": "Đã xóa khỏi danh sách"
+              "paused": "Đã tạm dừng"
             }
           },
           "summary": {
@@ -807,8 +715,6 @@
           "mapLabel": "Sơ đồ các mảnh tải xuống",
           "legend": {
             "done": "Đã hoàn tất",
-            "active": "Đang tải xuống",
-            "endgame": "Giai đoạn cuối",
             "pending": "Đang chờ"
           },
           "empty": "Không có dữ liệu mảnh",
@@ -831,14 +737,11 @@
         },
         "trackers": {
           "summary_other": "{{count}} máy chủ theo dõi",
-          "driftSuffix_other": "{{count}} máy chủ không có trong danh sách chung",
           "privateBanner": "Torrent riêng tư — sẽ không bổ sung máy chủ theo dõi từ danh sách chung.",
           "empty": "Không có máy chủ theo dõi",
           "loadFailed": "Không thể tải danh sách máy chủ theo dõi: {{reason}}",
           "action": {
             "edit": "Sửa",
-            "save": "Lưu",
-            "cancel": "Hủy",
             "sync": "Đồng bộ",
             "delete": "Xóa máy chủ theo dõi"
           },
@@ -879,11 +782,6 @@
           "peers": "Máy ngang hàng",
           "trackers": "Máy chủ theo dõi",
           "activity": "Hoạt động"
-        },
-        "placeholder": {
-          "files": "Danh sách tệp.",
-          "peers": "Danh sách máy ngang hàng.",
-          "trackers": "Danh sách máy chủ theo dõi."
         }
       },
       "action": {
@@ -897,7 +795,6 @@
         "moveQueueDown": "Chuyển xuống trong hàng đợi",
         "moveQueueUp": "Chuyển lên trong hàng đợi",
         "resume": "Tiếp tục",
-        "retry": "Thử lại",
         "openFolder": "Mở thư mục",
         "copyUrl": "Sao chép URL",
         "copyUrls": "Sao chép các URL",
@@ -909,7 +806,6 @@
         "selectFiles": "Chọn tệp",
         "remove": "Xóa khỏi danh sách",
         "removeConfirmWithFiles": "Đồng thời xóa các tệp đã tải xuống khỏi ổ đĩa",
-        "cancel": "Hủy",
         "batchPartial": "{{ok}} thành công, {{failed}} thất bại",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Dừng chia sẻ",
@@ -957,7 +853,6 @@
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
         "fnosHostRequired": "Mở Motrix từ màn hình nền fnOS hoặc ứng dụng di động để dùng thao tác tệp này."
       },
-      "titleCount": "Đang hiện {{shown}} · Tổng cộng {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "Magnet",
@@ -970,12 +865,8 @@
         "activeTypeFilters": "Bộ lọc loại: {{types}}",
         "filters": "Bộ lọc",
         "resetFilters": "Đặt lại bộ lọc",
-        "clearQuery": "Xóa nội dung tìm kiếm",
         "activeQuery": "Tìm kiếm: {{query}}",
-        "scopeLabel": "Loại",
-        "clear": "Xóa",
-        "empty": "Không có tác vụ phù hợp",
-        "emptyHint": "Thử bỏ bộ lọc loại hoặc dùng từ khóa khác"
+        "scopeLabel": "Loại"
       },
       "stale": {
         "banner": "Danh sách tác vụ có thể đã cũ — đang kết nối lại…"
@@ -1099,11 +990,8 @@
       "seedRatio": "Tỷ lệ chia sẻ",
       "unlimited": "Không giới hạn",
       "browse": "duyệt",
-      "pickPathTitle": "Chọn thư mục lưu",
-      "pickPathCustom": "Đường dẫn tùy chỉnh",
       "saveTo": "Lưu vào",
       "saveDirEmpty": "Chọn thư mục…",
-      "changeSaveDir": "Đổi thư mục lưu",
       "created": "Đã thêm tác vụ",
       "batchCreated": "Đã thêm {{count}} tác vụ",
       "createdCopy": "Đã thêm bản sao riêng",
@@ -1176,10 +1064,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Cho phép cửa sổ bật lên cho trang này, rồi chọn lại thư mục."
     },
-    "detail": {
-      "peers": "Máy ngang hàng: {{count}}",
-      "seeds": "Máy chia sẻ hoàn chỉnh: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Tên tệp",
@@ -1187,26 +1071,16 @@
         "size": "Kích thước"
       },
       "fileSelected_other": "Đã chọn {{count}} tệp",
-      "selectAll": "Chọn tất cả",
-      "video": "Video",
-      "audio": "Âm thanh",
-      "image": "Hình ảnh",
-      "doc": "Tài liệu"
+      "selectAll": "Chọn tất cả"
     },
     "remove": {
       "title": "Xóa tác vụ khỏi danh sách?",
       "description": "“{{name}}” sẽ bị xóa khỏi danh sách tải xuống.",
       "deleteFilesLabel": "Xóa tệp đã tải xuống",
-      "confirm": "Xóa khỏi danh sách",
-      "cancel": "Hủy",
-      "orphanToast": "Đã xóa tác vụ khỏi danh sách. Các tệp được giữ tại {{path}}.",
-      "notAvailableDuringFinalize": "Vui lòng đợi tác vụ hoàn tất bước xử lý cuối."
+      "orphanToast": "Đã xóa tác vụ khỏi danh sách. Các tệp được giữ tại {{path}}."
     },
     "recovery": {
       "toast": "Đã khôi phục {{count}} tác vụ bị gián đoạn. Bấm để kiểm tra.",
-      "finalizeRenameFailed": "Không thể đổi tên tệp. Tệp tải xuống vẫn có hậu tố .motrix.",
-      "reseedFailed": "Tải xuống đã hoàn tất nhưng không thể bắt đầu chia sẻ.",
-      "metaMissing": "Thiếu siêu dữ liệu torrent. Không thể bắt đầu chia sẻ.",
       "startup": {
         "torrentMetaMissing": "Không thể khôi phục tác vụ BitTorrent này: thiếu tệp siêu dữ liệu .torrent. Vui lòng xóa tác vụ khỏi danh sách rồi thêm lại.",
         "reAddFailed": "Không thể khôi phục tác vụ này: bộ máy tải xuống từ chối yêu cầu thêm lại. Vui lòng xóa tác vụ khỏi danh sách rồi thêm lại thủ công.",
@@ -1298,7 +1172,6 @@
   },
   "settings": {
     "title": "Cài đặt",
-    "desc": "Cấu hình Motrix",
     "cards": {
       "general": {
         "title": "Cài đặt chung",
@@ -1413,13 +1286,10 @@
       "runMode": "Hiển thị ứng dụng trong",
       "runModeStandard": "Dock và thanh menu",
       "runModeTray": "Chỉ thanh menu",
-      "runModeHideTray": "Chỉ Dock",
       "runModeLaunch": "Khi mở Motrix",
       "runModeStandardDesktop": "Mở cửa sổ chính",
       "runModeTrayDesktop": "Khởi động trong khay hệ thống",
       "runModeLinuxDesc": "Khả năng dùng khay hệ thống và cách kích hoạt phụ thuộc vào môi trường màn hình nền của bạn.",
-      "lightweightMode": "Chế độ nhẹ",
-      "lightweightModeDesc": "Tiết kiệm bộ nhớ khi đóng cửa sổ. Tải xuống vẫn tiếp tục, nhưng cửa sổ mở lại lâu hơn và nội dung chưa lưu sẽ bị xóa.",
       "keepStatsBarVisible": "Giữ thống kê hiển thị khi mở chi tiết",
       "keepStatsBarVisibleDesc": "Giữ thanh thống kê tải xuống bên dưới bảng chi tiết tác vụ.",
       "byteUnitSystem": "Đơn vị kích thước và tốc độ",
@@ -1444,7 +1314,6 @@
       "languageAndDisplay": "Ngôn ngữ và hiển thị",
       "menuBar": "Thanh menu",
       "description": "Chủ đề, ngôn ngữ và hiển thị",
-      "systemTray": "Khay hệ thống",
       "followSystem": "Theo hệ thống"
     },
     "advanced": {
@@ -1488,7 +1357,6 @@
       "webVersionNote": "Phiên bản web này do quản trị viên triển khai cập nhật.",
       "update": {
         "title": "Cập nhật ứng dụng",
-        "currentVersion": "Phiên bản hiện tại {{version}}",
         "idleTitle": "Luôn cập nhật Motrix",
         "idle": "Đã cài đặt phiên bản {{version}}. Kiểm tra ngay hoặc để Motrix kiểm tra khi mở ứng dụng.",
         "managedTitle": "Cập nhật qua nguồn cài đặt",
@@ -1518,7 +1386,6 @@
         "errorTitle": "Không thể cập nhật Motrix",
         "errorDescription": "Kiểm tra kết nối rồi thử lại.",
         "error": "Cập nhật thất bại: {{message}}",
-        "retry": "Thử lại",
         "automaticChecks": "Tự động kiểm tra",
         "automaticChecksDescription": "Khi mở Motrix",
         "automaticChecksError": "Không thể lưu cài đặt này",
@@ -1535,7 +1402,6 @@
         "manualCrossVolume": "Hiện chưa hỗ trợ cài đặt tự động giữa các ổ đĩa. Hãy tải phiên bản mới và thay thế Motrix theo cách thủ công."
       },
       "details": {
-        "author": "Tác giả",
         "createdBy": "Tạo bởi",
         "license": "Giấy phép",
         "licenseValue": "Giấy phép {{license}}"
@@ -1543,15 +1409,11 @@
       "resources": {
         "title": "Tài nguyên",
         "repository": "Kho mã nguồn",
-        "repositoryDescription": "Xem mã nguồn trên GitHub",
         "manual": "Hướng dẫn sử dụng",
-        "manualDescription": "Đọc hướng dẫn sử dụng",
         "plugins": "Tiện ích",
         "changelog": "Nhật ký thay đổi",
         "website": "Trang web chính thức",
-        "websiteDescription": "Truy cập motrix.app",
-        "acknowledgments": "Lời cảm ơn",
-        "acknowledgmentsDescription": "Xem thông tin đóng góp cho dự án trên motrix.app"
+        "acknowledgments": "Lời cảm ơn"
       }
     },
     "bittorrent": {
@@ -1593,10 +1455,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Tự động cập nhật",
         "autoUpdateDesc": "Kiểm tra dữ liệu vị trí mới khoảng mỗi tuần một lần.",
-        "status.loaded": "Sẵn sàng",
         "status.notDownloaded": "Chưa tải dữ liệu vị trí",
-        "status.downloading": "Đang tải xuống…",
-        "status.error": "Cập nhật thất bại",
         "customUrlDesc": "Liên kết tới cơ sở dữ liệu vị trí theo quốc gia ở định dạng .mmdb.",
         "saveBeforeUpdate": "Lưu thay đổi trước khi cập nhật dữ liệu vị trí.",
         "updateFailed": "Không thể cập nhật dữ liệu vị trí. Hãy thử lại."
@@ -1621,8 +1480,7 @@
         "magnetFileSelectionAutoDownload": "Tải tất cả nếu chưa chọn tệp",
         "magnetFileSelectionAutoDownloadDesc": "Bắt đầu sau khoảng thời gian bên dưới, ngay cả khi cửa sổ ứng dụng hoặc trình duyệt đã đóng.",
         "magnetFileSelectionTimeoutSeconds": "Thời gian chọn tệp (giây)",
-        "magnetFileSelectionTimeoutSecondsDesc": "Thời gian chờ bắt đầu khi danh sách tệp sẵn sàng. Thay đổi cũng áp dụng cho các tác vụ đang chờ.",
-        "magnetFileSelectionTimeoutInvalid": "Nhập một số nguyên từ {{min}} đến {{max}} giây."
+        "magnetFileSelectionTimeoutSecondsDesc": "Thời gian chờ bắt đầu khi danh sách tệp sẵn sàng. Thay đổi cũng áp dụng cho các tác vụ đang chờ."
       },
       "seeding": {
         "title": "Chia sẻ",
@@ -1716,44 +1574,28 @@
         "sessionSaveIntervalDesc": "Lưu thường xuyên hơn để giảm lượng tiến độ bị mất khi ứng dụng gặp sự cố."
       },
       "magnet": {
-        "title": "Magnet",
         "magnetResolveTimeout": "Thời gian chờ tải magnet (giây)",
         "magnetResolveTimeoutDesc": "Thời gian chờ danh sách tệp."
       },
       "speedLimit": {
         "title": "Giới hạn tốc độ",
-        "titleDesc": "Chọn cách Motrix sử dụng kết nối trong các chế độ Tiêu chuẩn, Tốc độ thấp và Tự động.",
-        "modeSection": "Chế độ tốc độ",
-        "modeSectionDesc": "Chọn cách Motrix sử dụng kết nối.",
         "turtle": "Chế độ tốc độ",
-        "turtleDesc_off": "Dùng giới hạn tốc độ tiêu chuẩn.",
-        "turtleDesc_on": "Dùng giới hạn tốc độ thấp ngay để dành băng thông cho ứng dụng khác.",
-        "turtleDesc_auto": "Tự động điều chỉnh tốc độ theo thời gian và băng thông kết nối.",
         "turtle_off": "Tiêu chuẩn",
         "turtle_on": "Tốc độ thấp",
         "turtle_auto": "Tự động",
         "unitFor": "Đơn vị cho {{field}}",
         "baseSection": "Giới hạn tiêu chuẩn",
-        "baseSectionDesc": "Dùng trong chế độ tiêu chuẩn và khi không có quy tắc tốc độ thấp đang hoạt động.",
         "baseDownload": "Tải xuống",
-        "baseDownloadDesc": "Tốc độ tải xuống tối đa thường dùng.",
         "baseUpload": "Tải lên",
-        "baseUploadDesc": "Tốc độ tải lên tối đa thường dùng.",
         "unlimited": "Không giới hạn",
         "setUnlimited": "Đặt thành không giới hạn",
         "standardLimit": "Dùng tiêu chuẩn",
         "useStandardLimit": "Dùng giới hạn tiêu chuẩn",
         "altSection": "Giới hạn tốc độ thấp",
-        "altSectionDesc": "Dùng trong chế độ tốc độ thấp hoặc khi một quy tắc tự động chọn cấu hình này.",
         "altDownload": "Tải xuống",
-        "altDownloadDesc": "Tốc độ tải xuống tối đa khi chế độ Tốc độ thấp đang bật.",
         "altUpload": "Tải lên",
-        "altUploadDesc": "Tốc độ tải lên tối đa khi chế độ Tốc độ thấp đang bật.",
         "autoSection": "Quy tắc tự động",
-        "autoSectionDesc": "Các quy tắc này chỉ áp dụng trong chế độ Tự động.",
-        "autoSchedule": "Giảm tốc theo lịch",
         "scheduleEnabled": "Lập lịch tốc độ thấp",
-        "scheduleEnabledDesc": "Chuyển sang giới hạn tốc độ thấp vào các ngày và giờ đã chọn.",
         "scheduleFrom": "Bắt đầu",
         "scheduleTo": "Kết thúc",
         "scheduleTimeFormat": "Định dạng 24 giờ (HH:mm)",
@@ -1789,32 +1631,16 @@
             "long": "Thứ Bảy"
           }
         },
-        "autoAdaptive": "Dành băng thông cho ứng dụng khác",
         "adaptiveEnabled": "Dự trữ băng thông cho ứng dụng khác",
         "adaptiveEnabledDesc": "Nhập tốc độ kết nối bên dưới để tính giới hạn.",
         "linkDown": "Tốc độ tải xuống của kết nối",
-        "linkDownDesc": "Tốc độ tải xuống mà kết nối internet của bạn có thể đạt được.",
         "linkUp": "Tốc độ tải lên của kết nối",
-        "linkUpDesc": "Tốc độ tải lên mà kết nối internet của bạn có thể đạt được.",
         "fillFromPeak": "Ước tính tốc độ kết nối",
-        "fillFromPeakHint": "Dựa trên tốc độ tải xuống và tải lên cao nhất gần đây.",
         "estimateEmpty": "Chưa có lịch sử tốc độ. Hãy hoàn tất một lượt tải xuống không giới hạn tốc độ hoặc nhập băng thông thủ công.",
         "estimateSuccess": "Đã điền băng thông kết nối dựa trên tốc độ gần đây.",
         "estimateError": "Không thể đọc lịch sử tốc độ gần đây. Hãy nhập băng thông thủ công.",
         "headroomPercent": "Dành cho ứng dụng khác",
-        "headroomPercentDesc": "Hiện dành {{reserved}}%; Motrix có thể dùng tối đa {{motrix}}%.",
         "effect": {
-          "title": "Hiệu lực hiện tại",
-          "standard": "Đang dùng giới hạn tiêu chuẩn: tải xuống {{download}}, tải lên {{upload}}.",
-          "lowSpeed": "Đang dùng giới hạn tốc độ thấp: tải xuống {{download}}, tải lên {{upload}}.",
-          "noAutoRules": "Chưa bật quy tắc tự động nào. Hiện hoạt động giống chế độ Tiêu chuẩn.",
-          "standardValues": "Giới hạn tiêu chuẩn: tải xuống {{download}}, tải lên {{upload}}.",
-          "scheduleRule": "dùng giới hạn tốc độ thấp từ {{from}} đến {{to}}{{nextDay}}",
-          "nextDay": " ngày hôm sau",
-          "adaptiveRule": "dành {{reserved}}% băng thông cho ứng dụng khác",
-          "adaptiveRulePending": "dành {{reserved}}% băng thông cho ứng dụng khác sau khi nhập băng thông kết nối",
-          "ruleSeparator": " và ",
-          "autoRules": "Motrix sẽ {{rules}}.",
           "profileSelection": "Áp dụng giới hạn của chế độ đã chọn. Giới hạn tốc độ thấp để trống sẽ dùng giới hạn tiêu chuẩn; chế độ tự động có thể thêm giới hạn thích ứng."
         },
         "bandwidthUsed": "Motrix có thể dùng tối đa {{motrix}}%.",
@@ -1841,9 +1667,7 @@
       "proxy": {
         "title": "Proxy",
         "enable": "Bật proxy",
-        "enableDesc": "Dùng proxy cho các loại kết nối được chọn bên dưới.",
         "server": "Máy chủ",
-        "protocol": "Giao thức",
         "host": "Địa chỉ máy chủ",
         "hostPlaceholder": "proxy.example.com",
         "port": "Cổng",
@@ -1851,19 +1675,13 @@
         "authDesc": "Bật nếu proxy yêu cầu tên người dùng và mật khẩu.",
         "user": "Tên người dùng",
         "password": "Mật khẩu",
-        "showPassword": "Hiện mật khẩu",
-        "hidePassword": "Ẩn mật khẩu",
         "bypass": "Kết nối trực tiếp đến",
         "bypassDesc": "Mỗi dòng một tên miền, IP hoặc CIDR. Bắt đầu bằng dấu . để chỉ khớp tên miền con. Tải tệp không hỗ trợ ký tự đại diện *.",
         "bypassScopeNote": "Chỉ tải xuống, tiện ích và cập nhật ứng dụng",
         "scopes": "Dùng proxy cho",
-        "scopesDesc": "Chọn các loại lưu lượng đi qua proxy.",
         "scopeDownload": "Tải tệp",
-        "scopeDownloadDesc": "Đối với BT, chỉ HTTP(S) dùng proxy. Máy ngang hàng, DHT và máy chủ theo dõi UDP kết nối trực tiếp.",
         "scopeUpdateApp": "Cập nhật ứng dụng và cài đặt công cụ",
-        "scopeUpdateAppDesc": "Dùng proxy để kiểm tra bản cập nhật Motrix và tải yt-dlp, FFmpeg.",
         "scopeUpdateTrackers": "Cập nhật danh sách máy chủ theo dõi",
-        "scopeUpdateTrackersDesc": "Tải danh sách máy chủ theo dõi qua proxy; không ảnh hưởng đến lưu lượng BT.",
         "importFromSystem": "Nhập từ hệ thống",
         "importedToast": "Đã nhập proxy hệ thống: {{host}}:{{port}}",
         "noSystemProxy": "Chưa cấu hình proxy hệ thống.",
@@ -1881,11 +1699,9 @@
         "enableDesc": "Yêu cầu bộ định tuyến mở các cổng đã đặt trong cài đặt BitTorrent.",
         "preferredProtocol": "Giao thức ưu tiên",
         "mappingTtl": "Thời hạn ánh xạ (giây)",
-        "btPortHint": "Ánh xạ áp dụng cho các cổng BT/DHT đã cấu hình trong BitTorrent.",
         "automatic": "Tự động"
       },
       "stun": {
-        "title": "Phát hiện loại NAT",
         "privacyHint": "Sử dụng máy chủ STUN của bên thứ ba.",
         "enable": "Phát hiện loại NAT",
         "servers": "Máy chủ STUN",
@@ -1893,7 +1709,6 @@
         "addServer": "Thêm máy chủ STUN"
       },
       "reachability": {
-        "title": "Kiểm tra cổng kết nối đến",
         "privacyHint": "Sử dụng dịch vụ bên thứ ba để kiểm tra khả năng truy cập từ internet.",
         "enable": "Kiểm tra cổng kết nối đến",
         "endpoints": "Dịch vụ kiểm tra (HTTPS)",
@@ -1901,7 +1716,6 @@
         "addEndpoint": "Thêm dịch vụ kiểm tra"
       },
       "diagnostic": {
-        "title": "Tự động kiểm tra mạng",
         "enable": "Tự động kiểm tra",
         "interval": "Khoảng thời gian kiểm tra (giây)",
         "enableDesc": "Lặp lại các kiểm tra đã bật ở trên."
@@ -1911,11 +1725,6 @@
     },
     "common": {
       "browse": "Duyệt…",
-      "add": "Thêm",
-      "remove": "Xóa",
-      "preset": "Chọn nhanh:",
-      "noChange": "Không có thay đổi để lưu",
-      "setAsDefault": "Đặt làm mặc định",
       "openHelp": "Mở trợ giúp",
       "generate": "Tạo",
       "changeDirectory": "Đổi thư mục",
@@ -2002,10 +1811,8 @@
           "add": "Thêm tiện ích mở rộng",
           "idPlaceholder": "ID tiện ích mở rộng",
           "labelPlaceholder": "Nhãn (không bắt buộc)",
-          "browserLabel": "Trình duyệt",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "Hủy",
           "addAction": "Thêm"
         },
         "pairToast": {
@@ -2033,7 +1840,6 @@
         "headerId": "ID tiện ích mở rộng",
         "headerBrowser": "Trình duyệt",
         "headerSource": "Nguồn",
-        "removeTrusted": "Xóa",
         "sourceLabel": {
           "builtin": "Tích hợp sẵn",
           "userAdded": "Đã thêm",
@@ -2132,10 +1938,8 @@
       "media": {
         "title": "Công cụ đa phương tiện",
         "desc": "Ghép hoặc chuyển đổi định dạng tệp phương tiện.",
-        "notDetected": "Chưa phát hiện FFmpeg",
         "refresh": "Làm mới",
         "binaryPath": "Đường dẫn FFmpeg tùy chỉnh",
-        "browse": "Duyệt…",
         "download": {
           "action": "Cài đặt {{tool}}",
           "verifyInstall": "Cài đặt",
@@ -2177,8 +1981,6 @@
           "usingSource": "Đang dùng {{source}}",
           "unavailableDesc": "Đặt đường dẫn tùy chỉnh, cài FFmpeg hoặc thêm vào PATH rồi làm mới.",
           "untrustedDesc": "Tệp tồn tại nhưng không vượt qua bước xác minh bảo mật của macOS. Hãy cài bản dựng đáng tin cậy hoặc cho phép trong Quyền riêng tư & bảo mật rồi làm mới.",
-          "showDetails": "Hiện chi tiết dò tìm",
-          "hideDetails": "Ẩn chi tiết dò tìm",
           "sourcesChecked_other": "Đã kiểm tra {{count}} nguồn",
           "source": "Nguồn",
           "location": "Vị trí đã kiểm tra",
@@ -2215,13 +2017,7 @@
         "stagingMBDesc": "Áp dụng riêng cho từng plugin và từng tác vụ.",
         "opTimeoutSec": "Thời gian chờ FFmpeg (giây)",
         "opTimeoutSecDesc": "Từ 60 đến 3.600 giây cho mỗi thao tác.",
-        "cleanupStaging": "Dọn tệp tạm",
-        "cleanupConfirm": "Xóa tất cả thư mục tạm của FFmpeg?",
         "restartHint": "Đã lưu. Khởi động lại Motrix để các tiện ích đang chạy nhận biết thay đổi.",
-        "restartNow": "Khởi động lại ngay",
-        "validation": {
-          "fileMissing": "Không có tệp tại đường dẫn này."
-        },
         "applyHint": "Sau khi lưu, hãy quét lại trong tiện ích trình duyệt.",
         "savedTitle": "Đã lưu cài đặt FFmpeg",
         "desktopSavedHint": "Các lượt tải đa phương tiện mới sẽ dùng đường dẫn đã lưu. Khởi động lại Motrix để các tiện ích đang chạy nhận biết thay đổi.",
@@ -2388,11 +2184,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Đã có quá nhiều tệp trùng tên này (>9999).",
         "mediaTaskProxyUnsupported": "Tác vụ video hỗ trợ proxy HTTP không cần xác thực. Hãy kiểm tra địa chỉ proxy và danh sách ngoại lệ.",
         "mediaExtractionDisabled": "Để tải video này, hãy bật yt-dlp trong Cài đặt → Tích hợp, lưu thay đổi rồi gửi lại liên kết.",
-        "mediaExtractionFailed": "yt-dlp không trích xuất được luồng có thể tải xuống ({{reason}}). Hãy kiểm tra cài đặt yt-dlp rồi thử lại.",
-        "torrentMetaFailed": "Không thể lưu siêu dữ liệu torrent."
+        "mediaExtractionFailed": "yt-dlp không trích xuất được luồng có thể tải xuống ({{reason}}). Hãy kiểm tra cài đặt yt-dlp rồi thử lại."
       }
     }
   },
@@ -2440,7 +2234,6 @@
     "window": {
       "title": "Cửa sổ",
       "reload": "Tải lại",
-      "close": "Đóng",
       "minimize": "Thu nhỏ",
       "zoom": "Thu phóng",
       "toggleFullscreen": "Bật/tắt toàn màn hình",
@@ -2464,7 +2257,6 @@
       "column": {
         "url": "URL",
         "health": "Tình trạng",
-        "responseTimeMs": "Phản hồi (ms)",
         "lastProbedAt": "Kiểm tra gần nhất",
         "source": "Nguồn"
       }
@@ -2474,7 +2266,6 @@
       "enabledDesc": "Chặn kết nối đến các máy chủ theo dõi đáng ngờ hoặc bị lỗi.",
       "disabled": "Đã tắt — bật để xem danh sách chặn.",
       "empty": "Danh sách chặn trống.",
-      "summary": "{{count}} URL đang được áp dụng",
       "column": {
         "url": "URL",
         "source": "Nguồn"
@@ -2551,7 +2342,6 @@
   },
   "plugins": {
     "title": "Tiện ích",
-    "empty": "Chưa cài tiện ích nào.",
     "errors_other": "{{count}} lỗi",
     "status": {
       "active": "Đang hoạt động",
@@ -2561,12 +2351,7 @@
     },
     "install": {
       "title": "Thêm tiện ích",
-      "github": "GitHub",
-      "github.spec": "Kho GitHub (owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "URL gói (.moext)",
       "local": "Tệp cục bộ",
-      "local.pick": "Chọn tệp .moext",
       "lead": "Dán địa chỉ tiện ích, chọn tệp .moext hoặc thả tệp vào ô nhập.",
       "reviewLead": "Kiểm tra quyền của tiện ích trước khi cài đặt.",
       "preparing": "Đang chuẩn bị…",
@@ -2587,8 +2372,6 @@
       "localUnavailable": "Môi trường này không hỗ trợ cài từ tệp cục bộ.",
       "localPrepareFailed": "Không thể chuẩn bị tệp tiện ích này: {{detail}}",
       "dropHint": "Thả tệp .moext vào đây để kiểm tra tiện ích",
-      "dragDisabledHint": "Môi trường này không hỗ trợ kéo và thả. Hãy dùng địa chỉ GitHub hoặc URL.",
-      "warning": "Trước khi cài: chỉ tiếp tục nếu bạn tin tưởng tác giả và đồng ý với việc tiện ích sử dụng các quyền truy cập liệt kê ở trên.",
       "officialVerified": "Đã xác minh chữ ký chính thức của Motrix",
       "officialSignatureInvalid": "Không thể xác minh chữ ký chính thức của tiện ích. Hãy làm mới danh mục.",
       "officialBuiltinOnly": "Phiên bản này yêu cầu quyền của tiện ích tích hợp. Hãy cài phiên bản mới hơn hỗ trợ cài đặt tùy chọn.",
@@ -2611,8 +2394,7 @@
       "source": "Nguồn: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Quyền truy cập nhiều trang web",
-        "body": "Tiện ích này có thể đọc và sửa các lượt tải xuống từ mọi URL. Chỉ cài nếu bạn tin tưởng nguồn.",
-        "tag": "Phạm vi rộng"
+        "body": "Tiện ích này có thể đọc và sửa các lượt tải xuống từ mọi URL. Chỉ cài nếu bạn tin tưởng nguồn."
       },
       "diff": {
         "title": "Thay đổi kể từ lần chấp thuận trước",
@@ -2631,17 +2413,13 @@
       "overview": "Tổng quan",
       "settings": "Cài đặt",
       "logs": "Nhật ký",
-      "about": "Giới thiệu",
       "loading": "Đang tải…",
-      "back": "Tất cả tiện ích",
       "author": "Tác giả",
       "homepage": "Trang chủ",
       "uninstall": "Gỡ cài đặt",
       "uninstallConfirm": "Gỡ tiện ích này? Dữ liệu của tiện ích sẽ bị xóa.",
       "enabled": "Đã bật",
-      "disabled": "Đã tắt",
       "access": "Quyền truy cập",
-      "advanced": "Nâng cao",
       "accessGranted": "Các thao tác tiện ích đã được phép thực hiện",
       "accessOptional": "Quyền truy cập tùy chọn",
       "hero": {
@@ -2666,17 +2444,13 @@
       "runtimeFailed": "Môi trường chạy tiện ích đã dừng đột ngột",
       "attentionGeneric": "Xem chi tiết trong nhật ký.",
       "viewIssue": "Xem sự cố",
-      "removeTitle": "Gỡ tiện ích",
-      "removeDesc": "Gỡ tiện ích này cũng sẽ xóa dữ liệu của tiện ích được lưu trong Motrix.",
       "uninstallConfirmTitle": "Gỡ cài đặt {{name}}?",
       "uninstallConfirmDesc": "Thao tác này sẽ xóa tiện ích và các cài đặt đã lưu của tiện ích khỏi Motrix.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "Tiện ích này không yêu cầu quyền nào.",
-      "granted": "Đã cấp",
-      "denied": "Đã từ chối"
+      "empty": "Tiện ích này không yêu cầu quyền nào."
     },
     "logs": {
       "verbose": "Chế độ ghi nhật ký chi tiết",
@@ -2694,13 +2468,11 @@
       "copy": "Sao chép nhật ký đã che dữ liệu",
       "clear": "Xóa",
       "clearFailed": "Không thể xóa nhật ký. Hãy thử lại.",
-      "output": "Đầu ra trực tiếp",
       "entryCount_other": "{{count}} mục",
       "empty": "Chưa có mục nhật ký",
       "emptyHint": "Hoạt động mới của tiện ích sẽ tự động xuất hiện ở đây.",
       "emptyFiltered": "Không có mục nào khớp mức này."
     },
-    "lead": "Bổ sung tính năng nhỏ cho Motrix. Giữ các tiện ích bạn tin tưởng và tắt những tiện ích khác.",
     "search": "Tìm tiện ích",
     "registry": {
       "availableTitle": "Tiện ích có sẵn",
@@ -2727,7 +2499,6 @@
       "actionFailed": "Không thể hoàn thành thao tác."
     },
     "searchNoMatch": "Không có tiện ích khớp với “{{query}}”",
-    "clearSearch": "Xóa nội dung tìm kiếm",
     "tone": {
       "safe": "Có vẻ an toàn",
       "review": "Cần xem xét",
@@ -2736,8 +2507,6 @@
     },
     "card": {
       "advancedDetails": "Chi tiết nâng cao",
-      "commandsInvoked": "Số lệnh được gọi: {{count}}",
-      "commandsServing": "Số lệnh được cung cấp: {{count}}",
       "primaryAction": {
         "settings": "Cài đặt",
         "open": "Mở",
@@ -3024,10 +2793,6 @@
     "disclaimer": {
       "title": "Thông báo sử dụng",
       "language": "Ngôn ngữ",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Vui lòng đọc nội dung sau trước khi tiếp tục.",
       "body": "Motrix chỉ quản lý tải xuống. Ứng dụng không cung cấp, lưu giữ, lưu trữ trên máy chủ hoặc đề xuất nội dung có thể tải xuống. Bạn phải bảo đảm mình có quyền hợp pháp để truy cập, sử dụng hoặc chia sẻ nội dung qua Motrix, đồng thời tuân thủ luật bản quyền và các luật hiện hành khác. Bạn chịu trách nhiệm về mọi hậu quả phát sinh từ việc tải xuống, sử dụng hoặc chia sẻ nội dung. Khi chọn “Đồng ý và tiếp tục”, bạn xác nhận đã đọc và hiểu thông báo này.",
       "highlights": {
@@ -3038,7 +2803,6 @@
       "localConsent": "Lựa chọn của bạn sẽ được lưu trên thiết bị này.",
       "agree": "Đồng ý và tiếp tục",
       "quit": "Thoát",
-      "retry": "Thử lại",
       "saveFailed": "Không thể lưu sự đồng ý của bạn. Hãy kiểm tra dung lượng ổ đĩa rồi thử lại."
     }
   },
@@ -3088,7 +2852,6 @@
     "signOut": "Đăng xuất…",
     "back": "Quay lại",
     "serverUnavailable": "Máy chủ không khả dụng. Phiên của bạn chưa được đăng xuất.",
-    "retry": "Thử lại",
     "actionFailed": "Không thể hoàn thành thao tác. Hãy kiểm tra kết nối rồi thử lại.",
     "clearTitle": "Xóa bản ghi của các tác vụ đã dừng?",
     "clearDescription": "Xóa bản ghi của các tác vụ đã hoàn tất, thất bại hoặc đã bị xóa khỏi danh sách, theo trạng thái ghi nhận khi hộp thoại này mở. Các tệp đã tải xuống vẫn được giữ trên ổ đĩa.",
@@ -3132,7 +2895,6 @@
     "fallback": "Thư mục yêu cầu không khả dụng. Đang hiển thị {{path}}.",
     "refreshAfterCreateFailed": "Đã tạo thư mục nhưng không thể làm mới danh sách.",
     "unknownOutcome": "Chưa xác nhận được việc tạo thư mục. Hãy làm mới để kiểm tra trước khi tạo thư mục khác tại đây.",
-    "retry": "Thử lại",
     "errors": {
       "invalidPath": "Nhập đường dẫn thư mục tuyệt đối hợp lệ.",
       "outsideRoots": "Thư mục này nằm ngoài các vị trí được phép.",
@@ -3202,7 +2964,6 @@
     "emptyFavorites": "Không có thư mục yêu thích",
     "emptyRecent": "Không có thư mục gần đây",
     "loading": "Đang tải thư mục…",
-    "retry": "Thử lại",
     "limitHint": "Bạn có thể lưu tối đa {{count}} thư mục yêu thích.",
     "pickerFailed": "Không thể mở bộ chọn thư mục. Hãy thử lại.",
     "close": "Đóng",
@@ -3252,77 +3013,23 @@
     "stoppedSplit": "Tác vụ đã dừng được chia thành Hoàn tất và Lỗi. Đã mở tất cả bản tải xuống.",
     "invalidStatus": "Danh mục tải xuống không hợp lệ. Đã mở tất cả bản tải xuống."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Bạn có thể di chuyển sau từ {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3038,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3124,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3133,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3166,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_other": "{{count}} tasks",
       "selectedNote_other": "Selected {{count}} tasks. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3600,7 +3271,6 @@
     "pieceLength": "Kích thước mảnh",
     "pieceAuto": "Tự động",
     "hashing": "Đang tính hash…",
-    "resultName": "Tên",
     "resultSize": "Kích thước",
     "resultInfoHash": "Hash info",
     "saveFile": "Lưu .torrent",

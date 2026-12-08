@@ -131,7 +131,7 @@ function TaskQuickAction({
       : actions.resumeCount
         ? { label: t('panel.downloads.action.resume'), run: actions.onResume }
         : actions.retryCount
-          ? { label: t('panel.downloads.action.retry'), run: actions.onRetry }
+          ? { label: t('common.retry'), run: actions.onRetry }
           : null
 
   if (!action) return null
@@ -596,7 +596,7 @@ export function TasksTile({
             variant="outline"
             onClick={() => void source.retry()}
           >
-            {t('panel.dashboard.tasks.retry')}
+            {t('common.retry')}
           </Button>
         }
       >

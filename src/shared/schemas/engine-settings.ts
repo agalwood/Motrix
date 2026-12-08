@@ -1,4 +1,3 @@
-import type { EngineSettings } from '@shared/types/settings'
 import { z } from 'zod'
 import {
   applyEnginePerformanceProfile,
@@ -97,6 +96,11 @@ export const engineSettingsInputSchema = settingsInputObject(
 export const engineSettingsSchema = persistedEngineSettingsSchema.transform(
   applyEnginePerformanceProfile
 )
+
+export type DnsResolutionMode = z.infer<
+  typeof persistedEngineSettingsSchema.shape.dnsMode
+>
+export type EngineSettings = z.infer<typeof engineSettingsSchema>
 
 export const DEFAULT_ENGINE_SETTINGS: EngineSettings =
   engineSettingsSchema.parse({})

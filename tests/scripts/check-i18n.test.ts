@@ -305,4 +305,39 @@ describe('check:i18n', () => {
     expect(result.stderr).toContain('check:i18n failed')
     expect(result.stderr).toContain('fr-FR" has no matching file')
   })
+
+  it('reports unused keys while preserving dynamic template prefixes', async () => {
+    const fixture = createFixture(
+      ['en-US'],
+      {
+        'en-US': {
+          used: 'Used',
+          dynamic: { a: 'A', b: 'B' },
+          orphan: 'Orphan',
+        },
+      },
+      'en-US'
+    )
+    const srcDir = path.join(fixture.root, 'src')
+    mkdirSync(srcDir)
+    const dynExpr = `dynamic.${'$'}{x}`
+    writeFileSync(
+      path.join(srcDir, 'sample.ts'),
+      `export const f = (t: (k: string) => string, x: string) => [t('used'), t(\`${dynExpr}\`)]\n`
+    )
+
+    const result = await checkI18n({
+      catalog: ['en-US'],
+      fallbackLocale: 'en-US',
+      localesDirectory: fixture.localesDirectory,
+      sourceDirectories: [srcDir],
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.errors).toEqual([
+      expect.stringContaining(
+        'Unused translation keys referenced nowhere in source (1): "orphan"'
+      ),
+    ])
+  })
 })

@@ -98,12 +98,8 @@
     "name": "名称：",
     "error": "错误",
     "remove": "移除",
-    "collapse": "收起",
     "apply": "应用",
     "confirm": "确认",
-    "status": {
-      "finalizing": "收尾中…"
-    },
     "reset": "重置",
     "retry": "重试",
     "showPassword": "显示密码",
@@ -120,7 +116,6 @@
   "nav": {
     "dashboard": "仪表板",
     "downloads": "下载",
-    "completed": "已完成",
     "trackers": "Trackers",
     "plugins": "插件",
     "notifications": "通知",
@@ -130,19 +125,13 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "还原",
-    "close": "关闭",
     "toggleSidebar": "切换边栏",
     "newTask": "新建任务",
     "sidebarTitle": "侧边栏",
     "sidebarDescription": "应用导航。"
   },
   "tray": {
-    "newTask": "新建任务",
-    "newTorrentTask": "新建种子任务",
-    "openTorrentFile": "打开种子文件",
-    "showMotrix": "显示 Motrix",
     "manual": "使用手册",
-    "checkUpdates": "检查更新",
     "preferences": "设置",
     "quit": "退出"
   },
@@ -157,7 +146,6 @@
       "title": "仪表板",
       "engine": {
         "title": "引擎",
-        "features": "特性",
         "startFailed": "aria2 启动失败",
         "state": {
           "ready": "就绪",
@@ -168,7 +156,6 @@
           "stopped": "已停止"
         },
         "name": "Aria2",
-        "version": "版本",
         "rpcPort": "RPC 端口",
         "listenPort": "监听端口",
         "diagnostics": {
@@ -303,8 +290,7 @@
       "speed": {
         "up": "上传",
         "down": "下载",
-        "peak": "峰值 {{value}}",
-        "offline": "离线"
+        "peak": "峰值 {{value}}"
       },
       "speedUp": {
         "title": "上传速度"
@@ -337,7 +323,6 @@
         },
         "loading": "正在加载传输数据",
         "unavailable": "无法获取传输数据",
-        "retry": "重试",
         "updated": "更新于 {{time}}",
         "outOfDate": "数据可能已过期",
         "totalLabel": "{{scope}}传输总量：{{value}}"
@@ -368,7 +353,6 @@
           "recovered": "包含在恢复时检测到的完成任务",
           "recoveredCount": "恢复识别 {{count}} 个",
           "untracked": "尚未开始记录",
-          "noData": "暂无活动数据",
           "noDataOnDate": "{{date}}暂无活动数据",
           "completedOnDate": "{{date}}完成 {{count}} 个",
           "partial": "从 {{time}} 开始记录",
@@ -390,31 +374,14 @@
         "more": "另有 {{count}} 项",
         "loading": "正在加载任务",
         "unavailable": "无法获取任务",
-        "retry": "重试",
         "empty": {
           "active": "暂无活跃任务",
           "failed": "暂无失败任务",
           "recent": "暂无完成记录"
         },
         "offline": "引擎离线",
-        "metric": {
-          "fetching": "获取中",
-          "ready": "已就绪",
-          "finalizing": "收尾中",
-          "queued": "排队中",
-          "paused": "已暂停"
-        },
         "secondary": {
-          "metadata": "正在获取元数据",
-          "chooseFiles": "等待选择文件",
-          "finalizing": "正在完成下载",
-          "waiting": "等待开始",
-          "eta": "预计剩余 {{time}}",
-          "ratio": "分享率 {{ratio}}",
-          "saved": "已保存 {{percent}}%",
           "offline": "离线（显示上次进度）",
-          "completed": "完成于 {{time}}",
-          "failed": "失败：{{reason}}",
           "technicalDetail": "技术详情：{{detail}}"
         },
         "progressLabel": "{{name}} 的进度"
@@ -423,9 +390,6 @@
         "action": "配置",
         "addTile": "添加",
         "addTitle": "添加卡片",
-        "apply": "应用",
-        "cancel": "取消",
-        "reset": "重置",
         "drag": "拖拽卡片",
         "removeTile": "移除卡片",
         "resizeTile": "调整卡片大小",
@@ -472,13 +436,10 @@
         "expandHint": "扩大窗口后可配置仪表板布局。"
       },
       "errors": {
-        "tileFailed": "{{tile}}：渲染出错",
-        "retry": "重试"
+        "tileFailed": "{{tile}}：渲染出错"
       },
       "speedLimit": {
         "title": "限速",
-        "unlimited": "不限速",
-        "smart": "自动模式",
         "settings": "限速设置",
         "turtle": {
           "off": "常规模式",
@@ -531,12 +492,8 @@
         "portMapping": "内部端口 {{internal}} 到外部端口 {{external}}",
         "noMappings": "暂无端口映射",
         "state": {
-          "active": "已激活",
-          "settingUp": "初始化中",
-          "failed": "失败",
           "off": "已关闭"
         },
-        "retrying": "重试中 {{attempt}}/{{max}}",
         "type": "类型",
         "externalIp": "外网 IP",
         "mappings": "映射",
@@ -561,31 +518,14 @@
         "lastCheckNever": "从未",
         "actions": {
           "group": "NAT 控制",
-          "enable": "启用 NAT",
-          "disable": "禁用 NAT",
-          "remap": "强制重映射",
-          "diagnose": "运行诊断",
-          "troubleshoot": "查看 NAT 排障手册",
-          "short": {
-            "enable": "启用",
-            "disable": "禁用",
-            "remap": "重映射",
-            "diagnose": "诊断",
-            "help": "帮助"
-          },
-          "settings": "NAT 设置"
+          "enable": "启用 NAT"
         },
         "rateLimited": "操作过于频繁，请稍后再试",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "已完成",
-      "desc": "已完成的下载任务"
-    },
     "trackers": {
       "title": "Trackers",
-      "desc": "管理 Tracker 健康与订阅源",
       "tab": {
         "effective": "生效",
         "blacklist": "黑名单"
@@ -647,7 +587,6 @@
         "noTasksCta": "点击 + 添加一个",
         "noMatchFilter": "没有任务匹配此筛选",
         "noMatchSearch": "没有任务匹配「{{query}}」",
-        "clearSearch": "清除搜索",
         "unavailable": "任务暂不可用",
         "motion": {
           "open": "调节玻璃动效",
@@ -678,7 +617,6 @@
         "natMapping": "NAT 映射",
         "natUnavailable": "自动映射未建立",
         "natUnavailableDesc": "普通下载不受影响，BT 连接可能受限。",
-        "natRetry": "重试",
         "natDisable": "关闭端口映射",
         "natSettings": "网络设置",
         "natHelp": "优化网络"
@@ -728,7 +666,6 @@
           "lifetimeEmpty": "全程历史暂不可用。",
           "noTraffic": "当前没有网络流量。",
           "unavailable": "全程活动暂不可用。",
-          "retry": "重试",
           "notAvailable": "不可用",
           "stale": {
             "short": "数据可能已过期。",
@@ -742,38 +679,9 @@
             "adaptive_other": "自适应分辨率 {{count}} 个样本"
           },
           "timeline": {
-            "title": "任务历史",
-            "current": "当前 {{status}}",
-            "cluster_other": "+{{count}} 个事件",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_other": "更早历史已截断 {{count}} 个事件",
-            "truncatedAt": "最早截断时间：{{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "{{label}}详情",
-            "destination": "{{event}} {{status}}",
-            "previous": "显示更早的时间线事件",
-            "next": "显示更晚的时间线事件",
-            "event": {
-              "added": "已添加",
-              "started": "已开始",
-              "paused": "已暂停",
-              "resumed": "已恢复",
-              "stage_changed": "阶段已变化",
-              "completed": "已完成",
-              "failed": "失败",
-              "observed_state": "状态已恢复"
-            },
             "status": {
-              "queued": "已排队",
-              "fetching_metadata": "正在获取元数据",
-              "metadata_ready": "元数据已就绪",
-              "downloading": "正在下载",
-              "finalizing": "正在完成",
-              "seeding": "正在做种",
-              "paused": "已暂停",
-              "completed": "已完成",
-              "error": "失败",
-              "removed": "已移除"
+              "paused": "已暂停"
             }
           },
           "summary": {
@@ -807,8 +715,6 @@
           "mapLabel": "下载分片图",
           "legend": {
             "done": "已下载",
-            "active": "下载中",
-            "endgame": "收尾阶段",
             "pending": "未开始"
           },
           "empty": "无分片数据",
@@ -848,21 +754,13 @@
           "trackers": "Trackers",
           "activity": "活动"
         },
-        "placeholder": {
-          "files": "文件列表",
-          "peers": "节点列表",
-          "trackers": "Trackers 列表"
-        },
         "trackers": {
           "summary_other": "{{count}} 个 tracker",
-          "driftSuffix_other": "{{count}} 个不在全局列表",
           "privateBanner": "私有种子 — 不会合并全局 trackers。",
           "empty": "暂无 trackers",
           "loadFailed": "加载 trackers 失败：{{reason}}",
           "action": {
             "edit": "编辑",
-            "save": "保存",
-            "cancel": "取消",
             "sync": "同步",
             "delete": "删除 tracker"
           },
@@ -897,7 +795,6 @@
         "moveQueueDown": "在队列中下移",
         "moveQueueUp": "在队列中上移",
         "resume": "继续",
-        "retry": "重试",
         "openFolder": "打开文件夹",
         "copyUrl": "复制链接",
         "copyUrls": "复制多个链接",
@@ -909,7 +806,6 @@
         "selectFiles": "选择文件",
         "remove": "移除…",
         "removeConfirmWithFiles": "同时从磁盘删除下载的文件",
-        "cancel": "取消",
         "batchPartial": "{{ok}} 成功，{{failed}} 失败",
         "singleTaskFailed": "{{name}}：{{reason}}",
         "stopSeeding": "停止做种",
@@ -957,7 +853,6 @@
         "fileStationWindowBlocked": "浏览器阻止了 File Station 窗口，请允许此站点打开弹窗后重试。",
         "fnosHostRequired": "请从飞牛桌面或手机 App 打开 Motrix 后使用此文件操作。"
       },
-      "titleCount": "{{shown}} 项 · 共 {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "磁力",
@@ -970,12 +865,8 @@
         "activeTypeFilters": "类型筛选：{{types}}",
         "filters": "筛选",
         "resetFilters": "重置筛选",
-        "clearQuery": "清除搜索",
         "activeQuery": "搜索：{{query}}",
-        "scopeLabel": "类型",
-        "clear": "清除",
-        "empty": "无匹配任务",
-        "emptyHint": "试试清除类型范围或换个关键词"
+        "scopeLabel": "类型"
       },
       "stale": {
         "banner": "任务列表可能已过期，正在重新连接…"
@@ -1099,11 +990,8 @@
       "seedRatio": "分享率",
       "unlimited": "无限制",
       "browse": "浏览",
-      "pickPathTitle": "选择保存目录",
-      "pickPathCustom": "自定义路径",
       "saveTo": "保存到",
       "saveDirEmpty": "选择文件夹…",
-      "changeSaveDir": "更改保存目录",
       "created": "任务已添加",
       "batchCreated": "已添加 {{count}} 个任务",
       "createdCopy": "独立副本已添加",
@@ -1176,10 +1064,6 @@
       "selectNasTorrent": "从 NAS 选择种子文件",
       "fnosAuthorizationPopupBlocked": "请允许此网站打开弹窗，然后重新选择目录。"
     },
-    "detail": {
-      "peers": "节点：{{count}}",
-      "seeds": "做种节点：{{count}}"
-    },
     "torrent": {
       "column": {
         "name": "文件名",
@@ -1187,26 +1071,16 @@
         "size": "大小"
       },
       "fileSelected_other": "已选择 {{count}} 个文件",
-      "selectAll": "全选",
-      "video": "视频",
-      "audio": "音频",
-      "image": "图片",
-      "doc": "文档"
+      "selectAll": "全选"
     },
     "remove": {
       "title": "移除任务？",
       "description": "「{{name}}」将从下载列表中移除。",
       "deleteFilesLabel": "同时删除已下载的文件",
-      "confirm": "移除",
-      "cancel": "取消",
-      "orphanToast": "任务已移除。文件保留在 {{path}}。",
-      "notAvailableDuringFinalize": "请等待任务完成收尾。"
+      "orphanToast": "任务已移除。文件保留在 {{path}}。"
     },
     "recovery": {
       "toast": "已恢复 {{count}} 个中断的任务。点击查看。",
-      "finalizeRenameFailed": "无法重命名文件。下载文件保留在 .motrix 后缀下。",
-      "reseedFailed": "下载已完成，但做种启动失败。",
-      "metaMissing": "Torrent 元数据丢失，无法开始做种。",
       "startup": {
         "torrentMetaMissing": "无法恢复此 BT 任务：.torrent 元数据文件丢失。请删除任务并重新添加。",
         "reAddFailed": "无法恢复此任务：引擎拒绝重新添加请求。请删除任务并手动重新添加。",
@@ -1298,7 +1172,6 @@
   },
   "settings": {
     "title": "设置",
-    "desc": "配置 Motrix",
     "cards": {
       "general": {
         "title": "通用",
@@ -1413,13 +1286,10 @@
       "runMode": "显示位置",
       "runModeStandard": "程序坞与菜单栏",
       "runModeTray": "仅菜单栏",
-      "runModeHideTray": "仅程序坞",
       "runModeLaunch": "打开 Motrix 时",
       "runModeStandardDesktop": "打开主窗口",
       "runModeTrayDesktop": "在系统托盘中启动",
       "runModeLinuxDesc": "系统托盘的可用性和激活方式取决于桌面环境。",
-      "lightweightMode": "轻量模式",
-      "lightweightModeDesc": "关闭窗口后节省内存，下载不受影响。重新打开稍慢，未保存的输入会清除。",
       "keepStatsBarVisible": "详情展开时保留统计栏",
       "keepStatsBarVisibleDesc": "在任务详情抽屉下方保留下载统计栏。",
       "byteUnitSystem": "大小和速度单位",
@@ -1444,7 +1314,6 @@
       "languageAndDisplay": "语言与显示",
       "menuBar": "菜单栏",
       "description": "主题、语言与显示",
-      "systemTray": "系统托盘",
       "followSystem": "跟随系统"
     },
     "about": {
@@ -1454,7 +1323,6 @@
       "webVersionNote": "此 Web 版本由部署管理员负责更新。",
       "update": {
         "title": "应用更新",
-        "currentVersion": "当前版本 {{version}}",
         "idleTitle": "让 Motrix 保持最新",
         "idle": "当前安装的是版本 {{version}}。立即检查，或让 Motrix 在启动时自动检查。",
         "managedTitle": "通过原安装来源更新",
@@ -1484,7 +1352,6 @@
         "errorTitle": "无法更新 Motrix",
         "errorDescription": "请检查网络连接，然后重试。",
         "error": "更新失败：{{message}}",
-        "retry": "重试",
         "automaticChecks": "自动检查更新",
         "automaticChecksDescription": "Motrix 启动时",
         "automaticChecksError": "无法保存此设置",
@@ -1501,7 +1368,6 @@
         "manualCrossVolume": "目前不支持跨磁盘自动安装更新。请下载新版本并手动替换 Motrix。"
       },
       "details": {
-        "author": "作者",
         "createdBy": "开发者",
         "license": "开源许可证",
         "licenseValue": "{{license}} 许可证"
@@ -1509,15 +1375,11 @@
       "resources": {
         "title": "相关资源",
         "repository": "开源仓库",
-        "repositoryDescription": "在 GitHub 浏览源代码",
         "manual": "用户手册",
-        "manualDescription": "阅读用户手册",
         "plugins": "插件",
         "changelog": "更新日志",
         "website": "官方网站",
-        "websiteDescription": "访问 motrix.app",
-        "acknowledgments": "致谢",
-        "acknowledgmentsDescription": "在 motrix.app 查看项目致谢"
+        "acknowledgments": "致谢"
       }
     },
     "advanced": {
@@ -1593,10 +1455,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "自动更新",
         "autoUpdateDesc": "大约每周检查一次位置数据更新。",
-        "status.loaded": "已就绪",
         "status.notDownloaded": "尚未下载位置数据",
-        "status.downloading": "下载中…",
-        "status.error": "更新失败",
         "customUrlDesc": "填写 .mmdb 格式国家数据文件的链接。",
         "saveBeforeUpdate": "请先保存设置，再更新位置数据。",
         "updateFailed": "无法更新位置数据，请重试。"
@@ -1621,8 +1480,7 @@
         "magnetFileSelectionAutoDownload": "超时后下载全部文件",
         "magnetFileSelectionAutoDownloadDesc": "超过下方等待时间后开始下载；关闭窗口或浏览器后仍会生效。",
         "magnetFileSelectionTimeoutSeconds": "选择文件等待时间（秒）",
-        "magnetFileSelectionTimeoutSecondsDesc": "从文件列表加载完成时计时，也适用于正在等待的任务。",
-        "magnetFileSelectionTimeoutInvalid": "请输入 {{min}} 至 {{max}} 秒之间的整数。"
+        "magnetFileSelectionTimeoutSecondsDesc": "从文件列表加载完成时计时，也适用于正在等待的任务。"
       },
       "seeding": {
         "title": "做种",
@@ -1716,44 +1574,28 @@
         "sessionSaveIntervalDesc": "保存越频繁，意外退出时丢失的进度越少。"
       },
       "magnet": {
-        "title": "磁力链",
         "magnetResolveTimeout": "磁力链接加载时限（秒）",
         "magnetResolveTimeoutDesc": "等待文件列表加载的最长时间。"
       },
       "speedLimit": {
         "title": "速度限制",
-        "titleDesc": "选择 Motrix 在常规、低速和自动模式下如何使用网络。",
-        "modeSection": "速度模式",
-        "modeSectionDesc": "选择 Motrix 应当怎样使用你的网络。",
         "turtle": "速度模式",
-        "turtleDesc_off": "使用常规速度上限。",
-        "turtleDesc_on": "立即使用低速上限，适合临时给其他应用让出网络。",
-        "turtleDesc_auto": "根据时间和网络带宽自动调整速度。",
         "turtle_off": "常规",
         "turtle_on": "低速",
         "turtle_auto": "自动",
         "unitFor": "{{field}}的单位",
         "baseSection": "常规限速",
-        "baseSectionDesc": "用于常规模式，以及未触发低速规则时。",
         "baseDownload": "下载",
-        "baseDownloadDesc": "日常下载时允许的最高速度。",
         "baseUpload": "上传",
-        "baseUploadDesc": "日常上传时允许的最高速度。",
         "unlimited": "不限速",
         "setUnlimited": "设为不限速",
         "standardLimit": "沿用常规上限",
         "useStandardLimit": "沿用常规上限",
         "altSection": "低速限速",
-        "altSectionDesc": "用于低速模式，或自动规则选择低速配置时。",
         "altDownload": "下载",
-        "altDownloadDesc": "低速模式生效时允许的最高下载速度。",
         "altUpload": "上传",
-        "altUploadDesc": "低速模式生效时允许的最高上传速度。",
         "autoSection": "自动规则",
-        "autoSectionDesc": "仅在自动模式下生效。",
-        "autoSchedule": "按时段降低速度",
         "scheduleEnabled": "定时启用低速模式",
-        "scheduleEnabledDesc": "在指定日期和时段自动切换到低速上限。",
         "scheduleFrom": "开始时间",
         "scheduleTo": "结束时间",
         "scheduleTimeFormat": "24 小时制（HH:mm）",
@@ -1789,32 +1631,16 @@
             "long": "星期六"
           }
         },
-        "autoAdaptive": "为其他应用留出带宽",
         "adaptiveEnabled": "为其他应用预留带宽",
         "adaptiveEnabledDesc": "按下方填写的宽带速度计算限速。",
         "linkDown": "宽带下载速度",
-        "linkDownDesc": "网络连接能够达到的下载速度。",
         "linkUp": "宽带上传速度",
-        "linkUpDesc": "网络连接能够达到的上传速度。",
         "fillFromPeak": "估算宽带速度",
-        "fillFromPeakHint": "按近期最高下载和上传速度估算。",
         "estimateEmpty": "暂无可用的速度记录。请先完成一次不限速下载，或手动填写网络带宽。",
         "estimateSuccess": "已根据近期速度填入网络带宽。",
         "estimateError": "无法读取近期速度记录，请手动填写网络带宽。",
         "headroomPercent": "为其他应用预留",
-        "headroomPercentDesc": "当前预留 {{reserved}}%；Motrix 最多使用 {{motrix}}%。",
         "effect": {
-          "title": "当前设置效果",
-          "standard": "当前使用常规上限：下载 {{download}}，上传 {{upload}}。",
-          "lowSpeed": "当前使用低速上限：下载 {{download}}，上传 {{upload}}。",
-          "noAutoRules": "尚未启用自动规则，当前效果与常规模式相同。",
-          "standardValues": "常规上限：下载 {{download}}，上传 {{upload}}。",
-          "scheduleRule": "在 {{from}}–{{to}}{{nextDay}} 使用低速上限",
-          "nextDay": "（次日）",
-          "adaptiveRule": "为其他应用预留 {{reserved}}% 带宽",
-          "adaptiveRulePending": "在网络带宽填写完成后为其他应用预留 {{reserved}}% 带宽",
-          "ruleSeparator": "，并",
-          "autoRules": "Motrix 将{{rules}}。",
           "profileSelection": "按所选模式应用限速。低速限速留空时沿用常规值；自动模式还可能受到自适应限速约束。"
         },
         "bandwidthUsed": "Motrix 最多使用 {{motrix}}%。",
@@ -1841,9 +1667,7 @@
       "proxy": {
         "title": "代理",
         "enable": "启用代理",
-        "enableDesc": "让下方选中的连接通过代理。",
         "server": "服务器",
-        "protocol": "协议",
         "host": "服务器地址",
         "hostPlaceholder": "proxy.example.com",
         "port": "端口",
@@ -1851,19 +1675,13 @@
         "authDesc": "代理需要用户名和密码时开启。",
         "user": "用户名",
         "password": "密码",
-        "showPassword": "显示密码",
-        "hidePassword": "隐藏密码",
         "bypass": "不使用代理的地址",
         "bypassDesc": "每行填写一个域名、IP 或 CIDR。开头加 . 仅匹配子域名。文件下载不支持 * 通配符。",
         "bypassScopeNote": "仅下载文件、插件和更新应用",
         "scopes": "代理用途",
-        "scopesDesc": "选择哪些流量通过代理。",
         "scopeDownload": "下载文件",
-        "scopeDownloadDesc": "BT 仅代理 HTTP(S)；节点、DHT 和 UDP Tracker 直接连接。",
         "scopeUpdateApp": "应用更新与工具安装",
-        "scopeUpdateAppDesc": "通过代理检查 Motrix 更新，以及下载 yt-dlp 和 FFmpeg。",
         "scopeUpdateTrackers": "更新 Tracker 列表",
-        "scopeUpdateTrackersDesc": "通过代理更新 Tracker 列表，不影响 BT 下载连接。",
         "importFromSystem": "从系统导入",
         "importedToast": "已从系统导入代理：{{host}}:{{port}}",
         "noSystemProxy": "未配置系统代理。",
@@ -1881,11 +1699,9 @@
         "enableDesc": "请求路由器开放 BitTorrent 设置中的端口。",
         "preferredProtocol": "首选协议",
         "mappingTtl": "映射有效期（秒）",
-        "btPortHint": "映射作用于 BitTorrent 设置中配置的 BT/DHT 端口。",
         "automatic": "自动"
       },
       "stun": {
-        "title": "NAT 类型检测",
         "privacyHint": "使用第三方 STUN 服务器。",
         "enable": "检测 NAT 类型",
         "servers": "STUN 服务器",
@@ -1893,7 +1709,6 @@
         "addServer": "添加 STUN 服务器"
       },
       "reachability": {
-        "title": "外网连接检查",
         "privacyHint": "通过第三方服务检查外网能否连接。",
         "enable": "检查入站端口",
         "endpoints": "检查服务地址（HTTPS）",
@@ -1901,7 +1716,6 @@
         "addEndpoint": "添加检查服务"
       },
       "diagnostic": {
-        "title": "自动网络检查",
         "enable": "定期检查",
         "interval": "检查间隔（秒）",
         "enableDesc": "定期运行上方已开启的检测。"
@@ -1911,11 +1725,6 @@
     },
     "common": {
       "browse": "浏览…",
-      "add": "添加",
-      "remove": "移除",
-      "preset": "快捷：",
-      "noChange": "无可保存的更改",
-      "setAsDefault": "设为默认",
       "openHelp": "查看帮助",
       "generate": "生成",
       "changeDirectory": "更改目录",
@@ -2002,10 +1811,8 @@
           "add": "添加扩展",
           "idPlaceholder": "扩展 ID",
           "labelPlaceholder": "备注（可选）",
-          "browserLabel": "浏览器",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "取消",
           "addAction": "添加"
         },
         "pairToast": {
@@ -2033,7 +1840,6 @@
         "headerId": "扩展 ID",
         "headerBrowser": "浏览器",
         "headerSource": "来源",
-        "removeTrusted": "移除",
         "sourceLabel": {
           "builtin": "内置",
           "userAdded": "已添加",
@@ -2132,10 +1938,8 @@
       "media": {
         "title": "媒体工具",
         "desc": "合并音视频或转换格式。",
-        "notDetected": "未探测到 FFmpeg",
         "refresh": "刷新",
         "binaryPath": "自定义 FFmpeg 路径",
-        "browse": "浏览…",
         "download": {
           "action": "安装 {{tool}}",
           "verifyInstall": "安装",
@@ -2177,8 +1981,6 @@
           "usingSource": "当前使用 {{source}}",
           "unavailableDesc": "请设置自定义路径、安装 FFmpeg，或将它加入 PATH 后刷新。",
           "untrustedDesc": "文件存在，但未通过 macOS 安全验证。请安装可信版本，或在「隐私与安全性」中批准后刷新。",
-          "showDetails": "显示检测详情",
-          "hideDetails": "隐藏检测详情",
           "sourcesChecked_other": "已检查 {{count}} 个来源",
           "source": "来源",
           "location": "检测位置",
@@ -2215,13 +2017,7 @@
         "stagingMBDesc": "按插件和任务分别计算。",
         "opTimeoutSec": "FFmpeg 超时（秒）",
         "opTimeoutSecDesc": "每次操作可设为 60–3,600 秒。",
-        "cleanupStaging": "清理临时文件",
-        "cleanupConfirm": "删除所有 FFmpeg 临时目录？",
         "restartHint": "已保存。重启 Motrix 后，已启用的插件才能检测到更改。",
-        "restartNow": "立即重启",
-        "validation": {
-          "fileMissing": "该路径不存在。"
-        },
         "applyHint": "保存后，请在浏览器扩展中重新扫描。",
         "savedTitle": "FFmpeg 配置已保存",
         "desktopSavedHint": "新媒体下载会读取保存的路径。已启用的插件需要重启 Motrix 才能检测到此次更改。",
@@ -2429,7 +2225,6 @@
     "window": {
       "title": "窗口",
       "reload": "重新加载",
-      "close": "关闭",
       "minimize": "最小化",
       "zoom": "缩放",
       "toggleFullscreen": "切换全屏",
@@ -2447,11 +2242,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "同名文件过多（>9999）。",
         "mediaTaskProxyUnsupported": "视频任务的代理仅支持无需认证的 HTTP 代理。请检查代理地址和代理绕过列表后重试。",
         "mediaExtractionDisabled": "要下载这个视频，请在「设置 → 集成」中开启 yt-dlp，保存后重新提交链接。",
-        "mediaExtractionFailed": "yt-dlp 无法提取可下载的媒体流（{{reason}}）。请检查 yt-dlp 设置后重试。",
-        "torrentMetaFailed": "无法持久化 torrent 元数据。"
+        "mediaExtractionFailed": "yt-dlp 无法提取可下载的媒体流（{{reason}}）。请检查 yt-dlp 设置后重试。"
       }
     }
   },
@@ -2464,7 +2257,6 @@
       "column": {
         "url": "URL",
         "health": "健康度",
-        "responseTimeMs": "响应 (ms)",
         "lastProbedAt": "最后探测",
         "source": "来源"
       }
@@ -2474,7 +2266,6 @@
       "enabledDesc": "屏蔽可疑和错误的 Tracker 服务器。",
       "disabled": "已禁用 — 开启后可查看黑名单。",
       "empty": "黑名单为空。",
-      "summary": "共 {{count}} 条已生效",
       "column": {
         "url": "URL",
         "source": "来源"
@@ -2551,7 +2342,6 @@
   },
   "plugins": {
     "title": "插件",
-    "empty": "尚未安装任何插件。",
     "errors_other": "{{count}} 个错误",
     "status": {
       "active": "运行中",
@@ -2561,12 +2351,7 @@
     },
     "install": {
       "title": "添加插件",
-      "github": "GitHub",
-      "github.spec": "GitHub 仓库(owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "插件包 URL(.moext)",
       "local": "本地文件",
-      "local.pick": "选择 .moext 文件",
       "lead": "粘贴插件地址、选择 .moext 文件，或将文件拖到输入区。",
       "reviewLead": "安装前，请检查插件申请的权限。",
       "preparing": "准备中…",
@@ -2587,8 +2372,6 @@
       "localUnavailable": "当前宿主不支持本地文件安装。",
       "localPrepareFailed": "无法准备此插件文件：{{detail}}",
       "dropHint": "将 .moext 文件拖至此处以检查该插件",
-      "dragDisabledHint": "当前环境不支持拖拽。请使用 GitHub 地址或链接。",
-      "warning": "安装前请注意：只有信任作者并预期它会使用上述权限时，才继续安装。",
       "officialVerified": "已验证 Motrix 官方签名",
       "officialSignatureInvalid": "无法验证此插件的官方签名，请刷新插件市场后重试。",
       "officialBuiltinOnly": "此版本需要内置插件专属权限，请安装支持可选安装的新版本。",
@@ -2611,8 +2394,7 @@
       "source": "来源：{{type}} · {{url}}",
       "broadAccess": {
         "title": "广泛主机访问",
-        "body": "此插件可读取并修改任意 URL 的下载。仅在你信任来源时安装。",
-        "tag": "广泛"
+        "body": "此插件可读取并修改任意 URL 的下载。仅在你信任来源时安装。"
       },
       "diff": {
         "title": "相对上次授权的变化",
@@ -2631,17 +2413,13 @@
       "overview": "概览",
       "settings": "设置",
       "logs": "日志",
-      "about": "关于",
       "loading": "加载中…",
-      "back": "返回插件列表",
       "author": "作者",
       "homepage": "主页",
       "uninstall": "卸载",
       "uninstallConfirm": "卸载此插件？其数据会被一并清除。",
       "enabled": "已启用",
-      "disabled": "已禁用",
       "access": "权限",
-      "advanced": "高级",
       "accessGranted": "该插件已获得的权限",
       "accessOptional": "可选权限",
       "hero": {
@@ -2666,17 +2444,13 @@
       "runtimeFailed": "插件运行环境意外停止",
       "attentionGeneric": "请查看日志了解详情。",
       "viewIssue": "查看错误",
-      "removeTitle": "移除插件",
-      "removeDesc": "移除该插件会同时删除它在 Motrix 中存储的数据。",
       "uninstallConfirmTitle": "确认卸载 {{name}}？",
       "uninstallConfirmDesc": "这将从 Motrix 中移除该插件及其存储的设置。",
       "operations": "操作",
       "operationsFailed": "操作界面加载失败，请重试。"
     },
     "permissions": {
-      "empty": "此插件未请求任何权限。",
-      "granted": "已授予",
-      "denied": "已拒绝"
+      "empty": "此插件未请求任何权限。"
     },
     "logs": {
       "verbose": "详细模式",
@@ -2694,13 +2468,11 @@
       "copy": "复制脱敏日志",
       "clear": "清空",
       "clearFailed": "无法清空日志，请重试。",
-      "output": "实时输出",
       "entryCount_other": "{{count}} 条日志",
       "empty": "暂无日志条目",
       "emptyHint": "插件产生的新活动会自动显示在这里。",
       "emptyFiltered": "当前级别下没有日志。"
     },
-    "lead": "为 Motrix 添加小功能。保留你信任的插件，关闭不再用的。",
     "search": "查找插件",
     "registry": {
       "availableTitle": "可安装的插件",
@@ -2727,7 +2499,6 @@
       "actionFailed": "操作未能完成。"
     },
     "searchNoMatch": "没有与「{{query}}」匹配的插件",
-    "clearSearch": "清除搜索",
     "tone": {
       "safe": "运行正常",
       "review": "需要确认",
@@ -2736,8 +2507,6 @@
     },
     "card": {
       "advancedDetails": "高级详情",
-      "commandsInvoked": "发起的命令调用：{{count}}",
-      "commandsServing": "接受的命令调用：{{count}}",
       "primaryAction": {
         "settings": "设置",
         "open": "打开",
@@ -3024,10 +2793,6 @@
     "disclaimer": {
       "title": "使用声明",
       "language": "语言",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "继续前，请阅读以下内容。",
       "body": "Motrix 仅提供下载管理功能，不提供、存储、托管或推荐任何下载内容。您应确保通过 Motrix 获取、使用或分享的内容已获得合法授权，并遵守适用的著作权及其他法律法规。因您下载、使用或分享内容产生的责任由您自行承担。点击「同意并继续」即表示您已阅读并理解本声明。",
       "highlights": {
@@ -3038,7 +2803,6 @@
       "localConsent": "您的选择将保存在本机。",
       "agree": "同意并继续",
       "quit": "退出",
-      "retry": "重试",
       "saveFailed": "未能保存同意记录，请检查磁盘空间后重试。"
     }
   },
@@ -3088,7 +2852,6 @@
     "signOut": "退出登录…",
     "back": "返回",
     "serverUnavailable": "暂时无法连接服务器。当前会话尚未退出。",
-    "retry": "重试",
     "actionFailed": "操作未完成，请检查连接后重试。",
     "clearTitle": "清空已停止的任务记录？",
     "clearDescription": "清除此对话框打开时已完成、失败或移除的任务记录，保留磁盘上的下载文件。",
@@ -3132,7 +2895,6 @@
     "fallback": "请求的文件夹不可用，正在显示 {{path}}。",
     "refreshAfterCreateFailed": "文件夹已创建，但未能刷新列表。",
     "unknownOutcome": "无法确认文件夹是否已创建。请先刷新检查，再在此处创建其他文件夹。",
-    "retry": "重试",
     "errors": {
       "invalidPath": "请输入有效的文件夹绝对路径。",
       "outsideRoots": "此文件夹不在允许的位置范围内。",
@@ -3202,7 +2964,6 @@
     "emptyFavorites": "暂无常用目录",
     "emptyRecent": "暂无最近记录",
     "loading": "正在加载目录…",
-    "retry": "重试",
     "limitHint": "最多可保存 {{count}} 个常用目录。",
     "pickerFailed": "无法打开文件夹选择器，请重试。",
     "close": "关闭",
@@ -3252,77 +3013,23 @@
     "stoppedSplit": "已停止的任务现按已完成和错误分类，已打开全部下载。",
     "invalidStatus": "下载分类无效，已打开全部下载。"
   },
-  "mediaMerge": {
-    "title": "合并音频和视频",
-    "description": "将视频画面与音频合为一个文件，无需重新编码。",
-    "videoInput": "视频文件",
-    "audioInput": "音频文件",
-    "output": "输出文件",
-    "provider": "插件",
-    "browse": "选择…",
-    "browseField": "选择{{field}}",
-    "required": "请选择文件或填写完整路径。",
-    "outputHint": "保存为 MP4 或 MKV，并使用新文件名。MP4 不兼容时可尝试 MKV。",
-    "noPlugin": "请安装并启用音视频合并扩展，并在“设置 → 集成 → 媒体工具”中配置 FFmpeg。",
-    "serverPaths": "选择 Motrix 服务器上的文件；不会上传本机文件。",
-    "start": "合并",
-    "running": "正在合并…",
-    "cancelling": "正在取消…",
-    "completed": "合并成功",
-    "cancelled": "已取消合并",
-    "failed": "合并失败",
-    "invalidSelection": "请选择两个已完成的单文件下载任务。",
-    "jobMissing": "此合并任务已不可用。",
-    "busy": "已有另一个合并任务正在运行。",
-    "pluginUnavailable": "音视频合并插件不可用。",
-    "absolutePaths": "请填写完整的文件绝对路径。",
-    "invalidFiles": "请选择两个非空媒体文件。",
-    "sameInput": "请选择两个不同的输入文件。",
-    "outputFormat": "输出文件名需以 .mp4 或 .mkv 结尾。",
-    "outputExists": "输出文件已存在，请使用新文件名。",
-    "invalidOutput": "插件未生成有效的输出文件。",
-    "again": "再次合并",
-    "pluginDisabled": "启用此扩展后即可合并文件。",
-    "choose": {
-      "videoInput": "选择视频",
-      "audioInput": "选择音频",
-      "output": "选择保存位置"
-    },
-    "hint": {
-      "videoInput": "提供合并后的画面",
-      "audioInput": "提供合并后的声音",
-      "output": "保存为 MP4 或 MKV"
-    },
-    "preserveOriginals": "无损合并，保留源文件",
-    "format": "输出格式"
-  },
   "legacyImport": {
     "navigation": "迁移",
-    "title": "迁移",
     "pausedDescription": "选择要导入的旧版任务，导入后不会自动下载。",
     "settingsTitle": "迁移",
     "settingsDescription": "导入 Motrix v1 的下载任务。",
     "settingsAction": "打开迁移",
     "pickSource": "选择 Motrix v1 的数据文件夹",
-    "source": "来源",
-    "changeSource": "更换文件夹…",
-    "noSource": "选择存放 Motrix v1 数据的文件夹",
-    "discovery": "找到 {{count}} 项下载任务",
     "preserveFiles": "已下载的文件保留在原来的位置。",
-    "chooseTasks": "选择任务",
     "skip": "暂不迁移",
     "skippedHint": "如需迁移，可前往“{{settings}} → {{advanced}}”。",
     "back": "返回",
     "loading": "正在查找旧版任务…",
     "empty": "此文件夹中没有可迁移的任务。",
-    "continueBefore": "继续下载前：",
-    "capabilityLimit": "此任务需要重新下载。请选择新的保存位置，以保留原文件。",
     "running": "Motrix v1 可能仍在运行，请退出旧版后重新检查。",
     "recheck": "重新检查",
     "search": "搜索下载任务",
-    "selectAll": "全选",
     "skipped": "已跳过 {{count}} 项",
-    "backupNote": "导入前会备份任务列表，已下载的文件保留在原处。",
     "backingUp": "正在备份任务列表…",
     "committing": "正在导入任务…",
     "progress": "迁移进度",
@@ -3331,8 +3038,6 @@
     "stopTitle": "停止迁移？",
     "stopDescription": "已导入的任务会保留，剩余任务可以稍后再导入。",
     "resultTitle": "迁移完成",
-    "importedCount": "已导入 {{count}} 项任务",
-    "resultDescription": "已导入的任务可在“下载”中查看。",
     "details": "查看明细",
     "exportReport": "保存报告…",
     "retry": "迁移剩余任务",
@@ -3419,16 +3124,7 @@
     "trackersReadOnly": "此任务沿用旧版的 Tracker，暂不支持修改。",
     "page": {
       "stepsLabel": "迁移步骤",
-      "steps": {
-        "select": "选择任务",
-        "import": "导入任务",
-        "result": "查看结果"
-      },
-      "foundSummary": "任务类型",
-      "selectionSummary": "已选择",
       "resultSummary": "迁移结果",
-      "countUnit": "项",
-      "notImported": "尚未导入",
       "skippedSummary": "已跳过",
       "types": {
         "http": "链接",
@@ -3437,28 +3133,18 @@
         "unknown": "其他"
       },
       "pathUnavailable": "下载位置未知",
-      "filesStayTitle": "文件保留在原处",
-      "filesStayDescription": "迁移不会移动或删除已下载的文件。",
-      "nextTitle": "仅迁移下载任务",
-      "nextDescription": "应用设置保持不变。",
       "footerNote": "迁移后，任务将保持暂停。",
-      "discoveryDescription": "选择要保留的任务。部分任务需要重新下载，或先检查已有文件。",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "选择要添加到 Motrix 的下载任务。",
       "selectionTitle": "选择要迁移的内容",
       "searchEmpty": "没有找到匹配的任务。",
       "resultEmptyTitle": "没有新增任务",
       "resultEmptyDescription": "展开明细，查看每项任务未导入的原因。",
-      "resultIncompleteDescription": "已导入的任务会保留。查看明细后，可重试剩余任务。",
-      "resultStoppedDescription": "已导入的任务会保留，你可以继续导入剩余任务。",
       "outcomes": {
         "imported": "已导入",
         "skipped": "已跳过",
         "failed": "导入失败",
         "unprocessed": "尚未导入"
       },
-      "sourceDescription": "来源：{{name}}",
       "assistantTitle": "迁移助手",
       "backToSource": "返回来源",
       "continue": "继续",
@@ -3480,29 +3166,14 @@
       },
       "sourceTitle": "从哪里迁移？",
       "sourceIntroduction": "将旧版 Motrix 的下载任务导入到这里。接下来，你可以选择要迁移的内容，已下载的文件会保留在原处。",
-      "sourceKind": "旧版下载任务",
-      "sourceHelp": "选择 Motrix v1 使用的数据文件夹。已下载的文件会保留在原处。",
       "noSourceDescription": "没有找到旧版 Motrix 的下载任务。你可以选择其他位置继续查找。",
       "progressTitle": "正在迁移下载任务",
-      "progressDescription": "正在备份任务列表，并将任务添加到 Motrix。",
       "selectGroup": "选择{{name}}",
-      "phases": {
-        "discovery": "选择来源",
-        "selection": "选择内容",
-        "progress": "正在迁移",
-        "result": "迁移结果"
-      },
       "groups": {
         "http": "链接下载",
         "bt": "种子下载",
         "magnet": "磁力链接",
         "unknown": "其他任务"
-      },
-      "groupDescriptions": {
-        "http": "需要重新下载",
-        "bt": "继续前会检查已有文件",
-        "magnet": "需要原种子文件",
-        "unknown": "查看任务信息"
       },
       "groupCount_other": "{{count}} 项",
       "selectedNote_other": "已选择 {{count}} 项任务。迁移后任务保持暂停，已下载的文件保留在原处。",
@@ -3600,7 +3271,6 @@
     "pieceLength": "分块大小",
     "pieceAuto": "自动",
     "hashing": "正在计算哈希…",
-    "resultName": "名称",
     "resultSize": "大小",
     "resultInfoHash": "Info 哈希",
     "saveFile": "保存 .torrent",

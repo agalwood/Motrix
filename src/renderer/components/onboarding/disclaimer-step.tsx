@@ -109,9 +109,7 @@ export function DisclaimerStep() {
           data-testid="disclaimer-agree"
           className="w-full rounded-lg"
         >
-          {failed
-            ? t('onboarding.disclaimer.retry')
-            : t('onboarding.disclaimer.agree')}
+          {failed ? t('common.retry') : t('onboarding.disclaimer.agree')}
         </Button>
 
         <Button

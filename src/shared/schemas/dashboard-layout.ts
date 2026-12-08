@@ -1,7 +1,3 @@
-import type {
-  DashboardLayoutSettings,
-  DashboardTileLayout,
-} from '@shared/types/settings'
 import { z } from 'zod'
 
 export const DASHBOARD_COLUMNS = 4
@@ -32,9 +28,20 @@ export const dashboardTileHeightSchema = z.union([
   z.literal(3),
 ])
 
-function isInsideDashboard(
-  tile: Pick<DashboardTileLayout, 'x' | 'y' | 'w' | 'h'>
-): boolean {
+export type DashboardTileId = z.infer<typeof dashboardTileIdSchema>
+export type DashboardTileWidth = z.infer<typeof dashboardTileWidthSchema>
+export type DashboardTileHeight = z.infer<typeof dashboardTileHeightSchema>
+export interface DashboardTileSpan {
+  w: DashboardTileWidth
+  h: DashboardTileHeight
+}
+
+function isInsideDashboard(tile: {
+  x: number
+  y: number
+  w: DashboardTileWidth
+  h: DashboardTileHeight
+}): boolean {
   return (
     tile.x + tile.w <= DASHBOARD_COLUMNS && tile.y + tile.h <= DASHBOARD_ROWS
   )
@@ -52,6 +59,13 @@ export const dashboardTileLayoutSchema = z
   .refine(isInsideDashboard, {
     message: 'Dashboard tile exceeds the fixed canvas',
   })
+
+export type DashboardTileLayout = z.infer<typeof dashboardTileLayoutSchema>
+export interface DashboardLayoutSettings {
+  version: 1
+  columns: 4
+  tiles: DashboardTileLayout[]
+}
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayoutSettings = {
   version: 1,

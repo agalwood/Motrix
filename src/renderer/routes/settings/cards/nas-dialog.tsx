@@ -1,9 +1,10 @@
 import { CopyButton } from '@renderer/components/desktop-kit/copy-button'
+import { SettingsDialogShell } from '@renderer/components/settings-kit/settings-dialog-shell'
+import { SettingsSwitchField } from '@renderer/components/settings-kit/settings-fields'
 import {
   useSettingsForm,
   useSettingsSubmit,
 } from '@renderer/components/settings-kit/use-settings-form'
-import { SettingsLoadStatus } from '@renderer/components/settings-kit/use-settings-load'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -15,7 +16,6 @@ import {
   DialogTitle,
 } from '@renderer/components/ui/dialog'
 import {
-  Form,
   FormControl,
   FormDescription,
   FormField,
@@ -24,12 +24,6 @@ import {
   FormMessage,
 } from '@renderer/components/ui/form'
 import { Input } from '@renderer/components/ui/input'
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaViewport,
-  ScrollBar,
-} from '@renderer/components/ui/scroll-area'
 import { Separator } from '@renderer/components/ui/separator'
 import { Switch } from '@renderer/components/ui/switch'
 import { Textarea } from '@renderer/components/ui/textarea'
@@ -192,7 +186,6 @@ function NasDialogForm({ open, onClose, labelKey }: SettingsCardDialogProps) {
     const current = ++generation.current
     saving.current = true
     setError(null)
-    // Package grants are host-owned configuration, not generic app preferences.
     try {
       const result = nasSettingsResultSchema.parse(
         await transport.invoke(Commands.SaveNasSettings, {
@@ -220,323 +213,240 @@ function NasDialogForm({ open, onClose, labelKey }: SettingsCardDialogProps) {
   try {
     cliAddress = `${new URL(activeOperator).origin}/motrix/client`
   } catch {
-    /* The form can repair an invalid legacy URL. */
+    /* 表单可修复旧版非法 URL */
   }
 
   return (
-    <Dialog
+    <SettingsDialogShell
       open={open}
-      onOpenChange={(value, details) => {
-        if (!value) {
-          if (busy) details.cancel()
-          else onClose()
-        }
-      }}
-    >
-      <DialogContent
-        className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-[700px]"
-        initialFocus={false}
-      >
-        <DialogHeader className="shrink-0 px-6 pt-6">
-          <DialogTitle>{t(labelKey)}</DialogTitle>
-          <DialogDescription>{t('settings.nas.description')}</DialogDescription>
-        </DialogHeader>
-        <ScrollArea className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <ScrollAreaViewport
-            tabIndex={-1}
-            className="min-h-0 flex-1 overscroll-contain"
-          >
-            <ScrollAreaContent
-              className="space-y-4 px-6 py-4"
-              style={{ minWidth: '100%' }}
+      onClose={onClose}
+      title={t(labelKey)}
+      description={t('settings.nas.description')}
+      form={form}
+      load={{ ...load, retry: refresh }}
+      onSubmit={submit}
+      busy={busy}
+      disabled={!load.ready || busy}
+      saveDisabled={!load.ready || busy || error === 'conflict'}
+      cancelLabel={t('common.close')}
+      scrollContentClassName="space-y-4 px-6 py-4"
+      fieldsetClassName="min-w-0 space-y-5"
+      beforeForm={
+        <>
+          <p className="text-xs text-muted-foreground">
+            {t('settings.nas.account', { username })}
+          </p>
+          {view?.restartRequired && (
+            <Alert>
+              <AlertDescription>
+                {t('settings.nas.restartRequired')}
+              </AlertDescription>
+            </Alert>
+          )}
+        </>
+      }
+      afterForm={
+        <>
+          {view && !foldersOnly && (
+            <section
+              className="space-y-3 border-t pt-4"
+              aria-label={t('settings.nas.activeConnections')}
             >
-              <SettingsLoadStatus {...load} retry={refresh} />
+              <h3 className="text-sm font-semibold">
+                {t('settings.nas.activeConnections')}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                {t('settings.nas.account', { username })}
+                {t('settings.nas.sessionHint')}
               </p>
-              {view?.restartRequired && (
-                <Alert>
-                  <AlertDescription>
-                    {t('settings.nas.restartRequired')}
-                  </AlertDescription>
-                </Alert>
+              <ConnectionAddress
+                label={t('settings.nas.cliAddress')}
+                value={cliAddress}
+              />
+              {view.active.extensionUrl && (
+                <ConnectionAddress
+                  label={t('settings.nas.extensionAddress')}
+                  value={view.active.extensionUrl}
+                />
               )}
-              <Form {...form}>
-                <form noValidate onSubmit={submit}>
-                  <fieldset
-                    className="min-w-0 space-y-5"
-                    disabled={!load.ready || busy}
-                    inert={!load.ready || busy}
-                  >
-                    <section
-                      className="space-y-3"
-                      aria-label={t('settings.nas.roots')}
-                    >
-                      {!foldersOnly && (
-                        <h3 className="text-sm font-semibold">
-                          {t('settings.nas.roots')}
-                        </h3>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        {t('settings.nas.rootsHint')}
-                      </p>
-                      <FormField
-                        control={form.control}
-                        name="roots"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="sr-only">
-                              {t('settings.nas.roots')}
-                            </FormLabel>
-                            <FormControl>
-                              <Textarea
-                                ref={field.ref}
-                                name={field.name}
-                                onBlur={field.onBlur}
-                                rows={3}
-                                spellCheck={false}
-                                value={rootsText}
-                                placeholder="/volume1/motrix"
-                                onChange={(event) => {
-                                  setRootsText(event.target.value)
-                                  field.onChange(
-                                    event.target.value
-                                      .split(/\r?\n/)
-                                      .map((value) =>
-                                        value.trim().replace(/\/+$/, '')
-                                      )
-                                      .filter(Boolean)
-                                  )
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage className="text-xs" />
-                          </FormItem>
-                        )}
-                      />
-                    </section>
-                    {!foldersOnly && (
-                      <>
-                        <Separator />
-                        <FormField
-                          control={form.control}
-                          name="extensionUrl"
-                          render={({ field }) => (
-                            <FormItem className="flex items-start justify-between gap-4">
-                              <div className="space-y-1">
-                                <FormLabel>
-                                  {t('settings.nas.extensionEnabled')}
-                                </FormLabel>
-                                <FormDescription className="text-xs">
-                                  {t('settings.nas.extensionHint')}
-                                </FormDescription>
-                              </div>
-                              <FormControl>
-                                <Switch
-                                  checked={Boolean(field.value)}
-                                  onCheckedChange={(enabled) => {
-                                    if (!enabled) {
-                                      field.onChange('')
-                                      return
-                                    }
-                                    let urls: ReturnType<
-                                      typeof synologyConnectionUrls
-                                    >
-                                    try {
-                                      const origin = new URL(
-                                        form.getValues('operatorUrl') ||
-                                          location.origin
-                                      ).origin
-                                      urls = synologyConnectionUrls(origin)
-                                    } catch {
-                                      form.setError('operatorUrl', {
-                                        message: t(
-                                          'settings.nas.errors.invalid'
-                                        ),
-                                      })
-                                      return
-                                    }
-                                    if (!form.getValues('operatorUrl'))
-                                      form.setValue(
-                                        'operatorUrl',
-                                        urls.operatorUrl,
-                                        { shouldDirty: true }
-                                      )
-                                    field.onChange(
-                                      enabled ? urls.extensionUrl : ''
-                                    )
-                                  }}
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="operatorUrl"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>
-                                {t('settings.nas.webAddress')}
-                              </FormLabel>
-                              <FormControl>
-                                <Input {...field} spellCheck={false} />
-                              </FormControl>
-                              <FormDescription className="text-xs">
-                                {t('settings.nas.webAddressHint')}
-                              </FormDescription>
-                              <FormMessage className="text-xs" />
-                            </FormItem>
-                          )}
-                        />
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={applyCurrentAddress}
-                        >
-                          {t('settings.nas.useCurrentAddress')}
-                        </Button>
-                        {extensionUrl && (
-                          <FormField
-                            control={form.control}
-                            name="extensionUrl"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>
-                                  {t('settings.nas.extensionAddress')}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input {...field} spellCheck={false} />
-                                </FormControl>
-                                <FormMessage className="text-xs" />
-                              </FormItem>
-                            )}
-                          />
-                        )}
-                        <FormField
-                          control={form.control}
-                          name="allowHttp"
-                          render={({ field }) => (
-                            <FormItem className="flex items-start justify-between gap-4">
-                              <div className="space-y-1">
-                                <FormLabel>
-                                  {t('settings.nas.allowHttp')}
-                                </FormLabel>
-                                <FormDescription className="text-xs">
-                                  {t('settings.nas.allowHttpHint')}
-                                </FormDescription>
-                              </div>
-                              <FormControl>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="clientPort"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>
-                                {t('settings.nas.clientPort')}
-                              </FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  min={1024}
-                                  max={65535}
-                                  {...field}
-                                  onChange={(event) =>
-                                    field.onChange(Number(event.target.value))
-                                  }
-                                />
-                              </FormControl>
-                              <FormDescription className="text-xs">
-                                {t('settings.nas.clientPortHint')}
-                              </FormDescription>
-                              <FormMessage className="text-xs" />
-                            </FormItem>
-                          )}
-                        />
-                      </>
-                    )}
-                  </fieldset>
-                </form>
-              </Form>
-              {view && !foldersOnly && (
-                <section
-                  className="space-y-3 border-t pt-4"
-                  aria-label={t('settings.nas.activeConnections')}
+            </section>
+          )}
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {t(`settings.nas.errors.${error}`)}
+              </AlertDescription>
+              {error === 'conflict' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void refresh()}
                 >
-                  <h3 className="text-sm font-semibold">
-                    {t('settings.nas.activeConnections')}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {t('settings.nas.sessionHint')}
-                  </p>
-                  <ConnectionAddress
-                    label={t('settings.nas.cliAddress')}
-                    value={cliAddress}
+                  {t('common.retry')}
+                </Button>
+              )}
+            </Alert>
+          )}
+        </>
+      }
+    >
+      <section className="space-y-3" aria-label={t('settings.nas.roots')}>
+        {!foldersOnly && (
+          <h3 className="text-sm font-semibold">{t('settings.nas.roots')}</h3>
+        )}
+        <p className="text-xs text-muted-foreground">
+          {t('settings.nas.rootsHint')}
+        </p>
+        <FormField
+          control={form.control}
+          name="roots"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="sr-only">
+                {t('settings.nas.roots')}
+              </FormLabel>
+              <FormControl>
+                <Textarea
+                  ref={field.ref}
+                  name={field.name}
+                  onBlur={field.onBlur}
+                  rows={3}
+                  spellCheck={false}
+                  value={rootsText}
+                  placeholder="/volume1/motrix"
+                  onChange={(event) => {
+                    setRootsText(event.target.value)
+                    field.onChange(
+                      event.target.value
+                        .split(/\r?\n/)
+                        .map((value) => value.trim().replace(/\/+$/, ''))
+                        .filter(Boolean)
+                    )
+                  }}
+                />
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )}
+        />
+      </section>
+      {!foldersOnly && (
+        <>
+          <Separator />
+          <FormField
+            control={form.control}
+            name="extensionUrl"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <FormLabel>{t('settings.nas.extensionEnabled')}</FormLabel>
+                  <FormDescription className="text-xs">
+                    {t('settings.nas.extensionHint')}
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={Boolean(field.value)}
+                    onCheckedChange={(enabled) => {
+                      if (!enabled) {
+                        field.onChange('')
+                        return
+                      }
+                      let urls: ReturnType<typeof synologyConnectionUrls>
+                      try {
+                        const origin = new URL(
+                          form.getValues('operatorUrl') || location.origin
+                        ).origin
+                        urls = synologyConnectionUrls(origin)
+                      } catch {
+                        form.setError('operatorUrl', {
+                          message: t('settings.nas.errors.invalid'),
+                        })
+                        return
+                      }
+                      if (!form.getValues('operatorUrl'))
+                        form.setValue('operatorUrl', urls.operatorUrl, {
+                          shouldDirty: true,
+                        })
+                      field.onChange(enabled ? urls.extensionUrl : '')
+                    }}
                   />
-                  {view.active.extensionUrl && (
-                    <ConnectionAddress
-                      label={t('settings.nas.extensionAddress')}
-                      value={view.active.extensionUrl}
-                    />
-                  )}
-                </section>
-              )}
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {t(`settings.nas.errors.${error}`)}
-                  </AlertDescription>
-                  {error === 'conflict' && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void refresh()}
-                    >
-                      {t('common.retry')}
-                    </Button>
-                  )}
-                </Alert>
-              )}
-              {form.formState.errors.root?.save && (
-                <p role="alert" className="text-xs text-destructive">
-                  {form.formState.errors.root.save.message}
-                </p>
-              )}
-            </ScrollAreaContent>
-          </ScrollAreaViewport>
-          <ScrollBar />
-        </ScrollArea>
-        <DialogFooter className="shrink-0 border-t border-border px-6 py-4">
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="operatorUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('settings.nas.webAddress')}</FormLabel>
+                <FormControl>
+                  <Input {...field} spellCheck={false} />
+                </FormControl>
+                <FormDescription className="text-xs">
+                  {t('settings.nas.webAddressHint')}
+                </FormDescription>
+                <FormMessage className="text-xs" />
+              </FormItem>
+            )}
+          />
           <Button
             type="button"
             size="sm"
             variant="outline"
-            disabled={busy}
-            onClick={onClose}
+            onClick={applyCurrentAddress}
           >
-            {t('common.close')}
+            {t('settings.nas.useCurrentAddress')}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!load.ready || busy || error === 'conflict'}
-            onClick={submit}
-          >
-            {t('common.save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          {extensionUrl && (
+            <FormField
+              control={form.control}
+              name="extensionUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('settings.nas.extensionAddress')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} spellCheck={false} />
+                  </FormControl>
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              )}
+            />
+          )}
+          <SettingsSwitchField
+            control={form.control}
+            name="allowHttp"
+            label={t('settings.nas.allowHttp')}
+            description={t('settings.nas.allowHttpHint')}
+          />
+          <FormField
+            control={form.control}
+            name="clientPort"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('settings.nas.clientPort')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={1024}
+                    max={65535}
+                    {...field}
+                    onChange={(event) =>
+                      field.onChange(Number(event.target.value))
+                    }
+                  />
+                </FormControl>
+                <FormDescription className="text-xs">
+                  {t('settings.nas.clientPortHint')}
+                </FormDescription>
+                <FormMessage className="text-xs" />
+              </FormItem>
+            )}
+          />
+        </>
+      )}
+    </SettingsDialogShell>
   )
 }
 
