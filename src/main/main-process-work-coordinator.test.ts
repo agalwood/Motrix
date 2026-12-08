@@ -283,7 +283,7 @@ describe('MainProcessWorkCoordinator', () => {
       'await sessionManager.recoverLegacyTaskLost',
       restore
     )
-    const notification = source.indexOf('adapter.onDownloadComplete(')
+    const notification = source.indexOf('bindEngineCompletionAndPolling(')
     const autoSave = source.indexOf(
       'sessionManager.startAutoSave(',
       notification
@@ -311,16 +311,27 @@ describe('MainProcessWorkCoordinator', () => {
   })
 
   it('anchors an authoritative reconnect poll before recording its samples', () => {
-    const source = readFileSync(
+    const mainSource = readFileSync(
       path.resolve(process.cwd(), 'src/main/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    expect(mainSource).toContain('createPolledTasksHandler({')
+    expect(mainSource).toContain('recordAuthoritativeReconnectAnchors(')
+    expect(mainSource).toContain('recordSamples(tasks)')
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     const reconnectAnchor = source.indexOf(
-      'recordAuthoritativeReconnectAnchors(',
+      'recordAuthoritativeReconnectAnchors?.(tasks)',
       handler
     )
-    const samples = source.indexOf('recordSamples(tasks)', reconnectAnchor)
+    const samples = source.indexOf('recordSamples?.(tasks)', reconnectAnchor)
 
     expect(handler).toBeGreaterThan(-1)
     expect(reconnectAnchor).toBeGreaterThan(handler)
@@ -328,11 +339,20 @@ describe('MainProcessWorkCoordinator', () => {
   })
 
   it('rejects retired engine ownership before orphan adoption', () => {
-    const source = readFileSync(
+    const mainSource = readFileSync(
       path.resolve(process.cwd(), 'src/main/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    expect(mainSource).toContain('createPolledTasksHandler({')
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     const retiredGate = source.indexOf(
       'taskManager.isEngineTaskIdRetired(raw.gid)',
       handler
@@ -345,33 +365,44 @@ describe('MainProcessWorkCoordinator', () => {
   })
 
   it('persists an engine-discovered parent before Activity samples and publication', () => {
-    const source = readFileSync(
+    const mainSource = readFileSync(
       path.resolve(process.cwd(), 'src/main/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    expect(mainSource).toContain(
+      'taskInspectorActivityRuntime.parentTaskCreated('
+    )
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     const discoveredTask = source.indexOf(
       'const discoveredTask: DownloadTask =',
       handler
     )
-    const persistParent = source.indexOf(
-      'persistTask(discoveredTask)',
+    const parentBarrier = source.indexOf(
+      'await createParent(discoveredTask',
       discoveredTask
     )
-    const parentBarrier = source.indexOf(
-      'taskInspectorActivityRuntime.parentTaskCreated(',
-      persistParent
+    const persistParent = source.indexOf(
+      'persistTask(discoveredTask)',
+      parentBarrier
     )
     const publish = source.indexOf(
       'taskManager.set(id, discoveredTask)',
-      parentBarrier
+      persistParent
     )
-    const samples = source.indexOf('recordSamples(tasks)', publish)
+    const samples = source.indexOf('recordSamples?.(tasks)', publish)
 
     expect(discoveredTask).toBeGreaterThan(handler)
-    expect(persistParent).toBeGreaterThan(discoveredTask)
-    expect(parentBarrier).toBeGreaterThan(persistParent)
-    expect(publish).toBeGreaterThan(parentBarrier)
+    expect(parentBarrier).toBeGreaterThan(discoveredTask)
+    expect(persistParent).toBeGreaterThan(parentBarrier)
+    expect(publish).toBeGreaterThan(persistParent)
     expect(samples).toBeGreaterThan(publish)
   })
 

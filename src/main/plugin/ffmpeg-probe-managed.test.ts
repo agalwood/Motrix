@@ -19,7 +19,7 @@ vi.mock('@core/ffmpeg/verified-install', async (importOriginal) => ({
   resolveManagedFfmpegCandidate: guards.candidate,
   verifyLegacyMacFfmpeg: guards.legacy,
 }))
-vi.mock('./ffmpeg-macos-trust', () => ({
+vi.mock('@core/ffmpeg/ffmpeg-macos-trust', () => ({
   verifyMacFfmpegTrust: guards.systemTrust,
   verifyMacFfmpegBinaryTrust: guards.binaryTrust,
 }))

@@ -1,6 +1,6 @@
 import type { EngineAdapter } from '@core/engine/engine-adapter'
+import { createGetEngineTaskOptionsHandler } from '@core/engine/get-engine-task-options'
 import { describe, expect, it, vi } from 'vitest'
-import { createGetEngineTaskOptionsHandler } from './get-engine-task-options'
 
 describe('getEngineTaskOptions handler', () => {
   it('delegates to adapter.getEngineTaskOptions', async () => {

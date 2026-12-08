@@ -1,11 +1,11 @@
+import {
+  createSetSelectedFilesHandler,
+  formatRange,
+} from '@core/task/set-selected-files'
 import { AppError } from '@shared/errors'
 import { Events } from '@shared/protocol/events'
 import { TaskStatus, TaskType, TransitionPhase } from '@shared/types/task'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  createSetSelectedFilesHandler,
-  formatRange,
-} from './set-selected-files'
 
 const mkTask = () => ({
   id: 't1',
