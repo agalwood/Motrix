@@ -72,6 +72,28 @@ function makeLister(
 }
 
 describe('public format extraction', () => {
+  it('lists complete Twitter MP4 variants when the extractor omits codec names', () => {
+    const mp4 = {
+      format_id: 'http-832',
+      protocol: 'https',
+      url: 'https://video.twimg.com/ext_tw_video/123/pu/vid/640x360/film.mp4',
+      ext: 'mp4',
+      height: 360,
+    }
+    const formats = [
+      mp4,
+      { ...mp4, height: 480, has_drm: true },
+      { ...mp4, height: 720, acodec: 'none' },
+      { ...mp4, height: 1080, protocol: 'm3u8_native' },
+    ]
+    expect(
+      parseFormatEntries({ extractor_key: 'Twitter', formats }, false)
+    ).toEqual([
+      { key: '360p', kind: 'video', label: '360p', height: 360, ext: 'mp4' },
+    ])
+    expect(parseFormatEntries({ formats }, false)).toEqual([])
+  })
+
   it('checks and executes the same canonical URL authority', async () => {
     const child = spawnResult(info)
     const isMediaSite = vi.fn(
