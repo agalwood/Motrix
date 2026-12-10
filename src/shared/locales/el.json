@@ -3241,7 +3241,7 @@
     "disabled": "Enable this plugin to use its operations.",
     "blocked": "This plugin is blocked or its permissions are changing.",
     "unsupported": "This host does not support the operation requirements.",
-    "ffmpeg": "Configure FFmpeg in Settings → Integration → Media Tools.",
+    "ffmpeg": "Το FFmpeg δεν είναι διαθέσιμο. Εγκαταστήστε το ή επιλέξτε ένα υπάρχον αντίγραφο.",
     "busy": "Another operation is using these resources. Try again after it finishes.",
     "unavailable": "This operation is unavailable.",
     "draftExpired": "This selection expired. Reopen the operation and select the files again.",
