@@ -16,6 +16,7 @@ import {
   parseSha256Sums,
   resolveExtractCommand,
   resolveHostKey,
+  resolveTarCommand,
   run,
   runWriteLock,
   selectKeys,
@@ -606,24 +607,89 @@ describe('runWriteLock', () => {
 
 // A1 — GNU tar (Linux) cannot read a .zip, so extraction must dispatch by
 // extension: .zip prefers unzip (falls back to tar only when unzip is absent),
-// .tar.gz always uses `tar -xzf`.
+// .tar.gz always uses `tar -xzf`. On Windows, prefer `%SystemRoot%\System32\tar.exe`
+// so Git for Windows bash does not shadow it with MSYS GNU tar.
+describe('resolveTarCommand', () => {
+  it('returns bare tar on non-Windows platforms', () => {
+    expect(resolveTarCommand({ platform: 'linux' })).toBe('tar')
+    expect(resolveTarCommand({ platform: 'darwin' })).toBe('tar')
+  })
+
+  it('prefers System32 tar.exe on Windows when present', () => {
+    expect(
+      resolveTarCommand({
+        platform: 'win32',
+        systemRoot: 'C:\\Windows',
+        fileExists: (p: string) => p === 'C:\\Windows\\System32\\tar.exe',
+      })
+    ).toBe('C:\\Windows\\System32\\tar.exe')
+    expect(
+      resolveTarCommand({
+        platform: 'win32',
+        systemRoot: 'D:\\Win',
+        fileExists: (p: string) => p === 'D:\\Win\\System32\\tar.exe',
+      })
+    ).toBe('D:\\Win\\System32\\tar.exe')
+  })
+
+  it('falls back to bare tar on Windows if System32 tar.exe is absent', () => {
+    expect(
+      resolveTarCommand({
+        platform: 'win32',
+        systemRoot: 'C:\\Windows',
+        fileExists: () => false,
+      })
+    ).toBe('tar')
+  })
+})
+
 describe('resolveExtractCommand', () => {
   it('uses unzip -o for .zip when unzip is available', () => {
     expect(
-      resolveExtractCommand('/w/a.zip', '/dest', { unzipAvailable: true })
+      resolveExtractCommand('/w/a.zip', '/dest', {
+        unzipAvailable: true,
+        platform: 'linux',
+      })
     ).toEqual({ command: 'unzip', args: ['-o', '/w/a.zip', '-d', '/dest'] })
   })
 
   it('falls back to tar -xf for .zip when unzip is unavailable', () => {
     expect(
-      resolveExtractCommand('/w/a.zip', '/dest', { unzipAvailable: false })
+      resolveExtractCommand('/w/a.zip', '/dest', {
+        unzipAvailable: false,
+        platform: 'linux',
+      })
     ).toEqual({ command: 'tar', args: ['-xf', '/w/a.zip', '-C', '/dest'] })
   })
 
   it('uses tar -xzf for .tar.gz regardless of unzip', () => {
     expect(
-      resolveExtractCommand('/w/a.tar.gz', '/dest', { unzipAvailable: true })
+      resolveExtractCommand('/w/a.tar.gz', '/dest', {
+        unzipAvailable: true,
+        platform: 'linux',
+      })
     ).toEqual({ command: 'tar', args: ['-xzf', '/w/a.tar.gz', '-C', '/dest'] })
+  })
+
+  it('uses Windows System32 tar.exe for .zip and .tar.gz on win32', () => {
+    const winOpts = {
+      unzipAvailable: false,
+      platform: 'win32',
+      systemRoot: 'C:\\Windows',
+      fileExists: (p: string) => p === 'C:\\Windows\\System32\\tar.exe',
+    }
+    expect(
+      resolveExtractCommand('C:\\temp\\a.zip', 'C:\\temp', winOpts)
+    ).toEqual({
+      command: 'C:\\Windows\\System32\\tar.exe',
+      args: ['-xf', 'C:\\temp\\a.zip', '-C', 'C:\\temp'],
+    })
+    expect(
+      resolveExtractCommand('C:\\temp\\a.tar.gz', 'C:\\temp', winOpts)
+    ).toEqual({
+      command: 'C:\\Windows\\System32\\tar.exe',
+      args: ['-xzf', 'C:\\temp\\a.tar.gz', '-C', 'C:\\temp'],
+    })
   })
 })
 
@@ -654,6 +720,7 @@ describe('extractArchive (spawn dispatch)', () => {
     await extractArchive('/w/a.zip', '/dest', {
       spawn: fakeSpawn(calls),
       unzipAvailable: true,
+      platform: 'linux',
     })
     expect(calls[0].command).toBe('unzip')
   })
@@ -663,10 +730,26 @@ describe('extractArchive (spawn dispatch)', () => {
     await extractArchive('/w/a.tar.gz', '/dest', {
       spawn: fakeSpawn(calls),
       unzipAvailable: true,
+      platform: 'linux',
     })
     expect(calls[0]).toEqual({
       command: 'tar',
       args: ['-xzf', '/w/a.tar.gz', '-C', '/dest'],
+    })
+  })
+
+  it('spawns Windows System32 tar.exe for .zip on win32 when unzip is absent', async () => {
+    const calls: { command: string; args: string[] }[] = []
+    await extractArchive('C:\\temp\\a.zip', 'C:\\temp', {
+      spawn: fakeSpawn(calls),
+      unzipAvailable: false,
+      platform: 'win32',
+      systemRoot: 'C:\\Windows',
+      fileExists: (p: string) => p === 'C:\\Windows\\System32\\tar.exe',
+    })
+    expect(calls[0]).toEqual({
+      command: 'C:\\Windows\\System32\\tar.exe',
+      args: ['-xf', 'C:\\temp\\a.zip', '-C', 'C:\\temp'],
     })
   })
 
@@ -676,6 +759,7 @@ describe('extractArchive (spawn dispatch)', () => {
       extractArchive('/w/a.tar.gz', '/dest', {
         spawn: fakeSpawn(calls, 1),
         unzipAvailable: false,
+        platform: 'linux',
       })
     ).rejects.toThrow(/tar exited 1/)
   })
