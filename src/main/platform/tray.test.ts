@@ -525,29 +525,36 @@ describe('setupTray', () => {
     handle.destroy()
   })
 
-  it('opens the menu without toggling the window on Windows right click', async () => {
+  it('binds the native context menu on Windows and updates it when rebuilt', async () => {
     Object.defineProperty(process, 'platform', { value: 'win32' })
-
-    const handle = setupTray(createDeps())
-
-    await vi.waitFor(() => {
-      expect(trayInstance.on).toHaveBeenCalledWith(
-        'right-click',
-        expect.any(Function)
-      )
+    let rebuiltListener: ((menu: unknown) => void) | undefined
+    const deps = createDeps()
+    deps.menuManager.onTrayRebuilt = vi.fn((listener) => {
+      rebuiltListener = listener as (menu: unknown) => void
+      return vi.fn()
     })
 
-    getTrayHandler('right-click')()
+    const handle = setupTray(deps)
 
-    expect(trayInstance.popUpContextMenu).toHaveBeenCalledExactlyOnceWith(
-      trayMenu
+    await vi.waitFor(() => {
+      expect(trayInstance.setContextMenu).toHaveBeenCalledWith(trayMenu)
+    })
+
+    expect(trayInstance.on).not.toHaveBeenCalledWith(
+      'right-click',
+      expect.any(Function)
     )
+    expect(trayInstance.popUpContextMenu).not.toHaveBeenCalled()
+
+    const rebuiltMenu = { kind: 'rebuilt-tray-menu' }
+    rebuiltListener?.(rebuiltMenu)
+    expect(trayInstance.setContextMenu).toHaveBeenLastCalledWith(rebuiltMenu)
     expect(toggleMainWindow).not.toHaveBeenCalled()
 
     handle.destroy()
   })
 
-  it('opens the tray menu on macOS click', async () => {
+  it('opens the tray menu on macOS click and right-click without binding setContextMenu', async () => {
     Object.defineProperty(process, 'platform', { value: 'darwin' })
 
     const handle = setupTray(createDeps())
@@ -560,10 +567,11 @@ describe('setupTray', () => {
     })
 
     getTrayHandler('click')()
+    getTrayHandler('right-click')()
 
-    expect(trayInstance.popUpContextMenu).toHaveBeenCalledExactlyOnceWith(
-      trayMenu
-    )
+    expect(trayInstance.setContextMenu).not.toHaveBeenCalled()
+    expect(trayInstance.popUpContextMenu).toHaveBeenCalledTimes(2)
+    expect(trayInstance.popUpContextMenu).toHaveBeenCalledWith(trayMenu)
     expect(toggleMainWindow).not.toHaveBeenCalled()
 
     handle.destroy()
