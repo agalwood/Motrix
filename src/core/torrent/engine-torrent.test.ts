@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { BDictionary, type BInput, decode, encode } from '@motrix/torrent'
+import { sha1 } from '@noble/hashes/legacy.js'
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { ErrorCode } from '@shared/errors'
 import {
   parseEngineTorrent,
@@ -110,6 +113,86 @@ describe('current engine torrent capability projection', () => {
       },
     })
     await expect(parseEngineTorrent(bytes)).rejects.toBeInstanceOf(
+      UnsupportedTorrentError
+    )
+  })
+
+  it('accepts hybrid magnet metadata without top-level piece layers and preserves exact hashes', async () => {
+    const pieceLength = 65536
+    const length = 131072
+    const piecesRoot = new Uint8Array(32).fill(0x5a)
+    const infoInput: BInput = {
+      'file tree': {
+        'win10.iso': {
+          '': {
+            length,
+            'pieces root': piecesRoot,
+          },
+        },
+      },
+      length,
+      'meta version': 2,
+      name: 'win10.iso',
+      'piece length': pieceLength,
+      pieces: new Uint8Array(40).fill(0x3c),
+    }
+    const infoBytes = encode(infoInput)
+    const magnetSaved = encode({
+      announce: 'http://tracker.example/announce',
+      info: infoInput,
+    })
+    const snapshot = magnetSaved.slice()
+
+    const parsed = await parseEngineTorrent(magnetSaved)
+    expect(parsed.identity).toEqual({
+      kind: 'hybrid',
+      sha1: bytesToHex(sha1(infoBytes)),
+      sha256: bytesToHex(sha256(infoBytes)),
+    })
+    expect(parsed.infoHash).toBe(bytesToHex(sha1(infoBytes)))
+    expect(parsed.name).toBe('win10.iso')
+    expect(parsed.length).toBe(length)
+    expect(parsed.pieceLength).toBe(pieceLength)
+    expect(parsed.files).toHaveLength(1)
+    expect(parsed.files?.[0]).toMatchObject({
+      name: 'win10.iso',
+      path: 'win10.iso',
+      length,
+    })
+    expect(magnetSaved).toEqual(snapshot)
+
+    // Unsorted outer dictionary from ut_metadata save is accepted when info itself is canonical.
+    const utf8 = new TextEncoder()
+    const unsortedOuter = new Uint8Array([
+      ...utf8.encode('d4:info'),
+      ...infoBytes,
+      ...utf8.encode('8:announce22:http://a.test/announcee'),
+    ])
+    const parsedUnsorted = await parseEngineTorrent(unsortedOuter)
+    expect(parsedUnsorted.infoHash).toBe(parsed.infoHash)
+    expect(parsedUnsorted.announce).toEqual(['http://a.test/announce'])
+
+    // A complete .torrent file with an explicit but incomplete piece layers dict stays rejected.
+    const brokenCompleteFile = encode({
+      announce: 'http://tracker.example/announce',
+      info: infoInput,
+      'piece layers': {},
+    })
+    await expect(parseEngineTorrent(brokenCompleteFile)).rejects.toThrow(
+      /piece layer/i
+    )
+  })
+
+  it('still rejects v2-only magnet metadata without piece layers as unsupported', async () => {
+    const decoded = decode(fixture('v2-only')).value
+    if (!(decoded instanceof BDictionary)) {
+      throw new Error('Expected dictionary fixture')
+    }
+    const readKey = (key: Uint8Array) => new TextDecoder().decode(key)
+    const withoutLayers = new Map<Uint8Array, BInput>(
+      decoded.entries.filter(([key]) => readKey(key) !== 'piece layers')
+    )
+    await expect(parseEngineTorrent(encode(withoutLayers))).rejects.toThrow(
       UnsupportedTorrentError
     )
   })
