@@ -3219,7 +3219,7 @@
     "disabled": "Enable this plugin to use its operations.",
     "blocked": "This plugin is blocked or its permissions are changing.",
     "unsupported": "This host does not support the operation requirements.",
-    "ffmpeg": "Configure FFmpeg in Settings → Integration → Media Tools.",
+    "ffmpeg": "FFmpeg를 사용할 수 없습니다. 새로 설치하거나 이미 설치된 FFmpeg를 선택하세요.",
     "busy": "Another operation is using these resources. Try again after it finishes.",
     "unavailable": "This operation is unavailable.",
     "draftExpired": "This selection expired. Reopen the operation and select the files again.",

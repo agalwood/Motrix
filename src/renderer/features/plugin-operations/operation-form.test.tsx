@@ -22,6 +22,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { version as uuidVersion } from 'uuid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import OperationForm from './operation-form'
@@ -165,6 +166,29 @@ describe('declarative operation form', () => {
     cleanup()
     vi.unstubAllGlobals()
     await applyRendererLocale('en-US')
+  })
+  it('closes the operation dialog when opening media tools for unavailable FFmpeg', async () => {
+    const close = vi.fn()
+    invoke.mockResolvedValue({
+      descriptors: [{ ...descriptor, unavailable: 'ffmpeg' }],
+      jobs: [],
+    })
+    render(
+      <MemoryRouter initialEntries={['/downloads']}>
+        <Routes>
+          <Route
+            path="/downloads"
+            element={<OperationForm {...request} onClose={close} />}
+          />
+          <Route path="/settings/integration" element={<h1>Integration</h1>} />
+        </Routes>
+      </MemoryRouter>
+    )
+    fireEvent.click(await screen.findByRole('link', { name: 'Media tools' }))
+    expect(close).toHaveBeenCalledOnce()
+    expect(
+      await screen.findByRole('heading', { name: 'Integration' })
+    ).toBeVisible()
   })
   it('shows a skeleton while loading and resumes the host draft after repeated document reloads', async () => {
     let loaded!: (value: unknown) => void

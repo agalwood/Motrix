@@ -3241,7 +3241,7 @@
     "disabled": "Aktivera tillägget för att använda dess åtgärder.",
     "blocked": "Tillägget är blockerat eller så håller dess behörigheter på att ändras.",
     "unsupported": "Den här miljön uppfyller inte kraven för åtgärden.",
-    "ffmpeg": "Ställ in FFmpeg under Inställningar → Integration → Medieverktyg.",
+    "ffmpeg": "FFmpeg är inte tillgängligt. Installera det eller välj en befintlig kopia.",
     "busy": "En annan åtgärd använder resurserna. Försök igen när den är klar.",
     "unavailable": "Åtgärden är inte tillgänglig.",
     "draftExpired": "Valet har gått ut. Öppna åtgärden igen och välj filerna på nytt.",
