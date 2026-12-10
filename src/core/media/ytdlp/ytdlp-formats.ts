@@ -47,6 +47,7 @@ export type YtdlpFormatLister = (
 ) => Promise<MediaFormatsResult>
 
 interface RawListFormat {
+  format_id?: unknown
   url?: unknown
   ext?: unknown
   protocol?: unknown
@@ -61,6 +62,7 @@ interface RawListFormat {
 }
 
 interface RawFormatsInfo {
+  extractor_key?: unknown
   title?: unknown
   duration?: unknown
   formats?: unknown
@@ -131,15 +133,24 @@ export function parseFormatEntries(
   >()
   for (const format of formats) {
     const height = format.height
+    // Twitter's HTTP variants are complete MP4 files. yt-dlp reports their
+    // dimensions and bitrate but commonly omits both codec names.
+    const twitterMp4 =
+      info.extractor_key === 'Twitter' &&
+      format.ext === 'mp4' &&
+      typeof format.format_id === 'string' &&
+      /^http(?:-\d+)?$/.test(format.format_id) &&
+      format.vcodec == null &&
+      format.acodec == null
     if (
       typeof height !== 'number' ||
       !Number.isInteger(height) ||
       height < 100 ||
       height > MAX_HEIGHT ||
-      !hasCodec(format.vcodec)
+      (!hasCodec(format.vcodec) && !twitterMp4)
     )
       continue
-    const progressive = hasCodec(format.acodec)
+    const progressive = hasCodec(format.acodec) || twitterMp4
     if (!progressive && (!muxAvailable || !hasAudioOnly)) continue
     const ext =
       typeof format.ext === 'string' && /^[a-zA-Z0-9]{1,16}$/.test(format.ext)
