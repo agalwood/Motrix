@@ -248,19 +248,32 @@ function hasUnzip() {
   return unzipAvailable
 }
 
+export function resolveTarCommand(opts = {}) {
+  const platform = opts.platform ?? process.platform
+  if (platform !== 'win32') return 'tar'
+  const systemRoot = opts.systemRoot ?? process.env.SystemRoot ?? 'C:\\Windows'
+  const systemTar = path.win32.join(systemRoot, 'System32', 'tar.exe')
+  const fileExists = opts.fileExists ?? existsSync
+  return fileExists(systemTar) ? systemTar : 'tar'
+}
+
 // Pick the extraction command by archive extension. GNU tar (Linux) CANNOT
 // read a `.zip`, so zip assets prefer `unzip`; only when unzip is absent do we
 // fall back to `tar -xf` (bsdtar on macOS/Windows auto-detects zip — the
 // Linux-GNU-tar fallback is best-effort for cross-platform packaging). `.tar.gz`
-// always uses `tar -xzf`, which both GNU tar and bsdtar handle.
+// always uses `tar -xzf`, which both GNU tar and bsdtar handle. On Windows,
+// prefer `%SystemRoot%\System32\tar.exe` (bsdtar) so Git for Windows bash does
+// not shadow it with MSYS GNU tar, which treats drive prefixes like `C:` as
+// remote hostnames.
 export function resolveExtractCommand(archivePath, destDir, opts = {}) {
+  const tarCommand = opts.tarCommand ?? resolveTarCommand(opts)
   if (archivePath.toLowerCase().endsWith('.zip')) {
     if (opts.unzipAvailable) {
       return { command: 'unzip', args: ['-o', archivePath, '-d', destDir] }
     }
-    return { command: 'tar', args: ['-xf', archivePath, '-C', destDir] }
+    return { command: tarCommand, args: ['-xf', archivePath, '-C', destDir] }
   }
-  return { command: 'tar', args: ['-xzf', archivePath, '-C', destDir] }
+  return { command: tarCommand, args: ['-xzf', archivePath, '-C', destDir] }
 }
 
 // Extraction targets a temp dir; only the single binary entry is promoted
@@ -270,6 +283,10 @@ export function extractArchive(archivePath, destDir, io = {}) {
   const unzip = io.unzipAvailable ?? hasUnzip()
   const { command, args } = resolveExtractCommand(archivePath, destDir, {
     unzipAvailable: unzip,
+    platform: io.platform,
+    systemRoot: io.systemRoot,
+    fileExists: io.fileExists,
+    tarCommand: io.tarCommand,
   })
   return new Promise((resolve, reject) => {
     const child = spawnFn(command, args, {
