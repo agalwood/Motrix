@@ -1,12 +1,19 @@
 import { realpath } from 'node:fs/promises'
 import { getLogger } from '@core/logger'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
+import { PluginEngineVersionTooOld } from '@core/plugin/manifest/errors'
 import type { PluginRegistry } from '@core/plugin/plugin-registry'
 import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import type { ProxySettings } from '@shared/types/settings'
-import { TaskStatus, TaskType, TransitionPhase } from '@shared/types/task'
+import {
+  TaskInstancePhase,
+  TaskStatus,
+  TaskType,
+  TransitionPhase,
+} from '@shared/types/task'
+import { makeAppSettings } from '@test-utils/settings'
 import { makeDownloadTask } from '@test-utils/task'
 import { describe, expect, it, vi } from 'vitest'
 import { buildCoreCommandHandlers, type CoreCommandContext } from './index'
@@ -44,45 +51,28 @@ function makeSettings(
     plugins?: Record<string, Record<string, unknown>>
   } = {}
 ) {
-  return {
+  return makeAppSettings({
     app: {
       defaultSaveDir: '/tmp',
       language: 'en-US',
-      updateChannel: 'stable',
       browserBridgeEnabled: false,
       magnetFileSelection: true,
       protocols: { magnet: false },
       ...overrides.app,
     },
-    engine: {
-      dnsMode: 'auto',
-      split: 16,
-      userAgent: 'Motrix',
-      ...overrides.engine,
-    },
+    engine: { userAgent: 'Motrix', ...overrides.engine },
     proxy,
     tracker: {
       sources: [],
       blacklistSources: [],
-      sourcesEnabled: true,
-      blacklistEnabled: true,
       autoSync: false,
       syncIntervalHours: 24,
-      maxTrackerCount: 50,
-      probeEnabled: true,
-      minSuccessRate: 0.5,
-      healthyThresholdMs: 3000,
       ...overrides.tracker,
     },
-    bridge: {
-      fixedPort: 'auto',
-      ...overrides.bridge,
-    },
-    media: {
-      ytdlpEnabled: false,
-    },
+    bridge: { fixedPort: 'auto', ...overrides.bridge },
+    media: { ytdlpEnabled: false },
     plugins: overrides.plugins ?? {},
-  }
+  })
 }
 
 function makeCoreCtx(overrides: Record<string, unknown> = {}) {
@@ -807,6 +797,374 @@ describe('buildCoreCommandHandlers', () => {
         })
       )
       finish({ ok: true, value: { favorites: [], recent: [] } })
+    })
+  })
+
+  describe('shared system, plugin lifecycle, and task commands', () => {
+    it('accepts CancelFfmpegInstall only without arguments and delegates UpdateGeoIPDatabase', async () => {
+      const ctx = makeCoreCtx()
+      const geoStatus = { enabled: true, loaded: true }
+      ctx.geoipManager.triggerUpdate.mockResolvedValue(geoStatus)
+      const { handlers } = buildCoreCommandHandlers(
+        ctx as unknown as CoreCommandContext
+      )
+
+      await expect(
+        handlers[Commands.CancelFfmpegInstall]?.({ path: '/other' })
+      ).rejects.toThrow()
+      await expect(
+        handlers[Commands.CancelFfmpegInstall]?.()
+      ).resolves.toBeUndefined()
+      await expect(handlers[Commands.UpdateGeoIPDatabase]?.()).resolves.toBe(
+        geoStatus
+      )
+      expect(ctx.geoipManager.triggerUpdate).toHaveBeenCalledOnce()
+    })
+
+    it.each(['zh-CN', 'system'])(
+      'awaits locale application and permits retrying saved %s',
+      async (language) => {
+        const base = makeSettings(PROXY_OFF, { app: { language } })
+        let rejectLocale!: (error: Error) => void
+        const applyLocale = vi
+          .fn()
+          .mockImplementationOnce(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectLocale = reject
+              })
+          )
+          .mockResolvedValue(undefined)
+        const ctx = makeCoreCtx({ applyLocale })
+        ctx.settingsManager.get.mockReturnValue(base as never)
+        ctx.settingsManager.update.mockResolvedValue({
+          saved: true,
+          requiresRestart: false,
+          changedRestartKeys: [],
+          requiresAppRestart: false,
+          changedAppRestartKeys: [],
+        } as never)
+        const { handlers } = buildCoreCommandHandlers(
+          ctx as unknown as CoreCommandContext
+        )
+
+        let settled = false
+        const pending = handlers[Commands.UpdateSettings]!({
+          app: { language },
+        }).then((value) => {
+          settled = true
+          return value
+        })
+        await vi.waitFor(() =>
+          expect(applyLocale).toHaveBeenCalledWith(language)
+        )
+        expect(settled).toBe(false)
+        rejectLocale(new Error('locale apply failed'))
+        await expect(pending).resolves.toMatchObject({
+          saved: true,
+          applicationFailed: true,
+        })
+        await expect(
+          handlers[Commands.UpdateSettings]!({ app: { language } })
+        ).resolves.toMatchObject({ saved: true })
+        expect(applyLocale).toHaveBeenCalledTimes(2)
+      }
+    )
+
+    it('SetTaskBtTracker validates engineGid ownership before mutating trackers', async () => {
+      const ctx = makeCoreCtx()
+      ctx.trackerManager.setBtTracker.mockResolvedValue(undefined)
+      ctx.taskManager.getByEngineTaskId
+        .mockReturnValueOnce({ id: 'task-1' })
+        .mockReturnValueOnce(undefined)
+      const { handlers } = buildCoreCommandHandlers(
+        ctx as unknown as CoreCommandContext
+      )
+
+      await handlers[Commands.SetTaskBtTracker]?.({
+        taskId: 'task-1',
+        engineGid: 'gid-1',
+        trackers: ['http://a'],
+      })
+      expect(ctx.trackerManager.setBtTracker).toHaveBeenCalledWith(
+        'task-1',
+        'gid-1',
+        ['http://a']
+      )
+
+      ctx.trackerManager.setBtTracker.mockClear()
+      await expect(
+        handlers[Commands.SetTaskBtTracker]?.({
+          taskId: 'task-1',
+          engineGid: 'gid-x',
+          trackers: [],
+        })
+      ).rejects.toThrow('Tracker task changed')
+      expect(ctx.trackerManager.setBtTracker).not.toHaveBeenCalled()
+    })
+
+    it('handles InstallPlugin incompatibility, confirm, cancel, grants, and uninstall', async () => {
+      const ctx = makeCoreCtx()
+      ctx.stagePluginInstall.mockRejectedValueOnce(
+        new PluginEngineVersionTooOld('>=2.0.0-beta.47 <3.0.0', '2.0.0-beta.46')
+      )
+      ctx.pluginInstaller.commit.mockResolvedValue({ pluginId: 'test.plugin' })
+      ctx.pluginInstaller.uninstall.mockResolvedValue(undefined)
+      ctx.pluginGrants.updateGrants.mockResolvedValue({ notify: 'granted' })
+      const { handlers } = buildCoreCommandHandlers(
+        ctx as unknown as CoreCommandContext
+      )
+
+      await expect(
+        handlers[Commands.InstallPlugin]?.({
+          sourceType: 'local',
+          absPath: '/tmp/fixture.moext',
+          fileHash: 'a'.repeat(64),
+        })
+      ).resolves.toEqual({
+        incompatible: {
+          required: '>=2.0.0-beta.47 <3.0.0',
+          hostVersion: '2.0.0-beta.46',
+        },
+      })
+      expect(ctx.eventBus.emit).not.toHaveBeenCalled()
+
+      await expect(
+        handlers[Commands.ConfirmPluginInstall]?.({
+          stagingId: 's1',
+          grants: { notify: 'denied' },
+        })
+      ).resolves.toEqual({ ok: true, pluginId: 'test.plugin' })
+      expect(ctx.pluginInstaller.commit).toHaveBeenCalledWith(
+        's1',
+        { notify: 'denied' },
+        ctx.pluginHost
+      )
+      expect(ctx.eventBus.emit).toHaveBeenCalledWith(Events.PluginInstalled, {
+        pluginId: 'test.plugin',
+      })
+
+      await handlers[Commands.CancelPluginInstall]?.({ stagingId: 's1' })
+      expect(ctx.pluginInstaller.cancel).toHaveBeenCalledWith('s1')
+
+      await expect(
+        handlers[Commands.UpdatePluginGrants]?.({
+          pluginId: 'test.plugin',
+          patch: { notify: 'granted' },
+        })
+      ).resolves.toEqual({ ok: true, grants: { notify: 'granted' } })
+
+      await expect(
+        handlers[Commands.UninstallPlugin]?.({ pluginId: 'test.plugin' })
+      ).resolves.toEqual({ ok: true })
+      expect(ctx.pluginInstaller.uninstall).toHaveBeenCalledWith(
+        'test.plugin',
+        ctx.pluginHost
+      )
+      expect(ctx.settingsManager.removePluginConfig).toHaveBeenCalledWith(
+        'test.plugin'
+      )
+      expect(ctx.eventBus.emit).toHaveBeenCalledWith(Events.PluginUninstalled, {
+        pluginId: 'test.plugin',
+      })
+    })
+
+    it('handles MoveTasks, PauseTasks, RetryTasks, RemoveTask/RemoveTasks, StopSeedingTask, and BT storage contract', async () => {
+      const queue = ['first', 'second']
+      const persistTask = vi.fn(async () => {})
+      const ctx = makeCoreCtx({
+        persistTask,
+        fileCleanupService: { cleanup: vi.fn().mockResolvedValue(undefined) },
+        torrentMetaStore: { remove: vi.fn().mockResolvedValue(undefined) },
+      })
+      Object.assign(ctx.adapter, {
+        listWaitingTaskIds: vi.fn(async () => [...queue]),
+        changePosition: vi.fn(async () => {
+          queue.reverse()
+          return 0
+        }),
+        pauseTask: vi.fn(async (gid: string) => {
+          if (gid === 'gid-2') throw new Error('engine rejected')
+        }),
+        getTaskStatus: vi.fn().mockResolvedValue(null),
+        forceRemoveTask: vi.fn().mockResolvedValue(undefined),
+        removeDownloadResult: vi.fn().mockResolvedValue(undefined),
+      })
+      ;(ctx.taskManager as Record<string, unknown>).set = vi.fn()
+      ;(ctx.taskManager as Record<string, unknown>).remove = vi.fn()
+      const taskMap = new Map<string, Record<string, unknown>>([
+        [
+          'task-second',
+          {
+            id: 'task-second',
+            engineTaskId: 'second',
+            status: TaskStatus.Paused,
+          },
+        ],
+        [
+          't-1',
+          {
+            id: 't-1',
+            engineTaskId: 'gid-1',
+            status: TaskStatus.Downloading,
+            instances: [],
+          },
+        ],
+        [
+          't-2',
+          {
+            id: 't-2',
+            engineTaskId: 'gid-2',
+            status: TaskStatus.Downloading,
+            instances: [],
+          },
+        ],
+        [
+          'magnet-timeout',
+          {
+            id: 'magnet-timeout',
+            status: TaskStatus.Error,
+            type: TaskType.Magnet,
+            torrentMetaPath: null,
+            instances: [
+              {
+                phase: TaskInstancePhase.MagnetMetadataResolution,
+                uris: ['magnet:?xt=urn:btih:timeout'],
+              },
+            ],
+          },
+        ],
+        [
+          'remove-me',
+          {
+            id: 'remove-me',
+            engineTaskId: 'gid-remove',
+            diskPath: '/downloads/remove-me',
+            type: TaskType.Http,
+            status: TaskStatus.Completed,
+            torrentMetaPath: null,
+            instances: [],
+          },
+        ],
+        [
+          'm-seeding',
+          {
+            id: 'm-seeding',
+            engineTaskId: 'g-seeding',
+            status: TaskStatus.Seeding,
+            finishedAt: null,
+            errorMessage: null,
+            errorCode: null,
+            instances: [],
+          },
+        ],
+      ])
+      ctx.taskManager.getById.mockImplementation((id: string) =>
+        taskMap.get(id)
+      )
+      ctx.motrixDatabase.getTask.mockReturnValue(null)
+      ;(ctx.motrixDatabase as Record<string, unknown>).saveTaskWithInstances =
+        vi.fn()
+
+      const { handlers } = buildCoreCommandHandlers(
+        ctx as unknown as CoreCommandContext
+      )
+
+      // MoveTasks
+      await expect(
+        handlers[Commands.MoveTasks]?.({
+          taskIds: ['task-second'],
+          direction: 'up',
+        })
+      ).resolves.toEqual({ moved: ['task-second'], unchanged: [], failed: [] })
+      expect(queue).toEqual(['second', 'first'])
+      await expect(
+        handlers[Commands.MoveTasks]?.({ taskIds: [], direction: 'up' })
+      ).rejects.toThrow()
+      await expect(
+        handlers[Commands.MoveTasks]?.({
+          taskIds: ['task-second'],
+          direction: 'sideways',
+        })
+      ).rejects.toThrow()
+
+      // PauseTasks
+      await expect(
+        handlers[Commands.PauseTasks]?.(['t-1', 't-2'])
+      ).resolves.toEqual({
+        succeeded: ['t-1'],
+        failed: [{ taskId: 't-2', reason: 'engine rejected' }],
+      })
+      await expect(handlers[Commands.PauseTasks]?.([])).rejects.toThrow()
+      await expect(handlers[Commands.PauseTasks]?.('t-1')).rejects.toThrow()
+
+      // RetryTasks (unresolved magnet)
+      await expect(
+        handlers[Commands.RetryTasks]?.(['magnet-timeout'])
+      ).resolves.toEqual({ succeeded: ['magnet-timeout'], failed: [] })
+      expect(ctx.magnetTracker.retryMetadata).toHaveBeenCalledWith(
+        'magnet-timeout'
+      )
+
+      // StopSeedingTask
+      await expect(
+        handlers[Commands.StopSeedingTask]?.('m-seeding')
+      ).resolves.toEqual({
+        ok: true,
+      })
+      expect(persistTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'm-seeding',
+          status: TaskStatus.Completed,
+        })
+      )
+
+      // RemoveTask + RemoveTasks
+      await expect(
+        handlers[Commands.RemoveTask]?.({
+          taskId: 'remove-me',
+          deleteWithFiles: false,
+        })
+      ).resolves.toEqual({ ok: true })
+      expect(ctx.runTaskMutation).toHaveBeenCalledWith(
+        ['remove-me'],
+        expect.any(Function)
+      )
+      expect(ctx.taskPersistence.runExclusivePersistence).toHaveBeenCalled()
+      await expect(
+        handlers[Commands.RemoveTasks]?.({
+          taskIds: ['remove-me'],
+          deleteWithFiles: false,
+        })
+      ).resolves.toEqual({ succeeded: ['remove-me'], failed: [] })
+
+      // CreateTask magnet selection swap lock
+      await expect(
+        handlers[Commands.CreateTask]?.({
+          type: 'bt',
+          payload: { kind: 'torrent-base64', base64: 'AAAA' },
+          selectedFiles: [0],
+          saveDir: '/downloads',
+          existingTaskId: 'metadata-task',
+        })
+      ).rejects.toMatchObject({ code: 'TASK_NOT_FOUND' })
+      expect(ctx.runTaskMutation).toHaveBeenCalledWith(
+        ['metadata-task'],
+        expect.any(Function)
+      )
+
+      // BT storage contract
+      await expect(
+        handlers[Commands.ChangeBtStorage]?.({ taskId: 'bt', mode: 'move' })
+      ).rejects.toThrow()
+      await expect(
+        handlers[Commands.ChangeBtStorage]?.({ taskId: 'bt', mode: 'recheck' })
+      ).resolves.toEqual({ error: 'unavailable' })
+      await expect(handlers[Commands.CancelBtStorage]?.('bt')).resolves.toEqual(
+        {
+          ok: true,
+        }
+      )
     })
   })
 })

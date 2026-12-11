@@ -44,21 +44,9 @@ vi.mock('./ffmpeg-detect-electron', () => ({
   resolveElectronFfmpegEnvPath: vi.fn(() => null),
 }))
 
+import { createMockSettingsManager } from '@test-utils/core-mocks'
 import BetterSqlite3 from 'better-sqlite3'
-import type { SettingsManager } from '../../core/settings/settings-manager'
 import { createElectronCapabilityHost } from './capability-host'
-
-function makeSettingsManager(): SettingsManager {
-  return {
-    get: () => ({
-      media: {
-        ffmpegBinaryPath: '',
-        ffmpegStagingMB: 4096,
-        ffmpegOpTimeoutSec: 1800,
-      },
-    }),
-  } as unknown as SettingsManager
-}
 
 describe('createElectronCapabilityHost', () => {
   let db: BetterSqlite3.Database
@@ -81,7 +69,13 @@ describe('createElectronCapabilityHost', () => {
       db,
       userDataDir,
       pluginsDir: path.join(tmpdir(), 'plugins'),
-      settingsManager: makeSettingsManager(),
+      settingsManager: createMockSettingsManager({
+        media: {
+          ffmpegBinaryPath: '',
+          ffmpegStagingMB: 4096,
+          ffmpegOpTimeoutSec: 1800,
+        },
+      }),
       configReader: () => ({}),
       secretFieldsFor: () => new Set<string>(),
       manifestCommandIdsFor: () => new Set<string>(),

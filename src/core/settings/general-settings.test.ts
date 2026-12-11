@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
+import { manageTempDirs } from '@test-utils/temp-dir'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSaveGeneralSettingsHandler } from './general-settings'
 import { SettingsManager } from './settings-manager'
@@ -17,21 +17,13 @@ function createCurrentSave(
     })
 }
 
-const temporary: string[] = []
+const tempDirs = manageTempDirs('motrix-general-')
 const empty = { addFavorites: [], removeFavorites: [], removeRecent: [] }
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks()
-  await Promise.all(
-    temporary
-      .splice(0)
-      .map((root) => rm(root, { recursive: true, force: true }))
-  )
 })
 async function fixture() {
-  const root = await realpath(
-    await mkdtemp(path.join(tmpdir(), 'motrix-general-'))
-  )
-  temporary.push(root)
+  const root = await tempDirs.createReal()
   const file = path.join(root, 'settings.json')
   const change = vi.fn()
   const manager = new SettingsManager(file, { onChange: change })

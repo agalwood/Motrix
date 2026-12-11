@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import {
   lstat,
   mkdir,
@@ -10,6 +9,7 @@ import {
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseOptionObject, sha256 } from './lib/cli-and-fs.mjs'
 import { detectNativeBinaryTarget } from './native-binary-target.mjs'
 import {
   betterSqlite3PrebuildName,
@@ -50,10 +50,6 @@ const EXPECTED_MANIFEST = {
   type: 'module',
   main: 'dist/server/index.mjs',
   engines: { node: '>=24' },
-}
-
-function sha256(bytes) {
-  return createHash('sha256').update(bytes).digest('hex')
 }
 
 function packageRecordFromManifestPath(relativePath) {
@@ -153,25 +149,11 @@ function sanitizeReport(value, replacements) {
 }
 
 function parseArguments(argv) {
-  const options = {}
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index]
-    if (index === 0 && argument === '--') continue
-    if (!argument.startsWith('--'))
-      throw new Error(`unknown argument: ${argument}`)
-    const key = argument.slice(2)
-    if (!['app-dir', 'arch', 'libc', 'platform', 'report'].includes(key)) {
-      throw new Error(`unknown option: --${key}`)
-    }
-    const value = argv[index + 1]
-    if (!value || value.startsWith('--')) {
-      throw new Error(`missing value for --${key}`)
-    }
-    options[key] = value
-    index += 1
-  }
-  if (!options['app-dir']) throw new Error('--app-dir is required')
-  return options
+  return parseOptionObject(
+    argv,
+    ['app-dir', 'arch', 'libc', 'platform', 'report'],
+    ['app-dir']
+  )
 }
 
 export async function verifyServerPackage(options) {

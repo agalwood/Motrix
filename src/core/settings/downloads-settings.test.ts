@@ -1,23 +1,17 @@
-import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { manageTempDirs } from '@test-utils/temp-dir'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSaveDownloadsSettingsHandler } from './downloads-settings'
 import { SettingsManager } from './settings-manager'
 
-const roots: string[] = []
+const tempDirs = manageTempDirs('motrix-downloads-')
 const empty = { addFavorites: [], removeFavorites: [], removeRecent: [] }
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks()
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))
-  )
 })
 async function fixture() {
-  const root = await realpath(
-    await mkdtemp(path.join(tmpdir(), 'motrix-downloads-'))
-  )
-  roots.push(root)
+  const root = await tempDirs.createReal()
   const file = path.join(root, 'settings.json')
   const change = vi.fn()
   const manager = new SettingsManager(file, { onChange: change })

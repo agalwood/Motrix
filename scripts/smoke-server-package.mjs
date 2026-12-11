@@ -15,6 +15,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
+import { parseOptionObject } from './lib/cli-and-fs.mjs'
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const MAX_LOG_BYTES = 256 * 1024
@@ -292,25 +293,11 @@ async function stopServer(child, childState, timeoutMs) {
 }
 
 function parseArguments(argv) {
-  const options = {}
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index]
-    if (index === 0 && argument === '--') continue
-    if (!argument.startsWith('--'))
-      throw new Error(`unknown argument: ${argument}`)
-    const key = argument.slice(2)
-    if (!['app-dir', 'aria2-bin', 'timeout-ms'].includes(key)) {
-      throw new Error(`unknown option: --${key}`)
-    }
-    const value = argv[index + 1]
-    if (!value || value.startsWith('--')) {
-      throw new Error(`missing value for --${key}`)
-    }
-    options[key] = value
-    index += 1
-  }
-  if (!options['app-dir']) throw new Error('--app-dir is required')
-  return options
+  return parseOptionObject(
+    argv,
+    ['app-dir', 'aria2-bin', 'timeout-ms'],
+    ['app-dir']
+  )
 }
 
 export async function smokeServerPackage(options) {

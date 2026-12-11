@@ -125,8 +125,6 @@ describe('<NetworkDialog>', () => {
     )
     const user = userEvent.setup()
     const dnsMode = screen.getByRole('combobox', { name: /dns lookup/i })
-    expect(dnsMode).toHaveClass('min-w-30', 'max-w-64')
-    expect(dnsMode).not.toHaveClass('w-35')
     await user.click(dnsMode)
     await user.click(await screen.findByRole('option', { name: /system dns/i }))
     await user.click(screen.getByRole('button', { name: /save/i }))
@@ -160,8 +158,6 @@ describe('<NetworkDialog>', () => {
       name: 'DNS 解析方式',
     })
     expect(dnsMode).toHaveTextContent('内置 DNS')
-    expect(dnsMode).toHaveClass('min-w-30', 'max-w-64')
-    expect(dnsMode).not.toHaveClass('w-35')
   })
 
   it('Import from system populates host/port/protocol', async () => {

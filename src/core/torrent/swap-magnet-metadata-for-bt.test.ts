@@ -1,10 +1,8 @@
 import type {
   MotrixDatabase,
-  TaskFileRow,
   TaskInstanceRow,
   TaskRow,
   TaskWithInstances,
-  TaskWithInstancesAndFiles,
 } from '@core/session/motrix-database'
 import type { TaskManager } from '@core/task/task-manager'
 import { AppError, ErrorCode } from '@shared/errors'
@@ -18,6 +16,7 @@ import {
   TransitionPhase,
 } from '@shared/types/task'
 import { storageTorrent } from '@test-utils/bt-storage'
+import { createMockMotrixDb } from '@test-utils/core-mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MagnetTracker } from './magnet-tracker'
 import {
@@ -96,39 +95,7 @@ function createPersistenceQueue(): SwapMagnetMetadataDeps['runExclusivePersisten
   }
 }
 
-function createMockDb(): MotrixDatabase {
-  const tasks = new Map<string, TaskRow>()
-  const instances = new Map<string, TaskInstanceRow[]>()
-  const files = new Map<string, TaskFileRow[]>()
-  return {
-    saveTaskWithInstances: vi.fn((p: TaskWithInstances) => {
-      tasks.set(p.task.motrixId, p.task)
-      instances.set(p.task.motrixId, p.instances)
-    }),
-    saveTaskWithInstancesAndFiles: vi.fn((p: TaskWithInstancesAndFiles) => {
-      tasks.set(p.task.motrixId, p.task)
-      instances.set(p.task.motrixId, p.instances)
-      files.set(p.task.motrixId, p.files)
-    }),
-    getTask: vi.fn((id: string) => {
-      const task = tasks.get(id)
-      if (!task) return null
-      return { task, instances: instances.get(id) ?? [] }
-    }),
-    replaceInstances: vi.fn((id: string, rows: TaskInstanceRow[]) => {
-      instances.set(id, rows)
-    }),
-    replaceTaskFiles: vi.fn((id: string, rows: TaskFileRow[]) => {
-      files.set(id, rows)
-    }),
-    deleteTask: vi.fn((id: string) => {
-      tasks.delete(id)
-      instances.delete(id)
-      files.delete(id)
-    }),
-    getTaskFiles: vi.fn((id: string) => files.get(id) ?? []),
-  } as unknown as MotrixDatabase
-}
+const createMockDb = (): MotrixDatabase => createMockMotrixDb()
 
 function createMockTaskManager(): TaskManager {
   const tasks = new Map<string, DownloadTask>()

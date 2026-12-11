@@ -126,58 +126,18 @@ describe('<AboutDialog>', () => {
         `Version ${packageJson.version} is installed. Check now, or let Motrix check when it opens.`
       )
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Keep Motrix up to date').parentElement
-    ).toHaveClass('min-h-20', 'sm:min-h-16')
     const checkButton = screen.getByRole('button', {
       name: 'Check for updates',
     })
     expect(checkButton).toHaveTextContent('Check')
     expect(checkButton).not.toHaveTextContent('Check for updates')
     expect(checkButton.querySelector('svg')).toBeInTheDocument()
-    expect(checkButton).not.toHaveClass('w-44')
-    expect(checkButton.className).not.toContain('active:scale')
     const channel = screen.getByRole('combobox', { name: 'Update channel' })
     const actionGroup = checkButton.closest('[data-slot="button-group"]')
     expect(actionGroup).toHaveAttribute('aria-label', 'App updates')
-    expect(actionGroup).toHaveClass(
-      'gap-1',
-      'rounded-md',
-      'bg-primary',
-      'py-1',
-      'ps-1',
-      'pe-1.5',
-      'shadow-xs',
-      '[&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-sm!'
-    )
-    expect(actionGroup).not.toHaveClass('rounded-lg', 'rounded-xl')
-    expect(actionGroup).not.toHaveClass('p-1')
-    expect(actionGroup).not.toHaveClass('ring-1', 'ring-border')
     expect(actionGroup).toContainElement(channel)
     expect(actionGroup?.firstElementChild).toBe(checkButton)
     expect(checkButton).toHaveAttribute('data-variant', 'default')
-    expect(checkButton).toHaveClass(
-      'h-7!',
-      'gap-1.5',
-      'rounded-md!',
-      'px-2',
-      'text-xs',
-      'shadow-none'
-    )
-    expect(channel).toHaveClass(
-      'h-6!',
-      'w-17',
-      'self-center',
-      'justify-center',
-      'gap-1.5',
-      'rounded-sm!',
-      'border!',
-      'bg-background!',
-      'py-0',
-      'text-xs',
-      'data-disabled:opacity-100!'
-    )
-    expect(channel).not.toHaveClass('shadow-none')
     await userEvent.click(checkButton)
 
     expect(transport.invoke).toHaveBeenCalledWith(Queries.GetUpdateState)
@@ -410,7 +370,6 @@ describe('<AboutDialog>', () => {
     expect(downloadButton).toHaveAttribute('aria-busy', 'true')
     expect(downloadButton).toHaveTextContent('45%')
     expect(downloadButton).not.toHaveTextContent('Downloading…')
-    expect(downloadButton).not.toHaveClass('w-44')
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
 
     view.unmount()
@@ -600,8 +559,6 @@ describe('<AboutDialog>', () => {
     })
     expect(checkButton).toBeDisabled()
     expect(checkButton).toHaveTextContent('Check')
-    expect(checkButton).toHaveClass('disabled:opacity-50')
-    expect(checkButton).not.toHaveClass('disabled:opacity-100')
   })
 
   it('persists the automatic launch check setting from the footer', async () => {

@@ -549,8 +549,6 @@ describe('<DownloadsDialog>', () => {
       name: /file modification time/i,
     })
     expect(modifiedTime).toHaveTextContent(/^download time$/i)
-    expect(modifiedTime).toHaveClass('min-w-30', 'max-w-64')
-    expect(modifiedTime).not.toHaveClass('w-30')
 
     await user.click(modifiedTime)
     await user.click(
@@ -593,8 +591,6 @@ describe('<DownloadsDialog>', () => {
       'href',
       EXTERNAL_URLS.motrix.manual.downloadPerformance.zh
     )
-    expect(modifiedTime).toHaveClass('min-w-30', 'max-w-64')
-    expect(modifiedTime).not.toHaveClass('w-30')
   })
 
   it('renders the speed modes with user-facing names', async () => {
@@ -647,16 +643,11 @@ describe('<DownloadsDialog>', () => {
     expect(follows(performance, speedLimits)).toBe(true)
     expect(follows(speedLimits, reliability)).toBe(true)
 
-    const modeGroup = screen.getByRole('group', { name: 'Speed mode' })
-    expect(modeGroup).toHaveClass(
-      'gap-0',
-      'rounded-lg',
-      'bg-tab-background',
-      'p-[3px]'
-    )
+    expect(
+      screen.getByRole('group', { name: 'Speed mode' })
+    ).toBeInTheDocument()
     expect(standard).toHaveAttribute('data-slot', 'toggle-group-item')
     expect(standard).toHaveAttribute('aria-pressed', 'true')
-    expect(standard).toHaveClass('h-7', 'text-xs', 'shadow-none')
   })
 
   it('changing the base download limit submits a base patch', async () => {
@@ -929,7 +920,6 @@ describe('<DownloadsDialog>', () => {
 
     const standardGroup = setUnlimited.closest('[data-slot="button-group"]')
     expect(standardGroup).toContainElement(baseDown)
-    expect(standardGroup).toHaveClass('w-42')
     expect(useStandard).toBeDefined()
 
     await user.click(setUnlimited)

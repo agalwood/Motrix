@@ -1,11 +1,9 @@
 // 验证 createBaseCapabilityHost 装配的共享能力面。
 
-import { mkdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
+import { createMockSettingsManager } from '@test-utils/core-mocks'
+import { createTempDirTracker } from '@test-utils/temp-dir'
 import BetterSqlite3 from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SettingsManager } from '../settings/settings-manager'
 import { FsStorageCapabilityHost } from './capabilities/fs-storage'
 import { HttpCapabilityHost } from './capabilities/http'
 import { CookieJar } from './capabilities/http-cookies'
@@ -14,45 +12,24 @@ import { createBaseCapabilityHost } from './create-capability-host'
 
 const TEST_SEED = 'a'.repeat(64)
 
-function makeSettingsManager(): SettingsManager {
-  return {
-    get: () => ({
-      media: {
-        ffmpegBinaryPath: '',
-        ffmpegStagingMB: 4096,
-        ffmpegOpTimeoutSec: 1800,
-      },
-    }),
-  } as unknown as SettingsManager
-}
-
-function makeTmpDir(): string {
-  const dir = path.join(
-    tmpdir(),
-    `motrix-base-cap-host-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  )
-  mkdirSync(dir, { recursive: true })
-  return dir
-}
-
 const stubNotify = new UnavailableNotifyHost()
 
 describe('createBaseCapabilityHost', () => {
+  const tempDirs = createTempDirTracker('motrix-base-cap-host-test-')
   let db: BetterSqlite3.Database
   let userDataDir: string
   let pluginsDir: string
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new BetterSqlite3(':memory:')
-    userDataDir = makeTmpDir()
-    pluginsDir = makeTmpDir()
+    userDataDir = await tempDirs.create()
+    pluginsDir = await tempDirs.create()
     process.env.MOTRIX_SECRETS_SEED = TEST_SEED
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     db.close()
-    rmSync(userDataDir, { recursive: true, force: true })
-    rmSync(pluginsDir, { recursive: true, force: true })
+    await tempDirs.cleanup()
     delete process.env.MOTRIX_SECRETS_SEED
   })
 
@@ -65,7 +42,13 @@ describe('createBaseCapabilityHost', () => {
       db,
       userDataDir,
       pluginsDir,
-      settingsManager: makeSettingsManager(),
+      settingsManager: createMockSettingsManager({
+        media: {
+          ffmpegBinaryPath: '',
+          ffmpegStagingMB: 4096,
+          ffmpegOpTimeoutSec: 1800,
+        },
+      }),
       configReader: () => ({}),
       secretFieldsFor: () => new Set(),
       manifestCommandIdsFor: () => new Set(),

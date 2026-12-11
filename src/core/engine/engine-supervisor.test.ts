@@ -15,6 +15,7 @@ import {
   EngineState,
 } from '@shared/types/engine'
 import { NotificationKinds } from '@shared/types/notification'
+import { createMockSettingsManager as createBaseSettingsManager } from '@test-utils/core-mocks'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EventBus } from '../events/event-bus'
 import type { SettingsManager } from '../settings/settings-manager'
@@ -63,46 +64,31 @@ const FEATURE_REPORT: EngineFeatureReport = {
 }
 
 function createMockSettingsManager(): SettingsManager {
-  return {
-    getEngine: vi.fn(() => ({
-      rpcPort: 16800,
-      rpcSecret: 'test-secret',
-      dhtEnabled: true,
-      listenPort: 6881,
-      dhtListenPort: 6881,
-      performanceProfile: 'auto',
-      maxConcurrentDownloads: 5,
-      maxConnectionPerServer: 64,
-      split: 16,
-      minSplitSize: 4194304,
-      userAgent: 'Motrix/2.0',
-      sessionSaveInterval: 60,
-      fileAllocation: 'none',
-      diskCache: 33554432,
-      sqlite3Persistence: true,
-      sqlite3DbPath: '',
-      sqlite3HistoryLimit: -1,
-    })),
-    getApp: vi.fn(() => ({
-      defaultSaveDir: '/Users/test/Downloads',
-    })),
-    getProxy: vi.fn(() => ({
-      enabled: false,
-      protocol: 'http',
-      host: '',
-      port: 8080,
-      user: '',
-      password: '',
-      bypass: [],
-      scopes: {
-        download: false,
-        updateApp: false,
-        updateTrackers: false,
-        plugins: false,
+  return createBaseSettingsManager(
+    {
+      engine: {
+        rpcPort: 16800,
+        rpcSecret: 'test-secret',
+        dhtEnabled: true,
+        listenPort: 6881,
+        dhtListenPort: 6881,
+        performanceProfile: 'auto',
+        maxConcurrentDownloads: 5,
+        maxConnectionPerServer: 64,
+        split: 16,
+        minSplitSize: 4194304,
+        userAgent: 'Motrix/2.0',
+        sessionSaveInterval: 60,
+        fileAllocation: 'none',
+        diskCache: 33554432,
+        sqlite3Persistence: true,
+        sqlite3DbPath: '',
+        sqlite3HistoryLimit: -1,
       },
-    })),
-    update: vi.fn().mockResolvedValue(undefined),
-  } as unknown as SettingsManager
+      app: { defaultSaveDir: '/Users/test/Downloads' },
+    },
+    { update: vi.fn().mockResolvedValue(undefined) }
+  )
 }
 
 function createMockProcessManager(): Aria2ProcessManager {

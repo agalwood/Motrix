@@ -1,5 +1,6 @@
 import { ErrorCode } from '@shared/errors'
 import type { EngineFeatureReport } from '@shared/types/engine'
+import { createMockAria2Rpc } from '@test-utils/core-mocks'
 import type { Mock } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
 import type { CreateDownloadParams } from '../engine-adapter'
@@ -13,46 +14,7 @@ import type { Aria2RawFile, Aria2RawGlobalStat, Aria2RawStatus } from './types'
 
 // ─── Mock RpcClient ─────────────────────────────────────────
 
-function createMockRpc(): Aria2RpcClient {
-  return {
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    isConnected: vi.fn(() => true),
-    addUri: vi.fn(),
-    addUriWithCookies: vi.fn(),
-    addTorrent: vi.fn(),
-    addMetalink: vi.fn(),
-    remove: vi.fn(),
-    forceRemove: vi.fn(),
-    removeDownloadResult: vi.fn(),
-    multicallSettled: vi.fn(),
-    pause: vi.fn(),
-    unpause: vi.fn(),
-    pauseAll: vi.fn(),
-    unpauseAll: vi.fn(),
-    changePosition: vi.fn(),
-    tellStatus: vi.fn(),
-    tellActive: vi.fn(),
-    tellWaiting: vi.fn(),
-    tellStopped: vi.fn(),
-    getFiles: vi.fn(),
-    getGlobalStat: vi.fn(),
-    getGlobalOption: vi.fn(),
-    getVersion: vi.fn(),
-    listMethods: vi.fn().mockResolvedValue([]),
-    getHttpRetryStatusV1: vi.fn(),
-    retryHttpDownloadV1: vi.fn(),
-    onBtDownloadComplete: vi.fn(),
-    onDownloadComplete: vi.fn(),
-    onDownloadError: vi.fn(),
-    getOption: vi.fn(),
-    getDownloadResultCount: vi.fn(),
-    getCheckpointStatus: vi.fn(),
-    searchDownloadResult: vi.fn(),
-    exportSession: vi.fn(),
-    requeueDownloadResult: vi.fn(),
-  } as unknown as Aria2RpcClient
-}
+const createMockRpc = (): Aria2RpcClient => createMockAria2Rpc()
 
 function featureReport(
   overrides: Partial<EngineFeatureReport> = {}

@@ -1,8 +1,7 @@
 // 验证 createServerCapabilityHost 的 Server 宿主特化装配（共享能力由 core 测试覆盖）。
 
-import { mkdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
+import { createMockSettingsManager } from '@test-utils/core-mocks'
+import { createTempDirTracker } from '@test-utils/temp-dir'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./ffmpeg-detect-server', () => ({
@@ -13,48 +12,26 @@ vi.mock('./ffmpeg-detect-server', () => ({
 }))
 
 import BetterSqlite3 from 'better-sqlite3'
-import type { SettingsManager } from '../../core/settings/settings-manager'
 import { createServerCapabilityHost } from './capability-host'
 
 const TEST_SEED = 'a'.repeat(64)
 
-function makeSettingsManager(): SettingsManager {
-  return {
-    get: () => ({
-      media: {
-        ffmpegBinaryPath: '',
-        ffmpegStagingMB: 4096,
-        ffmpegOpTimeoutSec: 1800,
-      },
-    }),
-  } as unknown as SettingsManager
-}
-
-function makeTmpDir(): string {
-  const dir = path.join(
-    tmpdir(),
-    `motrix-cap-host-server-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  )
-  mkdirSync(dir, { recursive: true })
-  return dir
-}
-
 describe('createServerCapabilityHost', () => {
+  const tempDirs = createTempDirTracker('motrix-cap-host-server-test-')
   let db: BetterSqlite3.Database
   let userDataDir: string
   let pluginsDir: string
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new BetterSqlite3(':memory:')
-    userDataDir = makeTmpDir()
-    pluginsDir = makeTmpDir()
+    userDataDir = await tempDirs.create()
+    pluginsDir = await tempDirs.create()
     process.env.MOTRIX_SECRETS_SEED = TEST_SEED
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     db.close()
-    rmSync(userDataDir, { recursive: true, force: true })
-    rmSync(pluginsDir, { recursive: true, force: true })
+    await tempDirs.cleanup()
     delete process.env.MOTRIX_SECRETS_SEED
   })
 
@@ -65,7 +42,13 @@ describe('createServerCapabilityHost', () => {
       db,
       userDataDir,
       pluginsDir,
-      settingsManager: makeSettingsManager(),
+      settingsManager: createMockSettingsManager({
+        media: {
+          ffmpegBinaryPath: '',
+          ffmpegStagingMB: 4096,
+          ffmpegOpTimeoutSec: 1800,
+        },
+      }),
       configReader: () => ({}),
       secretFieldsFor: () => new Set(),
       manifestCommandIdsFor: () => new Set(),
