@@ -1,14 +1,8 @@
-import { createHash } from 'node:crypto'
 import {
-  chmod,
-  cp,
-  lstat,
-  mkdir,
   mkdtemp,
   readdir,
   readFile,
   realpath,
-  rename,
   rm,
   stat,
   writeFile,
@@ -23,7 +17,18 @@ import {
   stringifySortedJson,
   validateRuntimeDependencyContract,
 } from './electron-package-utils.mjs'
-import { assertNativeBinaryTarget } from './native-binary-target.mjs'
+import { sha256 } from './lib/cli-and-fs.mjs'
+import {
+  betterSqlite3PackageFilter,
+  copyTree,
+  inventoryTree,
+  parseStageArguments,
+  readJson,
+  replaceStageAtomically,
+  resolveDependencyGraph,
+  resolveStageRoot,
+  validateStagedNativeModules,
+} from './lib/stage-runtime.mjs'
 import { mdxpRuntimeFilter, pruneBuildOnly } from './staged-package-pruning.mjs'
 
 const BUILD_OUTPUTS = [
@@ -50,24 +55,6 @@ const GENERATED_MANIFEST_FIELDS = [
   'private',
 ]
 
-function isInside(root, candidate) {
-  const relative = path.relative(root, candidate)
-  return (
-    relative.length > 0 &&
-    relative !== '..' &&
-    !relative.startsWith(`..${path.sep}`) &&
-    !path.isAbsolute(relative)
-  )
-}
-
-async function readJson(filePath, label) {
-  try {
-    return JSON.parse(await readFile(filePath, 'utf8'))
-  } catch (error) {
-    throw new Error(`${label} is unreadable: ${filePath}`, { cause: error })
-  }
-}
-
 async function assertBuildOutputs(repoRoot) {
   for (const output of BUILD_OUTPUTS) {
     const entry = path.join(repoRoot, output.directory, output.entry)
@@ -86,7 +73,7 @@ async function fingerprintBuildOutputs(repoRoot) {
     fingerprints.push({
       path: relativePath,
       bytes: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
+      sha256: sha256(bytes),
     })
   }
   return fingerprints.sort((left, right) => left.path.localeCompare(right.path))
@@ -132,167 +119,10 @@ function generatedManifest(rootManifest, contract, target) {
   return manifest
 }
 
-function packageAppliesToTarget(manifest, target) {
-  function matches(values, actual) {
-    if (!Array.isArray(values) || values.length === 0) return true
-    const denied = values.includes(`!${actual}`)
-    const positive = values.filter((entry) => !entry.startsWith('!'))
-    return !denied && (positive.length === 0 || positive.includes(actual))
-  }
-  return (
-    matches(manifest.os, target.platform) && matches(manifest.cpu, target.arch)
-  )
-}
-
-async function resolvePackageInstance(name, fromRoot, canonicalRepoRoot) {
-  const require = createRequire(path.join(fromRoot, 'package.json'))
-  const candidates = []
-  try {
-    candidates.push(require.resolve(`${name}/package.json`))
-  } catch {
-    for (const searchPath of require.resolve.paths(name) ?? []) {
-      candidates.push(path.join(searchPath, name, 'package.json'))
-    }
-    try {
-      let current = path.dirname(require.resolve(name))
-      while (current !== path.dirname(current)) {
-        candidates.push(path.join(current, 'package.json'))
-        current = path.dirname(current)
-      }
-    } catch {
-      // The caller decides whether a missing dependency is optional.
-    }
-  }
-
-  for (const candidate of candidates) {
-    const info = await stat(candidate).catch(() => null)
-    if (!info?.isFile()) continue
-    const manifest = await readJson(candidate, `package ${name}`)
-    if (manifest.name !== name || typeof manifest.version !== 'string') continue
-    const sourceRoot = await realpath(path.dirname(candidate))
-    if (
-      sourceRoot !== canonicalRepoRoot &&
-      !isInside(canonicalRepoRoot, sourceRoot)
-    ) {
-      throw new Error(
-        `resolved package ${name} escapes repository root: ${sourceRoot}`
-      )
-    }
-    return {
-      lexicalRoot: path.dirname(candidate),
-      manifest,
-      sourceRoot,
-    }
-  }
-  return undefined
-}
-
-function nodeLookupDestinations(consumerDestination, name) {
-  const destinations = []
-  let current = consumerDestination
-  while (true) {
-    if (path.posix.basename(current) !== 'node_modules') {
-      destinations.push(path.posix.join(current, 'node_modules', name))
-    }
-    const parent = path.posix.dirname(current)
-    if (parent === current || current === '.') break
-    current = parent
-  }
-  destinations.push(path.posix.join('node_modules', name))
-  return [...new Set(destinations.map((entry) => entry.replace(/^\.\//, '')))]
-}
-
-async function isRootHoisted(repoRoot, name, sourceRoot) {
-  const rootCandidate = path.join(repoRoot, 'node_modules', name)
-  const canonical = await realpath(rootCandidate).catch(() => null)
-  return canonical === sourceRoot
-}
-
-async function assertSafeTree(sourceRoot, canonicalRepoRoot, options = {}) {
-  const visited = new Set()
-
-  async function walk(directory) {
-    const canonical = await realpath(directory)
-    if (visited.has(canonical)) return
-    visited.add(canonical)
-    const entries = await readdir(directory, { withFileTypes: true })
-    for (const entry of entries) {
-      if (options.skipNodeModules && entry.name === 'node_modules') continue
-      const entryPath = path.join(directory, entry.name)
-      if (entry.isSymbolicLink()) {
-        const target = await realpath(entryPath).catch(() => null)
-        if (
-          !target ||
-          (target !== canonicalRepoRoot && !isInside(canonicalRepoRoot, target))
-        ) {
-          throw new Error(
-            `source symlink escapes repository root: ${entryPath}`
-          )
-        }
-        const targetInfo = await stat(target)
-        if (targetInfo.isDirectory()) await walk(target)
-      } else if (entry.isDirectory()) {
-        await walk(entryPath)
-      }
-    }
-  }
-
-  await walk(sourceRoot)
-}
-
-async function normalizeModes(directory) {
-  const entries = await readdir(directory, { withFileTypes: true })
-  for (const entry of entries) {
-    const entryPath = path.join(directory, entry.name)
-    if (entry.isDirectory()) {
-      await chmod(entryPath, 0o755)
-      await normalizeModes(entryPath)
-    } else {
-      const info = await lstat(entryPath)
-      if (info.isSymbolicLink()) {
-        throw new Error(`staging emitted a symlink: ${entryPath}`)
-      }
-      await chmod(entryPath, (info.mode & 0o111) === 0 ? 0o644 : 0o755)
-    }
-  }
-}
-
-async function copyTree(source, destination, canonicalRepoRoot, options = {}) {
-  await assertSafeTree(source, canonicalRepoRoot, options)
-  await mkdir(path.dirname(destination), { recursive: true })
-  await cp(source, destination, {
-    recursive: true,
-    dereference: true,
-    filter: (candidate) => {
-      const relative = path.relative(source, candidate)
-      if (
-        options.skipNodeModules &&
-        (relative === 'node_modules' ||
-          relative.startsWith(`node_modules${path.sep}`))
-      ) {
-        return false
-      }
-      return options.filter ? options.filter(relative) : true
-    },
-  })
-  await normalizeModes(destination)
-}
-
 function packageCopyFilter(name, target) {
   if (name === '@motrix/mdxp') return mdxpRuntimeFilter()
   if (name === 'better-sqlite3') {
-    const selected = path.join('prebuilds', `${target.key}.node`)
-    return pruneBuildOnly((relative) => {
-      const portable = relative.replaceAll(path.sep, '/')
-      return (
-        portable === 'package.json' ||
-        /^LICENSE(?:\..*)?$/i.test(portable) ||
-        portable === 'lib' ||
-        portable.startsWith('lib/') ||
-        portable === 'prebuilds' ||
-        relative === selected
-      )
-    })
+    return betterSqlite3PackageFilter(`${target.key}.node`)
   }
   if (name === '@resvg/resvg-wasm') {
     return pruneBuildOnly(
@@ -312,33 +142,6 @@ function packageCopyFilter(name, target) {
     })
   }
   return pruneBuildOnly()
-}
-
-async function collectNativeModules(directory) {
-  const files = []
-  async function walk(current) {
-    for (const entry of await readdir(current, { withFileTypes: true })) {
-      const entryPath = path.join(current, entry.name)
-      if (entry.isDirectory()) await walk(entryPath)
-      else if (entry.name.endsWith('.node')) files.push(entryPath)
-    }
-  }
-  await walk(directory)
-  return files.sort()
-}
-
-async function validateStagedNativeModules(directory, target, packageName) {
-  const nativeModules = await collectNativeModules(directory)
-  for (const file of nativeModules) {
-    await assertNativeBinaryTarget(file, target.platform, target.arch, {
-      label: `${packageName} native module`,
-    })
-  }
-  if (packageName === 'better-sqlite3' && nativeModules.length !== 1) {
-    throw new Error(
-      `better-sqlite3 must stage exactly one ${target.key} prebuild`
-    )
-  }
 }
 
 function readStaticString(source, start) {
@@ -403,13 +206,26 @@ export function scanStaticExternals(source) {
     }
     cursor += 1
     while (/\s/.test(source[cursor] ?? '')) cursor += 1
-    if (source[cursor] !== '"' && source[cursor] !== "'") {
+    const quote = source[cursor]
+    if (quote !== '"' && quote !== "'") {
       index = cursor
       continue
     }
     const literal = readStaticString(source, cursor)
-    if (literal) specifiers.add(literal.value)
-    index = literal?.end ?? source.length
+    if (!literal) break
+    cursor = literal.end
+    while (/\s/.test(source[cursor] ?? '')) cursor += 1
+    if (source[cursor] === ')') {
+      const specifier = literal.value
+      if (
+        !specifier.startsWith('.') &&
+        !specifier.startsWith('/') &&
+        !BUILTIN_MODULES.has(specifier)
+      ) {
+        specifiers.add(specifier)
+      }
+    }
+    index = cursor
   }
   return [...specifiers].sort()
 }
@@ -420,7 +236,7 @@ async function collectJavaScriptFiles(directory) {
     for (const entry of await readdir(current, { withFileTypes: true })) {
       const entryPath = path.join(current, entry.name)
       if (entry.isDirectory()) await walk(entryPath)
-      else if (/\.(?:c|m)?js$/.test(entry.name)) files.push(entryPath)
+      else if (/\.(?:cjs|js|mjs)$/.test(entry.name)) files.push(entryPath)
     }
   }
   await walk(directory)
@@ -429,71 +245,33 @@ async function collectJavaScriptFiles(directory) {
 
 async function validateStaticExternals(stageRoot) {
   const specifiers = new Set()
-  for (const directory of ['dist/main', 'dist/core/plugin/host']) {
-    for (const file of await collectJavaScriptFiles(
-      path.join(stageRoot, directory)
-    )) {
+  for (const output of BUILD_OUTPUTS.filter(
+    (entry) => entry.directory !== 'dist/renderer'
+  )) {
+    const files = await collectJavaScriptFiles(
+      path.join(stageRoot, output.directory)
+    )
+    for (const file of files) {
       const source = await readFile(file, 'utf8')
       for (const specifier of scanStaticExternals(source)) {
-        if (
-          !BUILTIN_MODULES.has(specifier) &&
-          packageNameFromSpecifier(specifier)
-        ) {
-          specifiers.add(specifier)
-        }
+        specifiers.add(specifier)
       }
     }
   }
 
-  const require = createRequire(path.join(stageRoot, 'package.json'))
-  for (const specifier of specifiers) {
+  const stageRequire = createRequire(path.join(stageRoot, 'package.json'))
+  for (const specifier of [...specifiers].sort()) {
+    const packageName = packageNameFromSpecifier(specifier)
     try {
-      require.resolve(specifier)
+      stageRequire.resolve(specifier)
     } catch (error) {
       throw new Error(
-        `staged application cannot resolve external ${specifier}`,
+        `staged Electron app cannot resolve external ${specifier} (${packageName})`,
         { cause: error }
       )
     }
   }
   return [...specifiers].sort()
-}
-
-async function inventoryTree(directory) {
-  let files = 0
-  let bytes = 0
-  async function walk(current) {
-    for (const entry of await readdir(current, { withFileTypes: true })) {
-      const entryPath = path.join(current, entry.name)
-      if (entry.isDirectory()) await walk(entryPath)
-      else {
-        const info = await stat(entryPath)
-        files += 1
-        bytes += info.size
-      }
-    }
-  }
-  await walk(directory)
-  return { files, bytes }
-}
-
-async function replaceStageAtomically(stageRoot, temporaryRoot) {
-  const backup = `${stageRoot}.previous-${process.pid}-${Date.now()}`
-  let hadPrevious = false
-  try {
-    await rename(stageRoot, backup)
-    hadPrevious = true
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error
-  }
-
-  try {
-    await rename(temporaryRoot, stageRoot)
-  } catch (error) {
-    if (hadPrevious) await rename(backup, stageRoot)
-    throw error
-  }
-  if (hadPrevious) await rm(backup, { recursive: true })
 }
 
 export async function stageElectronApp(options = {}) {
@@ -518,21 +296,13 @@ export async function stageElectronApp(options = {}) {
     throw new Error(`unsupported Electron package target ${target.key}`)
   }
 
-  const requestedStageRoot = path.resolve(
-    options.outputDir ?? path.join(repoRoot, 'dist/electron-app')
+  const stageRoot = resolveStageRoot(
+    repoRoot,
+    canonicalRepoRoot,
+    options.outputDir,
+    'dist/electron-app',
+    true
   )
-  const stageRelative = path.relative(repoRoot, requestedStageRoot)
-  if (
-    stageRelative.length === 0 ||
-    stageRelative === '..' ||
-    stageRelative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(stageRelative)
-  ) {
-    throw new Error(
-      `stage output must stay within repository root: ${requestedStageRoot}`
-    )
-  }
-  const stageRoot = path.join(canonicalRepoRoot, stageRelative)
   await assertBuildOutputs(repoRoot)
   const buildOutputs = await fingerprintBuildOutputs(repoRoot)
 
@@ -558,134 +328,32 @@ export async function stageElectronApp(options = {}) {
       stringifySortedJson(appManifest)
     )
 
-    const placements = new Map()
-    const queue = []
-    const optionalOmissions = []
-
-    async function addDependency(name, consumer, optional) {
-      const instance = await resolvePackageInstance(
-        name,
-        consumer.sourceRoot,
-        canonicalRepoRoot
-      )
-      if (!instance) {
-        if (optional) {
-          optionalOmissions.push({
-            name,
-            requestedBy: `${consumer.manifest.name}@${consumer.manifest.version}`,
-          })
-          return
-        }
-        throw new Error(
-          `required dependency ${name} requested by ${consumer.manifest.name}@${consumer.manifest.version} is missing`
-        )
-      }
-      if (!packageAppliesToTarget(instance.manifest, target)) {
-        if (optional) {
-          optionalOmissions.push({
-            name,
-            requestedBy: `${consumer.manifest.name}@${consumer.manifest.version}`,
-          })
-          return
-        }
-        throw new Error(
-          `required dependency ${name} is incompatible with ${target.key}`
-        )
-      }
-
-      const lookup = nodeLookupDestinations(consumer.destination, name)
-      for (const candidate of lookup) {
-        const existing = placements.get(candidate)
-        if (existing?.sourceRoot === instance.sourceRoot) return
-      }
-
-      let destination = path.posix.join(
-        consumer.destination,
-        'node_modules',
-        name
-      )
-      if (await isRootHoisted(repoRoot, name, instance.sourceRoot)) {
-        destination = path.posix.join('node_modules', name)
-      }
-      destination = normalizeRelativePath(
-        destination,
-        `destination for ${name}`
-      )
-      const conflict = placements.get(destination)
-      if (conflict) {
-        if (conflict.sourceRoot === instance.sourceRoot) return
-        throw new Error(
-          `dependency placement conflict at ${destination}: ${conflict.manifest.version} vs ${instance.manifest.version}`
-        )
-      }
-
-      const placement = { ...instance, destination }
-      placements.set(destination, placement)
-      queue.push(placement)
-    }
-
-    const rootConsumer = {
-      destination: '.',
-      manifest: rootManifest,
-      sourceRoot: canonicalRepoRoot,
-    }
     const roots = targetList(contract, target)
-    for (const name of roots.required) {
-      await addDependency(name, rootConsumer, false)
-    }
-    for (const name of roots.optional) {
-      await addDependency(name, rootConsumer, true)
-    }
-
-    for (let index = 0; index < queue.length; index += 1) {
-      const placement = queue[index]
-      for (const name of Object.keys(
-        placement.manifest.dependencies ?? {}
-      ).sort()) {
-        await addDependency(name, placement, false)
-      }
-      for (const name of Object.keys(
-        placement.manifest.optionalDependencies ?? {}
-      ).sort()) {
-        await addDependency(name, placement, true)
-      }
-    }
-
-    const packageRecords = [...placements.values()]
-      .sort((left, right) => left.destination.localeCompare(right.destination))
-      .map((placement) => ({
-        destination: placement.destination,
-        name: placement.manifest.name,
-        source: normalizeRelativePath(
-          path.relative(canonicalRepoRoot, placement.sourceRoot),
-          `source for ${placement.manifest.name}`
-        ),
-        version: placement.manifest.version,
-      }))
-
-    for (const placement of [...placements.values()].sort((left, right) =>
-      left.destination.localeCompare(right.destination)
-    )) {
-      const packageFilter = packageCopyFilter(placement.manifest.name, target)
-      await copyTree(
-        placement.sourceRoot,
-        path.join(temporaryRoot, placement.destination),
+    const { placements, sortedPlacements, packageRecords, optionalOmissions } =
+      await resolveDependencyGraph({
+        repoRoot,
         canonicalRepoRoot,
-        { filter: packageFilter, skipNodeModules: true }
-      )
+        rootManifest,
+        target,
+        requiredRoots: roots.required,
+        optionalRoots: roots.optional,
+        normalizeRelativePath,
+      })
+
+    for (const placement of sortedPlacements) {
+      const destination = path.join(temporaryRoot, placement.destination)
+      await copyTree(placement.sourceRoot, destination, canonicalRepoRoot, {
+        filter: packageCopyFilter(placement.manifest.name, target),
+        skipNodeModules: true,
+      })
       await validateStagedNativeModules(
-        path.join(temporaryRoot, placement.destination),
+        destination,
         target,
         placement.manifest.name
       )
     }
 
     const externals = await validateStaticExternals(temporaryRoot)
-    optionalOmissions.sort((left, right) =>
-      `${left.name}\0${left.requestedBy}`.localeCompare(
-        `${right.name}\0${right.requestedBy}`
-      )
-    )
     const inventory = await inventoryTree(temporaryRoot)
     const resvgPlacement = [...placements.values()].find(
       (placement) => placement.manifest.name === '@resvg/resvg-wasm'
@@ -698,7 +366,7 @@ export async function stageElectronApp(options = {}) {
           cause: error,
         })
       })
-      resvgWasmSha256 = createHash('sha256').update(resource).digest('hex')
+      resvgWasmSha256 = sha256(resource)
     }
     const stageManifest = {
       schemaVersion: 1,
@@ -723,32 +391,8 @@ export async function stageElectronApp(options = {}) {
   }
 }
 
-function parseArguments(argv) {
-  const values = new Map()
-  for (let index = 0; index < argv.length; index += 1) {
-    const option = argv[index]
-    if (option === '--' && index === 0) continue
-    if (option === '--strict') {
-      values.set(option, true)
-      continue
-    }
-    if (!['--platform', '--arch'].includes(option)) {
-      throw new Error(`unknown staging argument: ${option}`)
-    }
-    const value = argv[index + 1]
-    if (!value || value.startsWith('--')) {
-      throw new Error(`missing value for staging argument: ${option}`)
-    }
-    if (values.has(option))
-      throw new Error(`duplicate staging argument: ${option}`)
-    values.set(option, value)
-    index += 1
-  }
-  return values
-}
-
 export async function main(argv = process.argv.slice(2)) {
-  const args = parseArguments(argv)
+  const args = parseStageArguments(argv, ['--platform', '--arch'])
   const result = await stageElectronApp({
     platform: args.get('--platform'),
     arch: args.get('--arch'),

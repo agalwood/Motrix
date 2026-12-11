@@ -3,8 +3,6 @@ import { NotificationCenter } from '@core/notifications/notification-center'
 import { FfmpegCapabilityHost } from '@core/plugin/capabilities/ffmpeg'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { Queries } from '@shared/protocol/queries'
-import { generalSettingsSnapshot } from '@test-utils/general-settings'
-import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeServerFfmpegDetect } from '../plugin/ffmpeg-detect-server'
 import { buildServerQueryHandlers, type ServerQueryContext } from './queries'
@@ -94,21 +92,7 @@ describe('buildServerQueryHandlers — allowed save directories', () => {
     )
     await expect(handlers[Queries.GetUpdateState]?.()).resolves.toEqual(state)
   })
-  it('returns the server settings path for custom profiles', async () => {
-    const handlers = buildServerQueryHandlers(
-      makeCtx({
-        userDataDir: '/data',
-        settingsManager: { getFilePath: () => '/config/settings.json' },
-      }) as unknown as ServerQueryContext
-    )
-    await expect(
-      handlers[Queries.GetSettingsFileLocation]?.()
-    ).resolves.toEqual({
-      path: '/config/settings.json',
-    })
-  })
-
-  it('returns the same committed system locale for settings and onboarding', async () => {
+  it('returns the committed system locale for Server onboarding disclaimer state', async () => {
     const settings = { app: { language: 'system' } }
     const handlers = buildServerQueryHandlers(
       makeCtx({
@@ -116,23 +100,10 @@ describe('buildServerQueryHandlers — allowed save directories', () => {
         getResolvedLanguage: () => 'fr',
       }) as unknown as ServerQueryContext
     )
-    await expect(handlers[Queries.GetSettings]?.()).resolves.toEqual({
-      ...settings,
-      resolvedLanguage: 'fr',
-    })
     await expect(handlers[Queries.GetDisclaimerState]?.()).resolves.toEqual({
       language: 'system',
       resolvedLanguage: 'fr',
     })
-  })
-
-  it('exposes the current tracker sync status to remote clients', async () => {
-    const ctx = makeCtx()
-    const handlers = buildServerQueryHandlers(ctx as never)
-    await expect(handlers[Queries.GetTrackerSyncStatus]?.()).resolves.toBe(
-      'probing'
-    )
-    expect(ctx.trackerManager.getSyncStatus).toHaveBeenCalledOnce()
   })
 
   it('delegates readonly directory requests to the service', async () => {
@@ -273,117 +244,6 @@ describe('buildServerQueryHandlers — GetTransferStats parity', () => {
   })
 })
 
-describe('buildServerQueryHandlers — GetTaskPieces parity', () => {
-  it('uses the shared piece query handler in web mode', async () => {
-    const task = makeDownloadTask({ id: 'task-http', engineTaskId: 'gid-http' })
-    const getTaskPieces = vi.fn().mockResolvedValue({
-      pieceLength: 1_048_576,
-      numPieces: 8,
-      bitfield: 'c0',
-    })
-    const handlers = buildServerQueryHandlers(
-      makeCtx({
-        taskManager: {
-          getAll: vi.fn(() => [task]),
-          getById: vi.fn(() => task),
-        },
-        engineAdapter: {
-          getTaskBtTracker: vi.fn(),
-          getTaskPieces,
-        },
-      }) as unknown as ServerQueryContext
-    )
-
-    await expect(
-      handlers[Queries.GetTaskPieces]?.({ taskId: 'task-http' })
-    ).resolves.toEqual({
-      pieceLength: 1_048_576,
-      numPieces: 8,
-      bitfield: 'c0',
-    })
-    expect(getTaskPieces).toHaveBeenCalledWith('gid-http')
-  })
-})
-
-describe('buildServerQueryHandlers — GeoIP parity', () => {
-  it('exposes the manager status through the web transport', async () => {
-    const status = {
-      enabled: true,
-      hasDatabase: true,
-      loaded: true,
-      lastUpdatedAt: 1_800_000_000_000,
-      databaseVersion: 'v1',
-      sizeBytes: 9_000_000,
-      isDownloading: false,
-      lastError: null,
-    }
-    const getStatus = vi.fn(() => status)
-    const handlers = buildServerQueryHandlers(
-      makeCtx({
-        geoipManager: {
-          getStatus,
-          isEnabled: vi.fn(() => true),
-          lookupCountry: vi.fn(() => null),
-        },
-      }) as unknown as ServerQueryContext
-    )
-
-    await expect(handlers[Queries.GetGeoIPStatus]?.()).resolves.toBe(status)
-    expect(getStatus).toHaveBeenCalledOnce()
-  })
-
-  it('enriches task peers with countries in web mode', async () => {
-    const task = makeDownloadTask({ id: 'task-bt', engineTaskId: 'gid-bt' })
-    const getTaskPeers = vi.fn().mockResolvedValue([
-      {
-        id: '1.2.3.4:6881',
-        ip: '1.2.3.4',
-        port: 6881,
-        client: null,
-        clientVersion: null,
-        progress: 0.5,
-        downSpeed: 1024,
-        upSpeed: 0,
-        seeder: false,
-        amChoking: false,
-        peerChoking: true,
-      },
-    ])
-    const lookupCountry = vi.fn(() => ({
-      code: 'US',
-      name: 'United States',
-    }))
-    const handlers = buildServerQueryHandlers(
-      makeCtx({
-        taskManager: {
-          getAll: vi.fn(() => [task]),
-          getById: vi.fn(() => task),
-        },
-        engineAdapter: {
-          getTaskBtTracker: vi.fn(),
-          getTaskPeers,
-        },
-        geoipManager: {
-          getStatus: vi.fn(),
-          isEnabled: vi.fn(() => true),
-          lookupCountry,
-        },
-      }) as unknown as ServerQueryContext
-    )
-
-    await expect(
-      handlers[Queries.GetTaskPeers]?.({ taskId: 'task-bt' })
-    ).resolves.toEqual([
-      expect.objectContaining({
-        ip: '1.2.3.4',
-        country: { code: 'US', name: 'United States' },
-      }),
-    ])
-    expect(getTaskPeers).toHaveBeenCalledWith('gid-bt')
-    expect(lookupCountry).toHaveBeenCalledWith('1.2.3.4')
-  })
-})
-
 describe('buildServerQueryHandlers — notification center', () => {
   let db: MotrixDatabase
   let notificationCenter: NotificationCenter
@@ -422,56 +282,10 @@ describe('buildServerQueryHandlers — notification center', () => {
   })
 })
 
-describe('buildServerQueryHandlers — plugin grants', () => {
-  it('exposes persisted grants through both query shapes', async () => {
-    const pluginGrants = {
-      getGrants: vi.fn(async () => ({ notify: 'granted' })),
-      listAllGrants: vi.fn(async () => ({
-        'test.plugin': { notify: 'granted' },
-      })),
-    }
-    const handlers = buildServerQueryHandlers(
-      makeCtx({ pluginGrants }) as unknown as ServerQueryContext
-    )
-
-    await expect(
-      handlers[Queries.GetPluginGrants]?.('test.plugin')
-    ).resolves.toEqual({ notify: 'granted' })
-    await expect(handlers[Queries.ListPluginGrants]?.()).resolves.toEqual({
-      'test.plugin': { notify: 'granted' },
-    })
-  })
-})
-
 describe('directory location query validation', () => {
-  it('returns one General draft snapshot and validates before reading it', async () => {
-    const snapshot = generalSettingsSnapshot({
-      favorites: ['/saved'],
-      recent: [],
-    })
-    const getGeneralSettingsSnapshot = vi.fn(() => snapshot)
-    const handlers = buildServerQueryHandlers({
-      settingsManager: { getGeneralSettingsSnapshot },
-    } as unknown as ServerQueryContext)
-    expect(
-      await handlers[Queries.GetGeneralSettingsDraft]?.({ extra: true })
-    ).toEqual({
-      ok: false,
-      error: { code: 'invalidPath' },
-    })
-    expect(getGeneralSettingsSnapshot).not.toHaveBeenCalled()
-    expect(await handlers[Queries.GetGeneralSettingsDraft]?.({})).toEqual({
-      ok: true,
-      value: snapshot,
-    })
-    expect(getGeneralSettingsSnapshot).toHaveBeenCalledOnce()
-  })
-
-  it('rejects invalid requests before reading settings or discovering filesystem locations', async () => {
-    const getApp = vi.fn()
+  it('rejects invalid server directory location requests before touching the filesystem', async () => {
     const locations = vi.fn()
     const handlers = buildServerQueryHandlers({
-      settingsManager: { getApp },
       serverDirectoryService: { locations },
     } as unknown as ServerQueryContext)
     expect(
@@ -479,10 +293,6 @@ describe('directory location query validation', () => {
         favorites: ['/outside'],
       })
     ).toEqual({ ok: false, error: { code: 'invalidPath' } })
-    expect(
-      await handlers[Queries.GetDirectoryPreferences]?.({ path: '/outside' })
-    ).toEqual({ ok: false, error: { code: 'invalidPath' } })
-    expect(getApp).not.toHaveBeenCalled()
     expect(locations).not.toHaveBeenCalled()
   })
 })

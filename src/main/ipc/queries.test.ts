@@ -3,15 +3,6 @@ import { FfmpegCapabilityHost } from '@core/plugin/capabilities/ffmpeg'
 import { ErrorCode } from '@shared/errors'
 import { PROTOCOL_ENVELOPE_VERSION } from '@shared/protocol/errors'
 import { Queries } from '@shared/protocol/queries'
-import {
-  type EngineDiagnosticReport,
-  EngineFailureReason,
-  EngineRecoveryRecommendation,
-  EngineState,
-} from '@shared/types/engine'
-import { makeDefaultBtExtension, TaskType } from '@shared/types/task'
-import { generalSettingsSnapshot } from '@test-utils/general-settings'
-import { makeDownloadTask } from '@test-utils/task'
 import { makeTaskInspectorActivitySnapshot } from '@test-utils/task-inspector-activity'
 import { ipcMain } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -73,44 +64,8 @@ describe('buildQueryHandlers', () => {
       handlers[Queries.GetFfmpegInstallStatus]?.({ userDataDir: '/other' })
     ).rejects.toThrow()
   })
-  it('returns one General draft snapshot and validates before reading it', async () => {
-    const snapshot = generalSettingsSnapshot({
-      favorites: ['/saved'],
-      recent: [],
-    })
-    const getGeneralSettingsSnapshot = vi.fn(() => snapshot)
-    const handlers = buildQueryHandlers({
-      settingsManager: { getGeneralSettingsSnapshot },
-    } as unknown as QueryContext)
-    expect(
-      await handlers[Queries.GetGeneralSettingsDraft]?.({ extra: true })
-    ).toEqual({
-      ok: false,
-      error: { code: 'invalidPath' },
-    })
-    expect(getGeneralSettingsSnapshot).not.toHaveBeenCalled()
-    expect(await handlers[Queries.GetGeneralSettingsDraft]?.({})).toEqual({
-      ok: true,
-      value: snapshot,
-    })
-    expect(getGeneralSettingsSnapshot).toHaveBeenCalledOnce()
-  })
-
-  it('returns only raw directory preferences and rejects invalid requests before reading settings', async () => {
-    const preferences = { favorites: ['/saved/missing'], recent: ['/previous'] }
-    const getApp = vi.fn(() => ({
-      directoryPreferences: preferences,
-      private: 'not forwarded',
-    }))
-    const handlers = buildQueryHandlers({
-      settingsManager: { getApp },
-    } as unknown as QueryContext)
-    expect(
-      await handlers[Queries.GetDirectoryPreferences]?.({ extra: true })
-    ).toEqual({ ok: false, error: { code: 'invalidPath' } })
-    expect(getApp).not.toHaveBeenCalled()
-    const result = await handlers[Queries.GetDirectoryPreferences]?.({})
-    expect(result).toEqual({ ok: true, value: preferences })
+  it('does not register server-only directory location queries in Electron', () => {
+    const handlers = buildQueryHandlers({} as unknown as QueryContext)
     expect(handlers[Queries.ListServerDirectoryLocations]).toBeUndefined()
   })
 
@@ -156,164 +111,6 @@ describe('buildQueryHandlers', () => {
 
     await expect(handlers[Queries.GetCliToolStatus]?.()).resolves.toBe(status)
     expect(cliToolService.getStatus).toHaveBeenCalledOnce()
-  })
-
-  it('hydrates a slim task list while preserving full details for the inspector', async () => {
-    const bt = makeDefaultBtExtension({
-      trackers: ['udp://tracker.example:80/announce'],
-      announceList: [['udp://tracker.example:80/announce']],
-      magnetUri: 'magnet:?xt=urn:btih:abc',
-      peers: 7,
-    })
-    const task = makeDownloadTask({ id: 't1', type: TaskType.Bt, bt })
-    const original = structuredClone(task)
-    const handlers = buildQueryHandlers({
-      taskManager: {
-        getAll: () => [task],
-        getById: (id: string) => (id === task.id ? task : undefined),
-      },
-    } as unknown as QueryContext)
-
-    await expect(handlers[Queries.ListTasks]?.()).resolves.toEqual([
-      {
-        ...task,
-        bt: { ...bt, trackers: [], announceList: [], magnetUri: null },
-      },
-    ])
-    await expect(handlers[Queries.GetTaskDetail]?.('t1')).resolves.toEqual(
-      original
-    )
-    expect(task).toEqual(original)
-    await expect(
-      handlers[Queries.GetTaskDetail]?.('missing')
-    ).resolves.toBeNull()
-  })
-
-  it('waits for startup recovery before reading tasks', async () => {
-    let release!: () => void
-    const ready = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    const task = { id: 'restored-task' }
-    const taskManager = {
-      getAll: vi.fn(() => [task]),
-      getById: vi.fn(() => task),
-    }
-    const handlers = buildQueryHandlers({
-      taskManager,
-      waitForTasksReady: () => ready,
-      settingsManager: { get: vi.fn() },
-      userDataDir: '/data',
-    } as unknown as QueryContext)
-
-    const list = handlers[Queries.ListTasks]?.()
-    const detail = handlers[Queries.GetTaskDetail]?.('restored-task')
-    await Promise.resolve()
-
-    expect(taskManager.getAll).not.toHaveBeenCalled()
-    expect(taskManager.getById).not.toHaveBeenCalled()
-
-    release()
-    await expect(list).resolves.toEqual([task])
-    await expect(detail).resolves.toBe(task)
-  })
-
-  it('exposes the current tracker sync status to newly opened windows', async () => {
-    const getSyncStatus = vi.fn(() => 'probing')
-    const handlers = buildQueryHandlers({
-      trackerManager: { getSyncStatus },
-    } as unknown as QueryContext)
-    await expect(handlers[Queries.GetTrackerSyncStatus]?.()).resolves.toBe(
-      'probing'
-    )
-    expect(getSyncStatus).toHaveBeenCalledOnce()
-  })
-
-  it('returns the active settings file instead of inferring it from the data directory', async () => {
-    const handlers = buildQueryHandlers({
-      userDataDir: '/default/profile',
-      settingsManager: {
-        getFilePath: () => '/custom profile/settings.json',
-      },
-    } as unknown as QueryContext)
-    await expect(
-      handlers[Queries.GetSettingsFileLocation]?.()
-    ).resolves.toEqual({
-      path: '/custom profile/settings.json',
-    })
-  })
-
-  it('returns the committed locale separately from a saved system preference', async () => {
-    const settings = { app: { language: 'system' } }
-    let resolved = 'fr'
-    const handlers = buildQueryHandlers({
-      settingsManager: { get: () => settings },
-      getResolvedLanguage: () => resolved,
-    } as unknown as QueryContext)
-    await expect(handlers[Queries.GetSettings]?.()).resolves.toEqual({
-      ...settings,
-      resolvedLanguage: 'fr',
-    })
-    resolved = 'zh-CN'
-    await expect(handlers[Queries.GetSettings]?.()).resolves.toEqual({
-      ...settings,
-      resolvedLanguage: 'zh-CN',
-    })
-    expect(settings).toEqual({ app: { language: 'system' } })
-  })
-
-  it('returns task speed history with the requested limit', async () => {
-    const snapshot = vi.fn(() => [{ t: 1, down: 10, up: 2 }])
-    const handlers = buildQueryHandlers({
-      taskSpeedHistoryStore: { snapshot },
-      settingsManager: { get: vi.fn() },
-      userDataDir: '/data',
-    } as unknown as QueryContext)
-
-    await expect(
-      handlers[Queries.GetTaskSpeedHistory]?.({ taskId: 'task-1', limit: 30 })
-    ).resolves.toEqual([{ t: 1, down: 10, up: 2 }])
-    expect(snapshot).toHaveBeenCalledWith('task-1', 30)
-  })
-
-  it('delegates the complete inspector snapshot by task id', async () => {
-    const snapshot = vi.fn(() => makeTaskInspectorActivitySnapshot('task-1', 8))
-    const handlers = buildQueryHandlers({
-      taskInspectorActivityRuntime: { snapshot },
-      settingsManager: { get: vi.fn() },
-      userDataDir: '/data',
-    } as unknown as QueryContext)
-
-    await expect(
-      handlers[Queries.GetTaskInspectorActivity]?.({ taskId: 'task-1' })
-    ).resolves.toEqual(makeTaskInspectorActivitySnapshot('task-1', 8))
-    expect(snapshot).toHaveBeenCalledWith({ taskId: 'task-1' })
-  })
-
-  it('waits for startup recovery before reading inspector Activity', async () => {
-    let release!: () => void
-    const ready = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    const snapshot = vi.fn(() => makeTaskInspectorActivitySnapshot('task-1', 8))
-    const handlers = buildQueryHandlers({
-      taskInspectorActivityRuntime: { snapshot },
-      waitForTasksReady: () => ready,
-      settingsManager: { get: vi.fn() },
-      userDataDir: '/data',
-    } as unknown as QueryContext)
-
-    const result = handlers[Queries.GetTaskInspectorActivity]?.({
-      taskId: 'task-1',
-    })
-    await Promise.resolve()
-    expect(snapshot).not.toHaveBeenCalled()
-
-    release()
-    await expect(result).resolves.toEqual(
-      makeTaskInspectorActivitySnapshot('task-1', 8)
-    )
-    expect(snapshot).toHaveBeenCalledOnce()
   })
 
   it('keeps a query waiting on startup inside the shutdown drain', async () => {
@@ -466,67 +263,6 @@ describe('GetUpdateState handler', () => {
 
     await expect(handlers[Queries.GetUpdateState]?.()).resolves.toBe(state)
     expect(updateManager.getState).toHaveBeenCalledOnce()
-  })
-})
-
-describe('GetEngineDiagnostics handler', () => {
-  it('returns the diagnostic report produced by the supervisor', async () => {
-    const diagnostics = {
-      state: EngineState.Failed,
-      generatedAt: 1_234,
-      failure: {
-        reason: EngineFailureReason.PortInUse,
-        occurredAt: 1_000,
-        technicalMessage: 'address already in use',
-      },
-      managedPid: null,
-      featureReport: null,
-      binary: { name: 'aria2c', available: true, version: '1.37.0' },
-      rpc: {
-        port: 16800,
-        available: false,
-        expectedListener: false,
-        connection: { transport: 'websocket', connected: false },
-      },
-      process: null,
-      defaultRpc: {
-        port: 16800,
-        isCurrent: true,
-        available: false,
-        process: null,
-        canRestore: false,
-        requiresTermination: false,
-      },
-      suggestedRpcPort: 16801,
-      canRetry: false,
-      canForceTerminate: false,
-      canSwitchPort: true,
-      recommendation: EngineRecoveryRecommendation.SwitchPort,
-    } satisfies EngineDiagnosticReport
-    const supervisor = {
-      diagnose: vi.fn().mockResolvedValue(diagnostics),
-    }
-    const handlers = buildQueryHandlers({
-      supervisor,
-    } as unknown as QueryContext)
-
-    await expect(handlers[Queries.GetEngineDiagnostics]?.()).resolves.toBe(
-      diagnostics
-    )
-    expect(supervisor.diagnose).toHaveBeenCalledOnce()
-    expect(supervisor.diagnose).toHaveBeenCalledWith()
-  })
-
-  it('propagates diagnostic failures to the IPC caller', async () => {
-    const error = new Error('diagnostics unavailable')
-    const supervisor = {
-      diagnose: vi.fn().mockRejectedValue(error),
-    }
-    const handlers = buildQueryHandlers({
-      supervisor,
-    } as unknown as QueryContext)
-
-    await expect(handlers[Queries.GetEngineDiagnostics]?.()).rejects.toBe(error)
   })
 })
 

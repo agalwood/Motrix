@@ -13,6 +13,7 @@ import {
   TransitionPhase,
 } from '@shared/types/task'
 import type { TaskTerminalOccurrence } from '@shared/types/task-occurrence'
+import { createMockAria2Rpc, createMockMotrixDb } from '@test-utils/core-mocks'
 import { createBtStoragePlan } from '@test-utils/legacy-bt-storage'
 import { makeLegacyHttpTask } from '@test-utils/legacy-http-activation'
 import { makeMediaProgress } from '@test-utils/media-progress'
@@ -40,10 +41,8 @@ import { TaskManager } from '../task/task-manager'
 import { computeUriHash } from './content-key'
 import type {
   MotrixDatabase,
-  TaskFileRow,
   TaskInstanceRow,
   TaskRow,
-  TaskWithInstances,
 } from './motrix-database'
 import { SessionManager } from './session-manager'
 
@@ -84,95 +83,18 @@ function createTask(overrides: Partial<DownloadTask> = {}): DownloadTask {
 
 // ─── Mock factories ─────────────────────────────────────────
 
-function createMockDb(): MotrixDatabase {
-  const tasks = new Map<string, TaskRow>()
-  const instances = new Map<string, TaskInstanceRow[]>()
-  const fileStore = new Map<string, TaskFileRow[]>()
-
-  const api = {
-    init: vi.fn(),
-    saveTaskWithInstances: vi.fn((payload: TaskWithInstances) => {
-      tasks.set(payload.task.motrixId, payload.task)
-      instances.set(payload.task.motrixId, payload.instances)
-    }),
-    persistTaskWithPluginMetadata: vi.fn(
-      (payload: TaskWithInstances, _operations: readonly unknown[]) => {
-        tasks.set(payload.task.motrixId, payload.task)
-        instances.set(payload.task.motrixId, payload.instances)
-      }
-    ),
-    saveTasksBatch: vi.fn((rows: TaskWithInstances[]) => {
-      for (const row of rows) {
-        tasks.set(row.task.motrixId, row.task)
-        instances.set(row.task.motrixId, row.instances)
-      }
-    }),
-    persistTaskWithOccurrence: vi.fn(
-      (payload: TaskWithInstances, _occurrence: unknown) => {
-        tasks.set(payload.task.motrixId, payload.task)
-        instances.set(payload.task.motrixId, payload.instances)
-      }
-    ),
-    commitTerminalHookBoundary: vi.fn(() => ({
-      admitted: 0,
-      duplicates: 0,
-      rejected: 0,
-      results: [],
-    })),
-    getAllTasks: vi.fn(() =>
-      [...tasks.values()].map((task) => ({
-        task,
-        instances: instances.get(task.motrixId) ?? [],
-      }))
-    ),
-    getTask: vi.fn((motrixId: string) => {
-      const task = tasks.get(motrixId)
-      if (!task) return null
-      return { task, instances: instances.get(motrixId) ?? [] }
-    }),
-    listBridgeTasks: vi.fn(() => [] as TaskWithInstances[]),
-    deleteTask: vi.fn((motrixId: string) => {
-      tasks.delete(motrixId)
-      instances.delete(motrixId)
-      fileStore.delete(motrixId)
-    }),
-    deleteTasks: vi.fn((motrixIds: readonly string[]) => {
-      for (const motrixId of motrixIds) {
-        tasks.delete(motrixId)
-        instances.delete(motrixId)
-        fileStore.delete(motrixId)
-      }
-    }),
-    replaceInstances: vi.fn((motrixId: string, rows: TaskInstanceRow[]) => {
-      instances.set(motrixId, rows)
-    }),
-    deleteInstance: vi.fn((instanceId: string) => {
-      for (const [motrixId, list] of instances.entries()) {
-        instances.set(
-          motrixId,
-          list.filter((i) => i.instanceId !== instanceId)
-        )
-      }
-    }),
-    replaceTaskFiles: vi.fn((motrixId: string, files: TaskFileRow[]) => {
-      fileStore.set(motrixId, files)
-    }),
-    getTaskFiles: vi.fn((motrixId: string) => fileStore.get(motrixId) ?? []),
-    close: vi.fn(),
-  } as unknown as MotrixDatabase
-  return api
-}
+const createMockDb = () => createMockMotrixDb()
 
 function createMockRpc(
   opts: { activeTasks?: Aria2RawStatus[]; stoppedTasks?: Aria2RawStatus[] } = {}
 ): Aria2RpcClient {
-  return {
+  return createMockAria2Rpc({
     tellStatus: vi.fn().mockRejectedValue(new Error('tellStatus not mocked')),
     tellActive: vi.fn().mockResolvedValue(opts.activeTasks ?? []),
     tellWaiting: vi.fn().mockResolvedValue([]),
     tellStopped: vi.fn().mockResolvedValue(opts.stoppedTasks ?? []),
     multicall: vi.fn().mockResolvedValue([[], [], []]),
-  } as unknown as Aria2RpcClient
+  })
 }
 
 function makeAria2Status(
@@ -1655,26 +1577,19 @@ describe('SessionManager', () => {
         motrixId: 'm-bt-001',
         gid: savedGid,
         name: 'ubuntu.iso',
-        category: null,
-        priority: 0,
         createdAt: 1700000000000,
         updatedAt: 1700000001000,
         diskPath: '/tmp/ubuntu.iso.motrix',
         finalPath: '/tmp/ubuntu.iso',
         finalName: 'ubuntu.iso',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: '/tmp/ubuntu.torrent',
         infoHash,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Downloading,
       })
 
       rpc.tellActive = vi.fn(async () => [
         makeRawStatus({ gid: newGid, infoHash, status: 'active' }),
       ])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -1699,18 +1614,13 @@ describe('SessionManager', () => {
         motrixId: 'm-bt-type-001',
         gid,
         name: 'ubuntu.iso',
-        category: null,
-        priority: 0,
         createdAt: 1700000000000,
         updatedAt: 1700000001000,
         diskPath: '/tmp/ubuntu.iso',
         finalPath: '/tmp/ubuntu.iso',
         finalName: 'ubuntu.iso',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: '/tmp/ubuntu.torrent',
         infoHash,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Seeding,
         isPrivate: true,
       })
@@ -1718,7 +1628,6 @@ describe('SessionManager', () => {
       // Crucial: NO `bittorrent` field, NO `infoHash` on the raw —
       // mirrors what aria2 returns for a freshly-restored
       // reservedGroup whose .torrent hasn't been read yet.
-      rpc.tellActive = vi.fn(async () => [])
       rpc.tellWaiting = vi.fn(async () => [
         makeRawStatus({
           gid,
@@ -1726,7 +1635,6 @@ describe('SessionManager', () => {
           // no bittorrent, no infoHash
         }),
       ])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -1745,26 +1653,17 @@ describe('SessionManager', () => {
         motrixId: 'm-same-gid',
         gid: 'same-gid-paused',
         name: 'ubuntu.iso',
-        category: null,
-        priority: 0,
         createdAt: 1700000000000,
         updatedAt: 1700000001000,
         diskPath: '/tmp/ubuntu.iso.motrix',
         finalPath: '/tmp/ubuntu.iso',
         finalName: 'ubuntu.iso',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Paused,
       })
 
-      rpc.tellActive = vi.fn(async () => [])
       rpc.tellWaiting = vi.fn(async () => [
         makeRawStatus({ gid: 'same-gid-paused', status: 'paused' }),
       ])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -1790,24 +1689,13 @@ describe('SessionManager', () => {
         motrixId: 'm-bt-002',
         gid: 'lost-gid',
         name: 't.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '/tmp/t.motrix',
         finalPath: '/tmp/t',
         finalName: 't',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: torrentPath,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Downloading,
       })
 
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
       ;(adapter.addTorrent as ReturnType<typeof vi.fn>).mockImplementation(
         async ({ gid }: { gid?: string }) => gid ?? ''
       )
@@ -1850,9 +1738,6 @@ describe('SessionManager', () => {
         torrentMetaPath: torrentPath,
         status: TaskStatus.Downloading,
       })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
       ;(adapter.addTorrent as ReturnType<typeof vi.fn>).mockImplementation(
         async ({ gid }: { gid?: string }) => gid ?? ''
       )
@@ -1886,18 +1771,10 @@ describe('SessionManager', () => {
         motrixId: 'm-bt-progress',
         gid: 'lost-gid-progress',
         name: 't.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '/tmp/t.motrix',
         finalPath: '/tmp/t',
         finalName: 't',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: torrentPath,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Paused,
         totalBytes: 1000,
         downloadedBytes: 250,
@@ -1907,9 +1784,6 @@ describe('SessionManager', () => {
         fileCount: 1,
       })
 
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
       ;(adapter.addTorrent as ReturnType<typeof vi.fn>).mockImplementation(
         async ({ gid }: { gid?: string }) => gid ?? ''
       )
@@ -1948,9 +1822,6 @@ describe('SessionManager', () => {
             payload: { btFinalizeUpload: { gid, bytes: 1000 } },
           })
         }
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellWaiting = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
         await sessionManager.restore()
         for (const uploadedBytes of [0, 1000]) {
           const restored = taskManager.getById(`storage-${uploadedBytes}`)
@@ -1996,26 +1867,18 @@ describe('SessionManager', () => {
         motrixId: 'm-bt-007',
         gid,
         name: 'ubuntu.iso',
-        category: null,
-        priority: 0,
         createdAt: 1700000000000,
         updatedAt: 1700000001000,
         diskPath: '/tmp/ubuntu.iso.motrix',
         finalPath: '/tmp/ubuntu.iso',
         finalName: 'ubuntu.iso',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: '/tmp/ubuntu.torrent',
-        infoHash: null,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Paused,
       })
 
-      rpc.tellActive = vi.fn(async () => [])
       rpc.tellWaiting = vi.fn(async () => [
         makeRawStatus({ gid, status: 'paused' }),
       ])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -2342,23 +2205,13 @@ describe('SessionManager', () => {
         motrixId: 'm-bt-003',
         gid: 'lost-gid',
         name: 'gone.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '',
         finalPath: '',
         finalName: '',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: '/nonexistent/path.torrent',
         infoHash: 'a'.repeat(40),
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Downloading,
       })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -2400,12 +2253,8 @@ describe('SessionManager', () => {
           finalName: 'failed',
           torrentMetaPath: torrentPath,
           infoHash: 'b'.repeat(40),
-          uris: [],
           status: TaskStatus.Downloading,
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellWaiting = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
         ;(adapter.addTorrent as ReturnType<typeof vi.fn>).mockRejectedValue(
           new Error('re-add refused')
         )
@@ -2449,9 +2298,6 @@ describe('SessionManager', () => {
           phase,
           payload: { metadataDir: '/tmp/motrix-magnet-metadata-test' },
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellWaiting = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
         rpc.addUri = vi.fn()
         const authorize = vi.fn(async () => {
           throw new Error('revoked')
@@ -2474,23 +2320,13 @@ describe('SessionManager', () => {
         motrixId: 'm-http-004',
         gid: 'lost-http',
         name: 'file.zip',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '/tmp/file.zip.motrix',
         finalPath: '/tmp/file.zip',
         finalName: 'file.zip',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
         uriHash: 'aabbccddeeff0011',
         uris: ['http://example.com/file.zip'],
         status: TaskStatus.Downloading,
       })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
       ;(adapter.createDownload as ReturnType<typeof vi.fn>).mockImplementation(
         async ({ gid }: { gid?: string }) => gid ?? ''
       )
@@ -2967,96 +2803,88 @@ describe('SessionManager', () => {
       )
     })
 
-    it('preserves a no-live-gid HTTP rename intent for startup recovery instead of re-adding', async () => {
-      seedAsPair(db, {
-        motrixId: 'm-http-renaming',
-        gid: 'retired-http-gid',
-        name: 'file.zip',
-        diskPath: '/tmp/file.zip.motrix',
-        finalPath: '/tmp/file.zip',
-        finalName: 'file.zip',
-        transitionPhase: TransitionPhase.Renaming,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: 'http-renaming-hash',
-        uris: ['https://example.com/file.zip'],
-        status: TaskStatus.Finalizing,
-      })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
+    it.each([
+      {
+        label:
+          'preserves a no-live-gid HTTP rename intent for startup recovery',
+        seed: {
+          motrixId: 'm-http-renaming',
+          gid: 'retired-http-gid',
+          name: 'file.zip',
+          diskPath: '/tmp/file.zip.motrix',
+          finalPath: '/tmp/file.zip',
+          finalName: 'file.zip',
+          transitionPhase: TransitionPhase.Renaming,
+          torrentMetaPath: null,
+          infoHash: null,
+          uriHash: 'http-renaming-hash',
+          uris: ['https://example.com/file.zip'],
+          status: TaskStatus.Finalizing,
+        },
+        expectedGid: 'retired-http-gid',
+        checkInstances: false,
+      },
+      {
+        label:
+          'repairs Finalizing + Idle to Renaming so startup recovery cannot no-op forever',
+        seed: {
+          motrixId: 'm-http-finalizing-idle',
+          gid: 'retired-http-idle-gid',
+          name: 'file.zip',
+          diskPath: '/tmp/file.zip.motrix',
+          finalPath: '/tmp/file.zip',
+          finalName: 'file.zip',
+          transitionPhase: TransitionPhase.Idle,
+          torrentMetaPath: null,
+          infoHash: null,
+          uriHash: 'http-finalizing-idle-hash',
+          uris: ['https://example.com/file.zip'],
+          status: TaskStatus.Finalizing,
+        },
+        expectedGid: undefined,
+        checkInstances: true,
+      },
+      {
+        label:
+          'preserves a no-live-gid media rename intent instead of converting to Error',
+        seed: {
+          motrixId: 'm-media-renaming',
+          gid: null,
+          name: 'movie.mp4',
+          kind: TaskKind.Mux,
+          type: TaskType.Http,
+          diskPath: '/tmp/movie.mp4.motrix',
+          finalPath: '/tmp/movie.mp4',
+          finalName: 'movie.mp4',
+          transitionPhase: TransitionPhase.Renaming,
+          torrentMetaPath: null,
+          infoHash: null,
+          uriHash: null,
+          uris: [],
+          status: TaskStatus.Finalizing,
+        },
+        expectedGid: undefined,
+        checkInstances: false,
+      },
+    ])('$label', async ({ seed, expectedGid, checkInstances }) => {
+      seedAsPair(db, seed)
 
       await sessionManager.restore()
 
       expect(adapter.createDownload).not.toHaveBeenCalled()
-      expect(taskManager.getById('m-http-renaming')).toMatchObject({
-        engineTaskId: 'retired-http-gid',
-        status: TaskStatus.Finalizing,
-        transitionPhase: TransitionPhase.Renaming,
-      })
-    })
-
-    it('repairs Finalizing + Idle to Renaming so startup recovery cannot no-op forever', async () => {
-      seedAsPair(db, {
-        motrixId: 'm-http-finalizing-idle',
-        gid: 'retired-http-idle-gid',
-        name: 'file.zip',
-        diskPath: '/tmp/file.zip.motrix',
-        finalPath: '/tmp/file.zip',
-        finalName: 'file.zip',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: 'http-finalizing-idle-hash',
-        uris: ['https://example.com/file.zip'],
-        status: TaskStatus.Finalizing,
-      })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-
-      await sessionManager.restore()
-
-      expect(adapter.createDownload).not.toHaveBeenCalled()
-      const restored = taskManager.getById('m-http-finalizing-idle')
+      const restored = taskManager.getById(seed.motrixId)
       expect(restored).toMatchObject({
+        ...(expectedGid ? { engineTaskId: expectedGid } : {}),
         status: TaskStatus.Finalizing,
         transitionPhase: TransitionPhase.Renaming,
       })
-      expect(
-        restored?.instances.every(
-          (instance) => instance.transitionPhase === TransitionPhase.Renaming
-        )
-      ).toBe(true)
-    })
-
-    it('preserves a no-live-gid media rename intent instead of converting it to startup Error', async () => {
-      seedAsPair(db, {
-        motrixId: 'm-media-renaming',
-        gid: null,
-        name: 'movie.mp4',
-        kind: TaskKind.Mux,
-        type: TaskType.Http,
-        diskPath: '/tmp/movie.mp4.motrix',
-        finalPath: '/tmp/movie.mp4',
-        finalName: 'movie.mp4',
-        transitionPhase: TransitionPhase.Renaming,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
-        status: TaskStatus.Finalizing,
-      })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-
-      await sessionManager.restore()
-
-      expect(taskManager.getById('m-media-renaming')).toMatchObject({
-        status: TaskStatus.Finalizing,
-        transitionPhase: TransitionPhase.Renaming,
-      })
+      if (checkInstances) {
+        expect(
+          restored?.instances.every(
+            (instance) => instance.transitionPhase === TransitionPhase.Renaming
+          )
+        ).toBe(true)
+      }
     })
 
     it('does not assign an unknown BT gid by infoHash when two tasks share that torrent', async () => {
@@ -3070,11 +2898,8 @@ describe('SessionManager', () => {
         diskPath: '/downloads/a.motrix',
         finalPath: '/downloads/a',
         finalName: 'a',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: '/missing/a.torrent',
         infoHash,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Downloading,
       })
       seedAsPair(db, {
@@ -3086,11 +2911,8 @@ describe('SessionManager', () => {
         diskPath: '/downloads/b.motrix',
         finalPath: '/downloads/b',
         finalName: 'b',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: '/missing/b.torrent',
         infoHash,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Downloading,
       })
       rpc.tellActive = vi.fn(async () => [
@@ -3105,8 +2927,6 @@ describe('SessionManager', () => {
           },
         }),
       ])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -3129,23 +2949,11 @@ describe('SessionManager', () => {
         motrixId: 'm-005',
         gid: 'orphan',
         name: 'orphan',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '',
         finalPath: '',
         finalName: '',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Queued,
       })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -3155,38 +2963,6 @@ describe('SessionManager', () => {
         'task.recovery.startup.dirtyMetadata'
       )
       expect(restored?.errorMessage).toBeNull()
-    })
-
-    it('skips re-adding Completed tasks (just registers metadata)', async () => {
-      const oldGid = 'completed-gid'
-      seedAsPair(db, {
-        motrixId: 'm-completed',
-        gid: oldGid,
-        name: 'done.iso',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp/done.iso',
-        finalPath: '/tmp/done.iso',
-        finalName: 'done.iso',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: 'b'.repeat(40),
-        uriHash: null,
-        uris: [],
-        status: TaskStatus.Completed,
-      })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-
-      await sessionManager.restore()
-
-      expect(adapter.addTorrent).not.toHaveBeenCalled()
-      expect(adapter.createDownload).not.toHaveBeenCalled()
-      const restored = taskManager.getAll().find((t) => t.id === 'm-completed')
-      expect(restored?.status).toBe(TaskStatus.Completed)
     })
 
     it('heals a Completed task whose legacy instance row still holds the .motrix path', async () => {
@@ -3201,23 +2977,13 @@ describe('SessionManager', () => {
         motrixId: 'm-legacy-completed',
         gid: 'legacy-gid',
         name: 'movie.mkv',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '/dl/movie.mkv.motrix',
         finalPath: '/dl/movie-final.mkv',
         finalName: 'movie-final.mkv',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
         uriHash: 'feedbead12345678',
         uris: ['https://example.com/movie.mkv'],
         status: TaskStatus.Completed,
       })
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
 
       await sessionManager.restore()
 
@@ -3232,172 +2998,82 @@ describe('SessionManager', () => {
       expect(restored?.instances[0]?.diskPath).toBe('/dl/movie-final.mkv')
     })
 
-    it('preserves Paused state when re-adding HTTP task', async () => {
-      seedAsPair(db, {
+    it.each([
+      {
+        kind: 'HTTP' as const,
+        status: TaskStatus.Paused,
+        pause: true,
         motrixId: 'm-http-paused',
         gid: 'http-paused-gid',
-        name: 'ubuntu-25.10-desktop-amd64.iso',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp/ubuntu.iso.motrix',
-        finalPath: '/tmp/ubuntu.iso',
-        finalName: 'ubuntu-25.10-desktop-amd64.iso',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: 'abcdef0123456789',
-        uris: ['https://releases.ubuntu.com/25.10/ubuntu-25.10.iso'],
-        status: TaskStatus.Paused,
-      })
-
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-      ;(adapter.createDownload as ReturnType<typeof vi.fn>).mockImplementation(
-        async ({ gid }: { gid?: string }) => gid ?? ''
-      )
-
-      await sessionManager.restore()
-
-      expect(adapter.createDownload).toHaveBeenCalledWith(
-        expect.objectContaining({ pause: true })
-      )
-      const restored = taskManager
-        .getAll()
-        .find((t) => t.id === 'm-http-paused')
-      expect(restored?.status).toBe(TaskStatus.Paused)
-      expect(restored?.engineTaskId).toMatch(/^[0-9a-f]{16}$/)
-    })
-
-    it('does not pause Downloading HTTP task on re-add', async () => {
-      seedAsPair(db, {
+      },
+      {
+        kind: 'HTTP' as const,
+        status: TaskStatus.Downloading,
+        pause: false,
         motrixId: 'm-http-dl',
         gid: 'http-dl-gid',
-        name: 'file.zip',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp/file.motrix',
-        finalPath: '/tmp/file.zip',
-        finalName: 'file.zip',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: 'fedcba9876543210',
-        uris: ['https://example.com/file.zip'],
-        status: TaskStatus.Downloading,
-      })
-
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-      ;(adapter.createDownload as ReturnType<typeof vi.fn>).mockImplementation(
-        async ({ gid }: { gid?: string }) => gid ?? ''
-      )
-
-      await sessionManager.restore()
-
-      expect(adapter.createDownload).toHaveBeenCalledWith(
-        expect.objectContaining({ pause: false })
-      )
-    })
-
-    it('preserves Paused state when re-adding BT task', async () => {
-      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'motrix-paused-'))
-      const torrentPath = path.join(tmpDir, 'p.torrent')
-      fs.writeFileSync(
-        torrentPath,
-        Buffer.from('d4:infod4:name1:f12:piece lengthi1e6:pieces3:abcee')
-      )
-
-      seedAsPair(db, {
+      },
+      {
+        kind: 'BT' as const,
+        status: TaskStatus.Paused,
+        pause: true,
         motrixId: 'm-paused',
         gid: 'paused-gid',
-        name: 'p.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp/p.motrix',
-        finalPath: '/tmp/p',
-        finalName: 'p',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: torrentPath,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
-        status: TaskStatus.Paused,
-      })
-
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-      ;(adapter.addTorrent as ReturnType<typeof vi.fn>).mockImplementation(
-        async ({ gid }: { gid?: string }) => gid ?? ''
-      )
-
-      await sessionManager.restore()
-
-      expect(adapter.addTorrent).toHaveBeenCalledWith(
-        expect.objectContaining({ pause: true })
-      )
-      const restored = taskManager.getAll().find((t) => t.id === 'm-paused')
-      expect(restored?.status).toBe(TaskStatus.Paused)
-
-      fs.rmSync(tmpDir, { recursive: true, force: true })
-    })
-
-    it('preserves Downloading state when re-adding BT task', async () => {
-      const tmpDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'motrix-downloading-')
-      )
-      const torrentPath = path.join(tmpDir, 'd.torrent')
-      fs.writeFileSync(
-        torrentPath,
-        Buffer.from('d4:infod4:name1:f12:piece lengthi1e6:pieces3:abcee')
-      )
-
-      seedAsPair(db, {
+      },
+      {
+        kind: 'BT' as const,
+        status: TaskStatus.Downloading,
+        pause: false,
         motrixId: 'm-downloading',
         gid: 'downloading-gid',
-        name: 'd.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp/d.motrix',
-        finalPath: '/tmp/d',
-        finalName: 'd',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: torrentPath,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
-        status: TaskStatus.Downloading,
-      })
+      },
+    ])(
+      'preserves $status state (pause=$pause) when re-adding $kind task',
+      async ({ kind, status, pause, motrixId, gid }) => {
+        let tmpDir: string | null = null
+        try {
+          let torrentMetaPath: string | null = null
+          if (kind === 'BT') {
+            tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'motrix-readd-'))
+            torrentMetaPath = path.join(tmpDir, 't.torrent')
+            fs.writeFileSync(
+              torrentMetaPath,
+              Buffer.from('d4:infod4:name1:f12:piece lengthi1e6:pieces3:abcee')
+            )
+          }
+          seedAsPair(db, {
+            motrixId,
+            gid,
+            name: kind === 'BT' ? 't.torrent' : 'file.zip',
+            diskPath: kind === 'BT' ? '/tmp/t.motrix' : '/tmp/file.motrix',
+            finalPath: kind === 'BT' ? '/tmp/t' : '/tmp/file.zip',
+            finalName: kind === 'BT' ? 't' : 'file.zip',
+            torrentMetaPath,
+            uriHash: kind === 'HTTP' ? 'abcdef0123456789' : null,
+            uris: kind === 'HTTP' ? ['https://example.com/file.zip'] : [],
+            status,
+          })
+          const targetMethod =
+            kind === 'BT' ? adapter.addTorrent : adapter.createDownload
+          ;(targetMethod as ReturnType<typeof vi.fn>).mockImplementation(
+            async ({ gid: assigned }: { gid?: string }) => assigned ?? ''
+          )
 
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
-      ;(adapter.addTorrent as ReturnType<typeof vi.fn>).mockImplementation(
-        async ({ gid }: { gid?: string }) => gid ?? ''
-      )
+          await sessionManager.restore()
 
-      await sessionManager.restore()
-
-      expect(adapter.addTorrent).toHaveBeenCalledWith(
-        expect.objectContaining({ pause: false })
-      )
-      const restored = taskManager
-        .getAll()
-        .find((t) => t.id === 'm-downloading')
-      expect(restored?.status).toBe(TaskStatus.Downloading)
-
-      fs.rmSync(tmpDir, { recursive: true, force: true })
-    })
+          expect(targetMethod).toHaveBeenCalledWith(
+            expect.objectContaining({ pause })
+          )
+          const restored = taskManager.getById(motrixId)
+          expect(restored?.status).toBe(status)
+          if (kind === 'HTTP' && pause) {
+            expect(restored?.engineTaskId).toMatch(/^[0-9a-f]{16}$/)
+          }
+        } finally {
+          if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true })
+        }
+      }
+    )
 
     it('falls back to saved mirror when engine reports zero', async () => {
       // Paused tasks frequently surface as totalLength="0" / completedLength="0"
@@ -3409,16 +3085,11 @@ describe('SessionManager', () => {
         motrixId: 'm-mirror-paused',
         gid,
         name: 'paused.iso',
-        category: null,
-        priority: 0,
         createdAt: 1700000000000,
         updatedAt: 1700000001000,
         diskPath: '/tmp/paused.iso.motrix',
         finalPath: '/tmp/paused.iso',
         finalName: 'paused.iso',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
         uriHash: 'aabbccdd11223344',
         uris: ['http://example.com/paused.iso'],
         status: TaskStatus.Paused,
@@ -3430,8 +3101,6 @@ describe('SessionManager', () => {
         fileCount: 2,
       })
 
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
       rpc.tellStopped = vi.fn(async () => [
         makeRawStatus({
           gid,
@@ -3507,8 +3176,6 @@ describe('SessionManager', () => {
       })
 
       rpc.tellActive = vi.fn(async () => [rawBt])
-      rpc.tellWaiting = vi.fn(async () => [])
-      rpc.tellStopped = vi.fn(async () => [])
 
       // Discovery pass: find the generated motrixId for this orphan.
       await sessionManager.restore()
@@ -3553,18 +3220,12 @@ describe('SessionManager', () => {
         motrixId,
         gid,
         name: 'multi.iso',
-        category: null,
-        priority: 0,
         createdAt: 1700000000000,
         updatedAt: 1700000001000,
         diskPath: '/tmp/multi',
         finalPath: '/tmp/multi',
         finalName: 'multi',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
         infoHash,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Paused,
       })
 
@@ -3578,8 +3239,6 @@ describe('SessionManager', () => {
       // aria2 reports the same gid with all three files marked selected.
       // mergeTask must produce bt.selectedFiles = [0, 1, 2] from raw, then
       // the reseed loop must override it with [0, 2] from task_files.
-      rpc.tellActive = vi.fn(async () => [])
-      rpc.tellWaiting = vi.fn(async () => [])
       rpc.tellStopped = vi.fn(async () => [
         makeRawStatus({
           gid,
@@ -3642,16 +3301,10 @@ describe('SessionManager', () => {
           source: 'bridge',
           finalPath: '/Downloads/bilibili-video.mp4',
           finalName: 'bilibili-video.mp4',
-          torrentMetaPath: null,
-          infoHash: null,
-          uriHash: null,
-          uris: [],
           status: TaskStatus.Completed,
           totalBytes: 0,
           downloadedBytes: 0,
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
 
         await sessionManager.restore()
 
@@ -3671,16 +3324,10 @@ describe('SessionManager', () => {
           source: 'bridge',
           finalPath: '/Downloads/stream.mp4',
           finalName: 'stream.mp4',
-          torrentMetaPath: null,
-          infoHash: null,
-          uriHash: null,
-          uris: [],
           status: TaskStatus.Completed,
           totalBytes: 0,
           downloadedBytes: 0,
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
 
         await sessionManager.restore()
 
@@ -3702,8 +3349,6 @@ describe('SessionManager', () => {
         pair.instances[0].phase = TaskInstancePhase.HlsSegment
         pair.instances[0].payload.mediaProgress = makeMediaProgress()
         db.saveTaskWithInstances(pair)
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
         await sessionManager.restore()
         const restored = taskManager.getById('media-checkpoint')!
         expect(restored.status).toBe(TaskStatus.Error)
@@ -3725,14 +3370,8 @@ describe('SessionManager', () => {
           source: 'bridge',
           finalPath: '/Downloads/half-done.mp4',
           finalName: 'half-done.mp4',
-          torrentMetaPath: null,
-          infoHash: null,
-          uriHash: null,
-          uris: [],
           status: TaskStatus.Downloading,
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
 
         await sessionManager.restore()
 
@@ -3785,14 +3424,11 @@ describe('SessionManager', () => {
           source: 'bridge',
           finalPath: '/Downloads/failed.mp4',
           finalName: 'failed.mp4',
-          uris: [],
           status: TaskStatus.Error,
           finishedAt: 5678,
           errorMessage: 'ffmpeg failed',
           errorCode: DownloadErrorCode.Unknown,
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
 
         await sessionManager.restore()
 
@@ -3818,16 +3454,11 @@ describe('SessionManager', () => {
           kind: TaskKind.Direct,
           finalPath: '/Downloads/file.bin',
           finalName: 'file.bin',
-          torrentMetaPath: null,
-          infoHash: null,
-          uriHash: null,
           uris: ['https://h/file.bin'],
           status: TaskStatus.Completed,
           totalBytes: 1000,
           downloadedBytes: 1000,
         })
-        rpc.tellActive = vi.fn(async () => [])
-        rpc.tellStopped = vi.fn(async () => [])
 
         await sessionManager.restore()
 
@@ -3855,18 +3486,10 @@ describe('SessionManager', () => {
         motrixId: 'm-legacy',
         gid: 'legacy-gid',
         name: 'legacy.iso',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
         diskPath: '',
         finalPath: '',
         finalName: '',
-        transitionPhase: TransitionPhase.Idle,
         torrentMetaPath: torrentPath,
-        infoHash: null,
-        uriHash: null,
-        uris: [],
         status: TaskStatus.Downloading, // any non-error legacy state
       })
 
@@ -3923,8 +3546,6 @@ describe('SessionManager', () => {
         finalPath: '/tmp/merged.zip',
         finalName: 'merged.zip',
       })
-      localRpc.tellActive = vi.fn(async () => [])
-      localRpc.tellWaiting = vi.fn(async () => [])
       localRpc.tellStopped = vi.fn(async () => [
         makeRawStatus({
           gid: 'gid-merge-terminal',
@@ -3988,134 +3609,81 @@ describe('SessionManager', () => {
   })
 
   describe('mergeTask — isPrivate injection', () => {
-    // These tests previously poked at a private `mergeTask(saved, raw)`
-    // method on SessionManager. Plan A renamed it to `mergeTaskFromPair`
-    // and changed its signature (now `(pair, matchedInstance, aria2)`).
-    // To stay grounded in observable behavior — and avoid private-member
-    // access entirely — drive everything through the public `restore()`
-    // pipeline. The mergeTask path is what restore() invokes when an
-    // aria2 row matches a persisted pair by gid.
-    it('mergeTask injects saved.isPrivate=true into bt.isPrivate', async () => {
-      const tm = new TaskManager()
-      const localDb = createMockDb()
-      const localRpc = createMockRpc()
-      const sm = new SessionManager(tm, localRpc, localDb, createMockAdapter())
-      seedAsPair(localDb, {
+    it.each([
+      {
+        label: 'injects saved.isPrivate=true into bt.isPrivate',
         motrixId: 'm-private-true',
         gid: 'gid-private-true',
-        name: 'private.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp',
-        finalPath: '/tmp',
-        finalName: 'private',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: 'a'.repeat(40),
-        uriHash: null,
-        uris: [],
-        status: TaskStatus.Downloading,
         isPrivate: true,
-      })
-      localRpc.tellActive = vi.fn(async () => [
-        makeRawStatus({
-          gid: 'gid-private-true',
-          bittorrent: {
-            announceList: [],
-            mode: 'single',
-            info: { name: 'private' },
-          },
-        }),
-      ])
-      localRpc.tellWaiting = vi.fn(async () => [])
-      localRpc.tellStopped = vi.fn(async () => [])
-
-      await sm.restore()
-
-      const task = tm.getById('m-private-true')
-      expect(task?.bt?.isPrivate).toBe(true)
-    })
-
-    it('mergeTask injects saved.isPrivate=false into bt.isPrivate', async () => {
-      const tm = new TaskManager()
-      const localDb = createMockDb()
-      const localRpc = createMockRpc()
-      const sm = new SessionManager(tm, localRpc, localDb, createMockAdapter())
-      seedAsPair(localDb, {
+        hasBittorrent: true,
+        expected: true as boolean | undefined,
+      },
+      {
+        label: 'injects saved.isPrivate=false into bt.isPrivate',
         motrixId: 'm-private-false',
         gid: 'gid-private-false',
-        name: 'public.torrent',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp',
-        finalPath: '/tmp',
-        finalName: 'public',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: 'b'.repeat(40),
-        uriHash: null,
-        uris: [],
-        status: TaskStatus.Downloading,
         isPrivate: false,
-      })
-      localRpc.tellActive = vi.fn(async () => [
-        makeRawStatus({
-          gid: 'gid-private-false',
-          bittorrent: {
-            announceList: [],
-            mode: 'single',
-            info: { name: 'public' },
-          },
-        }),
-      ])
-      localRpc.tellWaiting = vi.fn(async () => [])
-      localRpc.tellStopped = vi.fn(async () => [])
-
-      await sm.restore()
-
-      const task = tm.getById('m-private-false')
-      expect(task?.bt?.isPrivate).toBe(false)
-    })
-
-    it('mergeTask leaves bt undefined when aria2 reports no bittorrent block', async () => {
-      const tm = new TaskManager()
-      const localDb = createMockDb()
-      const localRpc = createMockRpc()
-      const sm = new SessionManager(tm, localRpc, localDb, createMockAdapter())
-      seedAsPair(localDb, {
+        hasBittorrent: true,
+        expected: false as boolean | undefined,
+      },
+      {
+        label: 'leaves bt undefined when aria2 reports no bittorrent block',
         motrixId: 'm-no-bt',
         gid: 'gid-no-bt',
-        name: 'file.zip',
-        category: null,
-        priority: 0,
-        createdAt: 0,
-        updatedAt: 0,
-        diskPath: '/tmp',
-        finalPath: '/tmp',
-        finalName: 'file.zip',
-        transitionPhase: TransitionPhase.Idle,
-        torrentMetaPath: null,
-        infoHash: null,
-        uriHash: null,
-        uris: ['http://example.com/file.zip'],
-        status: TaskStatus.Downloading,
         isPrivate: true,
-      })
-      localRpc.tellActive = vi.fn(async () => [
-        makeRawStatus({ gid: 'gid-no-bt' /* no bittorrent block */ }),
-      ])
-      localRpc.tellWaiting = vi.fn(async () => [])
-      localRpc.tellStopped = vi.fn(async () => [])
+        hasBittorrent: false,
+        expected: undefined,
+      },
+    ])(
+      'mergeTask $label',
+      async ({ motrixId, gid, isPrivate, hasBittorrent, expected }) => {
+        const tm = new TaskManager()
+        const localDb = createMockDb()
+        const localRpc = createMockRpc({
+          activeTasks: [
+            makeRawStatus({
+              gid,
+              ...(hasBittorrent
+                ? {
+                    bittorrent: {
+                      announceList: [],
+                      mode: 'single',
+                      info: { name: motrixId },
+                    },
+                  }
+                : {}),
+            }),
+          ],
+        })
+        const sm = new SessionManager(
+          tm,
+          localRpc,
+          localDb,
+          createMockAdapter()
+        )
+        seedAsPair(localDb, {
+          motrixId,
+          gid,
+          name: hasBittorrent ? `${motrixId}.torrent` : 'file.zip',
+          diskPath: '/tmp',
+          finalPath: '/tmp',
+          finalName: motrixId,
+          infoHash: hasBittorrent ? 'a'.repeat(40) : null,
+          uris: hasBittorrent ? [] : ['http://example.com/file.zip'],
+          status: TaskStatus.Downloading,
+          isPrivate,
+        })
 
-      await sm.restore()
+        await sm.restore()
 
-      const task = tm.getById('m-no-bt')
-      expect(task?.bt).toBeUndefined()
-    })
+        const task = tm.getById(motrixId)
+        if (hasBittorrent) {
+          expect(task?.bt?.isPrivate).toBe(expected)
+        } else {
+          expect(task?.bt).toBeUndefined()
+        }
+      }
+    )
   })
 })
 

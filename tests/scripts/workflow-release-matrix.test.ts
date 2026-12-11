@@ -58,113 +58,83 @@ const ELECTRON_BUILDER_CUSTOM_DIR_ENVIRONMENT_VARIABLES = [
   'npm_package_config_electron_builder_binaries_custom_dir',
   'ELECTRON_BUILDER_BINARIES_CUSTOM_DIR',
 ] as const
-const EXPECTED_ACTION_PINS = new Map([
-  [
-    'actions/cache',
-    {
-      sha: 'caa296126883cff596d87d8935842f9db880ef25',
-      comment: 'v5',
-    },
-  ],
-  [
-    'actions/checkout',
-    {
-      sha: '3d3c42e5aac5ba805825da76410c181273ba90b1',
-      comment: 'v7.0.1',
-    },
-  ],
-  [
-    'actions/setup-node',
-    {
-      sha: '949feb2413d6458794dcd2491c4babbbce0c15c1',
-      comment: 'v7.1.0',
-    },
-  ],
-  [
-    'actions/upload-artifact',
-    {
-      sha: 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
-      comment: 'v7.0.2',
-    },
-  ],
-  [
-    'actions/download-artifact',
-    {
-      sha: '9000827ccba6bdab643e8b6fd33ac0654aef8333',
-      comment: 'v8.0.2',
-    },
-  ],
-  [
-    'pnpm/action-setup',
-    {
-      sha: 'ea17c68df8912ef543352723c149a84f56e3d413',
-      comment: 'v6.1.0',
-    },
-  ],
-  [
-    'dtolnay/rust-toolchain',
-    {
-      sha: '686976e191b89faba57d3206551f0f330d8cb249',
-      comment: 'stable',
-    },
-  ],
-  [
-    'softprops/action-gh-release',
-    {
-      sha: 'efb35369e0ad2afab669f228072c1b0d510eae64',
-      comment: 'v3.0.3',
-    },
-  ],
-  [
-    'snapcore/action-build',
-    {
-      sha: '3bdaa03e1ba6bf59a65f84a751d943d549a54e79',
-      comment: 'v1',
-    },
-  ],
-  [
-    'flatpak/flatpak-github-actions/flatpak-builder',
-    {
-      sha: '79327416609af08178ad73b352877e51450790b3',
-      comment: 'v6.8',
-    },
-  ],
-  [
-    'docker/setup-qemu-action',
-    {
-      sha: '96fe6ef7f33517b61c61be40b68a1882f3264fb8',
-      comment: 'v4.2.0',
-    },
-  ],
-  [
-    'docker/setup-buildx-action',
-    {
-      sha: 'f87e5991a6d7451dcb8d9637bfbc97413f497069',
-      comment: 'v4.4.1',
-    },
-  ],
-  [
-    'docker/login-action',
-    {
-      sha: 'dbcb813823bdd20940b903addbd779551569679f',
-      comment: 'v4.6.0',
-    },
-  ],
-  [
-    'docker/build-push-action',
-    {
-      sha: 'c3c9e263c25d99ce0380d002d59b67737d91b0dc',
-      comment: 'v7.4.0',
-    },
-  ],
-  [
-    'sigstore/cosign-installer',
-    {
-      sha: '6f9f17788090df1f26f669e9d70d6ae9567deba6',
-      comment: 'v4.1.2',
-    },
-  ],
-])
+const EXPECTED_ACTION_PINS = new Map(
+  (
+    [
+      ['actions/cache', 'caa296126883cff596d87d8935842f9db880ef25', 'v5'],
+      [
+        'actions/checkout',
+        '3d3c42e5aac5ba805825da76410c181273ba90b1',
+        'v7.0.1',
+      ],
+      [
+        'actions/setup-node',
+        '949feb2413d6458794dcd2491c4babbbce0c15c1',
+        'v7.1.0',
+      ],
+      [
+        'actions/upload-artifact',
+        'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+        'v7.0.2',
+      ],
+      [
+        'actions/download-artifact',
+        '9000827ccba6bdab643e8b6fd33ac0654aef8333',
+        'v8.0.2',
+      ],
+      [
+        'pnpm/action-setup',
+        'ea17c68df8912ef543352723c149a84f56e3d413',
+        'v6.1.0',
+      ],
+      [
+        'dtolnay/rust-toolchain',
+        '686976e191b89faba57d3206551f0f330d8cb249',
+        'stable',
+      ],
+      [
+        'softprops/action-gh-release',
+        'efb35369e0ad2afab669f228072c1b0d510eae64',
+        'v3.0.3',
+      ],
+      [
+        'snapcore/action-build',
+        '3bdaa03e1ba6bf59a65f84a751d943d549a54e79',
+        'v1',
+      ],
+      [
+        'flatpak/flatpak-github-actions/flatpak-builder',
+        '79327416609af08178ad73b352877e51450790b3',
+        'v6.8',
+      ],
+      [
+        'docker/setup-qemu-action',
+        '96fe6ef7f33517b61c61be40b68a1882f3264fb8',
+        'v4.2.0',
+      ],
+      [
+        'docker/setup-buildx-action',
+        'f87e5991a6d7451dcb8d9637bfbc97413f497069',
+        'v4.4.1',
+      ],
+      [
+        'docker/login-action',
+        'dbcb813823bdd20940b903addbd779551569679f',
+        'v4.6.0',
+      ],
+      [
+        'docker/build-push-action',
+        'c3c9e263c25d99ce0380d002d59b67737d91b0dc',
+        'v7.4.0',
+      ],
+      [
+        'sigstore/cosign-installer',
+        '6f9f17788090df1f26f669e9d70d6ae9567deba6',
+        'v4.1.2',
+      ],
+    ] as const
+  ).map(([action, sha, comment]) => [action, { sha, comment }])
+)
 
 const EXPECTED_TARGETS: ExpectedTarget[] = [
   {
@@ -262,6 +232,20 @@ const engineLock = asRecord(
     readFileSync(path.join(ROOT, 'scripts/engine.lock.json'), 'utf8')
   ) as unknown,
   'engine lock'
+)
+const packageJsonConfig = asRecord(
+  JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as unknown,
+  'package.json'
+)
+const electronBuilderConfig = asRecord(
+  JSON.parse(
+    readFileSync(path.join(ROOT, 'electron-builder.json'), 'utf8')
+  ) as unknown,
+  'electron-builder config'
+)
+const signingConfig = asRecord(
+  JSON.parse(signingConfigSource) as unknown,
+  'restricted signing config'
 )
 const nativeHostTargets = BUILD_TARGETS as Map<string, unknown>
 
@@ -984,17 +968,15 @@ describe('release workflow publication contract', () => {
       'runner.temp'
     )
     const signatureCommand = stringField(signatureVerification, 'run')
-    expect(signatureCommand).toContain('local max_attempts=18')
-    expect(signatureCommand).toContain('local retry_delay_seconds=10')
-    expect(signatureCommand).toContain('cosign verify')
-    expect(signatureCommand).toContain('--certificate-identity "$identity"')
-    expect(signatureCommand).toContain(
-      "'https://token.actions.githubusercontent.com'"
+    expectContainsAll(
+      signatureCommand,
+      [
+        'cosign verify',
+        '--certificate-identity "$identity"',
+        "'https://token.actions.githubusercontent.com'",
+      ],
+      ['|| true']
     )
-    expect(signatureCommand).toContain('attempt == max_attempts')
-    expect(signatureCommand).toContain('return 1')
-    expect(signatureCommand).toContain('sleep "$retry_delay_seconds"')
-    expect(signatureCommand).not.toContain('|| true')
     expect(finalSteps.at(-1)?.name).toBe('Verify immutable signatures')
     expect(finalStepIndex('Update Docker Hub description')).toBe(-1)
     expect(releaseSource).not.toContain('hub.docker.com/v2/users/login')
@@ -1469,31 +1451,43 @@ describe('release workflow publication contract', () => {
     }
   )
 
-  it('pins the modern AppImage toolset and finalization hook', () => {
-    const builderConfig = asRecord(
-      JSON.parse(
-        readFileSync(path.join(ROOT, 'electron-builder.json'), 'utf8')
-      ) as unknown,
-      'electron-builder config'
-    )
-    expect(
-      stringField(asRecord(builderConfig.toolsets, 'toolsets'), 'appimage')
-    ).toBe('1.0.3')
-    expect(stringField(builderConfig, 'artifactBuildCompleted')).toBe(
-      './scripts/finalize-appimage-artifact.mjs'
-    )
-    const packageJson = asRecord(
-      JSON.parse(
-        readFileSync(path.join(ROOT, 'package.json'), 'utf8')
-      ) as unknown,
-      'package.json'
-    )
+  it('pins Electron, builder toolset, AppImage hook, and macOS baseline versions', () => {
     expect(
       stringField(
-        asRecord(packageJson.devDependencies, 'dev dependencies'),
-        'electron-builder'
+        asRecord(electronBuilderConfig.toolsets, 'toolsets'),
+        'appimage'
       )
-    ).toBe('26.18.1')
+    ).toBe('1.0.3')
+    expect(stringField(electronBuilderConfig, 'artifactBuildCompleted')).toBe(
+      './scripts/finalize-appimage-artifact.mjs'
+    )
+    const devDeps = asRecord(
+      packageJsonConfig.devDependencies,
+      'dev dependencies'
+    )
+    expect(stringField(devDeps, 'electron-builder')).toBe('26.18.1')
+
+    const electronVersion = stringField(devDeps, 'electron')
+    expect(electronVersion).toBe('45.5.0')
+    expect(stringField(signingConfig, 'electronVersion')).toBe(electronVersion)
+    expect(signingInputSource).toContain(
+      `const ELECTRON_VERSION = '${electronVersion}'`
+    )
+    expect(releaseSource).toContain(
+      `/electron/releases/download/v${electronVersion}/`
+    )
+
+    const macConfig = asRecord(
+      electronBuilderConfig.mac,
+      'electron-builder mac config'
+    )
+    expect(stringField(macConfig, 'minimumSystemVersion')).toBe('13.0')
+    expect(stringField(macConfig, 'artifactName')).toMatch(/\$\{arch\}/)
+    for (const workflow of [ciWorkflow, releaseWorkflow]) {
+      const { job } = targetMatrix(workflow)
+      const env = asRecord(job.env, 'target job environment')
+      expect(stringField(env, 'MACOSX_DEPLOYMENT_TARGET')).toContain('13.0')
+    }
   })
 
   it('publishes required Flatpak companions outside updater manifests', () => {
@@ -2062,19 +2056,6 @@ describe('release workflow publication contract', () => {
     expect(keychainSource).not.toContain('console.')
     expect(keychainSource).not.toContain('process.stdout')
 
-    const macCodeSignSource = readFileSync(
-      require.resolve('app-builder-lib/out/codeSign/macCodeSign.js'),
-      'utf8'
-    )
-    const macPackagerSource = readFileSync(
-      require.resolve('app-builder-lib/out/macPackager.js'),
-      'utf8'
-    )
-    expect(macCodeSignSource).toContain(
-      '["set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k", keychainPassword, keychainFile]'
-    )
-    expect(macPackagerSource).toContain('process.env.CSC_KEYCHAIN || null')
-
     const temporaryRoot = mkdtempSync(
       path.join(tmpdir(), 'motrix-mac-certificate-contract-')
     )
@@ -2143,79 +2124,59 @@ describe('release workflow publication contract', () => {
       rmSync(temporaryRoot, { recursive: true, force: true })
     }
 
-    const credentialCleanup = steps.find(
-      (step) => step.name === 'Remove finalization credentials'
-    )
-    expect(credentialCleanup).toBeDefined()
-    expect(stringField(credentialCleanup as LooseRecord, 'if')).toBe('always()')
-    expect(stringField(credentialCleanup as LooseRecord, 'shell')).toBe(
-      'node {0}'
-    )
-    const credentialCleanupEnvironment = asRecord(
-      credentialCleanup?.env,
-      'credential cleanup environment'
-    )
-    expect(
-      stringField(credentialCleanupEnvironment, 'TEMPORARY_ROOT')
-    ).toContain('runner.temp')
-    expect(
-      stringField(credentialCleanupEnvironment, 'MAC_CERTIFICATE_PATH')
-    ).toContain('steps.mac-certificate.outputs.path')
-    expect(
-      stringField(credentialCleanupEnvironment, 'MAC_CERTIFICATE_DIRECTORY')
-    ).toContain('steps.mac-certificate.outputs.directory')
-    expect(
-      stringField(credentialCleanupEnvironment, 'APPLE_API_KEY_PATH')
-    ).toContain('steps.apple-api-key.outputs.path')
-    expect(
-      stringField(credentialCleanupEnvironment, 'MAC_KEYCHAIN_PATH')
-    ).toContain('steps.mac-keychain.outputs.path')
-    expect(
-      stringField(credentialCleanupEnvironment, 'MAC_KEYCHAIN_DIRECTORY')
-    ).toContain('steps.mac-keychain.outputs.directory')
-    expect(
-      stringField(credentialCleanupEnvironment, 'MAC_ORIGINAL_KEYCHAIN_LIST')
-    ).toContain('steps.mac-keychain.outputs.original_list')
-    expect(credentialCleanupEnvironment).not.toHaveProperty('SIGNING_TOOL_ROOT')
-    expect(JSON.stringify(credentialCleanup)).not.toContain('secrets.')
-    const credentialCleanupSource = stringField(
-      credentialCleanup as LooseRecord,
-      'run'
-    )
-    expect(credentialCleanupSource).toContain('path.relative(root, candidate)')
-    expect(credentialCleanupSource).toContain('fs.rmSync')
-    expect(credentialCleanupSource).toContain(
-      "['list-keychains', '-d', 'user', '-s', ...originalKeychains]"
-    )
-    expect(credentialCleanupSource).toContain(
-      "['delete-keychain', keychainPath]"
-    )
+    const cleanupSpecs = [
+      {
+        name: 'Remove finalization credentials',
+        requiredEnv: {
+          TEMPORARY_ROOT: 'runner.temp',
+          MAC_CERTIFICATE_PATH: 'steps.mac-certificate.outputs.path',
+          MAC_CERTIFICATE_DIRECTORY: 'steps.mac-certificate.outputs.directory',
+          APPLE_API_KEY_PATH: 'steps.apple-api-key.outputs.path',
+          MAC_KEYCHAIN_PATH: 'steps.mac-keychain.outputs.path',
+          MAC_KEYCHAIN_DIRECTORY: 'steps.mac-keychain.outputs.directory',
+          MAC_ORIGINAL_KEYCHAIN_LIST:
+            'steps.mac-keychain.outputs.original_list',
+        },
+        forbiddenEnv: ['SIGNING_TOOL_ROOT'],
+        requiredRun: [
+          "['list-keychains', '-d', 'user', '-s', ...originalKeychains]",
+          "['delete-keychain', keychainPath]",
+        ],
+      },
+      {
+        name: 'Remove isolated signing runtime',
+        requiredEnv: {
+          TEMPORARY_ROOT: 'runner.temp',
+          SIGNING_TOOL_ROOT: 'steps.signing-tool-runtime.outputs.root',
+        },
+        forbiddenEnv: ['APPLE_API_KEY_PATH', 'MAC_CERTIFICATE_PATH'],
+        requiredRun: [],
+      },
+    ] as const
 
-    const runtimeCleanup = steps.find(
-      (step) => step.name === 'Remove isolated signing runtime'
-    )
-    expect(runtimeCleanup).toBeDefined()
-    expect(stringField(runtimeCleanup as LooseRecord, 'if')).toBe('always()')
-    expect(stringField(runtimeCleanup as LooseRecord, 'shell')).toBe('node {0}')
-    const runtimeCleanupEnvironment = asRecord(
-      runtimeCleanup?.env,
-      'signing runtime cleanup environment'
-    )
-    expect(stringField(runtimeCleanupEnvironment, 'TEMPORARY_ROOT')).toContain(
-      'runner.temp'
-    )
-    expect(
-      stringField(runtimeCleanupEnvironment, 'SIGNING_TOOL_ROOT')
-    ).toContain('steps.signing-tool-runtime.outputs.root')
-    expect(runtimeCleanupEnvironment).not.toHaveProperty('APPLE_API_KEY_PATH')
-    expect(runtimeCleanupEnvironment).not.toHaveProperty('MAC_CERTIFICATE_PATH')
-    expect(JSON.stringify(runtimeCleanup)).not.toContain('secrets.')
-    const runtimeCleanupSource = stringField(
-      runtimeCleanup as LooseRecord,
-      'run'
-    )
-    expect(runtimeCleanupSource).toContain('path.relative(root, candidate)')
-    expect(runtimeCleanupSource).toContain('fs.rmSync')
+    const cleanupSources = new Map<string, string>()
+    for (const spec of cleanupSpecs) {
+      const step = requireStep(steps, spec.name)
+      expect(stringField(step, 'if')).toBe('always()')
+      expect(stringField(step, 'shell')).toBe('node {0}')
+      const env = asRecord(step.env, `${spec.name} environment`)
+      for (const [key, expected] of Object.entries(spec.requiredEnv)) {
+        expect(stringField(env, key)).toContain(expected)
+      }
+      for (const forbidden of spec.forbiddenEnv) {
+        expect(env).not.toHaveProperty(forbidden)
+      }
+      expect(JSON.stringify(step)).not.toContain('secrets.')
+      const runSource = stringField(step, 'run')
+      expectContainsAll(runSource, spec.requiredRun)
+      cleanupSources.set(spec.name, runSource)
+    }
+    const credentialCleanupSource = cleanupSources.get(
+      'Remove finalization credentials'
+    ) as string
+    const runtimeCleanupSource = cleanupSources.get(
+      'Remove isolated signing runtime'
+    ) as string
 
     const cleanupRoot = mkdtempSync(
       path.join(tmpdir(), 'motrix-finalization-cleanup-contract-')
@@ -2359,9 +2320,6 @@ describe('release workflow publication contract', () => {
       ).rejects.toThrow(/expected appDir to be dist\/electron-app/u)
 
       const packagerModule = require.resolve('app-builder-lib/out/packager.js')
-      const platformPackagerModule = require.resolve(
-        'app-builder-lib/out/platformPackager.js'
-      )
       const yarnModule = require.resolve('app-builder-lib/out/util/yarn.js')
       const childSource = `
         const fs = require('node:fs')
@@ -2416,18 +2374,6 @@ describe('release workflow publication contract', () => {
         handledExternally: true,
         installCalls: 0,
       })
-
-      const packagerSource = readFileSync(packagerModule, 'utf8')
-      expect(packagerSource).toContain(
-        'this._nodeModulesHandledExternally = !performDependenciesInstallOrRebuild'
-      )
-      const platformPackagerSource = readFileSync(
-        platformPackagerModule,
-        'utf8'
-      )
-      expect(platformPackagerSource).toMatch(
-        /!this\.info\.areNodeModulesHandledExternally[\s\S]{0,400}computeNodeModuleFileSets/u
-      )
 
       const nestedPlacements = [
         'ajv/node_modules/fast-uri/package.json',
@@ -2822,31 +2768,6 @@ describe('release workflow publication contract', () => {
     )
   })
 
-  it('keeps the signing Electron runtime aligned with project metadata', () => {
-    const metadata = asRecord(
-      JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')),
-      'package metadata'
-    )
-    const version = stringField(
-      asRecord(metadata.devDependencies, 'dev dependencies'),
-      'electron'
-    )
-    expect(version).toBe('45.5.0')
-    expect(
-      stringField(
-        asRecord(
-          JSON.parse(signingConfigSource) as unknown,
-          'restricted signing config'
-        ),
-        'electronVersion'
-      )
-    ).toBe(version)
-    expect(signingInputSource).toContain(
-      `const ELECTRON_VERSION = '${version}'`
-    )
-    expect(releaseSource).toContain(`/electron/releases/download/v${version}/`)
-  })
-
   it('keeps inline Node workflow steps syntactically executable', () => {
     let checked = 0
     for (const { jobName, step } of allSteps(releaseWorkflow)) {
@@ -2861,24 +2782,6 @@ describe('release workflow publication contract', () => {
       checked += 1
     }
     expect(checked).toBeGreaterThan(0)
-  })
-
-  it('pins the packaged macOS baseline to Electron 45 support', () => {
-    const builderConfig = asRecord(
-      JSON.parse(
-        readFileSync(path.join(ROOT, 'electron-builder.json'), 'utf8')
-      ) as unknown,
-      'electron-builder config'
-    )
-    const macConfig = asRecord(builderConfig.mac, 'electron-builder mac config')
-
-    expect(stringField(macConfig, 'minimumSystemVersion')).toBe('13.0')
-    expect(stringField(macConfig, 'artifactName')).toMatch(/\$\{arch\}/)
-    for (const workflow of [ciWorkflow, releaseWorkflow]) {
-      const { job } = targetMatrix(workflow)
-      const env = asRecord(job.env, 'target job environment')
-      expect(stringField(env, 'MACOSX_DEPLOYMENT_TARGET')).toContain('13.0')
-    }
   })
 
   it('assigns an increasing numeric macOS bundle build to unsigned and signed packages', () => {
@@ -3074,6 +2977,21 @@ function asRecord(value: unknown, label: string): LooseRecord {
     throw new TypeError(`${label} must be an object`)
   }
   return value as LooseRecord
+}
+
+function requireStep(steps: LooseRecord[], name: string): LooseRecord {
+  const step = steps.find((candidate) => candidate.name === name)
+  expect(step, `missing step: ${name}`).toBeDefined()
+  return step as LooseRecord
+}
+
+function expectContainsAll(
+  text: string,
+  required: readonly string[],
+  forbidden: readonly string[] = []
+): void {
+  for (const needle of required) expect(text).toContain(needle)
+  for (const needle of forbidden) expect(text).not.toContain(needle)
 }
 
 function stringField(

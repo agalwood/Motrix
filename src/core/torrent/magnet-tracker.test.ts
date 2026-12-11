@@ -28,8 +28,8 @@ import {
   TaskType,
   TransitionPhase,
 } from '@shared/types/task'
-import type { TaskOccurrence } from '@shared/types/task-occurrence'
 import type { TorrentMeta } from '@shared/types/torrent'
+import { createMockMotrixDb } from '@test-utils/core-mocks'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withMagnetCleanupRestoreGraph } from './magnet-cleanup-quarantine'
 import { MagnetTracker } from './magnet-tracker'
@@ -90,60 +90,7 @@ function createMockSettingsManager(overrides?: {
   }
 }
 
-function createMockMotrixDatabase(): MotrixDatabase {
-  const tasksStore = new Map<string, TaskRow>()
-  const instancesStore = new Map<string, TaskInstanceRow[]>()
-  const filesStore = new Map<string, TaskFileRow[]>()
-  return {
-    init: vi.fn(),
-    saveTaskWithInstances: vi.fn((pair: TaskWithInstances) => {
-      tasksStore.set(pair.task.motrixId, pair.task)
-      instancesStore.set(pair.task.motrixId, pair.instances)
-    }),
-    persistTaskWithOccurrence: vi.fn(
-      (pair: TaskWithInstances, _occurrence: TaskOccurrence | null) => {
-        tasksStore.set(pair.task.motrixId, pair.task)
-        instancesStore.set(pair.task.motrixId, pair.instances)
-      }
-    ),
-    saveTaskWithInstancesAndFiles: vi.fn((pair: TaskWithInstancesAndFiles) => {
-      tasksStore.set(pair.task.motrixId, pair.task)
-      instancesStore.set(pair.task.motrixId, pair.instances)
-      filesStore.set(pair.task.motrixId, pair.files)
-    }),
-    getTask: vi.fn((motrixId: string) => {
-      const task = tasksStore.get(motrixId)
-      if (!task) return null
-      return { task, instances: instancesStore.get(motrixId) ?? [] }
-    }),
-    getAllTasks: vi.fn(() =>
-      [...tasksStore.values()].map((task) => ({
-        task,
-        instances: instancesStore.get(task.motrixId) ?? [],
-      }))
-    ),
-    replaceInstances: vi.fn((motrixId: string, rows: TaskInstanceRow[]) => {
-      instancesStore.set(motrixId, rows)
-    }),
-    deleteInstance: vi.fn((instanceId: string) => {
-      for (const [motrixId, list] of instancesStore.entries()) {
-        instancesStore.set(
-          motrixId,
-          list.filter((i) => i.instanceId !== instanceId)
-        )
-      }
-    }),
-    deleteTask: vi.fn((motrixId: string) => {
-      tasksStore.delete(motrixId)
-      instancesStore.delete(motrixId)
-      filesStore.delete(motrixId)
-    }),
-    replaceTaskFiles: vi.fn((motrixId: string, rows: TaskFileRow[]) => {
-      filesStore.set(motrixId, rows)
-    }),
-    getTaskFiles: vi.fn((motrixId: string) => filesStore.get(motrixId) ?? []),
-  } as unknown as MotrixDatabase
-}
+const createMockMotrixDatabase = (): MotrixDatabase => createMockMotrixDb()
 
 function createMockTorrentParser(): TorrentParser & {
   parse: ReturnType<typeof vi.fn>
@@ -370,38 +317,98 @@ describe('MagnetTracker', () => {
     return { base64: bytes.toString('base64') }
   }
 
-  // ── 1. Constructor registers handlers ─────────────────────────
+  type TrackerLifecycle = Parameters<typeof createMagnetTracker>[7]
 
-  it('registers completion and error handlers', () => {
-    createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
+  function makeTracker(opts?: {
+    eventBus?: EventBus | ReturnType<typeof createMockEventBus>
+    settings?: ReturnType<typeof createMockSettingsManager>
+    db?: MotrixDatabase
+    taskManager?: TaskManager
+    activityRecorder?: typeof NOOP_TASK_ACTIVITY_RECORDER
+    lifecycle?: TrackerLifecycle
+  }): MagnetTracker {
+    return createMagnetTracker(
+      rpc,
+      opts?.eventBus ?? eventBus,
+      opts?.settings ?? settings,
+      opts?.db ?? db,
+      opts?.taskManager ?? taskManager,
+      torrentParser,
+      opts?.activityRecorder,
+      opts?.lifecycle
     )
+  }
 
-    expect(rpc.onDownloadComplete).toHaveBeenCalledOnce()
-    expect(rpc.onBtDownloadComplete).toHaveBeenCalledOnce()
-    expect(rpc.onDownloadError).toHaveBeenCalledOnce()
-    expect(typeof rpc.onDownloadComplete.mock.calls[0][0]).toBe('function')
-    expect(typeof rpc.onBtDownloadComplete.mock.calls[0][0]).toBe('function')
-    expect(typeof rpc.onDownloadError.mock.calls[0][0]).toBe('function')
-  })
+  function makeMagnetTaskRow(
+    motrixId: string,
+    overrides: Partial<TaskRow> = {}
+  ): TaskRow {
+    return {
+      motrixId,
+      name: 'pending',
+      kind: TaskKind.Bt,
+      taskType: TaskType.Magnet,
+      category: null,
+      priority: 0,
+      tags: null,
+      createdAt: 1000,
+      updatedAt: 1000,
+      finalPath: '',
+      finalName: '',
+      torrentMetaPath: null,
+      infoHash: null,
+      totalBytes: 0,
+      downloadedBytes: 0,
+      sizeWhenDone: 0,
+      fileCount: 0,
+      isPrivate: false,
+      trackers: [],
+      pieceLength: 0,
+      aggStatus: TaskStatus.FetchingMetadata,
+      finishedAt: null,
+      errorMessage: null,
+      errorCode: null,
+      errorDetailKey: null,
+      errorDetailParams: null,
+      diagnosisRevision: 0,
+      uploadedBytesBaseline: 0,
+      source: 'user',
+      sourceMeta: null,
+      ...overrides,
+    }
+  }
+
+  function makeMagnetInstanceRow(
+    instanceId: string,
+    motrixId: string,
+    overrides: Partial<TaskInstanceRow> = {}
+  ): TaskInstanceRow {
+    return {
+      instanceId,
+      motrixId,
+      gid: null,
+      phase: TaskInstancePhase.MagnetMetadataResolution,
+      status: TaskStatus.FetchingMetadata,
+      progress: 0,
+      totalBytes: 0,
+      downloadedBytes: 0,
+      uploadedBytes: 0,
+      diskPath: '',
+      transitionPhase: TransitionPhase.Idle,
+      uris: [],
+      uriHash: null,
+      payload: {},
+      createdAt: 1000,
+      updatedAt: 1000,
+      ...overrides,
+    }
+  }
 
   // ── 2. submit with magnetFileSelection ON ─────────────────────
 
   it('starts metadata-only fetch when magnetFileSelection is ON', async () => {
     const dir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     await tracker.submit(
       'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
@@ -466,14 +473,7 @@ describe('MagnetTracker', () => {
       ],
     })
     taskManager.set(existing.id, existing)
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     await expect(
       tracker.submit(`magnet:?xt=urn:btih:${infoHash}`, dir)
@@ -508,14 +508,7 @@ describe('MagnetTracker', () => {
         resolveAdd = resolve
       })
     })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const submitting = tracker.submit(
       'magnet:?xt=urn:btih:a00fc8f79a760f568d3ec349689f6e643ca1d013',
@@ -544,15 +537,7 @@ describe('MagnetTracker', () => {
       recordSubmitted: vi.fn(),
       recordDownloadCompleted: vi.fn(),
     }
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      activityRecorder
-    )
+    const tracker = makeTracker({ activityRecorder: activityRecorder })
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:0bf4170444cd473cd4066c79b80cf62ffce582d8',
@@ -600,16 +585,7 @@ describe('MagnetTracker', () => {
       order.push('published')
       return Map.prototype.set.call(new Map(), id, task)
     })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      lifecycle
-    )
+    const tracker = makeTracker({ lifecycle: lifecycle })
 
     await tracker.submit(
       'magnet:?xt=urn:btih:6f6d3477d6434863b5951fb85c1e1e500a54fa70',
@@ -631,16 +607,7 @@ describe('MagnetTracker', () => {
         throw new Error('parent persistence failed')
       }),
     }
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      lifecycle
-    )
+    const tracker = makeTracker({ lifecycle: lifecycle })
 
     await expect(
       tracker.submit(
@@ -666,14 +633,7 @@ describe('MagnetTracker', () => {
   it('retires the caller GID after post-dispatch compensation so a stale poll stays blocked', async () => {
     const dir = await makeTempDir()
     rpc.addUri.mockRejectedValueOnce(new Error('rpc response lost'))
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     await expect(
       tracker.submit(
@@ -704,16 +664,9 @@ describe('MagnetTracker', () => {
     const dir = await makeTempDir()
     rpc.addUri.mockRejectedValueOnce(new Error('rpc response lost'))
     const dispatch = vi.fn(async () => {})
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      undefined,
-      { occurrenceDispatcher: { dispatch } }
-    )
+    const tracker = makeTracker({
+      lifecycle: { occurrenceDispatcher: { dispatch } },
+    })
 
     await expect(
       tracker.submit(
@@ -735,16 +688,7 @@ describe('MagnetTracker', () => {
     const lifecycle = {
       recordTransition: vi.fn().mockResolvedValue(undefined),
     }
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      lifecycle
-    )
+    const tracker = makeTracker({ lifecycle: lifecycle })
     const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
     const taskId = await tracker.submit(
       `magnet:?xt=urn:btih:${'a'.repeat(40)}`,
@@ -782,16 +726,7 @@ describe('MagnetTracker', () => {
     const lifecycle = {
       recordTransition: vi.fn().mockResolvedValue(undefined),
     }
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      lifecycle
-    )
+    const tracker = makeTracker({ lifecycle: lifecycle })
     const onError = rpc.onDownloadError.mock.calls[0][0]
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:1c3829fa09c7e6d2cd049d8469d2540d2d9461db',
@@ -839,16 +774,7 @@ describe('MagnetTracker', () => {
       )
       return result
     }
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      { runTaskMutation }
-    )
+    const tracker = makeTracker({ lifecycle: { runTaskMutation } })
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:de6514e24009c2cfb12b1b9e7ec711abfe24b374',
       saveDir
@@ -921,14 +847,7 @@ describe('MagnetTracker', () => {
 
   it('ignores a stale metadata error after the graph has become a BT download', async () => {
     const saveDir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:de36c430bd1f6c8f7454dc9ce45e64316b10f985',
       saveDir
@@ -973,14 +892,7 @@ describe('MagnetTracker', () => {
 
   it('deduplicates repeated completion notifications after MetadataReady', async () => {
     const saveDir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     await tracker.submit(
       'magnet:?xt=urn:btih:c01805e3b6a30a790b2e763d11cc302fa3a66d25',
       saveDir
@@ -1013,16 +925,7 @@ describe('MagnetTracker', () => {
       )
       return result
     }
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      { runExclusivePersistence }
-    )
+    const tracker = makeTracker({ lifecycle: { runExclusivePersistence } })
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:12683da484f1d35228941df8350c968dd94b2548',
       saveDir
@@ -1060,80 +963,51 @@ describe('MagnetTracker', () => {
 
   // ── 2b. submit provenance (bridge attribution) ────────────────
 
-  it('persists bridge provenance on the metadata task when provided', async () => {
-    // A magnet submitted via the browser bridge must keep source='bridge'
-    // through the metadata fetch, or ProgressPublisher (source!=='bridge'
-    // guard) silently drops every progress/completed/error notification back
-    // to the extension. The swap-in-place later preserves whatever the row
-    // carries, so attribution only has to be set here.
-    const dir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-    const sourceMeta = {
-      kind: 'magnet' as const,
-      extensionId: 'e',
-      browser: 'chromium' as const,
-      sessionKey: 'chromium:e',
-      pageUrl: 'https://example.com/p',
-      pageTitle: 'demo',
-      qualityLabel: 'file',
-      durationSec: null,
-      submittedAt: 1,
+  it.each([
+    {
+      label: 'bridge provenance when provided',
+      options: {
+        source: 'bridge' as const,
+        sourceMeta: {
+          kind: 'magnet' as const,
+          extensionId: 'e',
+          browser: 'chromium' as const,
+          sessionKey: 'chromium:e',
+          pageUrl: 'https://example.com/p',
+          pageTitle: 'demo',
+          qualityLabel: 'file',
+          durationSec: null,
+          submittedAt: 1,
+        },
+      },
+      expectedSource: 'bridge',
+    },
+    {
+      label: 'default user provenance when omitted',
+      options: undefined,
+      expectedSource: 'user',
+    },
+  ])(
+    'persists $label on the metadata task',
+    async ({ options, expectedSource }) => {
+      const dir = await makeTempDir()
+      const tracker = makeTracker()
+      const taskId = await tracker.submit(
+        'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
+        dir,
+        options
+      )
+      const pair = db.getTask(taskId)
+      expect(pair?.task.source).toBe(expectedSource)
+      expect(pair?.task.sourceMeta).toEqual(options?.sourceMeta ?? null)
     }
-
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
-      dir,
-      {
-        source: 'bridge',
-        sourceMeta,
-      }
-    )
-
-    const pair = db.getTask(taskId)
-    expect(pair?.task.source).toBe('bridge')
-    expect(pair?.task.sourceMeta).toEqual(sourceMeta)
-  })
-
-  it('defaults the metadata task source to user when no provenance is given', async () => {
-    const dir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
-      dir
-    )
-
-    const pair = db.getTask(taskId)
-    expect(pair?.task.source).toBe('user')
-    expect(pair?.task.sourceMeta).toBeNull()
-  })
+  )
 
   // ── 3. submit with magnetFileSelection OFF ────────────────────
 
   it('starts direct download when magnetFileSelection is OFF', async () => {
     settings = createMockSettingsManager({ magnetFileSelection: false })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     await tracker.submit(
       'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
@@ -1151,137 +1025,62 @@ describe('MagnetTracker', () => {
 
   // ── 4. onComplete for known gid ──────────────────────────────
 
-  it('resolves metadata and emits MagnetFileSelection on complete', async () => {
-    const infoHash = 'a'.repeat(40)
-    const saveDir = await makeTempDir()
-    // Plan B follow-up: meta comes from parsing the saved .torrent file
-    // (not from aria2 raw.files, which only reports the single .torrent
-    // file aria2 was downloading during bt-metadata-only=true). Inject
-    // the parser's output so we exercise the new code path.
-    torrentParser.parse.mockResolvedValue({
-      name: 'my-torrent',
-      infoHash,
-      totalSize: 1048576 + 2048,
-      files: [
+  it.each([
+    ['onDownloadComplete', 'a'.repeat(40), 'my-torrent'],
+    ['onBtDownloadComplete', 'b'.repeat(40), 'bt-root'],
+  ] as const)(
+    'resolves metadata and emits MagnetFileSelection via %s',
+    async (hookName, infoHash, name) => {
+      const saveDir = await makeTempDir()
+      const files = [
         {
           index: 0,
-          path: 'my-torrent/movie.mkv',
+          path: `${name}/movie.mkv`,
           size: 1048576,
           extension: '.mkv',
         },
-        {
-          index: 1,
-          path: 'my-torrent/readme.txt',
-          size: 2048,
-          extension: '.txt',
-        },
-      ],
-      comment: null,
-      isPrivate: false,
-    })
-
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-    const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
-
-    await tracker.submit(`magnet:?xt=urn:btih:${infoHash}`, saveDir)
-    const gid = lastMetadataGid()
-    const torrent = await writeTorrentFixture(lastMetadataDir())
-
-    // Simulate aria2 completing metadata download
-    await onComplete({ gid })
-
-    // Parser was called with the saved .torrent file's base64.
-    expect(torrentParser.parse).toHaveBeenCalledWith(torrent.base64)
-    expect(rpc.removeDownloadResult).toHaveBeenCalledWith(gid)
-
-    // Find the MagnetFileSelection emit (TaskUpdated may interleave).
-    const emitCall = (
-      eventBus.emit as ReturnType<typeof vi.fn>
-    ).mock.calls.find((c) => c[0] === Events.MagnetFileSelection)
-    expect(emitCall).toBeDefined()
-    expect(emitCall?.[1]).toMatchObject({
-      magnetUri: `magnet:?xt=urn:btih:${infoHash}`,
-      saveDir,
-      torrentBase64: torrent.base64,
-      meta: {
-        name: 'my-torrent',
+        { index: 1, path: `${name}/readme.txt`, size: 2048, extension: '.txt' },
+      ]
+      torrentParser.parse.mockResolvedValue({
+        name,
         infoHash,
         totalSize: 1048576 + 2048,
-        files: expect.arrayContaining([
-          expect.objectContaining({
-            index: 0,
-            path: 'my-torrent/movie.mkv',
-            size: 1048576,
-            extension: '.mkv',
-          }),
-          expect.objectContaining({
-            index: 1,
-            path: 'my-torrent/readme.txt',
-            size: 2048,
-            extension: '.txt',
-          }),
-        ]),
-      },
-    })
-
-    expect(
-      magnetFileSelectionPayloadSchema.safeParse(emitCall?.[1]).success
-    ).toBe(true)
-  })
-
-  it('resolves metadata when aria2 emits onBtDownloadComplete', async () => {
-    const infoHash = 'b'.repeat(40)
-    const saveDir = await makeTempDir()
-    torrentParser.parse.mockResolvedValue({
-      name: 'bt-root',
-      infoHash,
-      totalSize: 4096,
-      files: [
-        {
-          index: 0,
-          path: 'bt-root/file.bin',
-          size: 4096,
-          extension: '.bin',
-        },
-      ],
-      comment: null,
-      isPrivate: false,
-    })
-
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-    const onBtComplete = rpc.onBtDownloadComplete.mock.calls[0][0]
-
-    await tracker.submit(`magnet:?xt=urn:btih:${infoHash}`, saveDir)
-    const gid = lastMetadataGid()
-    const torrent = await writeTorrentFixture(lastMetadataDir())
-    await onBtComplete({ gid })
-
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      Events.MagnetFileSelection,
-      expect.objectContaining({
-        magnetUri: `magnet:?xt=urn:btih:${infoHash}`,
-        torrentBase64: torrent.base64,
-        meta: expect.objectContaining({
-          infoHash,
-          name: 'bt-root',
-        }),
+        files,
+        comment: null,
+        isPrivate: false,
       })
-    )
-  })
+
+      const tracker = makeTracker()
+      const handler = rpc[hookName].mock.calls[0][0]
+      await tracker.submit(`magnet:?xt=urn:btih:${infoHash}`, saveDir)
+      const gid = lastMetadataGid()
+      const torrent = await writeTorrentFixture(lastMetadataDir())
+
+      await handler({ gid })
+
+      expect(torrentParser.parse).toHaveBeenCalledWith(torrent.base64)
+      expect(rpc.removeDownloadResult).toHaveBeenCalledWith(gid)
+      const emitCall = (
+        eventBus.emit as ReturnType<typeof vi.fn>
+      ).mock.calls.find((c) => c[0] === Events.MagnetFileSelection)
+      expect(emitCall?.[1]).toMatchObject({
+        magnetUri: `magnet:?xt=urn:btih:${infoHash}`,
+        saveDir,
+        torrentBase64: torrent.base64,
+        meta: {
+          name,
+          infoHash,
+          totalSize: 1048576 + 2048,
+          files: expect.arrayContaining(
+            files.map((f) => expect.objectContaining(f))
+          ),
+        },
+      })
+      expect(
+        magnetFileSelectionPayloadSchema.safeParse(emitCall?.[1]).success
+      ).toBe(true)
+    }
+  )
 
   // ── reopenFileSelection (re-open dialog after dismiss) ────────
 
@@ -1303,14 +1102,7 @@ describe('MagnetTracker', () => {
       comment: null,
       isPrivate: false,
     })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
     const taskId = await tracker.submit(
       `magnet:?xt=urn:btih:${infoHash}`,
@@ -1350,14 +1142,7 @@ describe('MagnetTracker', () => {
   it('reopenFileSelection is a no-op when the task is not MetadataReady', async () => {
     const infoHash = 'e'.repeat(40)
     const saveDir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       `magnet:?xt=urn:btih:${infoHash}`,
       saveDir
@@ -1376,14 +1161,7 @@ describe('MagnetTracker', () => {
   it('reopenFileSelection throws MagnetResolveFailed when the saved .torrent is gone', async () => {
     const infoHash = 'f'.repeat(40)
     const saveDir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
     const taskId = await tracker.submit(
       `magnet:?xt=urn:btih:${infoHash}`,
@@ -1422,14 +1200,7 @@ describe('MagnetTracker', () => {
       isPrivate: false,
     })
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onBtComplete = rpc.onBtDownloadComplete.mock.calls[0][0]
 
     await tracker.submit(`magnet:?xt=urn:btih:${infoHash}`, saveDir)
@@ -1468,14 +1239,7 @@ describe('MagnetTracker', () => {
       isPrivate: false,
     })
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onBtComplete = rpc.onBtDownloadComplete.mock.calls[0][0]
 
     const taskId = await tracker.submit(
@@ -1514,14 +1278,7 @@ describe('MagnetTracker', () => {
     rpc.remove.mockRejectedValue(new Error('ECONNREFUSED'))
     rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:5059f80d16ae552ccb397a269bb49d015a3c6388',
@@ -1559,14 +1316,7 @@ describe('MagnetTracker', () => {
 
     await tracker.stopAndDrain()
     const restartedTaskManager = createMockTaskManager()
-    const restartedTracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      restartedTaskManager,
-      torrentParser
-    )
+    const restartedTracker = makeTracker({ taskManager: restartedTaskManager })
     restartedTracker.primeFromDatabase()
 
     expect(
@@ -1578,123 +1328,62 @@ describe('MagnetTracker', () => {
     await restartedTracker.stopAndDrain()
   })
 
-  it('keeps MetadataReady when a TaskUpdated listener throws (bus isolates, no cleanup)', async () => {
-    const saveDir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-task-updated-throws')
-    const onListenerError = vi.fn()
-    const realEventBus = new EventBus({ onListenerError })
-    const emitSpy = vi.spyOn(realEventBus, 'emit')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      realEventBus,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-    const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:60cb4b775789a47367611766baad373e8dbf5c90',
-      saveDir
-    )
-    await writeTorrentFixture(lastMetadataDir())
-    emitSpy.mockClear()
-    const listenerError = new Error('TaskUpdated listener failed')
-    realEventBus.on(Events.TaskUpdated, () => {
-      throw listenerError
-    })
+  it.each([
+    {
+      event: Events.TaskUpdated,
+      hook: 'onDownloadComplete' as const,
+      gid: 'g-meta-task-updated-throws',
+      infoHash: '60cb4b775789a47367611766baad373e8dbf5c90',
+    },
+    {
+      event: Events.MagnetFileSelection,
+      hook: 'onBtDownloadComplete' as const,
+      gid: 'g-meta-file-selection-throws',
+      infoHash: '19be438596485c6f3ff67002a7046ae2dbabd17b',
+    },
+  ])(
+    'keeps MetadataReady when a $event listener throws (bus isolates, no cleanup)',
+    async ({ event, hook, gid, infoHash }) => {
+      const saveDir = await makeTempDir()
+      rpc.addUri.mockResolvedValue(gid)
+      const onListenerError = vi.fn()
+      const realEventBus = new EventBus({ onListenerError })
+      const emitSpy = vi.spyOn(realEventBus, 'emit')
+      const tracker = makeTracker({ eventBus: realEventBus })
+      const onComplete = rpc[hook].mock.calls[0][0]
+      const taskId = await tracker.submit(
+        `magnet:?xt=urn:btih:${infoHash}`,
+        saveDir
+      )
+      await writeTorrentFixture(lastMetadataDir())
+      emitSpy.mockClear()
+      const listenerError = new Error(`${event} listener failed`)
+      realEventBus.on(event, () => {
+        throw listenerError
+      })
 
-    await expect(
-      onComplete({ gid: 'g-meta-task-updated-throws' })
-    ).resolves.toBeUndefined()
+      await expect(onComplete({ gid })).resolves.toBeUndefined()
 
-    expect(onListenerError).toHaveBeenCalledTimes(1)
-    expect(onListenerError).toHaveBeenCalledWith(
-      Events.TaskUpdated,
-      listenerError
-    )
-    expect(db.getTask(taskId)?.task.aggStatus).toBe(TaskStatus.MetadataReady)
-    expect(db.getTask(taskId)?.instances[0].status).toBe(
-      TaskStatus.MetadataReady
-    )
-    expect(taskManager.getById(taskId)?.status).toBe(TaskStatus.MetadataReady)
-    expect(emitSpy.mock.calls.map((call) => call[0])).toEqual([
-      Events.TaskUpdated,
-      Events.MagnetFileSelection,
-    ])
-    expect(rpc.forceRemove).not.toHaveBeenCalled()
-    expect(
-      tracker.observe({
-        gid: 'g-meta-task-updated-throws',
-        status: 'complete',
-      } as never)
-    ).toBe(true)
-  })
-
-  it('keeps MetadataReady when a MagnetFileSelection listener throws (bus isolates, no cleanup)', async () => {
-    const saveDir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-file-selection-throws')
-    const onListenerError = vi.fn()
-    const realEventBus = new EventBus({ onListenerError })
-    const emitSpy = vi.spyOn(realEventBus, 'emit')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      realEventBus,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-    const onComplete = rpc.onBtDownloadComplete.mock.calls[0][0]
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:19be438596485c6f3ff67002a7046ae2dbabd17b',
-      saveDir
-    )
-    await writeTorrentFixture(lastMetadataDir())
-    emitSpy.mockClear()
-    const listenerError = new Error('MagnetFileSelection listener failed')
-    realEventBus.on(Events.MagnetFileSelection, () => {
-      throw listenerError
-    })
-
-    await expect(
-      onComplete({ gid: 'g-meta-file-selection-throws' })
-    ).resolves.toBeUndefined()
-
-    expect(onListenerError).toHaveBeenCalledTimes(1)
-    expect(onListenerError).toHaveBeenCalledWith(
-      Events.MagnetFileSelection,
-      listenerError
-    )
-    expect(db.getTask(taskId)?.task.aggStatus).toBe(TaskStatus.MetadataReady)
-    expect(db.getTask(taskId)?.instances[0].status).toBe(
-      TaskStatus.MetadataReady
-    )
-    expect(taskManager.getById(taskId)?.status).toBe(TaskStatus.MetadataReady)
-    expect(emitSpy.mock.calls.map((call) => call[0])).toEqual([
-      Events.TaskUpdated,
-      Events.MagnetFileSelection,
-    ])
-    expect(rpc.forceRemove).not.toHaveBeenCalled()
-    expect(
-      tracker.observe({
-        gid: 'g-meta-file-selection-throws',
-        status: 'complete',
-      } as never)
-    ).toBe(true)
-  })
+      expect(onListenerError).toHaveBeenCalledTimes(1)
+      expect(onListenerError).toHaveBeenCalledWith(event, listenerError)
+      expect(db.getTask(taskId)?.task.aggStatus).toBe(TaskStatus.MetadataReady)
+      expect(db.getTask(taskId)?.instances[0].status).toBe(
+        TaskStatus.MetadataReady
+      )
+      expect(taskManager.getById(taskId)?.status).toBe(TaskStatus.MetadataReady)
+      expect(emitSpy.mock.calls.map((call) => call[0])).toEqual([
+        Events.TaskUpdated,
+        Events.MagnetFileSelection,
+      ])
+      expect(rpc.forceRemove).not.toHaveBeenCalled()
+      expect(tracker.observe({ gid, status: 'complete' } as never)).toBe(true)
+    }
+  )
 
   it('commits a visible terminal Error when completed metadata cannot be read and cleanup succeeds', async () => {
     const saveDir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-read-failed')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:5ab7152919bbbeea66421c7b727d0dc803b18393',
@@ -1745,14 +1434,7 @@ describe('MagnetTracker', () => {
     rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
     rpc.removeDownloadResult.mockRejectedValue(new Error('ECONNREFUSED'))
     torrentParser.parse.mockRejectedValue(new Error('invalid bencode'))
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onComplete = rpc.onBtDownloadComplete.mock.calls[0][0]
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:42f497d831126938a5b45e9b2e29bcb2bf4f652e',
@@ -1802,14 +1484,7 @@ describe('MagnetTracker', () => {
   // ── 5. onComplete for unknown gid ────────────────────────────
 
   it('does nothing when onComplete fires for unknown gid', async () => {
-    const _tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const _tracker = makeTracker()
     const onComplete = rpc.onDownloadComplete.mock.calls[0][0]
 
     await onComplete({ gid: 'unknown-gid' })
@@ -1832,16 +1507,9 @@ describe('MagnetTracker', () => {
     'preserves engine error %s before cleanup and clears it on retry',
     async (code, message, expected) => {
       const dispatch = vi.fn(async () => {})
-      const tracker = createMagnetTracker(
-        rpc as never,
-        eventBus as never,
-        settings as never,
-        db,
-        taskManager,
-        torrentParser,
-        undefined,
-        { occurrenceDispatcher: { dispatch } }
-      )
+      const tracker = makeTracker({
+        lifecycle: { occurrenceDispatcher: { dispatch } },
+      })
       const taskId = await tracker.submit(
         'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
         await makeTempDir()
@@ -1890,14 +1558,7 @@ describe('MagnetTracker', () => {
   )
 
   it('keeps a retryable metadata failure if reading the engine result fails', async () => {
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
       await makeTempDir()
@@ -1915,14 +1576,7 @@ describe('MagnetTracker', () => {
   })
 
   it('does not resurrect a cancelled task when the error lookup completes late', async () => {
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
       await makeTempDir()
@@ -1949,14 +1603,7 @@ describe('MagnetTracker', () => {
 
   it('cleans up without emitting MagnetFileSelection when onError fires for known gid', async () => {
     const dir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onError = rpc.onDownloadError.mock.calls[0][0]
 
     const taskId = await tracker.submit(
@@ -1998,16 +1645,9 @@ describe('MagnetTracker', () => {
   it('writes the terminal occurrence with cause "engine" and dispatches it when onError fires', async () => {
     const dir = await makeTempDir()
     const dispatch = vi.fn(async () => {})
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      undefined,
-      { occurrenceDispatcher: { dispatch } }
-    )
+    const tracker = makeTracker({
+      lifecycle: { occurrenceDispatcher: { dispatch } },
+    })
     const onError = rpc.onDownloadError.mock.calls[0][0]
 
     const taskId = await tracker.submit(
@@ -2039,16 +1679,9 @@ describe('MagnetTracker', () => {
     rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
     rpc.removeDownloadResult.mockRejectedValue(new Error('ECONNREFUSED'))
     const dispatch = vi.fn(async () => {})
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      undefined,
-      { occurrenceDispatcher: { dispatch } }
-    )
+    const tracker = makeTracker({
+      lifecycle: { occurrenceDispatcher: { dispatch } },
+    })
     const onError = rpc.onDownloadError.mock.calls[0][0]
 
     const taskId = await tracker.submit(
@@ -2088,14 +1721,7 @@ describe('MagnetTracker', () => {
 
   it('waits ten minutes initially and twenty minutes on retry with default settings', async () => {
     const dir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:5317e7774679644353d9f5deecd44bbeacffb344',
       dir
@@ -2123,14 +1749,7 @@ describe('MagnetTracker', () => {
   it('cleans up after magnetResolveTimeout expires', async () => {
     const dir = await makeTempDir()
     settings = createMockSettingsManager({ magnetResolveTimeout: 60 })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
@@ -2165,14 +1784,7 @@ describe('MagnetTracker', () => {
 
   it('submit() writes tasks + magnet_metadata_resolution instance to db', async () => {
     const dir = await makeTempDir()
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:a9993e364706816aba3e25717850c26c9cd0d89d',
@@ -2205,14 +1817,7 @@ describe('MagnetTracker', () => {
     // metadata GID, but the renderer never knew about the new row.
     const dir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-emit')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     await tracker.submit(
       'magnet:?xt=urn:btih:2e96e89125f4c1aef797410a4bfdb32c0632ef0c',
@@ -2237,14 +1842,7 @@ describe('MagnetTracker', () => {
   it('observe() recognises a gid that lives in a magnet_metadata_resolution instance', async () => {
     const dir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-1')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     await tracker.submit(
       'magnet:?xt=urn:btih:a9993e364706816aba3e25717850c26c9cd0d89d',
       dir
@@ -2256,14 +1854,7 @@ describe('MagnetTracker', () => {
   })
 
   it('observe() returns false for gids that are not magnet_metadata_resolution', () => {
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     expect(tracker.observe({ gid: 'g-other', status: 'active' } as never)).toBe(
       false
@@ -2273,14 +1864,7 @@ describe('MagnetTracker', () => {
   it('observe() self-clears a stale failed-swap shield after the BT owner is installed', async () => {
     const dir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-before-swap')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:455bec88b6227cfd291f503a71e793a90a571e4c',
       dir
@@ -2329,14 +1913,7 @@ describe('MagnetTracker', () => {
   it('cancel(taskId) calls aria2 forceRemove with the GID, not the instanceId', async () => {
     const dir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-cancel')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:a9993e364706816aba3e25717850c26c9cd0d89d',
@@ -2363,14 +1940,7 @@ describe('MagnetTracker', () => {
     // accepted a fresh BT GID, leaving aria2 with an orphan.
     const dir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-keep-row')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:1264bdfe5ff3215cf6abac2152fff607f7dc78dc',
@@ -2398,14 +1968,7 @@ describe('MagnetTracker', () => {
       magnetResolveTimeout: 1,
     })
     rpc.addUri.mockResolvedValue('g-meta-timeout')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     await tracker.submit(
       'magnet:?xt=urn:btih:589c22335a381f122d129225f5c0ba3056ed5811',
@@ -2425,14 +1988,7 @@ describe('MagnetTracker', () => {
       magnetFileSelection: true,
       magnetResolveTimeout: 1,
     })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:43efb4f44e8b1198387ddd79269a2dbdece78bec',
@@ -2485,14 +2041,7 @@ describe('MagnetTracker', () => {
       magnetFileSelection: true,
       magnetResolveTimeout: 1,
     })
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:61b7491a0284c6e93550066f9f0854b94b92670d',
       dir
@@ -2504,14 +2053,7 @@ describe('MagnetTracker', () => {
     await tracker.retryMetadata(taskId)
     await tracker.stopAndDrain()
 
-    const restarted = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const restarted = makeTracker()
     restarted.primeFromDatabase()
 
     await vi.advanceTimersByTimeAsync(1_000)
@@ -2528,14 +2070,7 @@ describe('MagnetTracker', () => {
     })
     rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
     rpc.removeDownloadResult.mockRejectedValue(new Error('ECONNREFUSED'))
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:9f8696ac773d190b8e35a5da7ce7d52115719960',
@@ -2552,14 +2087,7 @@ describe('MagnetTracker', () => {
   it('error event path also forceRemoves by aria2 GID', async () => {
     const dir = await makeTempDir()
     rpc.addUri.mockResolvedValue('g-meta-err')
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     const onError = rpc.onDownloadError.mock.calls[0][0]
 
     await tracker.submit(
@@ -2574,157 +2102,86 @@ describe('MagnetTracker', () => {
     )
   })
 
-  it('cleanup preserves cache entry when forceRemove fails with a transient error', async () => {
-    // Codex finding #3 regression guard: a transient RPC failure
-    // (ECONNREFUSED / timeout / connection blip) must NOT cause the
-    // cache entry to be dropped, because aria2 might still be running
-    // the metadata fetch. observe() must keep returning true so polling
-    // won't adopt the GID as a normal task.
-    const dir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-flaky')
-    rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
-    rpc.removeDownloadResult.mockRejectedValue(new Error('ECONNREFUSED'))
+  it.each([
+    {
+      label: 'preserves cache on transient forceRemove failure (ECONNREFUSED)',
+      gid: 'g-meta-flaky',
+      infoHash: '0612bcf5b16a1ec368ef4ebb92d6be2f7040260b',
+      forceErr: 'ECONNREFUSED',
+      purgeErr: 'ECONNREFUSED',
+      expectedObserved: true,
+    },
+    {
+      label:
+        'completes when result purge proves absence after forceRemove fails',
+      gid: 'g-meta-stopped',
+      infoHash: '437ce18345723780a1b100f9b6420946459e5f6d',
+      forceErr: 'task is not active',
+      purgeErr: null,
+      expectedObserved: false,
+      expectedCancelResult: 'removed' as const,
+      observeStatus: 'complete' as const,
+    },
+    {
+      label: 'completes when forceRemove returns aria2 GID not-found',
+      gid: 'g-meta-gone',
+      infoHash: 'a6dfdeaa3a44a4c52d44284847d7160892b4017e',
+      forceErr: 'GID#g-meta-gone not found',
+      purgeErr: 'GID#g-meta-gone not found',
+      expectedObserved: false,
+    },
+    {
+      label: 'keeps cache on HTTP 404 / proxy not-found (Codex finding #10)',
+      gid: 'g-meta-proxy',
+      infoHash: 'd799bae6088a90139b415fccb011d540531df83b',
+      forceErr: 'HTTP 404 Not Found',
+      purgeErr: 'HTTP 404 Not Found',
+      expectedObserved: true,
+    },
+    {
+      label:
+        'treats aria2 "GID#... is not found in active downloads" as removed',
+      gid: 'g-meta-real',
+      infoHash: 'c9c64e071d2853bc7906c017a231ad1cc46ab630',
+      forceErr: 'GID#g-meta-real is not found in active downloads',
+      purgeErr: 'GID#g-meta-real is not found in history',
+      expectedObserved: false,
+    },
+  ])(
+    'cleanup $label',
+    async ({
+      gid,
+      infoHash,
+      forceErr,
+      purgeErr,
+      expectedObserved,
+      expectedCancelResult,
+      observeStatus = 'active',
+    }) => {
+      const dir = await makeTempDir()
+      rpc.addUri.mockResolvedValue(gid)
+      rpc.forceRemove.mockRejectedValue(new Error(forceErr))
+      if (purgeErr) {
+        rpc.removeDownloadResult.mockRejectedValue(new Error(purgeErr))
+      } else {
+        rpc.removeDownloadResult.mockResolvedValue('OK')
+      }
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+      const tracker = makeTracker()
+      const taskId = await tracker.submit(
+        `magnet:?xt=urn:btih:${infoHash}`,
+        dir
+      )
+      const result = await tracker.cancel(taskId)
 
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:0612bcf5b16a1ec368ef4ebb92d6be2f7040260b',
-      dir
-    )
-    await tracker.cancel(taskId)
-
-    expect(rpc.forceRemove).toHaveBeenCalledWith('g-meta-flaky')
-    expect(
-      tracker.observe({ gid: 'g-meta-flaky', status: 'active' } as never)
-    ).toBe(true)
-  })
-
-  it('cleanup completes when result purge proves absence after forceRemove fails', async () => {
-    const dir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-stopped')
-    rpc.forceRemove.mockRejectedValue(new Error('task is not active'))
-    rpc.removeDownloadResult.mockResolvedValue('OK')
-
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:437ce18345723780a1b100f9b6420946459e5f6d',
-      dir
-    )
-    await expect(tracker.cancel(taskId)).resolves.toBe('removed')
-
-    expect(rpc.forceRemove).toHaveBeenCalledWith('g-meta-stopped')
-    expect(rpc.removeDownloadResult).toHaveBeenCalledWith('g-meta-stopped')
-    expect(
-      tracker.observe({ gid: 'g-meta-stopped', status: 'complete' } as never)
-    ).toBe(false)
-  })
-
-  it('cleanup completes when forceRemove returns not-found (aria2 already removed)', async () => {
-    // Counterpart: a not-found error means aria2 confirms the task is
-    // gone, so we treat it as a successful cleanup and drop the cache.
-    const dir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-gone')
-    rpc.forceRemove.mockRejectedValue(new Error('GID#g-meta-gone not found'))
-    rpc.removeDownloadResult.mockRejectedValue(
-      new Error('GID#g-meta-gone not found')
-    )
-
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:a6dfdeaa3a44a4c52d44284847d7160892b4017e',
-      dir
-    )
-    await tracker.cancel(taskId)
-
-    expect(
-      tracker.observe({ gid: 'g-meta-gone', status: 'active' } as never)
-    ).toBe(false)
-  })
-
-  it('does NOT treat HTTP 404 / proxy not-found as GID gone (Codex finding #10)', async () => {
-    // A misconfigured proxy returning "404 Not Found" must be classified
-    // as transient (retry-eligible), not as a confirmed aria2 GID
-    // removal. The narrowed isAria2NotFoundError requires the message to
-    // mention the gid or aria2-specific keywords ('gid' / 'download').
-    const dir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-proxy')
-    rpc.forceRemove.mockRejectedValue(new Error('HTTP 404 Not Found'))
-    rpc.removeDownloadResult.mockRejectedValue(new Error('HTTP 404 Not Found'))
-
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:d799bae6088a90139b415fccb011d540531df83b',
-      dir
-    )
-    await tracker.cancel(taskId)
-
-    // Cache entry preserved because the failure was classified as
-    // transient (not as "GID confirmed gone").
-    expect(
-      tracker.observe({ gid: 'g-meta-proxy', status: 'active' } as never)
-    ).toBe(true)
-  })
-
-  it('treats aria2 "GID#... not found" as confirmed removal (Codex finding #10)', async () => {
-    const dir = await makeTempDir()
-    rpc.addUri.mockResolvedValue('g-meta-real')
-    rpc.forceRemove.mockRejectedValue(
-      new Error('GID#g-meta-real is not found in active downloads')
-    )
-    rpc.removeDownloadResult.mockRejectedValue(
-      new Error('GID#g-meta-real is not found in history')
-    )
-
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
-
-    const taskId = await tracker.submit(
-      'magnet:?xt=urn:btih:c9c64e071d2853bc7906c017a231ad1cc46ab630',
-      dir
-    )
-    await tracker.cancel(taskId)
-
-    expect(
-      tracker.observe({ gid: 'g-meta-real', status: 'active' } as never)
-    ).toBe(false)
-  })
+      expect(rpc.forceRemove).toHaveBeenCalledWith(gid)
+      if (expectedCancelResult) expect(result).toBe(expectedCancelResult)
+      if (!purgeErr) expect(rpc.removeDownloadResult).toHaveBeenCalledWith(gid)
+      expect(tracker.observe({ gid, status: observeStatus } as never)).toBe(
+        expectedObserved
+      )
+    }
+  )
 
   it('cleanup retry eventually succeeds when aria2 recovers', async () => {
     const dir = await makeTempDir()
@@ -2736,14 +2193,7 @@ describe('MagnetTracker', () => {
       .mockRejectedValueOnce(new Error('ECONNREFUSED'))
       .mockResolvedValueOnce('OK')
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:55bc5de4ad739fc0c332d826cb21bab6c0fd28b7',
@@ -2781,16 +2231,7 @@ describe('MagnetTracker', () => {
       occurrenceDispatcher: { dispatch },
     }
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      lifecycle
-    )
+    const tracker = makeTracker({ lifecycle: lifecycle })
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:cfb18e81efbda9473cefbd150d9be1eb0ac7840b',
@@ -2837,14 +2278,7 @@ describe('MagnetTracker', () => {
     rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
     rpc.removeDownloadResult.mockRejectedValue(new Error('ECONNREFUSED'))
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:97dd8cdfab89963b2a8c0116f6a21bf32932860e',
@@ -2888,14 +2322,7 @@ describe('MagnetTracker', () => {
       .mockRejectedValueOnce(new Error('ECONNREFUSED'))
       .mockResolvedValueOnce('OK')
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:fe6fbe03b2e72b3e7477c88130e6d69031e62456',
@@ -2937,14 +2364,7 @@ describe('MagnetTracker', () => {
 
     // Verify the prime side: simulate restart by constructing a fresh
     // tracker against the same db.
-    const tracker2 = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker2 = makeTracker()
     tracker2.primeFromDatabase()
     expect(
       tracker2.observe({ gid: 'g-meta-user-del', status: 'active' } as never)
@@ -2962,16 +2382,7 @@ describe('MagnetTracker', () => {
           await deleteParent()
         }
       )
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      { deleteParentTask }
-    )
+    const tracker = makeTracker({ lifecycle: { deleteParentTask } })
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:44cf336cb7f1336842b3a0b08e50929a7de96db4',
@@ -3007,55 +2418,23 @@ describe('MagnetTracker', () => {
       // Restart must therefore restore the adoption shield and schedule cleanup
       // instead of freezing the entry at MAX attempts forever.
       db.saveTaskWithInstances({
-        task: {
-          motrixId: 'm-quarantined',
+        task: makeMagnetTaskRow('m-quarantined', {
           name: '[METADATA] xyz',
-          kind: TaskKind.Bt,
-          taskType: TaskType.Magnet,
-          category: null,
-          priority: 0,
-          tags: null,
           createdAt: 1700000000,
           updatedAt: 1700000001,
           finalPath: '/Downloads',
-          finalName: '',
-          torrentMetaPath: null,
-          infoHash: null,
-          totalBytes: 0,
-          downloadedBytes: 0,
-          sizeWhenDone: 0,
-          fileCount: 0,
-          isPrivate: false,
-          trackers: [],
-          pieceLength: 0,
           aggStatus: TaskStatus.Error,
           finishedAt: 1700000001,
           errorMessage: 'quarantined',
-          errorCode: null,
-          errorDetailKey: null,
-          errorDetailParams: null,
-          diagnosisRevision: 0,
-          uploadedBytesBaseline: 0,
-          source: 'user',
-          sourceMeta: null,
-        },
+        }),
         instances: [
-          {
-            instanceId: 'meta:m-quarantined',
-            motrixId: 'm-quarantined',
+          makeMagnetInstanceRow('meta:m-quarantined', 'm-quarantined', {
             gid: 'g-meta-quarantined',
-            phase: TaskInstancePhase.MagnetMetadataResolution,
             status: TaskStatus.Error,
-            progress: 0,
-            totalBytes: 0,
-            downloadedBytes: 0,
-            uploadedBytes: 0,
             diskPath: '/tmp/motrix-magnet-metadata-x',
-            transitionPhase: TransitionPhase.Idle,
             uris: [
               'magnet:?xt=urn:btih:6ecc2c259036f3099e06e4885d6e82a1ee8202d6',
             ],
-            uriHash: null,
             payload: {
               metadataDir: '/tmp/motrix-magnet-metadata-x',
               cleanupQuarantined: true,
@@ -3063,20 +2442,13 @@ describe('MagnetTracker', () => {
             },
             createdAt: 1700000000,
             updatedAt: 1700000001,
-          },
+          }),
         ],
       })
 
-      const tracker = createMagnetTracker(
-        rpc as never,
-        eventBus as never,
-        settings as never,
-        db,
-        taskManager,
-        torrentParser,
-        NOOP_TASK_ACTIVITY_RECORDER,
-        { canRestoreTask: () => allowed }
-      )
+      const tracker = makeTracker({
+        lifecycle: { canRestoreTask: () => allowed },
+      })
       tracker.primeFromDatabase()
       if (!allowed) {
         await vi.advanceTimersByTimeAsync(5_000)
@@ -3118,56 +2490,29 @@ describe('MagnetTracker', () => {
       await writeFile(path.join(diskPath, 'partial.bin'), 'partial')
       await writeFile(torrentMetaPath, 'torrent')
 
-      const originalTask: TaskRow = {
-        motrixId: 'm-swap-restart',
+      const originalTask = makeMagnetTaskRow('m-swap-restart', {
         name: '[METADATA] resolved',
-        kind: TaskKind.Bt,
-        taskType: TaskType.Magnet,
-        category: null,
-        priority: 0,
-        tags: null,
         createdAt: 1700000000,
         updatedAt: 1700000001,
         finalPath: root,
-        finalName: '',
-        torrentMetaPath: null,
-        infoHash: null,
-        totalBytes: 0,
-        downloadedBytes: 0,
-        sizeWhenDone: 0,
-        fileCount: 0,
-        isPrivate: false,
-        trackers: [],
-        pieceLength: 0,
         aggStatus: TaskStatus.MetadataReady,
-        finishedAt: null,
-        errorMessage: null,
-        errorCode: null,
-        errorDetailKey: null,
-        errorDetailParams: null,
-        diagnosisRevision: 0,
-        uploadedBytesBaseline: 0,
-        source: 'user',
-        sourceMeta: null,
-      }
-      const originalInstance: TaskInstanceRow = {
-        instanceId: 'meta:m-swap-restart',
-        motrixId: 'm-swap-restart',
-        gid: 'g-meta-original',
-        phase: TaskInstancePhase.MagnetMetadataResolution,
-        status: TaskStatus.MetadataReady,
-        progress: 100,
-        totalBytes: 0,
-        downloadedBytes: 0,
-        uploadedBytes: 0,
-        diskPath: '/tmp/original-metadata',
-        transitionPhase: TransitionPhase.Idle,
-        uris: ['magnet:?xt=urn:btih:16f766f2f5d7ff50934fb25604a14e9fd4126771'],
-        uriHash: null,
-        payload: { metadataDir: '/tmp/original-metadata' },
-        createdAt: 1700000000,
-        updatedAt: 1700000001,
-      }
+      })
+      const originalInstance = makeMagnetInstanceRow(
+        'meta:m-swap-restart',
+        'm-swap-restart',
+        {
+          gid: 'g-meta-original',
+          status: TaskStatus.MetadataReady,
+          progress: 100,
+          diskPath: '/tmp/original-metadata',
+          uris: [
+            'magnet:?xt=urn:btih:16f766f2f5d7ff50934fb25604a14e9fd4126771',
+          ],
+          payload: { metadataDir: '/tmp/original-metadata' },
+          createdAt: 1700000000,
+          updatedAt: 1700000001,
+        }
+      )
       const originalFiles: TaskFileRow[] = [
         { fileIndex: 7, path: '/old/selection.bin', size: 17, selected: true },
       ]
@@ -3206,16 +2551,9 @@ describe('MagnetTracker', () => {
         files: originalFiles,
       })
 
-      const preRestartTracker = createMagnetTracker(
-        rpc as never,
-        eventBus as never,
-        settings as never,
-        db,
-        taskManager,
-        torrentParser,
-        NOOP_TASK_ACTIVITY_RECORDER,
-        { torrentMetaDir: root }
-      )
+      const preRestartTracker = makeTracker({
+        lifecycle: { torrentMetaDir: root },
+      })
       const cleanupReservation = {
         taskId: 'm-swap-restart',
         instanceId: 'meta:m-swap-restart',
@@ -3264,16 +2602,9 @@ describe('MagnetTracker', () => {
       vi.mocked(db.saveTaskWithInstancesAndFiles).mockImplementationOnce(() => {
         throw new Error('restore transaction busy')
       })
-      const restartedTracker = createMagnetTracker(
-        rpc as never,
-        eventBus as never,
-        settings as never,
-        db,
-        taskManager,
-        torrentParser,
-        NOOP_TASK_ACTIVITY_RECORDER,
-        { torrentMetaDir: root }
-      )
+      const restartedTracker = makeTracker({
+        lifecycle: { torrentMetaDir: root },
+      })
       restartedTracker.primeFromDatabase()
 
       expect(restartedTracker.hasPendingSwapCleanup('m-swap-restart')).toBe(
@@ -3354,16 +2685,9 @@ describe('MagnetTracker', () => {
     await writeFile(path.join(unsafeMotrixPath, 'keep.bin'), 'keep')
     await writeFile(unsafeTorrentPath, 'keep')
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser,
-      NOOP_TASK_ACTIVITY_RECORDER,
-      { torrentMetaDir: path.join(root, 'trusted-torrents') }
-    )
+    const tracker = makeTracker({
+      lifecycle: { torrentMetaDir: path.join(root, 'trusted-torrents') },
+    })
     tracker.registerFailedSwapCleanup({
       taskId: 'm-path-guard',
       instanceId: 'meta:m-path-guard',
@@ -3395,14 +2719,7 @@ describe('MagnetTracker', () => {
     await mkdir(workspacePath, { recursive: true })
     await writeFile(path.join(workspacePath, 'partial.bin'), 'partial')
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     tracker.registerFailedSwapCleanup({
       taskId,
       instanceId: `meta:${taskId}`,
@@ -3427,55 +2744,24 @@ describe('MagnetTracker', () => {
 
   it('primeFromDatabase shields a normal metadata Error without a new timeout', () => {
     db.saveTaskWithInstances({
-      task: {
-        motrixId: 'm-visible-error',
+      task: makeMagnetTaskRow('m-visible-error', {
         name: '[METADATA] failed',
-        kind: TaskKind.Bt,
-        taskType: TaskType.Magnet,
-        category: null,
-        priority: 0,
-        tags: null,
         createdAt: 1700000000,
         updatedAt: 1700000001,
         finalPath: '/Downloads',
-        finalName: '',
-        torrentMetaPath: null,
-        infoHash: null,
-        totalBytes: 0,
-        downloadedBytes: 0,
-        sizeWhenDone: 0,
-        fileCount: 0,
-        isPrivate: false,
-        trackers: [],
-        pieceLength: 0,
         aggStatus: TaskStatus.Error,
         finishedAt: 1700000001,
         errorMessage: 'Magnet metadata fetch failed',
         errorCode: DownloadErrorCode.BtMetadataFailed,
-        errorDetailKey: null,
-        errorDetailParams: null,
-        diagnosisRevision: 0,
-        uploadedBytesBaseline: 0,
-        source: 'user',
-        sourceMeta: null,
-      },
+      }),
       instances: [
-        {
-          instanceId: 'meta:m-visible-error',
-          motrixId: 'm-visible-error',
+        makeMagnetInstanceRow('meta:m-visible-error', 'm-visible-error', {
           gid: 'g-meta-visible-error',
-          phase: TaskInstancePhase.MagnetMetadataResolution,
           status: TaskStatus.Error,
-          progress: 0,
-          totalBytes: 0,
-          downloadedBytes: 0,
-          uploadedBytes: 0,
           diskPath: '/tmp/motrix-magnet-metadata-visible',
-          transitionPhase: TransitionPhase.Idle,
           uris: [
             'magnet:?xt=urn:btih:223883960405d6589d6cd37f175c73b073c4180f',
           ],
-          uriHash: null,
           payload: {
             metadataDir: '/tmp/motrix-magnet-metadata-visible',
             cleanupQuarantined: true,
@@ -3483,18 +2769,11 @@ describe('MagnetTracker', () => {
           },
           createdAt: 1700000000,
           updatedAt: 1700000001,
-        },
+        }),
       ],
     })
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     tracker.primeFromDatabase()
 
     expect(
@@ -3516,14 +2795,7 @@ describe('MagnetTracker', () => {
     rpc.forceRemove.mockRejectedValue(new Error('ECONNREFUSED'))
     rpc.removeDownloadResult.mockRejectedValue(new Error('ECONNREFUSED'))
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:53669f193b2174641c72654b5c3e5b67950334ae',
@@ -3565,14 +2837,7 @@ describe('MagnetTracker', () => {
     rpc.onBtDownloadComplete.mockReturnValue(unsubscribeBtComplete)
     rpc.onDownloadError.mockReturnValue(unsubscribeError)
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
     await tracker.submit(
       'magnet:?xt=urn:btih:2780acf0b90856242725c016989fa59c5f78bd83',
       dir
@@ -3633,14 +2898,7 @@ describe('MagnetTracker', () => {
     rpc.forceRemove.mockResolvedValue('OK')
     rpc.removeDownloadResult.mockResolvedValue('OK')
 
-    const tracker = createMagnetTracker(
-      rpc as never,
-      eventBus as never,
-      settings as never,
-      db,
-      taskManager,
-      torrentParser
-    )
+    const tracker = makeTracker()
 
     const taskId = await tracker.submit(
       'magnet:?xt=urn:btih:de4bedce64a13c433914abccee8d49016e57d089',

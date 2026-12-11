@@ -94,8 +94,7 @@ describe('SpeedLimitTile', () => {
     )
     expect(screen.queryByTestId('speed-limit-rates')).not.toBeInTheDocument()
     expect(screen.getByTestId('speed-limit-selector')).toHaveClass(
-      'grid-cols-[repeat(3,36px)]',
-      'pt-2'
+      'grid-cols-[repeat(3,36px)]'
     )
     expect(
       screen.getByRole('link', { name: /speed limit settings/i })

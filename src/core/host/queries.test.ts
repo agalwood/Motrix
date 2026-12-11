@@ -1,11 +1,13 @@
-import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { TaskActivityService, type TaskActivityStore } from '@core/activity'
 import { createTaskInspectorActivityQuery } from '@core/inspector-activity'
 import { ErrorCode } from '@shared/errors'
 import { Queries } from '@shared/protocol/queries'
+import { makeDefaultBtExtension, TaskType } from '@shared/types/task'
+import { generalSettingsSnapshot } from '@test-utils/general-settings'
 import { makeDownloadTask } from '@test-utils/task'
+import { manageTempDirs } from '@test-utils/temp-dir'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildCoreQueryHandlers, type CoreQueryContext } from './queries'
 
@@ -238,17 +240,17 @@ describe('buildCoreQueryHandlers', () => {
   })
 
   describe('GetPluginCommandGraph', () => {
+    const tempDirs = manageTempDirs('core-command-graph-')
     let pluginsDir: string
 
     beforeEach(async () => {
       vi.useFakeTimers()
       vi.setSystemTime(NOW)
-      pluginsDir = await mkdtemp(path.join(tmpdir(), 'core-command-graph-'))
+      pluginsDir = await tempDirs.create()
     })
 
-    afterEach(async () => {
+    afterEach(() => {
       vi.useRealTimers()
-      await rm(pluginsDir, { recursive: true, force: true })
     })
 
     it('returns the normalized command graph DTO', async () => {
@@ -320,8 +322,10 @@ describe('buildCoreQueryHandlers', () => {
   })
 
   describe('CheckTaskFileExists', () => {
+    const tempDirs = manageTempDirs('motrix-check-file-test-')
+
     it('distinguishes a moved output from an unavailable check and detects its return', async () => {
-      const root = await mkdtemp(path.join(tmpdir(), 'motrix-check-file-test-'))
+      const root = await tempDirs.create()
       const finalPath = path.join(root, 'output.txt')
       const movedPath = path.join(root, 'moved.txt')
 
@@ -347,24 +351,220 @@ describe('buildCoreQueryHandlers', () => {
       const check = (taskId: string) =>
         handlers[Queries.CheckTaskFileExists]?.({ taskId })
 
-      try {
-        await writeFile(finalPath, 'hello')
-        await expect(check('output')).resolves.toEqual({ exists: true })
-        await rename(finalPath, movedPath)
-        await expect(check('output')).resolves.toEqual({ exists: false })
-        await rename(movedPath, finalPath)
-        await expect(check('output')).resolves.toEqual({ exists: true })
-        await expect(check('directory')).resolves.toEqual({ exists: true })
-        for (const taskId of ['invalid', 'unknown']) {
-          await expect(check(taskId)).resolves.toEqual({
-            exists: false,
-            unavailable: true,
-          })
-        }
-        await expect(check('')).rejects.toThrow()
-      } finally {
-        await rm(root, { recursive: true, force: true })
+      await writeFile(finalPath, 'hello')
+      await expect(check('output')).resolves.toEqual({ exists: true })
+      await rename(finalPath, movedPath)
+      await expect(check('output')).resolves.toEqual({ exists: false })
+      await rename(movedPath, finalPath)
+      await expect(check('output')).resolves.toEqual({ exists: true })
+      await expect(check('directory')).resolves.toEqual({ exists: true })
+      for (const taskId of ['invalid', 'unknown']) {
+        await expect(check(taskId)).resolves.toEqual({
+          exists: false,
+          unavailable: true,
+        })
       }
+      await expect(check('')).rejects.toThrow()
+    })
+  })
+
+  describe('shared settings, tasks, engine, GeoIP and plugin queries', () => {
+    it('validates and delegates GetGeneralSettingsDraft & GetDirectoryPreferences', async () => {
+      const snapshot = generalSettingsSnapshot({
+        favorites: ['/saved'],
+        recent: [],
+      })
+      const preferences = { favorites: ['/saved/missing'], recent: ['/prev'] }
+      const getGeneralSettingsSnapshot = vi.fn(() => snapshot)
+      const getApp = vi.fn(() => ({
+        directoryPreferences: preferences,
+        private: 'not forwarded',
+      }))
+      const handlers = buildCoreQueryHandlers({
+        settingsManager: { getGeneralSettingsSnapshot, getApp },
+      } as unknown as CoreQueryContext)
+
+      await expect(
+        handlers[Queries.GetGeneralSettingsDraft]?.({ extra: true })
+      ).resolves.toEqual({ ok: false, error: { code: 'invalidPath' } })
+      expect(getGeneralSettingsSnapshot).not.toHaveBeenCalled()
+      await expect(
+        handlers[Queries.GetGeneralSettingsDraft]?.({})
+      ).resolves.toEqual({ ok: true, value: snapshot })
+
+      await expect(
+        handlers[Queries.GetDirectoryPreferences]?.({ extra: true })
+      ).resolves.toEqual({ ok: false, error: { code: 'invalidPath' } })
+      expect(getApp).not.toHaveBeenCalled()
+      await expect(
+        handlers[Queries.GetDirectoryPreferences]?.({})
+      ).resolves.toEqual({ ok: true, value: preferences })
+    })
+
+    it('returns committed locale, active settings file location, and tracker sync status', async () => {
+      const settings = { app: { language: 'system' } }
+      let resolved = 'fr'
+      const getSyncStatus = vi.fn(() => 'probing')
+      const handlers = buildCoreQueryHandlers({
+        settingsManager: {
+          get: () => settings,
+          getFilePath: () => '/custom profile/settings.json',
+        },
+        getResolvedLanguage: () => resolved,
+        trackerManager: { getSyncStatus },
+      } as unknown as CoreQueryContext)
+
+      await expect(handlers[Queries.GetSettings]?.()).resolves.toEqual({
+        ...settings,
+        resolvedLanguage: 'fr',
+      })
+      resolved = 'zh-CN'
+      await expect(handlers[Queries.GetSettings]?.()).resolves.toEqual({
+        ...settings,
+        resolvedLanguage: 'zh-CN',
+      })
+      expect(settings).toEqual({ app: { language: 'system' } })
+      await expect(
+        handlers[Queries.GetSettingsFileLocation]?.()
+      ).resolves.toEqual({ path: '/custom profile/settings.json' })
+      await expect(handlers[Queries.GetTrackerSyncStatus]?.()).resolves.toBe(
+        'probing'
+      )
+    })
+
+    it('hydrates slim ListTasks, awaits startup readiness for task queries', async () => {
+      const bt = makeDefaultBtExtension({
+        trackers: ['udp://tracker.example:80/announce'],
+        announceList: [['udp://tracker.example:80/announce']],
+        magnetUri: 'magnet:?xt=urn:btih:abc',
+        peers: 7,
+      })
+      const task = makeDownloadTask({ id: 't1', type: TaskType.Bt, bt })
+      const original = structuredClone(task)
+      let release!: () => void
+      const ready = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const taskManager = {
+        getAll: vi.fn(() => [task]),
+        getById: vi.fn((id: string) => (id === 't1' ? task : undefined)),
+      }
+      const inspectorSnapshot = vi.fn(() => ({ taskId: 't1', revision: 8 }))
+      const handlers = buildCoreQueryHandlers({
+        taskManager,
+        taskInspectorActivityRuntime: { snapshot: inspectorSnapshot },
+        waitForTasksReady: () => ready,
+      } as unknown as CoreQueryContext)
+
+      const listP = handlers[Queries.ListTasks]?.()
+      const detailP = handlers[Queries.GetTaskDetail]?.('t1')
+      const inspectorP = handlers[Queries.GetTaskInspectorActivity]?.({
+        taskId: 't1',
+      })
+      await Promise.resolve()
+      expect(taskManager.getAll).not.toHaveBeenCalled()
+      expect(taskManager.getById).not.toHaveBeenCalled()
+      expect(inspectorSnapshot).not.toHaveBeenCalled()
+
+      release()
+      await expect(listP).resolves.toEqual([
+        {
+          ...task,
+          bt: { ...bt, trackers: [], announceList: [], magnetUri: null },
+        },
+      ])
+      await expect(detailP).resolves.toEqual(original)
+      await expect(inspectorP).resolves.toEqual({ taskId: 't1', revision: 8 })
+      expect(task).toEqual(original)
+    })
+
+    it('delegates GetEngineDiagnostics, GetTaskPieces, GeoIP, peers, and plugin grants', async () => {
+      const diagnostics = { state: 'failed' }
+      const supervisor = {
+        diagnose: vi
+          .fn()
+          .mockResolvedValueOnce(diagnostics)
+          .mockRejectedValueOnce(new Error('diagnostics unavailable')),
+      }
+      const task = makeDownloadTask({ id: 'task-bt', engineTaskId: 'gid-bt' })
+      const getTaskPieces = vi.fn().mockResolvedValue({
+        pieceLength: 1_048_576,
+        numPieces: 8,
+        bitfield: 'c0',
+      })
+      const getTaskPeers = vi.fn().mockResolvedValue([
+        {
+          id: '1.2.3.4:6881',
+          ip: '1.2.3.4',
+          port: 6881,
+          client: null,
+          clientVersion: null,
+          progress: 0.5,
+          downSpeed: 1024,
+          upSpeed: 0,
+          seeder: false,
+          amChoking: false,
+          peerChoking: true,
+        },
+      ])
+      const geoStatus = { enabled: true, hasDatabase: true, loaded: true }
+      const lookupCountry = vi.fn(() => ({
+        code: 'US',
+        name: 'United States',
+      }))
+      const pluginGrants = {
+        getGrants: vi.fn(async () => ({ notify: 'granted' })),
+        listAllGrants: vi.fn(async () => ({
+          'test.plugin': { notify: 'granted' },
+        })),
+      }
+
+      const handlers = buildCoreQueryHandlers({
+        supervisor,
+        taskManager: {
+          getAll: vi.fn(() => [task]),
+          getById: vi.fn(() => task),
+        },
+        engineAdapter: { getTaskPieces, getTaskPeers },
+        geoipManager: {
+          getStatus: vi.fn(() => geoStatus),
+          isEnabled: vi.fn(() => true),
+          lookupCountry,
+        },
+        pluginGrants,
+      } as unknown as CoreQueryContext)
+
+      await expect(handlers[Queries.GetEngineDiagnostics]?.()).resolves.toBe(
+        diagnostics
+      )
+      await expect(handlers[Queries.GetEngineDiagnostics]?.()).rejects.toThrow(
+        'diagnostics unavailable'
+      )
+      await expect(
+        handlers[Queries.GetTaskPieces]?.({ taskId: 'task-bt' })
+      ).resolves.toEqual({
+        pieceLength: 1_048_576,
+        numPieces: 8,
+        bitfield: 'c0',
+      })
+      expect(getTaskPieces).toHaveBeenCalledWith('gid-bt')
+      await expect(handlers[Queries.GetGeoIPStatus]?.()).resolves.toBe(
+        geoStatus
+      )
+      await expect(
+        handlers[Queries.GetTaskPeers]?.({ taskId: 'task-bt' })
+      ).resolves.toEqual([
+        expect.objectContaining({
+          ip: '1.2.3.4',
+          country: { code: 'US', name: 'United States' },
+        }),
+      ])
+      await expect(
+        handlers[Queries.GetPluginGrants]?.('test.plugin')
+      ).resolves.toEqual({ notify: 'granted' })
+      await expect(handlers[Queries.ListPluginGrants]?.()).resolves.toEqual({
+        'test.plugin': { notify: 'granted' },
+      })
     })
   })
 })

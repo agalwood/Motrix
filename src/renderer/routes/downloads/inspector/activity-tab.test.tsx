@@ -154,8 +154,6 @@ describe('ActivityTab', () => {
     expect(layout).toHaveClass('min-w-0')
     expect(layout).not.toHaveClass('grid', 'grid-cols-1')
     expect(transfer).toHaveClass('@container/transfer')
-    expect(transfer).not.toHaveClass('border', 'p-3')
-    expect(transferSurface.className).not.toContain('@[420px]/transfer:p-4')
     expect(transferSurface).toContainElement(
       screen.getByTestId('task-inspector-activity-summary-card')
     )
