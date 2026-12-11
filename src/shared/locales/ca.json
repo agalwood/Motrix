@@ -868,7 +868,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Obriu Motrix des de l’escriptori del fnOS o l’aplicació mòbil per utilitzar aquesta acció de fitxer."
+        "fnosHostRequired": "Obriu Motrix des de l’escriptori del fnOS o l’aplicació mòbil per utilitzar aquesta acció de fitxer.",
+        "checkFileStatus": "Comprova l’estat del fitxer",
+        "checkAllFiles": "Comprova tots els fitxers completats",
+        "cancelFileCheck": "Cancel·la la comprovació de fitxers"
       },
       "column": {
         "connections": "Connexions",
@@ -1148,6 +1151,7 @@
       },
       "status": {
         "completed": "Completada",
+        "outputMissing": "Fitxer absent",
         "downloading": "Baixant",
         "error": "Error",
         "fetchingMetadata": "Obtenint",
@@ -1202,6 +1206,23 @@
         "failed": "No s’ha pogut preparar o sol·licitar l’apagada. No s’ha forçat l’apagada.",
         "preparing": "S’està preparant l’apagada…",
         "requested": "S’ha sol·licitat l’apagada"
+      },
+      "fileCheck": {
+        "singleExists": "El fitxer existeix",
+        "singleMissingTitle": "Fitxer no trobat",
+        "missingDescription": "El fitxer s’ha mogut o suprimit.",
+        "singleUnavailable": "No s’ha pogut comprovar l’estat del fitxer",
+        "revealMissingDescription": "El fitxer s’ha mogut o suprimit. S’ha obert la seva carpeta.",
+        "progressTitle": "Comprovant fitxers…",
+        "progressCount": "{{checked}} / {{total}} comprovats",
+        "progressWithMissing": "{{checked}} / {{total}} comprovats · {{missing}} absents",
+        "doneTitle": "Comprovació de fitxers finalitzada",
+        "doneAllPresent": "{{total}} fitxers comprovats. Tots els fitxers són presents.",
+        "doneWithMissing": "{{total}} fitxers comprovats. En falten {{missing}}.",
+        "doneWithUnavailable": "{{total}} fitxers comprovats. No s’han pogut comprovar {{unavailable}}.",
+        "canceledTitle": "Comprovació de fitxers cancel·lada",
+        "canceledSummary": "{{checked}} / {{total}} fitxers comprovats.",
+        "canceledWithMissing": "{{checked}} / {{total}} fitxers comprovats. En falten {{missing}}."
       }
     },
     "trackers": {

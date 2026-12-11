@@ -9,6 +9,7 @@ export enum ErrorCode {
   TaskCreateFailed = 'TASK_CREATE_FAILED',
   TaskSourceInvalid = 'TASK_SOURCE_INVALID',
   TaskNotFound = 'TASK_NOT_FOUND',
+  TaskFileNotFound = 'TASK_FILE_NOT_FOUND',
   TaskRevealFailed = 'TASK_REVEAL_FAILED',
   TaskOpenFailed = 'TASK_OPEN_FAILED',
   TaskOpenAppFailed = 'TASK_OPEN_APP_FAILED',

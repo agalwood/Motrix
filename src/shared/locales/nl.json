@@ -865,7 +865,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Open Motrix via het fnOS-bureaublad of de mobiele app om deze bestandsactie te gebruiken."
+        "fnosHostRequired": "Open Motrix via het fnOS-bureaublad of de mobiele app om deze bestandsactie te gebruiken.",
+        "checkFileStatus": "Bestandsstatus controleren",
+        "checkAllFiles": "Alle voltooide bestanden controleren",
+        "cancelFileCheck": "Bestandscontrole annuleren"
       },
       "column": {
         "connections": "Verbindingen",
@@ -1138,6 +1141,7 @@
       },
       "status": {
         "completed": "Voltooid",
+        "outputMissing": "Bestand ontbreekt",
         "downloading": "Downloaden",
         "error": "Fout",
         "fetchingMetadata": "Ophalen",
@@ -1192,6 +1196,23 @@
         "failed": "Afsluiten kon niet worden voorbereid of aangevraagd. Afsluiten is niet geforceerd.",
         "preparing": "Afsluiten voorbereiden…",
         "requested": "Afsluiten aangevraagd"
+      },
+      "fileCheck": {
+        "singleExists": "Bestand bestaat",
+        "singleMissingTitle": "Bestand niet gevonden",
+        "missingDescription": "Het bestand is verplaatst of verwijderd.",
+        "singleUnavailable": "Kan bestandsstatus niet controleren",
+        "revealMissingDescription": "Het bestand is verplaatst of verwijderd. De map is geopend.",
+        "progressTitle": "Bestanden controleren…",
+        "progressCount": "{{checked}} / {{total}} gecontroleerd",
+        "progressWithMissing": "{{checked}} / {{total}} gecontroleerd · {{missing}} ontbreken",
+        "doneTitle": "Bestandscontrole voltooid",
+        "doneAllPresent": "{{total}} bestanden gecontroleerd. Alle bestanden zijn aanwezig.",
+        "doneWithMissing": "{{total}} bestanden gecontroleerd. {{missing}} ontbreken.",
+        "doneWithUnavailable": "{{total}} bestanden gecontroleerd. {{unavailable}} konden niet worden gecontroleerd.",
+        "canceledTitle": "Bestandscontrole geannuleerd",
+        "canceledSummary": "{{checked}} / {{total}} bestanden gecontroleerd.",
+        "canceledWithMissing": "{{checked}} / {{total}} bestanden gecontroleerd. {{missing}} ontbreken."
       }
     },
     "trackers": {

@@ -865,7 +865,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "برای استفاده از این عملیات فایل، Motrix را از دسکتاپ fnOS یا برنامهٔ موبایل باز کنید."
+        "fnosHostRequired": "برای استفاده از این عملیات فایل، Motrix را از دسکتاپ fnOS یا برنامهٔ موبایل باز کنید.",
+        "checkFileStatus": "بررسی وضعیت فایل",
+        "checkAllFiles": "بررسی همه فایل‌های تکمیل‌شده",
+        "cancelFileCheck": "لغو بررسی فایل‌ها"
       },
       "column": {
         "connections": "اتصال‌ها",
@@ -1138,6 +1141,7 @@
       },
       "status": {
         "completed": "تکمیل‌شده",
+        "outputMissing": "فایل یافت نشد",
         "downloading": "در حال دانلود",
         "error": "خطا",
         "fetchingMetadata": "در حال دریافت",
@@ -1192,6 +1196,23 @@
         "failed": "آماده‌سازی یا درخواست خاموش شدن انجام نشد. خاموش شدن اجباری انجام نشده است.",
         "preparing": "در حال آماده‌سازی برای خاموش شدن…",
         "requested": "درخواست خاموش شدن ارسال شد"
+      },
+      "fileCheck": {
+        "singleExists": "فایل موجود است",
+        "singleMissingTitle": "فایل یافت نشد",
+        "missingDescription": "فایل جابه‌جا یا حذف شده است.",
+        "singleUnavailable": "امکان بررسی وضعیت فایل وجود ندارد",
+        "revealMissingDescription": "فایل جابه‌جا یا حذف شده است. پوشه آن باز شد.",
+        "progressTitle": "در حال بررسی فایل‌ها…",
+        "progressCount": "{{checked}} / {{total}} بررسی شد",
+        "progressWithMissing": "{{checked}} / {{total}} بررسی شد · {{missing}} مورد یافت نشد",
+        "doneTitle": "بررسی فایل‌ها پایان یافت",
+        "doneAllPresent": "{{total}} فایل بررسی شد. همه فایل‌ها موجود هستند.",
+        "doneWithMissing": "{{total}} فایل بررسی شد. {{missing}} فایل یافت نشد.",
+        "doneWithUnavailable": "{{total}} فایل بررسی شد. {{unavailable}} مورد بررسی نشد.",
+        "canceledTitle": "بررسی فایل‌ها لغو شد",
+        "canceledSummary": "{{checked}} / {{total}} فایل بررسی شد.",
+        "canceledWithMissing": "{{checked}} / {{total}} فایل بررسی شد. {{missing}} فایل یافت نشد."
       }
     },
     "trackers": {

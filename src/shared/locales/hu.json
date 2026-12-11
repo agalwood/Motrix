@@ -553,6 +553,7 @@
         "seeding": "Visszaosztás",
         "paused": "Szüneteltetve",
         "completed": "Befejezve",
+        "outputMissing": "Hiányzó fájl",
         "error": "Hiba"
       },
       "column": {
@@ -861,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "A fájlművelet használatához nyissa meg a Motrixot az fnOS asztaláról vagy a mobilalkalmazásból."
+        "fnosHostRequired": "A fájlművelet használatához nyissa meg a Motrixot az fnOS asztaláról vagy a mobilalkalmazásból.",
+        "checkFileStatus": "Fájl állapotának ellenőrzése",
+        "checkAllFiles": "Összes befejezett fájl ellenőrzése",
+        "cancelFileCheck": "Fájlellenőrzés megszakítása"
       },
       "type": {
         "http": "HTTP",
@@ -931,6 +935,23 @@
         "failed": "Nem sikerült előkészíteni vagy kérni a leállítást. A számítógép leállítása nem lett kényszerítve.",
         "preparing": "Leállítás előkészítése…",
         "requested": "Leállítás kérve"
+      },
+      "fileCheck": {
+        "singleExists": "A fájl létezik",
+        "singleMissingTitle": "A fájl nem található",
+        "missingDescription": "A fájlt áthelyezték vagy törölték.",
+        "singleUnavailable": "A fájl állapota nem ellenőrizhető",
+        "revealMissingDescription": "A fájlt áthelyezték vagy törölték. Helyette a mappája nyílt meg.",
+        "progressTitle": "Fájlok ellenőrzése…",
+        "progressCount": "{{checked}} / {{total}} ellenőrizve",
+        "progressWithMissing": "{{checked}} / {{total}} ellenőrizve · {{missing}} hiányzik",
+        "doneTitle": "Fájlellenőrzés befejezve",
+        "doneAllPresent": "{{total}} fájl ellenőrizve. Minden fájl megvan.",
+        "doneWithMissing": "{{total}} fájl ellenőrizve. {{missing}} hiányzik.",
+        "doneWithUnavailable": "{{total}} fájl ellenőrizve. {{unavailable}} nem ellenőrizhető.",
+        "canceledTitle": "Fájlellenőrzés megszakítva",
+        "canceledSummary": "{{checked}} / {{total}} fájl ellenőrizve.",
+        "canceledWithMissing": "{{checked}} / {{total}} fájl ellenőrizve. {{missing}} hiányzik."
       }
     }
   },

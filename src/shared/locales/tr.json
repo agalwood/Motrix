@@ -553,6 +553,7 @@
         "seeding": "Paylaşılıyor",
         "paused": "Duraklatıldı",
         "completed": "Tamamlandı",
+        "outputMissing": "Dosya eksik",
         "error": "Hata"
       },
       "column": {
@@ -861,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Bu dosya işlemini kullanmak için Motrix’i fnOS masaüstünden veya mobil uygulamadan açın."
+        "fnosHostRequired": "Bu dosya işlemini kullanmak için Motrix’i fnOS masaüstünden veya mobil uygulamadan açın.",
+        "checkFileStatus": "Dosya durumunu denetle",
+        "checkAllFiles": "Tamamlanan tüm dosyaları denetle",
+        "cancelFileCheck": "Dosya denetimini iptal et"
       },
       "type": {
         "http": "HTTP",
@@ -931,6 +935,23 @@
         "failed": "Kapatma hazırlanamadı veya istenemedi. Bilgisayar zorla kapatılmadı.",
         "preparing": "Kapatmaya hazırlanıyor…",
         "requested": "Kapatma istendi"
+      },
+      "fileCheck": {
+        "singleExists": "Dosya mevcut",
+        "singleMissingTitle": "Dosya bulunamadı",
+        "missingDescription": "Dosya taşındı veya silindi.",
+        "singleUnavailable": "Dosya durumu denetlenemedi",
+        "revealMissingDescription": "Dosya taşındı veya silindi. Bunun yerine klasörü açıldı.",
+        "progressTitle": "Dosyalar denetleniyor…",
+        "progressCount": "{{checked}} / {{total}} denetlendi",
+        "progressWithMissing": "{{checked}} / {{total}} denetlendi · {{missing}} eksik",
+        "doneTitle": "Dosya denetimi tamamlandı",
+        "doneAllPresent": "{{total}} dosya denetlendi. Tüm dosyalar mevcut.",
+        "doneWithMissing": "{{total}} dosya denetlendi. {{missing}} dosya eksik.",
+        "doneWithUnavailable": "{{total}} dosya denetlendi. {{unavailable}} dosya denetlenemedi.",
+        "canceledTitle": "Dosya denetimi iptal edildi",
+        "canceledSummary": "{{checked}} / {{total}} dosya denetlendi.",
+        "canceledWithMissing": "{{checked}} / {{total}} dosya denetlendi. {{missing}} dosya eksik."
       }
     }
   },

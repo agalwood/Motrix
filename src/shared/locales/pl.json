@@ -559,6 +559,7 @@
         "seeding": "Udostępnianie",
         "paused": "Wstrzymane",
         "completed": "Ukończone",
+        "outputMissing": "Brak pliku",
         "error": "Błąd"
       },
       "column": {
@@ -881,7 +882,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Otwórz Motrix z pulpitu fnOS lub aplikacji mobilnej, aby użyć tej operacji na pliku."
+        "fnosHostRequired": "Otwórz Motrix z pulpitu fnOS lub aplikacji mobilnej, aby użyć tej operacji na pliku.",
+        "checkFileStatus": "Sprawdź stan pliku",
+        "checkAllFiles": "Sprawdź wszystkie ukończone pliki",
+        "cancelFileCheck": "Anuluj sprawdzanie plików"
       },
       "type": {
         "http": "HTTP",
@@ -951,6 +955,23 @@
         "failed": "Nie udało się przygotować ani zażądać wyłączenia. Nie wymuszono wyłączenia.",
         "preparing": "Przygotowywanie do wyłączenia…",
         "requested": "Zażądano wyłączenia"
+      },
+      "fileCheck": {
+        "singleExists": "Plik istnieje",
+        "singleMissingTitle": "Nie znaleziono pliku",
+        "missingDescription": "Plik został przeniesiony lub usunięty.",
+        "singleUnavailable": "Nie można sprawdzić stanu pliku",
+        "revealMissingDescription": "Plik został przeniesiony lub usunięty. Zamiast tego otwarto jego folder.",
+        "progressTitle": "Sprawdzanie plików…",
+        "progressCount": "Sprawdzono {{checked}} / {{total}}",
+        "progressWithMissing": "Sprawdzono {{checked}} / {{total}} · brak: {{missing}}",
+        "doneTitle": "Sprawdzanie plików zakończone",
+        "doneAllPresent": "Sprawdzono pliki: {{total}}. Wszystkie pliki istnieją.",
+        "doneWithMissing": "Sprawdzono pliki: {{total}}. Brakuje: {{missing}}.",
+        "doneWithUnavailable": "Sprawdzono pliki: {{total}}. Nie sprawdzono: {{unavailable}}.",
+        "canceledTitle": "Anulowano sprawdzanie plików",
+        "canceledSummary": "Sprawdzono {{checked}} / {{total}} plików.",
+        "canceledWithMissing": "Sprawdzono {{checked}} / {{total}} plików. Brakuje: {{missing}}."
       }
     }
   },

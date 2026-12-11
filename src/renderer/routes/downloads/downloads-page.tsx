@@ -3,6 +3,10 @@ import { Button } from '@renderer/components/ui/button'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useTaskList } from '@renderer/hooks/use-task-list'
 import { useTransportMirror } from '@renderer/hooks/use-transport-mirror'
+import {
+  pruneMissingTaskOutputs,
+  useTaskOutputMissingStore,
+} from '@renderer/lib/task-output-missing'
 import { isTaskAvailable, resolveTaskRoute } from '@shared/lib/task-navigation'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
@@ -301,13 +305,20 @@ export function DownloadsPage() {
     refreshOnSettingsSave: true,
     load: async (stale, read) => {
       const settings = (await read(Queries.GetSettings)) as AppSettings
-      if (!stale())
+      if (!stale()) {
         setKeepStatsBarVisible(settings?.app?.keepStatsBarVisible === true)
+      }
     },
   })
 
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const taskListKey = `${filter}:${serializeTypeParam(types)}`
+  const missingOutputs = useTaskOutputMissingStore(
+    (state) => state.missingOutputs
+  )
+  useEffect(() => {
+    if (hasReadySnapshot) pruneMissingTaskOutputs(tasks)
+  }, [hasReadySnapshot, tasks])
 
   // The inspector drawer overlays the page root without resizing the list, so
   // the list must reserve scroll space for the band the drawer covers;
@@ -392,6 +403,7 @@ export function DownloadsPage() {
       <TaskListPanel
         key={taskListKey}
         tasks={filtered}
+        missingOutputs={missingOutputs}
         hasAnyTasks={counts.all > 0}
         selection={useDownloadsSelection}
         filter={filter}

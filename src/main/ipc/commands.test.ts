@@ -1615,7 +1615,7 @@ describe('buildCommandHandlers', () => {
               code:
                 outcome === 'missing-app'
                   ? ErrorCode.TaskOpenAppFailed
-                  : ErrorCode.TaskOpenFailed,
+                  : ErrorCode.TaskFileNotFound,
             })
           )
         }

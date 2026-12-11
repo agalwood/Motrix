@@ -553,6 +553,7 @@
         "seeding": "Seeding",
         "paused": "Paused",
         "completed": "Completed",
+        "outputMissing": "File missing",
         "error": "Error"
       },
       "column": {
@@ -861,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Open Motrix from the fnOS desktop or mobile app to use this file action."
+        "fnosHostRequired": "Open Motrix from the fnOS desktop or mobile app to use this file action.",
+        "checkFileStatus": "Check file status",
+        "checkAllFiles": "Check all completed files",
+        "cancelFileCheck": "Cancel file check"
       },
       "type": {
         "http": "HTTP",
@@ -931,6 +935,23 @@
         "failed": "Could not prepare or request shutdown. Your computer has not been forced to shut down.",
         "preparing": "Preparing to shut down…",
         "requested": "Shutdown requested"
+      },
+      "fileCheck": {
+        "singleExists": "File exists",
+        "singleMissingTitle": "File not found",
+        "missingDescription": "The file was moved or deleted.",
+        "singleUnavailable": "Could not check file status",
+        "revealMissingDescription": "The file was moved or deleted. Opened its folder instead.",
+        "progressTitle": "Checking files…",
+        "progressCount": "Checked {{checked}} / {{total}}",
+        "progressWithMissing": "Checked {{checked}} / {{total}} · {{missing}} missing",
+        "doneTitle": "File check finished",
+        "doneAllPresent": "Checked {{total}} files. All files are present.",
+        "doneWithMissing": "Checked {{total}} files. {{missing}} missing.",
+        "doneWithUnavailable": "Checked {{total}} files. {{unavailable}} could not be checked.",
+        "canceledTitle": "File check canceled",
+        "canceledSummary": "Checked {{checked}} / {{total}} files.",
+        "canceledWithMissing": "Checked {{checked}} / {{total}} files. {{missing}} missing."
       }
     }
   },

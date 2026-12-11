@@ -868,7 +868,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Ouvrez Motrix depuis le bureau fnOS ou l’application mobile pour utiliser cette action sur les fichiers."
+        "fnosHostRequired": "Ouvrez Motrix depuis le bureau fnOS ou l’application mobile pour utiliser cette action sur les fichiers.",
+        "checkFileStatus": "Vérifier l’état du fichier",
+        "checkAllFiles": "Vérifier tous les fichiers terminés",
+        "cancelFileCheck": "Annuler la vérification des fichiers"
       },
       "column": {
         "connections": "Connexions",
@@ -1142,6 +1145,7 @@
       },
       "status": {
         "completed": "Terminé",
+        "outputMissing": "Fichier introuvable",
         "downloading": "Téléchargement",
         "error": "Erreur",
         "fetchingMetadata": "Récupération",
@@ -1202,6 +1206,23 @@
         "failed": "Impossible de préparer ou de demander l’arrêt. Aucun arrêt forcé n’a été effectué.",
         "preparing": "Préparation de l’arrêt…",
         "requested": "Arrêt demandé"
+      },
+      "fileCheck": {
+        "singleExists": "Le fichier existe",
+        "singleMissingTitle": "Fichier introuvable",
+        "missingDescription": "Le fichier a été déplacé ou supprimé.",
+        "singleUnavailable": "Impossible de vérifier l’état du fichier",
+        "revealMissingDescription": "Le fichier a été déplacé ou supprimé. Son dossier a été ouvert à la place.",
+        "progressTitle": "Vérification des fichiers…",
+        "progressCount": "{{checked}} / {{total}} vérifiés",
+        "progressWithMissing": "{{checked}} / {{total}} vérifiés · {{missing}} introuvables",
+        "doneTitle": "Vérification des fichiers terminée",
+        "doneAllPresent": "{{total}} fichiers vérifiés. Tous les fichiers sont présents.",
+        "doneWithMissing": "{{total}} fichiers vérifiés. {{missing}} introuvables.",
+        "doneWithUnavailable": "{{total}} fichiers vérifiés. {{unavailable}} n’ont pas pu être vérifiés.",
+        "canceledTitle": "Vérification des fichiers annulée",
+        "canceledSummary": "{{checked}} / {{total}} fichiers vérifiés.",
+        "canceledWithMissing": "{{checked}} / {{total}} fichiers vérifiés. {{missing}} introuvables."
       }
     },
     "trackers": {

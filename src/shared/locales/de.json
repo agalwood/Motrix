@@ -553,6 +553,7 @@
         "seeding": "Seeding",
         "paused": "Pausiert",
         "completed": "Abgeschlossen",
+        "outputMissing": "Datei fehlt",
         "error": "Fehler"
       },
       "column": {
@@ -861,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Öffnen Sie Motrix über den fnOS-Desktop oder die mobile App, um diese Dateiaktion zu verwenden."
+        "fnosHostRequired": "Öffnen Sie Motrix über den fnOS-Desktop oder die mobile App, um diese Dateiaktion zu verwenden.",
+        "checkFileStatus": "Dateistatus prüfen",
+        "checkAllFiles": "Alle abgeschlossenen Dateien prüfen",
+        "cancelFileCheck": "Dateiprüfung abbrechen"
       },
       "type": {
         "http": "HTTP",
@@ -931,6 +935,23 @@
         "failed": "Das Herunterfahren konnte nicht vorbereitet oder angefordert werden. Es wurde nicht erzwungen.",
         "preparing": "Herunterfahren wird vorbereitet…",
         "requested": "Herunterfahren angefordert"
+      },
+      "fileCheck": {
+        "singleExists": "Datei vorhanden",
+        "singleMissingTitle": "Datei nicht gefunden",
+        "missingDescription": "Die Datei wurde verschoben oder gelöscht.",
+        "singleUnavailable": "Dateistatus konnte nicht geprüft werden",
+        "revealMissingDescription": "Die Datei wurde verschoben oder gelöscht. Stattdessen wurde ihr Ordner geöffnet.",
+        "progressTitle": "Dateien werden geprüft…",
+        "progressCount": "{{checked}} / {{total}} geprüft",
+        "progressWithMissing": "{{checked}} / {{total}} geprüft · {{missing}} fehlen",
+        "doneTitle": "Dateiprüfung abgeschlossen",
+        "doneAllPresent": "{{total}} Dateien geprüft. Alle Dateien sind vorhanden.",
+        "doneWithMissing": "{{total}} Dateien geprüft. {{missing}} fehlen.",
+        "doneWithUnavailable": "{{total}} Dateien geprüft. {{unavailable}} konnten nicht geprüft werden.",
+        "canceledTitle": "Dateiprüfung abgebrochen",
+        "canceledSummary": "{{checked}} / {{total}} Dateien geprüft.",
+        "canceledWithMissing": "{{checked}} / {{total}} Dateien geprüft. {{missing}} fehlen."
       }
     }
   },

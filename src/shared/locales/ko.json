@@ -550,6 +550,7 @@
         "seeding": "시딩 중",
         "paused": "일시 정지됨",
         "completed": "완료됨",
+        "outputMissing": "파일 없음",
         "error": "오류"
       },
       "column": {
@@ -851,7 +852,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "이 파일 작업을 사용하려면 fnOS 데스크톱 또는 모바일 앱에서 Motrix를 여세요."
+        "fnosHostRequired": "이 파일 작업을 사용하려면 fnOS 데스크톱 또는 모바일 앱에서 Motrix를 여세요.",
+        "checkFileStatus": "파일 상태 확인",
+        "checkAllFiles": "완료된 모든 파일 확인",
+        "cancelFileCheck": "파일 확인 취소"
       },
       "type": {
         "http": "HTTP",
@@ -921,6 +925,23 @@
         "failed": "시스템 종료를 준비하거나 요청하지 못했습니다. 강제 종료는 수행하지 않았습니다.",
         "preparing": "시스템 종료 준비 중…",
         "requested": "시스템 종료 요청됨"
+      },
+      "fileCheck": {
+        "singleExists": "파일이 존재합니다",
+        "singleMissingTitle": "파일을 찾을 수 없음",
+        "missingDescription": "파일이 이동되었거나 삭제되었습니다.",
+        "singleUnavailable": "파일 상태를 확인할 수 없습니다",
+        "revealMissingDescription": "파일이 이동되었거나 삭제되어 해당 폴더를 대신 열었습니다.",
+        "progressTitle": "파일 확인 중…",
+        "progressCount": "{{checked}} / {{total}} 확인됨",
+        "progressWithMissing": "{{checked}} / {{total}} 확인됨 · {{missing}}개 없음",
+        "doneTitle": "파일 확인 완료",
+        "doneAllPresent": "{{total}}개 파일을 확인했습니다. 모든 파일이 존재합니다.",
+        "doneWithMissing": "{{total}}개 파일을 확인했습니다. {{missing}}개가 없습니다.",
+        "doneWithUnavailable": "{{total}}개 파일을 확인했습니다. {{unavailable}}개는 확인할 수 없습니다.",
+        "canceledTitle": "파일 확인 취소됨",
+        "canceledSummary": "{{checked}} / {{total}}개 파일을 확인했습니다.",
+        "canceledWithMissing": "{{checked}} / {{total}}개 파일을 확인했습니다. {{missing}}개가 없습니다."
       }
     }
   },

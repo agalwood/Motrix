@@ -550,6 +550,7 @@
         "seeding": "Seeding",
         "paused": "Dijeda",
         "completed": "Selesai",
+        "outputMissing": "Berkas hilang",
         "error": "Kesalahan"
       },
       "column": {
@@ -851,7 +852,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Buka Motrix dari desktop fnOS atau aplikasi seluler untuk menggunakan tindakan berkas ini."
+        "fnosHostRequired": "Buka Motrix dari desktop fnOS atau aplikasi seluler untuk menggunakan tindakan berkas ini.",
+        "checkFileStatus": "Periksa status berkas",
+        "checkAllFiles": "Periksa semua berkas selesai",
+        "cancelFileCheck": "Batalkan pemeriksaan berkas"
       },
       "type": {
         "http": "HTTP",
@@ -921,6 +925,23 @@
         "failed": "Tidak dapat menyiapkan atau meminta pematian. Komputer tidak dimatikan secara paksa.",
         "preparing": "Menyiapkan pematian…",
         "requested": "Pematian diminta"
+      },
+      "fileCheck": {
+        "singleExists": "Berkas ada",
+        "singleMissingTitle": "Berkas tidak ditemukan",
+        "missingDescription": "Berkas telah dipindahkan atau dihapus.",
+        "singleUnavailable": "Tidak dapat memeriksa status berkas",
+        "revealMissingDescription": "Berkas telah dipindahkan atau dihapus. Foldernya dibuka sebagai gantinya.",
+        "progressTitle": "Memeriksa berkas…",
+        "progressCount": "{{checked}} / {{total}} diperiksa",
+        "progressWithMissing": "{{checked}} / {{total}} diperiksa · {{missing}} hilang",
+        "doneTitle": "Pemeriksaan berkas selesai",
+        "doneAllPresent": "{{total}} berkas diperiksa. Semua berkas ada.",
+        "doneWithMissing": "{{total}} berkas diperiksa. {{missing}} hilang.",
+        "doneWithUnavailable": "{{total}} berkas diperiksa. {{unavailable}} tidak dapat diperiksa.",
+        "canceledTitle": "Pemeriksaan berkas dibatalkan",
+        "canceledSummary": "{{checked}} / {{total}} berkas diperiksa.",
+        "canceledWithMissing": "{{checked}} / {{total}} berkas diperiksa. {{missing}} hilang."
       }
     }
   },

@@ -1,5 +1,9 @@
 import { toast } from '@renderer/components/ui/toast'
 import { openTaskSelection } from '@renderer/lib/open-task-selection'
+import {
+  taskOutputPath,
+  useTaskOutputMissingStore,
+} from '@renderer/lib/task-output-missing'
 import { getStatusTone } from '@renderer/lib/task-status-ui'
 import { cn } from '@renderer/lib/utils'
 import {
@@ -31,24 +35,41 @@ export function StatusPill({
   actionable = false,
   compact = false,
   task,
+  outputMissing,
   className,
 }: {
   status: TaskStatus
   task?: DownloadTask
   actionable?: boolean
   compact?: boolean
+  outputMissing?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
+  const resolvedPath = task ? taskOutputPath(task) : null
+  const storeMissing = useTaskOutputMissingStore((state) =>
+    outputMissing === undefined && task && resolvedPath !== null
+      ? state.missingOutputs.get(task.id) === resolvedPath
+      : false
+  )
+  const isOutputMissing = outputMissing ?? storeMissing
   const tone = getStatusTone(
-    task && isMediaProcessing(task) ? TaskStatus.Finalizing : status
+    isOutputMissing
+      ? TaskStatus.Paused
+      : task && isMediaProcessing(task)
+        ? TaskStatus.Finalizing
+        : status
   )
   const phase = task && mediaSelectionPhase(task)
-  const label =
-    (task && (mediaSelectionLabel(task) || getMediaPhaseLabel(task))) ||
-    LABEL_KEY[status]
+  const label = isOutputMissing
+    ? 'panel.downloads.status.outputMissing'
+    : (task && (mediaSelectionLabel(task) || getMediaPhaseLabel(task))) ||
+      LABEL_KEY[status]
   const clickable =
-    actionable && task && (phase === 'ready' || phase === 'failed')
+    !isOutputMissing &&
+    actionable &&
+    task &&
+    (phase === 'ready' || phase === 'failed')
   const Tag = clickable ? 'button' : 'span'
   return (
     <Tag

@@ -550,6 +550,7 @@
         "seeding": "做种中",
         "paused": "已暂停",
         "completed": "已完成",
+        "outputMissing": "文件不存在",
         "error": "错误"
       },
       "column": {
@@ -851,7 +852,10 @@
         "revealInFileStation": "在 File Station 中显示",
         "nasFileUnavailable": "无法授权访问文件，请检查当前账号和目录权限。",
         "fileStationWindowBlocked": "浏览器阻止了 File Station 窗口，请允许此站点打开弹窗后重试。",
-        "fnosHostRequired": "请从飞牛桌面或手机 App 打开 Motrix 后使用此文件操作。"
+        "fnosHostRequired": "请从飞牛桌面或手机 App 打开 Motrix 后使用此文件操作。",
+        "checkFileStatus": "检查文件状态",
+        "checkAllFiles": "检查所有历史文件",
+        "cancelFileCheck": "取消文件检查"
       },
       "type": {
         "http": "HTTP",
@@ -921,6 +925,23 @@
         "failed": "无法完成关机准备或请求关机，未强制关闭电脑。",
         "preparing": "正在准备关机…",
         "requested": "已请求系统关机"
+      },
+      "fileCheck": {
+        "singleExists": "文件正常",
+        "singleMissingTitle": "文件不存在",
+        "missingDescription": "原文件已移动或删除。",
+        "singleUnavailable": "无法检查文件状态",
+        "revealMissingDescription": "原文件已移动或删除，已打开所在文件夹。",
+        "progressTitle": "正在检查文件…",
+        "progressCount": "已检查 {{checked}} / {{total}}",
+        "progressWithMissing": "已检查 {{checked}} / {{total}} · {{missing}} 项不存在",
+        "doneTitle": "文件检查完成",
+        "doneAllPresent": "已检查 {{total}} 项，全部文件均存在。",
+        "doneWithMissing": "已检查 {{total}} 项，发现 {{missing}} 项不存在。",
+        "doneWithUnavailable": "已检查 {{total}} 项，{{unavailable}} 项无法检查。",
+        "canceledTitle": "已取消文件检查",
+        "canceledSummary": "已检查 {{checked}} / {{total}} 项。",
+        "canceledWithMissing": "已检查 {{checked}} / {{total}} 项，发现 {{missing}} 项不存在。"
       }
     }
   },

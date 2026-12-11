@@ -865,7 +865,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Отворете Motrix от работния плот на fnOS или мобилното приложение, за да използвате това действие."
+        "fnosHostRequired": "Отворете Motrix от работния плот на fnOS или мобилното приложение, за да използвате това действие.",
+        "checkFileStatus": "Проверка на състоянието на файла",
+        "checkAllFiles": "Проверка на всички завършени файлове",
+        "cancelFileCheck": "Отказ от проверката на файлове"
       },
       "column": {
         "connections": "Връзки",
@@ -1138,6 +1141,7 @@
       },
       "status": {
         "completed": "Завършено",
+        "outputMissing": "Липсващ файл",
         "downloading": "Изтегляне",
         "error": "Грешка",
         "fetchingMetadata": "Получаване",
@@ -1192,6 +1196,23 @@
         "failed": "Неуспешна подготовка или заявка за изключване. Не е извършено принудително изключване.",
         "preparing": "Подготовка за изключване…",
         "requested": "Изключването е заявено"
+      },
+      "fileCheck": {
+        "singleExists": "Файлът съществува",
+        "singleMissingTitle": "Файлът не е намерен",
+        "missingDescription": "Файлът е преместен или изтрит.",
+        "singleUnavailable": "Състоянието на файла не може да бъде проверено",
+        "revealMissingDescription": "Файлът е преместен или изтрит. Вместо това е отворена папката му.",
+        "progressTitle": "Проверка на файлове…",
+        "progressCount": "Проверени {{checked}} / {{total}}",
+        "progressWithMissing": "Проверени {{checked}} / {{total}} · {{missing}} липсват",
+        "doneTitle": "Проверката на файлове завърши",
+        "doneAllPresent": "Проверени {{total}} файла. Всички файлове са налични.",
+        "doneWithMissing": "Проверени {{total}} файла. {{missing}} липсват.",
+        "doneWithUnavailable": "Проверени {{total}} файла. {{unavailable}} не можаха да бъдат проверени.",
+        "canceledTitle": "Проверката на файлове е отменена",
+        "canceledSummary": "Проверени {{checked}} / {{total}} файла.",
+        "canceledWithMissing": "Проверени {{checked}} / {{total}} файла. {{missing}} липсват."
       }
     },
     "trackers": {

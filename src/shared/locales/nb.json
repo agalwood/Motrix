@@ -865,7 +865,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Åpne Motrix fra fnOS-skrivebordet eller mobilappen for å bruke denne filhandlingen."
+        "fnosHostRequired": "Åpne Motrix fra fnOS-skrivebordet eller mobilappen for å bruke denne filhandlingen.",
+        "checkFileStatus": "Sjekk filstatus",
+        "checkAllFiles": "Sjekk alle fullførte filer",
+        "cancelFileCheck": "Avbryt filsjekk"
       },
       "column": {
         "connections": "Tilkoblinger",
@@ -1138,6 +1141,7 @@
       },
       "status": {
         "completed": "Fullført",
+        "outputMissing": "Fil mangler",
         "downloading": "Laster ned",
         "error": "Feil",
         "fetchingMetadata": "Henter",
@@ -1192,6 +1196,23 @@
         "failed": "Kunne ikke forberede eller be om avslåing. Ingen tvungen avslåing ble utført.",
         "preparing": "Forbereder avslåing…",
         "requested": "Avslåing forespurt"
+      },
+      "fileCheck": {
+        "singleExists": "Filen finnes",
+        "singleMissingTitle": "Fil ikke funnet",
+        "missingDescription": "Filen ble flyttet eller slettet.",
+        "singleUnavailable": "Kunne ikke sjekke filstatus",
+        "revealMissingDescription": "Filen ble flyttet eller slettet. Mappen ble åpnet i stedet.",
+        "progressTitle": "Sjekker filer…",
+        "progressCount": "{{checked}} / {{total}} sjekket",
+        "progressWithMissing": "{{checked}} / {{total}} sjekket · {{missing}} mangler",
+        "doneTitle": "Filsjekk fullført",
+        "doneAllPresent": "{{total}} filer sjekket. Alle filer finnes.",
+        "doneWithMissing": "{{total}} filer sjekket. {{missing}} mangler.",
+        "doneWithUnavailable": "{{total}} filer sjekket. {{unavailable}} kunne ikke sjekkes.",
+        "canceledTitle": "Filsjekk avbrutt",
+        "canceledSummary": "{{checked}} / {{total}} filer sjekket.",
+        "canceledWithMissing": "{{checked}} / {{total}} filer sjekket. {{missing}} mangler."
       }
     },
     "trackers": {

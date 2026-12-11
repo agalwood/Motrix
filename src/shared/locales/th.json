@@ -862,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "เปิด Motrix จากเดสก์ท็อป fnOS หรือแอปมือถือเพื่อใช้การทำงานกับไฟล์นี้"
+        "fnosHostRequired": "เปิด Motrix จากเดสก์ท็อป fnOS หรือแอปมือถือเพื่อใช้การทำงานกับไฟล์นี้",
+        "checkFileStatus": "ตรวจสอบสถานะไฟล์",
+        "checkAllFiles": "ตรวจสอบไฟล์ที่เสร็จสิ้นทั้งหมด",
+        "cancelFileCheck": "ยกเลิกการตรวจสอบไฟล์"
       },
       "column": {
         "connections": "การเชื่อมต่อ",
@@ -1128,6 +1131,7 @@
       },
       "status": {
         "completed": "เสร็จสิ้น",
+        "outputMissing": "ไม่พบไฟล์",
         "downloading": "กำลังดาวน์โหลด",
         "error": "ข้อผิดพลาด",
         "fetchingMetadata": "กำลังดึงข้อมูล",
@@ -1182,6 +1186,23 @@
         "failed": "ไม่สามารถเตรียมหรือส่งคำขอปิดเครื่องได้ ไม่มีการบังคับปิดเครื่อง",
         "preparing": "กำลังเตรียมปิดเครื่อง…",
         "requested": "ส่งคำขอปิดเครื่องแล้ว"
+      },
+      "fileCheck": {
+        "singleExists": "พบไฟล์ปกติ",
+        "singleMissingTitle": "ไม่พบไฟล์",
+        "missingDescription": "ไฟล์ถูกย้ายหรือลบไปแล้ว",
+        "singleUnavailable": "ไม่สามารถตรวจสอบสถานะไฟล์ได้",
+        "revealMissingDescription": "ไฟล์ถูกย้ายหรือลบไปแล้ว เปิดโฟลเดอร์ที่เก็บแทนแล้ว",
+        "progressTitle": "กำลังตรวจสอบไฟล์…",
+        "progressCount": "ตรวจสอบแล้ว {{checked}} / {{total}}",
+        "progressWithMissing": "ตรวจสอบแล้ว {{checked}} / {{total}} · ไม่พบ {{missing}} รายการ",
+        "doneTitle": "ตรวจสอบไฟล์เสร็จสิ้น",
+        "doneAllPresent": "ตรวจสอบแล้ว {{total}} ไฟล์ พบครบทุกไฟล์",
+        "doneWithMissing": "ตรวจสอบแล้ว {{total}} ไฟล์ ไม่พบ {{missing}} ไฟล์",
+        "doneWithUnavailable": "ตรวจสอบแล้ว {{total}} ไฟล์ ตรวจสอบไม่ได้ {{unavailable}} ไฟล์",
+        "canceledTitle": "ยกเลิกการตรวจสอบไฟล์แล้ว",
+        "canceledSummary": "ตรวจสอบแล้ว {{checked}} / {{total}} ไฟล์",
+        "canceledWithMissing": "ตรวจสอบแล้ว {{checked}} / {{total}} ไฟล์ ไม่พบ {{missing}} ไฟล์"
       }
     },
     "trackers": {

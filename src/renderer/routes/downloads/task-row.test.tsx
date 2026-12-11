@@ -67,6 +67,19 @@ function getEtaCell(container: HTMLElement): Element {
 }
 
 describe('TaskRow', () => {
+  it('keeps the missing label visible when the status column is hidden', async () => {
+    render(
+      <TaskRow
+        task={fake({ status: TaskStatus.Completed })}
+        rowProps={rowProps}
+        outputMissing
+        columns={[{ id: 'name', width: 240, visible: true }]}
+      />
+    )
+
+    expect(await screen.findByText('File missing')).toBeInTheDocument()
+  })
+
   it('advances the bar within the same rounded display percentage', () => {
     const task = fake({ progress: 0.350625 })
     const { rerender } = render(<TaskRow task={task} rowProps={rowProps} />)

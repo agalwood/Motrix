@@ -865,7 +865,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Ανοίξτε το Motrix από την επιφάνεια εργασίας του fnOS ή την εφαρμογή για κινητά για να χρησιμοποιήσετε αυτή την ενέργεια αρχείου."
+        "fnosHostRequired": "Ανοίξτε το Motrix από την επιφάνεια εργασίας του fnOS ή την εφαρμογή για κινητά για να χρησιμοποιήσετε αυτή την ενέργεια αρχείου.",
+        "checkFileStatus": "Έλεγχος κατάστασης αρχείου",
+        "checkAllFiles": "Έλεγχος όλων των ολοκληρωμένων αρχείων",
+        "cancelFileCheck": "Ακύρωση ελέγχου αρχείων"
       },
       "column": {
         "connections": "Συνδέσεις",
@@ -1138,6 +1141,7 @@
       },
       "status": {
         "completed": "Ολοκληρωμένη",
+        "outputMissing": "Το αρχείο λείπει",
         "downloading": "Λήψη",
         "error": "Σφάλμα",
         "fetchingMetadata": "Ανάκτηση",
@@ -1192,6 +1196,23 @@
         "failed": "Δεν ήταν δυνατή η προετοιμασία ή η αίτηση τερματισμού. Δεν έγινε αναγκαστικός τερματισμός.",
         "preparing": "Προετοιμασία τερματισμού…",
         "requested": "Ζητήθηκε τερματισμός"
+      },
+      "fileCheck": {
+        "singleExists": "Το αρχείο υπάρχει",
+        "singleMissingTitle": "Το αρχείο δεν βρέθηκε",
+        "missingDescription": "Το αρχείο μετακινήθηκε ή διαγράφηκε.",
+        "singleUnavailable": "Δεν ήταν δυνατός ο έλεγχος κατάστασης του αρχείου",
+        "revealMissingDescription": "Το αρχείο μετακινήθηκε ή διαγράφηκε. Άνοιξε ο φάκελός του.",
+        "progressTitle": "Έλεγχος αρχείων…",
+        "progressCount": "Ελέγχθηκαν {{checked}} / {{total}}",
+        "progressWithMissing": "Ελέγχθηκαν {{checked}} / {{total}} · {{missing}} λείπουν",
+        "doneTitle": "Ο έλεγχος αρχείων ολοκληρώθηκε",
+        "doneAllPresent": "Ελέγχθηκαν {{total}} αρχεία. Όλα τα αρχεία υπάρχουν.",
+        "doneWithMissing": "Ελέγχθηκαν {{total}} αρχεία. {{missing}} λείπουν.",
+        "doneWithUnavailable": "Ελέγχθηκαν {{total}} αρχεία. {{unavailable}} δεν ελέγχθηκαν.",
+        "canceledTitle": "Ο έλεγχος αρχείων ακυρώθηκε",
+        "canceledSummary": "Ελέγχθηκαν {{checked}} / {{total}} αρχεία.",
+        "canceledWithMissing": "Ελέγχθηκαν {{checked}} / {{total}} αρχεία. {{missing}} λείπουν."
       }
     },
     "trackers": {
