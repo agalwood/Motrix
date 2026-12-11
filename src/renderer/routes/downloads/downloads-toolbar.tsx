@@ -2,11 +2,9 @@ import { useCompactHeader } from '@renderer/components/desktop-kit/hooks/use-com
 import type { SelectionStore } from '@renderer/components/desktop-kit/selection/types'
 import { Toolbar } from '@renderer/components/desktop-kit/toolbar/toolbar'
 import { ToolbarGroup } from '@renderer/components/desktop-kit/toolbar/toolbar-group'
-import { RefreshIcon } from '@renderer/components/icons'
 import type { DownloadTask } from '@shared/types/task'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DownloadsToolbarButton } from './downloads-toolbar-button'
 import {
   FilterSearchCommand,
   type FilterSearchCommandProps,
@@ -44,15 +42,11 @@ export function DownloadsToolbar({
   tasks,
   selection,
   onHideInspector,
-  onRefresh,
-  refreshDisabled,
   ...searchProps
 }: Omit<FilterSearchCommandProps, 'expanded' | 'onExpandedChange' | 'width'> & {
   tasks: readonly DownloadTask[]
   selection: SelectionStore<DownloadTask>
   onHideInspector: () => void
-  onRefresh: () => void
-  refreshDisabled: boolean
 }) {
   const compact = useCompactHeader()
   const { t } = useTranslation()
@@ -83,14 +77,11 @@ export function DownloadsToolbar({
     return () => observer.disconnect()
   }, [])
 
-  const desktop = __MOTRIX_TARGET__ === 'electron'
-  const availableWidth = width - (desktop ? (compact ? 24 : 30) + 4 : 0)
-
   useLayoutEffect(() => {
     // Keep an open menu anchored until it closes. The field can shrink while
     // a user resizes the window with that menu open.
     if (viewMenuOpen) return
-    const next = toolbarActionCount(availableWidth, expanded, count, compact)
+    const next = toolbarActionCount(width, expanded, count, compact)
     if (next === count) return
     const focused = document.activeElement
     if (
@@ -100,7 +91,7 @@ export function DownloadsToolbar({
       moreRef.current?.focus({ preventScroll: true })
     }
     setCount(next)
-  }, [availableWidth, expanded, count, compact, viewMenuOpen])
+  }, [width, expanded, count, compact, viewMenuOpen])
 
   return (
     <Toolbar
@@ -112,15 +103,6 @@ export function DownloadsToolbar({
       className="flex min-w-0 flex-1 items-center justify-end gap-2"
     >
       <ToolbarGroup data-slot="downloads-action-group">
-        {desktop && (
-          <DownloadsToolbarButton
-            label={t('panel.downloads.action.refreshFiles')}
-            onClick={onRefresh}
-            disabled={refreshDisabled}
-          >
-            <RefreshIcon aria-hidden="true" />
-          </DownloadsToolbarButton>
-        )}
         <TaskActionsMenu
           tasks={tasks}
           selection={selection}
@@ -147,7 +129,7 @@ export function DownloadsToolbar({
           80,
           Math.min(
             SEARCH_WIDTH,
-            availableWidth - actionWidth(count, compact) - GROUP_GAP
+            width - actionWidth(count, compact) - GROUP_GAP
           )
         )}
       />

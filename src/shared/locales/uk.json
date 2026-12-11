@@ -831,7 +831,6 @@
         "queueBoundary": "Вибрані завдання вже на краю черги",
         "queueMoveFailed": "Не вдалося оновити чергу очікування.",
         "queueMoveHint": "Позиція в черзі визначає, яке завантаження почнеться наступним. Сортування стовпців зберігається окремо.",
-        "refreshFiles": "Оновити стан файлів",
         "queueMoved": "Чергу очікування оновлено",
         "queueOrder": "Порядок завантаження",
         "queueTaskStarted": "Завдання вже не в черзі очікування.",
@@ -872,7 +871,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Відкрийте Motrix із робочого столу fnOS або мобільного застосунку, щоб виконати цю дію з файлом."
+        "fnosHostRequired": "Відкрийте Motrix із робочого столу fnOS або мобільного застосунку, щоб виконати цю дію з файлом.",
+        "checkFileStatus": "Перевірити стан файлу",
+        "checkAllFiles": "Перевірити всі завершені файли",
+        "cancelFileCheck": "Скасувати перевірку файлів"
       },
       "column": {
         "connections": "З’єднання",
@@ -1214,6 +1216,23 @@
         "failed": "Не вдалося підготувати або запросити вимкнення. Примусове вимкнення не виконувалося.",
         "preparing": "Підготовка до вимкнення…",
         "requested": "Вимкнення запитано"
+      },
+      "fileCheck": {
+        "singleExists": "Файл на місці",
+        "singleMissingTitle": "Файл не знайдено",
+        "missingDescription": "Файл переміщено або видалено.",
+        "singleUnavailable": "Не вдалося перевірити стан файлу",
+        "revealMissingDescription": "Файл переміщено або видалено. Натомість відкрито папку.",
+        "progressTitle": "Перевірка файлів…",
+        "progressCount": "Перевірено {{checked}} / {{total}}",
+        "progressWithMissing": "Перевірено {{checked}} / {{total}} · відсутні: {{missing}}",
+        "doneTitle": "Перевірку файлів завершено",
+        "doneAllPresent": "Перевірено файлів: {{total}}. Усі файли на місці.",
+        "doneWithMissing": "Перевірено файлів: {{total}}. Відсутні: {{missing}}.",
+        "doneWithUnavailable": "Перевірено файлів: {{total}}. Не вдалося перевірити: {{unavailable}}.",
+        "canceledTitle": "Перевірку файлів скасовано",
+        "canceledSummary": "Перевірено {{checked}} / {{total}} файлів.",
+        "canceledWithMissing": "Перевірено {{checked}} / {{total}} файлів. Відсутні: {{missing}}."
       }
     },
     "trackers": {
@@ -2063,7 +2082,6 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Ідентифікує програму для сайтів. Змініть, якщо сайт потребує іншого значення."
       },
-      "manualFileRefresh": "Перевіряти завантажені файли лише під час ручного оновлення",
       "openingView": "При відкритті завантажень показувати",
       "rememberLastSelection": "Запам’ятовувати останній вибір",
       "saveFolders": "Теки збереження",

@@ -1,5 +1,9 @@
 import { toast } from '@renderer/components/ui/toast'
 import { openTaskSelection } from '@renderer/lib/open-task-selection'
+import {
+  taskOutputPath,
+  useTaskOutputMissingStore,
+} from '@renderer/lib/task-output-missing'
 import { getStatusTone } from '@renderer/lib/task-status-ui'
 import { cn } from '@renderer/lib/utils'
 import {
@@ -31,7 +35,7 @@ export function StatusPill({
   actionable = false,
   compact = false,
   task,
-  outputMissing = false,
+  outputMissing,
   className,
 }: {
   status: TaskStatus
@@ -42,20 +46,27 @@ export function StatusPill({
   className?: string
 }) {
   const { t } = useTranslation()
+  const resolvedPath = task ? taskOutputPath(task) : null
+  const storeMissing = useTaskOutputMissingStore((state) =>
+    outputMissing === undefined && task && resolvedPath !== null
+      ? state.missingOutputs.get(task.id) === resolvedPath
+      : false
+  )
+  const isOutputMissing = outputMissing ?? storeMissing
   const tone = getStatusTone(
-    outputMissing
+    isOutputMissing
       ? TaskStatus.Paused
       : task && isMediaProcessing(task)
         ? TaskStatus.Finalizing
         : status
   )
   const phase = task && mediaSelectionPhase(task)
-  const label = outputMissing
+  const label = isOutputMissing
     ? 'panel.downloads.status.outputMissing'
     : (task && (mediaSelectionLabel(task) || getMediaPhaseLabel(task))) ||
       LABEL_KEY[status]
   const clickable =
-    !outputMissing &&
+    !isOutputMissing &&
     actionable &&
     task &&
     (phase === 'ready' || phase === 'failed')

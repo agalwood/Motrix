@@ -553,7 +553,8 @@
         "seeding": "Delar",
         "paused": "Pausad",
         "completed": "Slutförd",
-        "error": "Fel"
+        "error": "Fel",
+        "outputMissing": "Fil saknas"
       },
       "column": {
         "name": "Namn",
@@ -861,7 +862,10 @@
         "revealInFileStation": "Visa i File Station",
         "nasFileUnavailable": "Åtkomst till filen kunde inte godkännas. Kontrollera kontots och mappens behörigheter.",
         "fileStationWindowBlocked": "Webbläsaren blockerade File Station-fönstret. Tillåt popupfönster för den här webbplatsen och försök igen.",
-        "fnosHostRequired": "Öppna Motrix från fnOS-skrivbordet eller mobilappen för att använda den här filåtgärden."
+        "fnosHostRequired": "Öppna Motrix från fnOS-skrivbordet eller mobilappen för att använda den här filåtgärden.",
+        "checkFileStatus": "Kontrollera filstatus",
+        "checkAllFiles": "Kontrollera alla slutförda filer",
+        "cancelFileCheck": "Avbryt filkontroll"
       },
       "type": {
         "http": "HTTP",
@@ -931,6 +935,23 @@
         "failed": "Det gick inte att förbereda eller begära avstängning. Datorn har inte tvångsavstängts.",
         "preparing": "Förbereder avstängning…",
         "requested": "Avstängning har begärts"
+      },
+      "fileCheck": {
+        "singleExists": "Filen finns",
+        "singleMissingTitle": "Filen hittades inte",
+        "missingDescription": "Filen har flyttats eller tagits bort.",
+        "singleUnavailable": "Kunde inte kontrollera filstatus",
+        "revealMissingDescription": "Filen har flyttats eller tagits bort. Mappen öppnades i stället.",
+        "progressTitle": "Kontrollerar filer…",
+        "progressCount": "{{checked}} / {{total}} kontrollerade",
+        "progressWithMissing": "{{checked}} / {{total}} kontrollerade · {{missing}} saknas",
+        "doneTitle": "Filkontroll slutförd",
+        "doneAllPresent": "{{total}} filer kontrollerade. Alla filer finns.",
+        "doneWithMissing": "{{total}} filer kontrollerade. {{missing}} saknas.",
+        "doneWithUnavailable": "{{total}} filer kontrollerade. {{unavailable}} kunde inte kontrolleras.",
+        "canceledTitle": "Filkontroll avbruten",
+        "canceledSummary": "{{checked}} / {{total}} filer kontrollerade.",
+        "canceledWithMissing": "{{checked}} / {{total}} filer kontrollerade. {{missing}} saknas."
       }
     }
   },

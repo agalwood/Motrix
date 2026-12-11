@@ -3,6 +3,10 @@ import { Button } from '@renderer/components/ui/button'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useTaskList } from '@renderer/hooks/use-task-list'
 import { useTransportMirror } from '@renderer/hooks/use-transport-mirror'
+import {
+  pruneMissingTaskOutputs,
+  useTaskOutputMissingStore,
+} from '@renderer/lib/task-output-missing'
 import { isTaskAvailable, resolveTaskRoute } from '@shared/lib/task-navigation'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
@@ -44,7 +48,6 @@ import { StatusTitleMenu } from './status-title-menu'
 import { useDownloadsSelection } from './store'
 import { TaskInspectorDrawer } from './task-inspector-drawer'
 import { TaskListPanel } from './task-list-panel'
-import { useTaskOutputMissing } from './use-task-output-missing'
 import { useDownloadsView } from './view-preferences'
 
 interface ActiveDeepLink {
@@ -297,7 +300,6 @@ export function DownloadsPage() {
   const [keepStatsBarVisible, setKeepStatsBarVisible] = useState(
     DEFAULT_APP_SETTINGS.keepStatsBarVisible
   )
-  const [manualOnly, setManualOnly] = useState<boolean | null>(null)
   useTransportMirror({
     events: [Events.StatsBarVisibilityChanged],
     refreshOnSettingsSave: true,
@@ -305,20 +307,18 @@ export function DownloadsPage() {
       const settings = (await read(Queries.GetSettings)) as AppSettings
       if (!stale()) {
         setKeepStatsBarVisible(settings?.app?.keepStatsBarVisible === true)
-        setManualOnly(settings?.app?.manualFileRefresh === true)
       }
     },
   })
 
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const taskListKey = `${filter}:${serializeTypeParam(types)}`
-
-  const outputs = useTaskOutputMissing(
-    filtered,
-    hasReadySnapshot,
-    manualOnly,
-    taskListKey
+  const missingOutputs = useTaskOutputMissingStore(
+    (state) => state.missingOutputs
   )
+  useEffect(() => {
+    if (hasReadySnapshot) pruneMissingTaskOutputs(tasks)
+  }, [hasReadySnapshot, tasks])
 
   // The inspector drawer overlays the page root without resizing the list, so
   // the list must reserve scroll space for the band the drawer covers;
@@ -403,7 +403,7 @@ export function DownloadsPage() {
       <TaskListPanel
         key={taskListKey}
         tasks={filtered}
-        missingOutputs={outputs.missing}
+        missingOutputs={missingOutputs}
         hasAnyTasks={counts.all > 0}
         selection={useDownloadsSelection}
         filter={filter}
@@ -438,8 +438,6 @@ export function DownloadsPage() {
               onTypesChange={onTypesChange}
               typeCounts={typeCounts}
               onHideInspector={removeTaskQuery}
-              onRefresh={outputs.refresh}
-              refreshDisabled={!hasReadySnapshot || outputs.checking}
             />
           }
           actionsPosition="end"

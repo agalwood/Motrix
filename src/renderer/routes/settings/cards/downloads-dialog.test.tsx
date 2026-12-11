@@ -120,11 +120,8 @@ describe('<DownloadsDialog>', () => {
   it('defaults desktop deletion to trash and saves only the chosen mode with a warning', async () => {
     // A previous host omits openingView. Other saves must still send only dirty fields.
     const snapshot = downloadsSettingsResult(FIXTURE)
-    const {
-      downloadsOpeningView: _legacyMissing,
-      manualFileRefresh: _legacyRefresh,
-      ...legacyApp
-    } = snapshot.value.settings.app
+    const { downloadsOpeningView: _legacyMissing, ...legacyApp } =
+      snapshot.value.settings.app
     vi.mocked(transport.invoke).mockResolvedValue({
       ...snapshot,
       value: {
@@ -172,30 +169,6 @@ describe('<DownloadsDialog>', () => {
           removeRecent: [],
         },
       }
-    )
-  })
-
-  it('saves manual-only file checks as a download preference', async () => {
-    render(
-      <DownloadsDialog
-        open
-        onClose={vi.fn()}
-        labelKey="settings.cards.downloads.title"
-        descKey="settings.cards.downloads.desc"
-      />
-    )
-    const control = await screen.findByRole('switch', {
-      name: 'Check downloaded files only on manual refresh',
-    })
-    await waitFor(() => expect(control).toBeEnabled())
-    const user = userEvent.setup()
-    await user.click(control)
-    await user.click(screen.getByRole('button', { name: /save/i }))
-    expect(transport.invoke).toHaveBeenCalledWith(
-      Commands.SaveDownloadsSettings,
-      expect.objectContaining({
-        settings: { app: { manualFileRefresh: true } },
-      })
     )
   })
 

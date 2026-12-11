@@ -553,7 +553,7 @@
         "seeding": "Paylaşılıyor",
         "paused": "Duraklatıldı",
         "completed": "Tamamlandı",
-        "outputMissing": "Dosya bulunamadı",
+        "outputMissing": "Dosya eksik",
         "error": "Hata"
       },
       "column": {
@@ -802,7 +802,6 @@
         "queueTaskStarted": "Görev artık bekleme kuyruğunda değil.",
         "queueMoveHint": "Kuyruk konumu, bekleyen indirmelerden hangisinin önce başlayacağını belirler. Sütun sıralaması ayrıca kaydedilir.",
         "queueBoundary": "Seçim zaten kuyruğun sınırında",
-        "refreshFiles": "Dosya durumunu yenile",
         "queueMoved": "Bekleme kuyruğu güncellendi",
         "moveQueueDown": "Kuyrukta Aşağı Taşı",
         "moveQueueUp": "Kuyrukta Yukarı Taşı",
@@ -863,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Bu dosya işlemini kullanmak için Motrix’i fnOS masaüstünden veya mobil uygulamadan açın."
+        "fnosHostRequired": "Bu dosya işlemini kullanmak için Motrix’i fnOS masaüstünden veya mobil uygulamadan açın.",
+        "checkFileStatus": "Dosya durumunu denetle",
+        "checkAllFiles": "Tamamlanan tüm dosyaları denetle",
+        "cancelFileCheck": "Dosya denetimini iptal et"
       },
       "type": {
         "http": "HTTP",
@@ -933,6 +935,23 @@
         "failed": "Kapatma hazırlanamadı veya istenemedi. Bilgisayar zorla kapatılmadı.",
         "preparing": "Kapatmaya hazırlanıyor…",
         "requested": "Kapatma istendi"
+      },
+      "fileCheck": {
+        "singleExists": "Dosya mevcut",
+        "singleMissingTitle": "Dosya bulunamadı",
+        "missingDescription": "Dosya taşındı veya silindi.",
+        "singleUnavailable": "Dosya durumu denetlenemedi",
+        "revealMissingDescription": "Dosya taşındı veya silindi. Bunun yerine klasörü açıldı.",
+        "progressTitle": "Dosyalar denetleniyor…",
+        "progressCount": "{{checked}} / {{total}} denetlendi",
+        "progressWithMissing": "{{checked}} / {{total}} denetlendi · {{missing}} eksik",
+        "doneTitle": "Dosya denetimi tamamlandı",
+        "doneAllPresent": "{{total}} dosya denetlendi. Tüm dosyalar mevcut.",
+        "doneWithMissing": "{{total}} dosya denetlendi. {{missing}} dosya eksik.",
+        "doneWithUnavailable": "{{total}} dosya denetlendi. {{unavailable}} dosya denetlenemedi.",
+        "canceledTitle": "Dosya denetimi iptal edildi",
+        "canceledSummary": "{{checked}} / {{total}} dosya denetlendi.",
+        "canceledWithMissing": "{{checked}} / {{total}} dosya denetlendi. {{missing}} dosya eksik."
       }
     }
   },
@@ -1664,7 +1683,6 @@
       "defaultDownloadFolder": "Varsayılan indirme klasörü",
       "autofillFromClipboard": "Panodaki bağlantıları otomatik doldur",
       "fillInLinksWhenOpeningNewTask": "Yeni görev açılırken kopyalanan bağlantılar otomatik olarak yapıştırılır.",
-      "manualFileRefresh": "İndirilen dosyaları yalnızca elle yenileme sırasında denetle",
       "openingView": "İndirmeler açıldığında göster",
       "rememberLastSelection": "Son seçimi hatırla",
       "saveFolders": "Kayıt klasörleri",

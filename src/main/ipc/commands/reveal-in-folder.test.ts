@@ -40,7 +40,9 @@ describe('revealInFolder', () => {
           : undefined,
     })
 
-    await handler({ taskId: 'task-1' })
+    await expect(handler({ taskId: 'task-1' })).resolves.toEqual({
+      targetExists: true,
+    })
 
     expect(shell.showItemInFolder).toHaveBeenCalledWith(
       '/Users/me/Downloads/file.iso'
@@ -92,14 +94,18 @@ describe('revealInFolder', () => {
         if (kind === 'indexed-bt') await mkdir(diskPath, { recursive: true })
         else if (kind === 'direct') await writeFile(diskPath, 'partial')
 
-        await handler({ taskId: 'downloading-task' })
+        await expect(handler({ taskId: 'downloading-task' })).resolves.toEqual({
+          targetExists: false,
+        })
 
         expect(shell.openPath).toHaveBeenCalledExactlyOnceWith(saveDir)
         expect(shell.showItemInFolder).not.toHaveBeenCalled()
 
         await writeFile(finalPath, 'complete')
         shell.openPath.mockClear()
-        await handler({ taskId: 'downloading-task' })
+        await expect(handler({ taskId: 'downloading-task' })).resolves.toEqual({
+          targetExists: true,
+        })
 
         expect(shell.showItemInFolder).toHaveBeenCalledExactlyOnceWith(
           finalPath

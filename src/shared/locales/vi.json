@@ -550,7 +550,7 @@
         "seeding": "Đang chia sẻ",
         "paused": "Đã tạm dừng",
         "completed": "Đã hoàn tất",
-        "outputMissing": "Không tìm thấy tệp",
+        "outputMissing": "Tệp bị thiếu",
         "error": "Lỗi"
       },
       "column": {
@@ -792,7 +792,6 @@
         "queueTaskStarted": "Tác vụ không còn trong hàng đợi.",
         "queueMoveHint": "Vị trí trong hàng đợi quyết định lượt tải xuống đang chờ nào sẽ bắt đầu tiếp theo. Cách sắp xếp theo cột được lưu riêng.",
         "queueBoundary": "Các tác vụ được chọn đã ở đầu hoặc cuối hàng đợi",
-        "refreshFiles": "Làm mới trạng thái tệp",
         "queueMoved": "Đã cập nhật hàng đợi",
         "moveQueueDown": "Chuyển xuống trong hàng đợi",
         "moveQueueUp": "Chuyển lên trong hàng đợi",
@@ -853,7 +852,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Mở Motrix từ màn hình nền fnOS hoặc ứng dụng di động để dùng thao tác tệp này."
+        "fnosHostRequired": "Mở Motrix từ màn hình nền fnOS hoặc ứng dụng di động để dùng thao tác tệp này.",
+        "checkFileStatus": "Kiểm tra trạng thái tệp",
+        "checkAllFiles": "Kiểm tra tất cả tệp đã hoàn tất",
+        "cancelFileCheck": "Hủy kiểm tra tệp"
       },
       "type": {
         "http": "HTTP",
@@ -923,6 +925,23 @@
         "failed": "Không thể chuẩn bị hoặc yêu cầu tắt máy. Máy tính chưa bị buộc tắt.",
         "preparing": "Đang chuẩn bị tắt máy…",
         "requested": "Đã yêu cầu tắt máy"
+      },
+      "fileCheck": {
+        "singleExists": "Tệp tồn tại",
+        "singleMissingTitle": "Không tìm thấy tệp",
+        "missingDescription": "Tệp đã bị di chuyển hoặc xóa.",
+        "singleUnavailable": "Không thể kiểm tra trạng thái tệp",
+        "revealMissingDescription": "Tệp đã bị di chuyển hoặc xóa. Đã mở thư mục chứa tệp thay thế.",
+        "progressTitle": "Đang kiểm tra tệp…",
+        "progressCount": "Đã kiểm tra {{checked}} / {{total}}",
+        "progressWithMissing": "Đã kiểm tra {{checked}} / {{total}} · thiếu {{missing}}",
+        "doneTitle": "Hoàn tất kiểm tra tệp",
+        "doneAllPresent": "Đã kiểm tra {{total}} tệp. Tất cả tệp đều còn.",
+        "doneWithMissing": "Đã kiểm tra {{total}} tệp. Thiếu {{missing}} tệp.",
+        "doneWithUnavailable": "Đã kiểm tra {{total}} tệp. Không thể kiểm tra {{unavailable}} tệp.",
+        "canceledTitle": "Đã hủy kiểm tra tệp",
+        "canceledSummary": "Đã kiểm tra {{checked}} / {{total}} tệp.",
+        "canceledWithMissing": "Đã kiểm tra {{checked}} / {{total}} tệp. Thiếu {{missing}} tệp."
       }
     }
   },
@@ -1652,7 +1671,6 @@
       "defaultDownloadFolder": "Thư mục tải xuống mặc định",
       "autofillFromClipboard": "Tự điền liên kết từ bảng nhớ tạm",
       "fillInLinksWhenOpeningNewTask": "Tự dán liên kết đã sao chép khi mở tác vụ mới.",
-      "manualFileRefresh": "Chỉ kiểm tra tệp đã tải xuống khi làm mới thủ công",
       "openingView": "Khi mở trang tải xuống, hiển thị",
       "rememberLastSelection": "Ghi nhớ lựa chọn gần nhất",
       "saveFolders": "Thư mục lưu",

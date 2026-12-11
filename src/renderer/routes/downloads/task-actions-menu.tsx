@@ -27,6 +27,12 @@ import { useExitSnapshot } from '@renderer/hooks/use-exit-snapshot'
 import { openAddTaskDialog } from '@renderer/lib/open-add-task-dialog'
 import { openTaskFile, revealTaskFolder } from '@renderer/lib/open-task-file'
 import { openTaskSelection } from '@renderer/lib/open-task-selection'
+import {
+  cancelTaskOutputCheck,
+  checkTaskOutputs,
+  taskOutputPath,
+  useTaskOutputMissingStore,
+} from '@renderer/lib/task-output-missing'
 import { transport } from '@renderer/lib/transport'
 import {
   hasHostFileActions,
@@ -140,6 +146,16 @@ export function TaskActionsMenu({
   const pendingRef = useRef(false)
   const [pending, setPending] = useState(false)
   const actions = useTaskActions(selected)
+  const checkingOutputs = useTaskOutputMissingStore((state) => state.checking)
+  const checkableSelected = useMemo(
+    () => selected.filter((task) => taskOutputPath(task) !== null),
+    [selected]
+  )
+  const allCheckableTasks = useMemo(
+    () =>
+      children ? [] : tasks.filter((task) => taskOutputPath(task) !== null),
+    [children, tasks]
+  )
   const single = selected.length === 1 ? selected[0] : null
   const canChooseFiles = single && canSelectTaskFiles(single)
   const hasTransferActions =
@@ -290,7 +306,7 @@ export function TaskActionsMenu({
               disabled={pending}
               onClick={() =>
                 void runAction(
-                  () => openTaskFile(single.id, t),
+                  () => openTaskFile(single, t),
                   t('panel.downloads.action.openFileFailed')
                 )
               }
@@ -305,6 +321,19 @@ export function TaskActionsMenu({
               }}
             >
               {t(hostRevealFolderLabelKey())}
+            </DropdownMenuItem>
+          )}
+          {checkableSelected.length > 0 && (
+            <DropdownMenuItem
+              disabled={pending || checkingOutputs}
+              onClick={() => {
+                void checkTaskOutputs(checkableSelected, {
+                  scope: selected.length === 1 ? 'single' : 'selected',
+                  t,
+                })
+              }}
+            >
+              {t('panel.downloads.action.checkFileStatus')}
             </DropdownMenuItem>
           )}
           <OperationTaskMenuItems selected={selected} open={menuOpen} />
@@ -444,7 +473,32 @@ export function TaskActionsMenu({
     {
       id: 'all-transfers',
       visible: !children,
-      content: <GlobalTransferMenuItems pending={pending} onAction={runAll} />,
+      content: (
+        <>
+          <GlobalTransferMenuItems pending={pending} onAction={runAll} />
+          <DropdownMenuItem
+            disabled={
+              !checkingOutputs && (pending || allCheckableTasks.length === 0)
+            }
+            onClick={() => {
+              if (checkingOutputs) {
+                cancelTaskOutputCheck()
+              } else {
+                void checkTaskOutputs(allCheckableTasks, {
+                  scope: 'all',
+                  t,
+                })
+              }
+            }}
+          >
+            {t(
+              checkingOutputs
+                ? 'panel.downloads.action.cancelFileCheck'
+                : 'panel.downloads.action.checkAllFiles'
+            )}
+          </DropdownMenuItem>
+        </>
+      ),
     },
     {
       id: 'copy',

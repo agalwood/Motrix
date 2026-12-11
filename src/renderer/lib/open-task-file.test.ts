@@ -3,15 +3,28 @@ import { FnosHostRequiredError } from '@renderer/platform/fnos'
 import { ErrorCode } from '@shared/errors'
 import { Commands } from '@shared/protocol/commands'
 import { TransportError } from '@shared/protocol/errors'
+import { Queries } from '@shared/protocol/queries'
+import { TaskStatus } from '@shared/types/task'
+import { makeDownloadTask } from '@test-utils/task'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from './i18n'
 import { openTaskFile, revealTaskFolder } from './open-task-file'
+import {
+  markTaskOutputMissing,
+  resetTaskOutputMissingState,
+  useTaskOutputMissingStore,
+} from './task-output-missing'
 import { transport } from './transport'
 
-vi.mock('@renderer/components/ui/toast', () => ({ toast: { add: vi.fn() } }))
+vi.mock('@renderer/components/ui/toast', () => ({
+  toast: { add: vi.fn(), update: vi.fn() },
+}))
 vi.mock('./transport', () => ({ transport: { invoke: vi.fn() } }))
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  resetTaskOutputMissingState()
+})
 
 describe('openTaskFile', () => {
   it('opens by task ID without showing an error on success', async () => {
@@ -98,4 +111,116 @@ it('handles reveal failures for both the context menu and inspector controls', a
     title: expect.stringContaining(error.message),
     type: 'error',
   })
+})
+
+it('marks a completed task missing when openTaskFile reports TaskFileNotFound and clears on success', async () => {
+  const completed = makeDownloadTask({
+    id: 'task-missing',
+    name: 'archive.zip',
+    status: TaskStatus.Completed,
+    finalPath: '/downloads/archive.zip',
+  })
+  vi.mocked(transport.invoke).mockRejectedValueOnce(
+    new TransportError(ErrorCode.TaskFileNotFound, 'ENOENT')
+  )
+  await openTaskFile(completed, i18n.getFixedT('en-US'))
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.get('task-missing')
+  ).toBe('/downloads/archive.zip')
+  expect(toast.add).toHaveBeenCalledWith({
+    title: 'Could not open file',
+    description: 'The file was moved or deleted.',
+    type: 'error',
+  })
+
+  vi.mocked(transport.invoke).mockResolvedValueOnce(null)
+  await openTaskFile(completed, i18n.getFixedT('en-US'))
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.has('task-missing')
+  ).toBe(false)
+})
+
+it('marks completed tasks missing and warns when revealTaskFolder falls back to the parent folder', async () => {
+  const completed = makeDownloadTask({
+    id: 'task-reveal',
+    name: 'video.mp4',
+    status: TaskStatus.Completed,
+    finalPath: '/downloads/video.mp4',
+  })
+  vi.mocked(transport.invoke).mockResolvedValueOnce({ targetExists: false })
+  await revealTaskFolder(completed, i18n.getFixedT('en-US'))
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.get('task-reveal')
+  ).toBe('/downloads/video.mp4')
+  expect(toast.add).toHaveBeenCalledWith({
+    title: 'File not found',
+    description: 'The file was moved or deleted. Opened its folder instead.',
+    type: 'warning',
+  })
+
+  vi.mocked(transport.invoke).mockResolvedValueOnce({ targetExists: true })
+  await revealTaskFolder(completed, i18n.getFixedT('en-US'))
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.has('task-reveal')
+  ).toBe(false)
+})
+
+it('does not mark an in-progress task missing when revealTaskFolder opens its parent folder', async () => {
+  const active = makeDownloadTask({
+    id: 'task-active',
+    name: 'video.mp4',
+    status: TaskStatus.Downloading,
+    finalPath: '/downloads/video.mp4',
+  })
+  markTaskOutputMissing(active)
+  vi.mocked(transport.invoke).mockResolvedValueOnce({ targetExists: false })
+  await revealTaskFolder(active, i18n.getFixedT('en-US'))
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.has('task-active')
+  ).toBe(false)
+  expect(toast.add).not.toHaveBeenCalled()
+})
+
+it('marks a completed task missing when revealTaskFolder fails and probe confirms file absence', async () => {
+  const completed = makeDownloadTask({
+    id: 'task-parent-gone',
+    name: 'video.mp4',
+    status: TaskStatus.Completed,
+    finalPath: '/downloads/deleted-dir/video.mp4',
+  })
+  vi.mocked(transport.invoke)
+    .mockRejectedValueOnce(new Error('task output cannot be revealed'))
+    .mockResolvedValueOnce({ exists: false })
+
+  await revealTaskFolder(completed, i18n.getFixedT('en-US'))
+
+  expect(transport.invoke).toHaveBeenNthCalledWith(
+    2,
+    Queries.CheckTaskFileExists,
+    { taskId: 'task-parent-gone' }
+  )
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.get('task-parent-gone')
+  ).toBe('/downloads/deleted-dir/video.mp4')
+  expect(toast.add).toHaveBeenCalledWith(
+    expect.objectContaining({ type: 'error' })
+  )
+})
+
+it('does not mark missing on revealTaskFolder failure when existence probe is unavailable', async () => {
+  const completed = makeDownloadTask({
+    id: 'task-denied',
+    name: 'secret.mp4',
+    status: TaskStatus.Completed,
+    finalPath: '/downloads/locked/secret.mp4',
+  })
+  vi.mocked(transport.invoke)
+    .mockRejectedValueOnce(new Error('permission denied'))
+    .mockResolvedValueOnce({ exists: false, unavailable: true })
+
+  await revealTaskFolder(completed, i18n.getFixedT('en-US'))
+
+  expect(
+    useTaskOutputMissingStore.getState().missingOutputs.has('task-denied')
+  ).toBe(false)
 })

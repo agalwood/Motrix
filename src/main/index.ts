@@ -1619,7 +1619,9 @@ async function initializeMainProcess(): Promise<void> {
       if (!win || win.isDestroyed()) return
       dispatchWhenReady(win, Events.NavigateTo, ALL_DOWNLOADS_ROUTE)
     },
-    revealTaskInFolder: (taskId) => revealNotificationTask({ taskId }),
+    revealTaskInFolder: async (taskId) => {
+      await revealNotificationTask({ taskId })
+    },
     log,
   })
 
@@ -2762,7 +2764,9 @@ async function initializeMainProcess(): Promise<void> {
         createTask: (req) => handleCreateTask(req, createTaskDeps),
         parseTorrentFileCount: async (base64: string) =>
           (await torrentParser.parse(base64)).files.length,
-        revealTask: (taskId) => revealInFolder({ taskId }),
+        revealTask: async (taskId) => {
+          await revealInFolder({ taskId })
+        },
       },
       ffmpegBinaryPath: null,
       resolveFfmpegBinaryPath: async () =>

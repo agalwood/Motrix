@@ -828,7 +828,6 @@
         "queueBoundary": "Selecția este deja la începutul sau la sfârșitul cozii",
         "queueMoveFailed": "Coada de așteptare nu a putut fi actualizată.",
         "queueMoveHint": "Poziția în coadă determină care descărcare în așteptare pornește următoarea. Sortarea coloanelor se salvează separat.",
-        "refreshFiles": "Reîmprospătează starea fișierelor",
         "queueMoved": "Coada de așteptare a fost actualizată",
         "queueOrder": "Ordinea descărcărilor",
         "queueTaskStarted": "Sarcina nu mai este în coada de așteptare.",
@@ -869,7 +868,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Deschideți Motrix de pe desktopul fnOS sau din aplicația mobilă pentru a folosi această acțiune asupra fișierului."
+        "fnosHostRequired": "Deschideți Motrix de pe desktopul fnOS sau din aplicația mobilă pentru a folosi această acțiune asupra fișierului.",
+        "checkFileStatus": "Verifică starea fișierului",
+        "checkAllFiles": "Verifică toate fișierele finalizate",
+        "cancelFileCheck": "Anulează verificarea fișierelor"
       },
       "column": {
         "connections": "Conexiuni",
@@ -1149,7 +1151,7 @@
       },
       "status": {
         "completed": "Finalizat",
-        "outputMissing": "Fișierul lipsește",
+        "outputMissing": "Fișier lipsă",
         "downloading": "Se descarcă",
         "error": "Eroare",
         "fetchingMetadata": "Se preia",
@@ -1204,6 +1206,23 @@
         "failed": "Nu s-a putut pregăti sau solicita oprirea. Oprirea nu a fost forțată.",
         "preparing": "Se pregătește oprirea…",
         "requested": "Oprire solicitată"
+      },
+      "fileCheck": {
+        "singleExists": "Fișierul există",
+        "singleMissingTitle": "Fișier negăsit",
+        "missingDescription": "Fișierul a fost mutat sau șters.",
+        "singleUnavailable": "Nu s-a putut verifica starea fișierului",
+        "revealMissingDescription": "Fișierul a fost mutat sau șters. În schimb a fost deschis folderul.",
+        "progressTitle": "Se verifică fișierele…",
+        "progressCount": "{{checked}} / {{total}} verificate",
+        "progressWithMissing": "{{checked}} / {{total}} verificate · {{missing}} lipsă",
+        "doneTitle": "Verificarea fișierelor s-a încheiat",
+        "doneAllPresent": "{{total}} fișiere verificate. Toate fișierele sunt prezente.",
+        "doneWithMissing": "{{total}} fișiere verificate. {{missing}} lipsă.",
+        "doneWithUnavailable": "{{total}} fișiere verificate. {{unavailable}} nu au putut fi verificate.",
+        "canceledTitle": "Verificarea fișierelor a fost anulată",
+        "canceledSummary": "{{checked}} / {{total}} fișiere verificate.",
+        "canceledWithMissing": "{{checked}} / {{total}} fișiere verificate. {{missing}} lipsă."
       }
     },
     "trackers": {
@@ -2046,7 +2065,6 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifică aplicația pentru site-uri. Schimbă-l dacă un site cere altul."
       },
-      "manualFileRefresh": "Verifică fișierele descărcate doar la reîmprospătarea manuală",
       "openingView": "La deschiderea descărcărilor, afișează",
       "rememberLastSelection": "Reține ultima selecție",
       "saveFolders": "Dosare de salvare",

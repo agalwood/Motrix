@@ -59,10 +59,15 @@ export function createOpenTaskFileHandler(deps: OpenTaskFileDeps) {
         'task_open_failed'
       )
       const detail = cause instanceof Error ? cause.message : String(cause)
+      const errno = (cause as NodeJS.ErrnoException | undefined)?.code
+      const missing =
+        stage === 'stat' && (errno === 'ENOENT' || errno === 'ENOTDIR')
       throw new AppError(
         stage === 'open'
           ? ErrorCode.TaskOpenAppFailed
-          : ErrorCode.TaskOpenFailed,
+          : missing
+            ? ErrorCode.TaskFileNotFound
+            : ErrorCode.TaskOpenFailed,
         `Task output could not be opened: ${detail}`,
         cause
       )

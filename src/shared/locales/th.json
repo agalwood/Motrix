@@ -822,7 +822,6 @@
         "queueBoundary": "รายการที่เลือกอยู่ต้นหรือท้ายคิวแล้ว",
         "queueMoveFailed": "อัปเดตคิวรอไม่ได้",
         "queueMoveHint": "ตำแหน่งในคิวกำหนดว่าการดาวน์โหลดที่รออยู่รายการใดจะเริ่มถัดไป การเรียงคอลัมน์บันทึกแยกต่างหาก",
-        "refreshFiles": "รีเฟรชสถานะไฟล์",
         "queueMoved": "อัปเดตคิวรอแล้ว",
         "queueOrder": "ลำดับการดาวน์โหลด",
         "queueTaskStarted": "งานไม่ได้อยู่ในคิวรอแล้ว",
@@ -863,7 +862,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "เปิด Motrix จากเดสก์ท็อป fnOS หรือแอปมือถือเพื่อใช้การทำงานกับไฟล์นี้"
+        "fnosHostRequired": "เปิด Motrix จากเดสก์ท็อป fnOS หรือแอปมือถือเพื่อใช้การทำงานกับไฟล์นี้",
+        "checkFileStatus": "ตรวจสอบสถานะไฟล์",
+        "checkAllFiles": "ตรวจสอบไฟล์ที่เสร็จสิ้นทั้งหมด",
+        "cancelFileCheck": "ยกเลิกการตรวจสอบไฟล์"
       },
       "column": {
         "connections": "การเชื่อมต่อ",
@@ -1184,6 +1186,23 @@
         "failed": "ไม่สามารถเตรียมหรือส่งคำขอปิดเครื่องได้ ไม่มีการบังคับปิดเครื่อง",
         "preparing": "กำลังเตรียมปิดเครื่อง…",
         "requested": "ส่งคำขอปิดเครื่องแล้ว"
+      },
+      "fileCheck": {
+        "singleExists": "พบไฟล์ปกติ",
+        "singleMissingTitle": "ไม่พบไฟล์",
+        "missingDescription": "ไฟล์ถูกย้ายหรือลบไปแล้ว",
+        "singleUnavailable": "ไม่สามารถตรวจสอบสถานะไฟล์ได้",
+        "revealMissingDescription": "ไฟล์ถูกย้ายหรือลบไปแล้ว เปิดโฟลเดอร์ที่เก็บแทนแล้ว",
+        "progressTitle": "กำลังตรวจสอบไฟล์…",
+        "progressCount": "ตรวจสอบแล้ว {{checked}} / {{total}}",
+        "progressWithMissing": "ตรวจสอบแล้ว {{checked}} / {{total}} · ไม่พบ {{missing}} รายการ",
+        "doneTitle": "ตรวจสอบไฟล์เสร็จสิ้น",
+        "doneAllPresent": "ตรวจสอบแล้ว {{total}} ไฟล์ พบครบทุกไฟล์",
+        "doneWithMissing": "ตรวจสอบแล้ว {{total}} ไฟล์ ไม่พบ {{missing}} ไฟล์",
+        "doneWithUnavailable": "ตรวจสอบแล้ว {{total}} ไฟล์ ตรวจสอบไม่ได้ {{unavailable}} ไฟล์",
+        "canceledTitle": "ยกเลิกการตรวจสอบไฟล์แล้ว",
+        "canceledSummary": "ตรวจสอบแล้ว {{checked}} / {{total}} ไฟล์",
+        "canceledWithMissing": "ตรวจสอบแล้ว {{checked}} / {{total}} ไฟล์ ไม่พบ {{missing}} ไฟล์"
       }
     },
     "trackers": {
@@ -2012,7 +2031,6 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "ระบุแอปต่อเว็บไซต์ เปลี่ยนหากเว็บไซต์ต้องการค่าอื่น"
       },
-      "manualFileRefresh": "ตรวจสอบไฟล์ที่ดาวน์โหลดเฉพาะเมื่อรีเฟรชด้วยตนเอง",
       "openingView": "เมื่อเปิดหน้าดาวน์โหลด ให้แสดง",
       "rememberLastSelection": "จดจำตัวเลือกที่ใช้ล่าสุด",
       "saveFolders": "โฟลเดอร์บันทึก",

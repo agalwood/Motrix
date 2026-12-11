@@ -18,7 +18,6 @@ export const downloadsSettingsSchema = z.object({
     defaultSaveDir: true,
     autofillClipboardLinks: true,
     downloadsOpeningView: true,
-    manualFileRefresh: true,
     fileDeletionMode: true,
     speedLimitUnits: true,
   }),
@@ -100,13 +99,9 @@ export const downloadsSettingsPatchSchema = z
 export const downloadsSettingsSnapshotSchema = z
   .object({
     revision: z.string().uuid(),
-    // Older hosts may omit newer preferences. Keep defaults out of write patches.
+    // Older hosts omit the opening view. Keep defaults out of write patches.
     settings: downloadsSettingsSchema.extend({
       app: downloadsSettingsSchema.shape.app.extend({
-        manualFileRefresh:
-          downloadsSettingsSchema.shape.app.shape.manualFileRefresh.default(
-            false
-          ),
         downloadsOpeningView:
           downloadsSettingsSchema.shape.app.shape.downloadsOpeningView.default(
             'remember'

@@ -822,7 +822,6 @@
         "queueTaskStarted": "Задача больше не находится в очереди ожидания.",
         "queueMoveHint": "Позиция в очереди определяет, какая ожидающая загрузка начнётся следующей. Сортировка столбцов сохраняется отдельно.",
         "queueBoundary": "Выбранные задачи уже находятся на границе очереди",
-        "refreshFiles": "Обновить состояние файлов",
         "queueMoved": "Очередь ожидания обновлена",
         "moveQueueDown": "Ниже в очереди",
         "moveQueueUp": "Выше в очереди",
@@ -883,7 +882,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Откройте Motrix с рабочего стола fnOS или из мобильного приложения, чтобы выполнить это действие с файлом."
+        "fnosHostRequired": "Откройте Motrix с рабочего стола fnOS или из мобильного приложения, чтобы выполнить это действие с файлом.",
+        "checkFileStatus": "Проверить статус файла",
+        "checkAllFiles": "Проверить все завершённые файлы",
+        "cancelFileCheck": "Отменить проверку файлов"
       },
       "type": {
         "http": "HTTP",
@@ -953,6 +955,23 @@
         "failed": "Не удалось подготовить или запросить выключение. Принудительное выключение не выполнялось.",
         "preparing": "Подготовка к выключению…",
         "requested": "Выключение запрошено"
+      },
+      "fileCheck": {
+        "singleExists": "Файл на месте",
+        "singleMissingTitle": "Файл не найден",
+        "missingDescription": "Файл был перемещён или удалён.",
+        "singleUnavailable": "Не удалось проверить статус файла",
+        "revealMissingDescription": "Файл был перемещён или удалён. Вместо него открыта папка.",
+        "progressTitle": "Проверка файлов…",
+        "progressCount": "Проверено {{checked}} / {{total}}",
+        "progressWithMissing": "Проверено {{checked}} / {{total}} · отсутствует: {{missing}}",
+        "doneTitle": "Проверка файлов завершена",
+        "doneAllPresent": "Проверено файлов: {{total}}. Все файлы на месте.",
+        "doneWithMissing": "Проверено файлов: {{total}}. Отсутствует: {{missing}}.",
+        "doneWithUnavailable": "Проверено файлов: {{total}}. Не удалось проверить: {{unavailable}}.",
+        "canceledTitle": "Проверка файлов отменена",
+        "canceledSummary": "Проверено {{checked}} / {{total}} файлов.",
+        "canceledWithMissing": "Проверено {{checked}} / {{total}} файлов. Отсутствует: {{missing}}."
       }
     }
   },
@@ -1688,7 +1707,6 @@
       "defaultDownloadFolder": "Папка загрузок по умолчанию",
       "autofillFromClipboard": "Автоматически вставлять ссылки из буфера обмена",
       "fillInLinksWhenOpeningNewTask": "Вставлять скопированные ссылки при открытии новой задачи.",
-      "manualFileRefresh": "Проверять скачанные файлы только при ручном обновлении",
       "openingView": "При открытии загрузок показывать",
       "rememberLastSelection": "Запоминать последний выбор",
       "saveFolders": "Папки сохранения",

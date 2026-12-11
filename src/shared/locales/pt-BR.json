@@ -556,7 +556,7 @@
         "seeding": "Semeando",
         "paused": "Pausado",
         "completed": "Concluído",
-        "outputMissing": "Arquivo não encontrado",
+        "outputMissing": "Arquivo ausente",
         "error": "Erro"
       },
       "column": {
@@ -812,7 +812,6 @@
         "queueTaskStarted": "A tarefa não está mais na fila de espera.",
         "queueMoveHint": "A posição na fila determina qual download em espera será iniciado a seguir. A ordenação das colunas é salva separadamente.",
         "queueBoundary": "A seleção já está no limite da fila nessa direção",
-        "refreshFiles": "Atualizar o status dos arquivos",
         "queueMoved": "Fila de espera atualizada",
         "moveQueueDown": "Descer na fila",
         "moveQueueUp": "Subir na fila",
@@ -873,7 +872,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Abra o Motrix pela área de trabalho do fnOS ou pelo aplicativo móvel para usar esta ação de arquivo."
+        "fnosHostRequired": "Abra o Motrix pela área de trabalho do fnOS ou pelo aplicativo móvel para usar esta ação de arquivo.",
+        "checkFileStatus": "Verificar status do arquivo",
+        "checkAllFiles": "Verificar todos os arquivos concluídos",
+        "cancelFileCheck": "Cancelar verificação de arquivos"
       },
       "type": {
         "http": "HTTP",
@@ -943,6 +945,23 @@
         "failed": "Não foi possível preparar ou solicitar o desligamento. Nenhum desligamento foi forçado.",
         "preparing": "Preparando para desligar…",
         "requested": "Desligamento solicitado"
+      },
+      "fileCheck": {
+        "singleExists": "Arquivo encontrado",
+        "singleMissingTitle": "Arquivo não encontrado",
+        "missingDescription": "O arquivo foi movido ou excluído.",
+        "singleUnavailable": "Não foi possível verificar o status do arquivo",
+        "revealMissingDescription": "O arquivo foi movido ou excluído. A pasta foi aberta em vez disso.",
+        "progressTitle": "Verificando arquivos…",
+        "progressCount": "{{checked}} / {{total}} verificados",
+        "progressWithMissing": "{{checked}} / {{total}} verificados · {{missing}} ausentes",
+        "doneTitle": "Verificação de arquivos concluída",
+        "doneAllPresent": "{{total}} arquivos verificados. Todos os arquivos estão presentes.",
+        "doneWithMissing": "{{total}} arquivos verificados. {{missing}} ausentes.",
+        "doneWithUnavailable": "{{total}} arquivos verificados. {{unavailable}} não puderam ser verificados.",
+        "canceledTitle": "Verificação de arquivos cancelada",
+        "canceledSummary": "{{checked}} / {{total}} arquivos verificados.",
+        "canceledWithMissing": "{{checked}} / {{total}} arquivos verificados. {{missing}} ausentes."
       }
     }
   },
@@ -1676,7 +1695,6 @@
       "defaultDownloadFolder": "Pasta de download padrão",
       "autofillFromClipboard": "Preencher links da área de transferência",
       "fillInLinksWhenOpeningNewTask": "Cola os links copiados ao abrir uma nova tarefa.",
-      "manualFileRefresh": "Verificar os arquivos baixados apenas ao atualizar manualmente",
       "openingView": "Ao abrir os downloads, mostrar",
       "rememberLastSelection": "Lembrar a última seleção",
       "saveFolders": "Pastas de destino",

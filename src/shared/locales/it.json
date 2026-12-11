@@ -812,7 +812,6 @@
         "queueTaskStarted": "L’attività non è più nella coda di attesa.",
         "queueMoveHint": "La posizione in coda determina quale download in attesa partirà per primo. L’ordinamento delle colonne viene salvato separatamente.",
         "queueBoundary": "La selezione è già al limite della coda",
-        "refreshFiles": "Aggiorna lo stato dei file",
         "queueMoved": "Coda di attesa aggiornata",
         "moveQueueDown": "Sposta in basso nella coda",
         "moveQueueUp": "Sposta in alto nella coda",
@@ -873,7 +872,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Apri Motrix dal desktop fnOS o dall’app mobile per usare questa azione sui file."
+        "fnosHostRequired": "Apri Motrix dal desktop fnOS o dall’app mobile per usare questa azione sui file.",
+        "checkFileStatus": "Controlla stato file",
+        "checkAllFiles": "Controlla tutti i file completati",
+        "cancelFileCheck": "Annulla controllo file"
       },
       "type": {
         "http": "HTTP",
@@ -943,6 +945,23 @@
         "failed": "Impossibile preparare o richiedere lo spegnimento. Lo spegnimento non è stato forzato.",
         "preparing": "Preparazione allo spegnimento…",
         "requested": "Spegnimento richiesto"
+      },
+      "fileCheck": {
+        "singleExists": "Il file esiste",
+        "singleMissingTitle": "File non trovato",
+        "missingDescription": "Il file è stato spostato o eliminato.",
+        "singleUnavailable": "Impossibile controllare lo stato del file",
+        "revealMissingDescription": "Il file è stato spostato o eliminato. È stata aperta la sua cartella.",
+        "progressTitle": "Controllo file in corso…",
+        "progressCount": "Controllati {{checked}} / {{total}}",
+        "progressWithMissing": "Controllati {{checked}} / {{total}} · {{missing}} mancanti",
+        "doneTitle": "Controllo file completato",
+        "doneAllPresent": "Controllati {{total}} file. Tutti i file sono presenti.",
+        "doneWithMissing": "Controllati {{total}} file. {{missing}} mancanti.",
+        "doneWithUnavailable": "Controllati {{total}} file. {{unavailable}} non controllabili.",
+        "canceledTitle": "Controllo file annullato",
+        "canceledSummary": "Controllati {{checked}} / {{total}} file.",
+        "canceledWithMissing": "Controllati {{checked}} / {{total}} file. {{missing}} mancanti."
       }
     }
   },
@@ -1676,7 +1695,6 @@
       "defaultDownloadFolder": "Cartella download predefinita",
       "autofillFromClipboard": "Compila automaticamente i link dagli appunti",
       "fillInLinksWhenOpeningNewTask": "I link copiati vengono inseriti automaticamente all’apertura di una nuova attività.",
-      "manualFileRefresh": "Controlla i file scaricati solo durante l’aggiornamento manuale",
       "openingView": "All’apertura dei download, mostra",
       "rememberLastSelection": "Ricorda l’ultima selezione",
       "saveFolders": "Cartelle di salvataggio",

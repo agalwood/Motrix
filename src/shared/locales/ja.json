@@ -792,7 +792,6 @@
         "queueTaskStarted": "このタスクは待機キューにありません。",
         "queueMoveHint": "待機キュー内の位置によって、次に開始するダウンロードが決まります。列による並べ替えは別に保存されます。",
         "queueBoundary": "選択したタスクはすでにキューの端にあります",
-        "refreshFiles": "ファイルの状態を更新",
         "queueMoved": "待機キューを更新しました",
         "moveQueueDown": "キュー内で下へ移動",
         "moveQueueUp": "キュー内で上へ移動",
@@ -853,7 +852,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "このファイル操作を使うには、fnOS デスクトップまたはモバイルアプリから Motrix を開いてください。"
+        "fnosHostRequired": "このファイル操作を使うには、fnOS デスクトップまたはモバイルアプリから Motrix を開いてください。",
+        "checkFileStatus": "ファイルの状態を確認",
+        "checkAllFiles": "完了済みファイルをすべて確認",
+        "cancelFileCheck": "ファイル確認をキャンセル"
       },
       "type": {
         "http": "HTTP",
@@ -923,6 +925,23 @@
         "failed": "シャットダウンの準備または要求に失敗しました。強制シャットダウンは行っていません。",
         "preparing": "シャットダウンの準備中…",
         "requested": "シャットダウンを要求しました"
+      },
+      "fileCheck": {
+        "singleExists": "ファイルは存在します",
+        "singleMissingTitle": "ファイルが見つかりません",
+        "missingDescription": "ファイルが移動または削除されました。",
+        "singleUnavailable": "ファイルの状態を確認できませんでした",
+        "revealMissingDescription": "ファイルが移動または削除されたため、保存先フォルダーを開きました。",
+        "progressTitle": "ファイルを確認中…",
+        "progressCount": "{{checked}} / {{total}} 件を確認済み",
+        "progressWithMissing": "{{checked}} / {{total}} 件を確認済み · {{missing}} 件が見つかりません",
+        "doneTitle": "ファイル確認が完了しました",
+        "doneAllPresent": "{{total}} 件を確認しました。すべてのファイルが存在します。",
+        "doneWithMissing": "{{total}} 件を確認しました。{{missing}} 件が見つかりません。",
+        "doneWithUnavailable": "{{total}} 件を確認しました。{{unavailable}} 件は確認できませんでした。",
+        "canceledTitle": "ファイル確認をキャンセルしました",
+        "canceledSummary": "{{checked}} / {{total}} 件を確認しました。",
+        "canceledWithMissing": "{{checked}} / {{total}} 件を確認しました。{{missing}} 件が見つかりません。"
       }
     }
   },
@@ -1652,7 +1671,6 @@
       "defaultDownloadFolder": "既定のダウンロードフォルダー",
       "autofillFromClipboard": "クリップボードからリンクを自動入力",
       "fillInLinksWhenOpeningNewTask": "新規タスクを開くと、コピーしたリンクを貼り付けます。",
-      "manualFileRefresh": "手動で更新したときだけダウンロード済みファイルを確認する",
       "openingView": "ダウンロード画面を開いたときの表示",
       "rememberLastSelection": "前回の選択を記憶",
       "saveFolders": "保存フォルダー",

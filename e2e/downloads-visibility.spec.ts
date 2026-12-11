@@ -1902,7 +1902,7 @@ for (const compact of [false, true]) {
     await expect
       .poll(async () => (await group.boundingBox())!.height)
       .toBe(controlSize)
-    expect((await group.boundingBox())!.width).toBe(compact ? 114 : 138)
+    expect((await group.boundingBox())!.width).toBe(compact ? 86 : 104)
     await expect
       .poll(async () => (await search.boundingBox())!.width)
       .toBe(controlSize)
@@ -1960,7 +1960,7 @@ for (const compact of [false, true]) {
         900
       )
     }
-    await fitToolbar(compact ? 336 : 354)
+    await fitToolbar(compact ? 308 : 320)
     await expect(toolbar).toHaveAttribute('data-visible-actions', '2')
     await expect(input).toBeFocused()
     await expect(input).toHaveValue('alpha')

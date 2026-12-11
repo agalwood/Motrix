@@ -837,7 +837,6 @@
         "queueBoundary": "التحديد موجود بالفعل عند طرف قائمة الانتظار",
         "queueMoveFailed": "تعذّر تحديث قائمة الانتظار.",
         "queueMoveHint": "يحدد موضع المهمة في قائمة الانتظار التنزيل الذي سيبدأ تاليًا. يُحفظ ترتيب الأعمدة بصورة مستقلة.",
-        "refreshFiles": "تحديث حالة الملفات",
         "queueMoved": "حُدّثت قائمة الانتظار",
         "queueOrder": "ترتيب التنزيل",
         "queueTaskStarted": "لم تعد المهمة في قائمة الانتظار.",
@@ -878,7 +877,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "افتح Motrix من سطح مكتب fnOS أو تطبيق الهاتف لاستخدام هذا الإجراء على الملفات."
+        "fnosHostRequired": "افتح Motrix من سطح مكتب fnOS أو تطبيق الهاتف لاستخدام هذا الإجراء على الملفات.",
+        "checkFileStatus": "فحص حالة الملف",
+        "checkAllFiles": "فحص جميع الملفات المكتملة",
+        "cancelFileCheck": "إلغاء فحص الملفات"
       },
       "column": {
         "connections": "الاتصالات",
@@ -1179,7 +1181,7 @@
       },
       "status": {
         "completed": "مكتملة",
-        "outputMissing": "الملف غير موجود",
+        "outputMissing": "الملف مفقود",
         "downloading": "جارٍ التنزيل",
         "error": "خطأ",
         "fetchingMetadata": "جارٍ الجلب",
@@ -1234,6 +1236,23 @@
         "failed": "تعذر التحضير لإيقاف التشغيل أو طلبه. لم يتم فرض إيقاف التشغيل.",
         "preparing": "جارٍ التحضير لإيقاف التشغيل…",
         "requested": "تم طلب إيقاف التشغيل"
+      },
+      "fileCheck": {
+        "singleExists": "الملف موجود",
+        "singleMissingTitle": "الملف غير موجود",
+        "missingDescription": "تم نقل الملف أو حذفه.",
+        "singleUnavailable": "تعذّر فحص حالة الملف",
+        "revealMissingDescription": "تم نقل الملف أو حذفه. تم فتح مجلده بدلاً من ذلك.",
+        "progressTitle": "جارٍ فحص الملفات…",
+        "progressCount": "تم فحص {{checked}} / {{total}}",
+        "progressWithMissing": "تم فحص {{checked}} / {{total}} · {{missing}} مفقود",
+        "doneTitle": "اكتمل فحص الملفات",
+        "doneAllPresent": "تم فحص {{total}} ملفات. جميع الملفات موجودة.",
+        "doneWithMissing": "تم فحص {{total}} ملفات. {{missing}} مفقود.",
+        "doneWithUnavailable": "تم فحص {{total}} ملفات. تعذّر فحص {{unavailable}}.",
+        "canceledTitle": "تم إلغاء فحص الملفات",
+        "canceledSummary": "تم فحص {{checked}} / {{total}} ملفات.",
+        "canceledWithMissing": "تم فحص {{checked}} / {{total}} ملفات. {{missing}} مفقود."
       }
     },
     "trackers": {
@@ -2097,7 +2116,6 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "يعرّف التطبيق للمواقع. غيّره إذا تطلب موقع قيمة مختلفة."
       },
-      "manualFileRefresh": "التحقق من الملفات المنزّلة عند التحديث اليدوي فقط",
       "openingView": "عند فتح التنزيلات، اعرض",
       "rememberLastSelection": "تذكّر آخر اختيار",
       "saveFolders": "مجلدات الحفظ",

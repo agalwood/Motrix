@@ -556,7 +556,7 @@
         "seeding": "Compartiendo",
         "paused": "Pausada",
         "completed": "Completada",
-        "outputMissing": "Archivo no encontrado",
+        "outputMissing": "Archivo ausente",
         "error": "Error"
       },
       "column": {
@@ -812,7 +812,6 @@
         "queueTaskStarted": "La tarea ya no está en la cola de espera.",
         "queueMoveHint": "La posición en la cola determina qué descarga en espera comienza a continuación. El orden de las columnas se guarda por separado.",
         "queueBoundary": "La selección ya está en un extremo de la cola",
-        "refreshFiles": "Actualizar el estado de los archivos",
         "queueMoved": "Cola de espera actualizada",
         "moveQueueDown": "Bajar en la cola",
         "moveQueueUp": "Subir en la cola",
@@ -873,7 +872,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Abra Motrix desde el escritorio de fnOS o la aplicación móvil para usar esta acción de archivo."
+        "fnosHostRequired": "Abra Motrix desde el escritorio de fnOS o la aplicación móvil para usar esta acción de archivo.",
+        "checkFileStatus": "Comprobar estado del archivo",
+        "checkAllFiles": "Comprobar todos los archivos completados",
+        "cancelFileCheck": "Cancelar comprobación de archivos"
       },
       "type": {
         "http": "HTTP",
@@ -943,6 +945,23 @@
         "failed": "No se pudo preparar o solicitar el apagado. No se ha forzado el apagado.",
         "preparing": "Preparando el apagado…",
         "requested": "Apagado solicitado"
+      },
+      "fileCheck": {
+        "singleExists": "El archivo existe",
+        "singleMissingTitle": "Archivo no encontrado",
+        "missingDescription": "El archivo se movió o se eliminó.",
+        "singleUnavailable": "No se pudo comprobar el estado del archivo",
+        "revealMissingDescription": "El archivo se movió o se eliminó. Se abrió su carpeta en su lugar.",
+        "progressTitle": "Comprobando archivos…",
+        "progressCount": "{{checked}} / {{total}} comprobados",
+        "progressWithMissing": "{{checked}} / {{total}} comprobados · {{missing}} ausentes",
+        "doneTitle": "Comprobación de archivos finalizada",
+        "doneAllPresent": "Se comprobaron {{total}} archivos. Todos los archivos están presentes.",
+        "doneWithMissing": "Se comprobaron {{total}} archivos. Faltan {{missing}}.",
+        "doneWithUnavailable": "Se comprobaron {{total}} archivos. No se pudieron comprobar {{unavailable}}.",
+        "canceledTitle": "Comprobación de archivos cancelada",
+        "canceledSummary": "Se comprobaron {{checked}} / {{total}} archivos.",
+        "canceledWithMissing": "Se comprobaron {{checked}} / {{total}} archivos. Faltan {{missing}}."
       }
     }
   },
@@ -1676,7 +1695,6 @@
       "defaultDownloadFolder": "Carpeta de descargas predeterminada",
       "autofillFromClipboard": "Rellenar enlaces desde el portapapeles",
       "fillInLinksWhenOpeningNewTask": "Pega los enlaces copiados al abrir una tarea nueva.",
-      "manualFileRefresh": "Comprobar los archivos descargados solo al actualizar manualmente",
       "openingView": "Al abrir las descargas, mostrar",
       "rememberLastSelection": "Recordar la última selección",
       "saveFolders": "Carpetas de destino",

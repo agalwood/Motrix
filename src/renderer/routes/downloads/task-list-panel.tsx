@@ -9,6 +9,7 @@ import { MarqueeOverlay } from '@renderer/components/desktop-kit/marquee-selecti
 import type { SelectionStore } from '@renderer/components/desktop-kit/selection/types'
 import { VirtualList } from '@renderer/components/desktop-kit/virtual-list/virtual-list'
 import { useIpcEvent } from '@renderer/hooks/use-ipc-event'
+import { taskOutputPath } from '@renderer/lib/task-output-missing'
 import { transport } from '@renderer/lib/transport'
 import { Events } from '@shared/protocol/events'
 import type { DownloadTask } from '@shared/types/task'
@@ -22,7 +23,6 @@ import { useDownloadsSort } from './store'
 import { TaskActionsMenu } from './task-actions-menu'
 import { TaskColumnHeader } from './task-column-header'
 import { TaskRow } from './task-row'
-import { taskOutputPath } from './use-task-output-missing'
 import { useDownloadsView } from './view-preferences'
 
 const TASK_LIST_CONTROL_SELECTOR =
@@ -340,18 +340,22 @@ export function TaskListPanel({
               headerCheckbox={headerCheckbox}
             />
           )}
-          renderRow={({ item, index }) => (
-            <TaskRow
-              id={`${prefix}-${encodeURIComponent(item.id)}`}
-              task={item}
-              outputMissing={
-                missingOutputs?.get(item.id) === taskOutputPath(item)
-              }
-              columns={columns}
-              index={index}
-              rowProps={getRowProps(index)}
-            />
-          )}
+          renderRow={({ item, index }) => {
+            const outputPath = taskOutputPath(item)
+            return (
+              <TaskRow
+                id={`${prefix}-${encodeURIComponent(item.id)}`}
+                task={item}
+                outputMissing={
+                  outputPath !== null &&
+                  missingOutputs?.get(item.id) === outputPath
+                }
+                columns={columns}
+                index={index}
+                rowProps={getRowProps(index)}
+              />
+            )
+          }}
           renderEmpty={() => null}
         />
         <MarqueeOverlay

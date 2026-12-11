@@ -165,7 +165,7 @@ describe('openTaskFile', () => {
     )
     vi.mocked(stat).mockRejectedValueOnce(cause)
     await expect(handler({ taskId: 'a' })).rejects.toMatchObject({
-      code: ErrorCode.TaskOpenFailed,
+      code: ErrorCode.TaskFileNotFound,
       message:
         'Task output could not be opened: ENOENT: no such file or directory',
       cause,

@@ -550,7 +550,7 @@
         "seeding": "做種中",
         "paused": "已暫停",
         "completed": "已完成",
-        "outputMissing": "檔案不存在",
+        "outputMissing": "檔案遺失",
         "error": "錯誤"
       },
       "column": {
@@ -792,7 +792,6 @@
         "queueTaskStarted": "任務已不在等待佇列中。",
         "queueMoveHint": "佇列位置決定等待任務的啟動順序，欄位排序另行儲存。",
         "queueBoundary": "所選任務已到達佇列邊界",
-        "refreshFiles": "重新整理檔案狀態",
         "queueMoved": "已調整等待佇列",
         "moveQueueDown": "在佇列中下移",
         "moveQueueUp": "在佇列中上移",
@@ -853,7 +852,10 @@
         "revealInFileStation": "在 File Station 中顯示",
         "nasFileUnavailable": "無法授權存取檔案，請檢查目前帳號和目錄權限。",
         "fileStationWindowBlocked": "瀏覽器封鎖了 File Station 視窗，請允許此網站開啟彈出式視窗後重試。",
-        "fnosHostRequired": "請從飛牛桌面或手機 App 開啟 Motrix 後使用此檔案操作。"
+        "fnosHostRequired": "請從飛牛桌面或手機 App 開啟 Motrix 後使用此檔案操作。",
+        "checkFileStatus": "檢查檔案狀態",
+        "checkAllFiles": "檢查所有歷史檔案",
+        "cancelFileCheck": "取消檔案檢查"
       },
       "type": {
         "http": "HTTP",
@@ -923,6 +925,23 @@
         "failed": "無法完成關機準備或請求關機，未強制關閉電腦。",
         "preparing": "正在準備關機…",
         "requested": "已請求系統關機"
+      },
+      "fileCheck": {
+        "singleExists": "檔案正常",
+        "singleMissingTitle": "找不到檔案",
+        "missingDescription": "原始檔案已移動或刪除。",
+        "singleUnavailable": "無法檢查檔案狀態",
+        "revealMissingDescription": "原始檔案已移動或刪除，已開啟所在資料夾。",
+        "progressTitle": "正在檢查檔案…",
+        "progressCount": "已檢查 {{checked}} / {{total}}",
+        "progressWithMissing": "已檢查 {{checked}} / {{total}} · {{missing}} 項不存在",
+        "doneTitle": "檔案檢查完成",
+        "doneAllPresent": "已檢查 {{total}} 項，所有檔案皆存在。",
+        "doneWithMissing": "已檢查 {{total}} 項，發現 {{missing}} 項不存在。",
+        "doneWithUnavailable": "已檢查 {{total}} 項，{{unavailable}} 項無法檢查。",
+        "canceledTitle": "已取消檔案檢查",
+        "canceledSummary": "已檢查 {{checked}} / {{total}} 項。",
+        "canceledWithMissing": "已檢查 {{checked}} / {{total}} 項，發現 {{missing}} 項不存在。"
       }
     }
   },
@@ -1652,7 +1671,6 @@
       "defaultDownloadFolder": "預設儲存位置",
       "autofillFromClipboard": "自動填入剪貼簿連結",
       "fillInLinksWhenOpeningNewTask": "新增任務時，自動填入已複製的連結。",
-      "manualFileRefresh": "僅在手動重新整理時檢查已下載的檔案",
       "openingView": "開啟下載頁面時顯示",
       "rememberLastSelection": "記住上次選擇",
       "saveFolders": "儲存位置",

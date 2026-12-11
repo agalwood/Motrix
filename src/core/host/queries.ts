@@ -5,6 +5,7 @@ import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { createGetEngineTaskOptionsHandler } from '@core/engine/get-engine-task-options'
 import { getTuningRecommendation } from '@core/engine/get-tuning-recommendation'
+import { normalizeTaskOutputPath } from '@core/fs/task-output-path'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createGetGeoIPStatusHandler } from '@core/geoip/get-geo-ip-status'
 import type { FfmpegDetectionResult } from '@core/plugin/capabilities/ffmpeg-detect'
@@ -269,29 +270,12 @@ export function buildCoreQueryHandlers(ctx: CoreQueryContext): QueryHandlerMap {
       const task = taskManager.getById(taskId)
       if (!task) return { exists: false, unavailable: true }
 
-      const rawPath = task.finalPath || task.diskPath
-      const pathApi = process.platform === 'win32' ? path.win32 : path.posix
-      if (
-        typeof rawPath !== 'string' ||
-        rawPath.trim() === '' ||
-        rawPath.includes('\0') ||
-        !pathApi.isAbsolute(rawPath)
-      ) {
-        return { exists: false, unavailable: true }
-      }
-      const normalized =
-        process.platform === 'win32' ? path.win32.normalize(rawPath) : rawPath
-      const slashPath = normalized.replaceAll('\\', '/')
-      if (
-        ['//?/', '//./', '/??/', '//??/'].some((prefix) =>
-          slashPath.startsWith(prefix)
-        )
-      ) {
-        return { exists: false, unavailable: true }
-      }
-
       try {
-        await stat(normalized)
+        const outputPath = normalizeTaskOutputPath(
+          task.finalPath || task.diskPath,
+          process.platform
+        )
+        await stat(outputPath)
         return { exists: true }
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code
