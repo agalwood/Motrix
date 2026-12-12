@@ -127,7 +127,7 @@ import { REGISTRY_CACHE_FILENAME } from '@shared/schemas/registry'
 import { EngineState } from '@shared/types/engine'
 import { getHiddenNotificationKinds } from '@shared/types/notification'
 import type { AppSettings } from '@shared/types/settings'
-import type { DownloadTask } from '@shared/types/task'
+import { type DownloadTask, TaskKind } from '@shared/types/task'
 import pino from 'pino'
 import packageJson from '../../package.json' with { type: 'json' }
 import { ServerUpdateService } from './app-update-service'
@@ -1134,16 +1134,20 @@ async function main() {
       else await fs.rm(absPath, { recursive: true, force: true })
     },
   })
-  const fileCleanupForTask =
-    dsmTaskFiles && nasFileRemover
-      ? (task: DownloadTask) =>
-          new FileCleanupServiceImpl({
-            removePathRecursive: (file) =>
-              nasFileRemover.remove(file, (selected) =>
-                dsmTaskFiles.removalIdentity(task, file, selected)
-              ),
-          })
-      : undefined
+  const fileCleanupForTask = nasFileRemover
+    ? (task: DownloadTask) =>
+        new FileCleanupServiceImpl({
+          removePathRecursive: (file) =>
+            nasFileRemover.remove(
+              file,
+              dsmTaskFiles
+                ? (selected) =>
+                    dsmTaskFiles.removalIdentity(task, file, selected)
+                : undefined,
+              task.kind === TaskKind.Direct ? 'file' : 'fileOrDirectory'
+            ),
+        })
+    : undefined
   // 注入运行期引擎与种子元数据查询能力，用于校验群晖 DSM 上未完成任务的合法删文件归属
   dsmTaskFiles?.setRuntimeDeps({
     getEngineTask: async (gid) => {

@@ -12,10 +12,14 @@ import {
 } from 'node:fs/promises'
 import path from 'node:path'
 import { NativeFinalizeFilesystemAdapter } from '@core/plugin/finalize/filesystem-adapter'
+import { FileCleanupServiceImpl } from '@core/task/file-cleanup-service'
+import { TaskStatus, TaskType } from '@shared/types/task'
+import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NasFileRemover } from './file-remover'
 import { NasFiles } from './files'
 import { runAsNasGatewayUser } from './identity'
+import { NasTaskAccess } from './task-access'
 
 const binary =
   process.env.MOTRIX_FINALIZE_FS_TEST_BIN ??
@@ -78,6 +82,34 @@ describe.runIf(process.platform === 'linux' && existsSync(binary))(
       await writeFile(path.join(f.file, 'nested/download'), 'nested')
       await f.run(() => f.remover.remove(f.file))
       expect(existsSync(f.file)).toBe(false)
+      expect(await readdir(f.intents)).toEqual([])
+    })
+
+    it('removes a failed download and its control file while preserving an unrelated final file', async () => {
+      const f = await fixture()
+      const diskPath = `${f.file}.motrix`
+      const control = `${diskPath}.aria2`
+      const task = makeDownloadTask({
+        type: TaskType.Http,
+        status: TaskStatus.Error,
+        saveDir: f.downloads,
+        finalPath: f.file,
+        diskPath,
+      })
+      await writeFile(diskPath, 'partial')
+      await writeFile(control, 'control')
+      f.check.mockImplementation(async (file) => file !== f.file)
+      const access = new NasTaskAccess(f.files, f.policy)
+      const service = new FileCleanupServiceImpl({
+        removePathRecursive: (file) =>
+          f.remover.remove(file, undefined, 'file'),
+      })
+      await f.run(async () => {
+        await access.authorizeRemoval(task)
+        await service.cleanup(diskPath, task.type)
+      })
+      expect(await readdir(f.downloads)).toEqual([path.basename(f.file)])
+      expect(await readFile(f.file, 'utf8')).toBe('download')
       expect(await readdir(f.intents)).toEqual([])
     })
 
