@@ -12,6 +12,7 @@ import {
   runAsNasUser,
 } from './identity'
 
+export type NasRemovalTarget = 'file' | 'fileOrDirectory'
 export type NasFilePermission = 'readable' | 'writable' | 'deletable'
 
 /** The vendor adapter owns account/ACL lookup and application folder grants.
@@ -125,7 +126,8 @@ export class NasFiles {
 
   async authorizeRemoval(
     candidate: string,
-    policy: ServerDownloadPathPolicy
+    policy: ServerDownloadPathPolicy,
+    target: NasRemovalTarget = 'fileOrDirectory'
   ): Promise<void> {
     const info = await lstat(candidate).catch(
       (error: NodeJS.ErrnoException) => {
@@ -134,6 +136,8 @@ export class NasFiles {
       }
     )
     if (!info) return
+    if (target === 'file' && !info.isFile())
+      throw new Error('Expected a regular file for NAS cleanup')
     if (info.isSymbolicLink()) throw new Error('Refusing to remove a symlink')
     const canonical = await realpath(candidate)
     await policy.authorizeDirectory(path.dirname(candidate))

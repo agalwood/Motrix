@@ -336,6 +336,30 @@ describe('EngineSupervisor', () => {
       expect(supervisor.getState()).toBe(EngineState.Ready)
     })
 
+    it('applies the latest queue limit saved during startup before publishing Ready', async () => {
+      const initial = { ...settings.getEngine(), maxConcurrentDownloads: 1 }
+      const updated = { ...initial, maxConcurrentDownloads: 10 }
+      vi.mocked(settings.getEngine).mockReturnValue(initial)
+      vi.mocked(rpcClient.connect).mockImplementation(async () => {
+        vi.mocked(settings.getEngine).mockReturnValue(updated)
+        await supervisor.applyEngineSettings(initial, updated)
+      })
+      const ready = vi.fn()
+      eventBus.on(Events.EngineRecovered, ready)
+      await supervisor.start('/usr/bin/aria2c')
+      expect(
+        vi.mocked(configBuilder.buildArgs).mock.calls[0][0]
+          .maxConcurrentDownloads
+      ).toBe(1)
+      expect(ready).toHaveBeenCalledOnce()
+      expect(rpcClient.changeGlobalOption).toHaveBeenCalledWith(
+        expect.objectContaining({ 'max-concurrent-downloads': '10' })
+      )
+      expect(
+        vi.mocked(rpcClient.changeGlobalOption).mock.invocationCallOrder.at(-1)
+      ).toBeLessThan(ready.mock.invocationCallOrder[0])
+    })
+
     it('repairs a proxy update persisted while the engine is Starting', async () => {
       const before = {
         enabled: true,
@@ -1632,6 +1656,38 @@ describe('EngineSupervisor', () => {
   })
 
   describe('applyEngineSettings', () => {
+    it('does not replay an older settings snapshot over a newer queue limit', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      const previous = settings.getEngine()
+      const next = { ...previous, maxConcurrentDownloads: 10 }
+      vi.mocked(settings.getEngine).mockReturnValue(next)
+      await supervisor.applyEngineSettings(previous, next)
+      expect(rpcClient.changeGlobalOption).toHaveBeenCalledWith({
+        'max-concurrent-downloads': '10',
+      })
+      vi.mocked(rpcClient.changeGlobalOption).mockClear()
+      await supervisor.applyEngineSettings(previous, previous)
+      expect(rpcClient.changeGlobalOption).not.toHaveBeenCalled()
+    })
+
+    it('retries a failed limit change even when the saved setting is unchanged', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      const previous = settings.getEngine()
+      const next = { ...previous, maxConcurrentDownloads: 10 }
+      vi.mocked(settings.getEngine).mockReturnValue(next)
+      vi.mocked(rpcClient.changeGlobalOption).mockRejectedValueOnce(
+        new Error('RPC unavailable')
+      )
+      await expect(
+        supervisor.applyEngineSettings(previous, next)
+      ).rejects.toThrow('RPC unavailable')
+      vi.mocked(rpcClient.changeGlobalOption).mockClear()
+      await supervisor.applyEngineSettings(next, next)
+      expect(rpcClient.changeGlobalOption).toHaveBeenCalledExactlyOnceWith({
+        'max-concurrent-downloads': '10',
+      })
+    })
+
     it('never installs a global seeding timer during hot updates', async () => {
       await supervisor.start('/usr/bin/aria2c')
       vi.mocked(rpcClient.changeGlobalOption).mockClear()

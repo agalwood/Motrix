@@ -70,8 +70,8 @@ function sameProxyOptions(
   return left.allProxy === right.allProxy && left.noProxy === right.noProxy
 }
 
+const CONCURRENCY_OPTION = 'max-concurrent-downloads'
 const HOT_ENGINE_OPTIONS = {
-  maxConcurrentDownloads: 'max-concurrent-downloads',
   maxConnectionPerServer: 'max-connection-per-server',
   split: 'split',
   minSplitSize: 'min-split-size',
@@ -108,6 +108,7 @@ export class EngineSupervisor {
   private lastError: string | null = null
   private failure: EngineFailureInfo | null = null
   private lastStartArgs: string[] = []
+  private appliedConcurrency?: number
   // Monotonic per-instance counter for EngineFailurePayload.incidentId.
   // Resets to 0 on every new EngineSupervisor (i.e. every boot) — it is
   // deliberately NOT persisted or derived from anything durable.
@@ -272,8 +273,18 @@ export class EngineSupervisor {
         params[option] = String(compatibleNext[key])
       }
     }
+    // Other settings handlers can finish after a newer downloads save.
+    // Compare the latest persisted limit with the last acknowledged value.
+    const limit = this.settingsManager.getEngine().maxConcurrentDownloads
+    const changesLimit = limit !== this.appliedConcurrency
+    if (changesLimit) {
+      params[CONCURRENCY_OPTION] = String(limit)
+      // Retry on the next save if the RPC response is lost.
+      this.appliedConcurrency = undefined
+    }
     if (Object.keys(params).length === 0) return
     await this.rpcClient.changeGlobalOption(params)
+    if (changesLimit) this.appliedConcurrency = limit
   }
 
   private applyCompatibilityLimits(settings: EngineSettings): EngineSettings {
@@ -618,6 +629,19 @@ export class EngineSupervisor {
         await this.processManager.gracefulStop()
         return
       }
+      // A save during startup persists immediately, but hot updates wait for
+      // Ready. Re-read after each write in case another save raced the RPC.
+      this.appliedConcurrency = engineSettings.maxConcurrentDownloads
+      const reconcileConcurrency = async () => {
+        while (!this.stopping) {
+          const limit = this.settingsManager.getEngine().maxConcurrentDownloads
+          if (limit === this.appliedConcurrency) return
+          await this.rpcClient.changeGlobalOption({
+            [CONCURRENCY_OPTION]: String(limit),
+          })
+          this.appliedConcurrency = limit
+        }
+      }
       const publishReady = () => {
         this.adapter.setDirectResourceMetadataProfile?.(pendingMetadataProfile)
         this.setState(EngineState.Ready)
@@ -637,6 +661,7 @@ export class EngineSupervisor {
               if (!sameProxyOptions(resolvedProxy, latestResolvedProxy)) {
                 await this.writeGlobalProxyOptions(latestResolvedProxy)
               }
+              await reconcileConcurrency()
               return latestResolvedProxy
             },
             publishReady,
@@ -644,6 +669,8 @@ export class EngineSupervisor {
           )
         if (!published) return
       } else {
+        await reconcileConcurrency()
+        if (this.stopping) return
         this.appliedDownloadProxyPolicy?.commit(resolvedProxy)
         publishReady()
       }
