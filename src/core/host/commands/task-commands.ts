@@ -1,6 +1,5 @@
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
-import { ENGINE_READY_TIMEOUT_MS } from '@core/engine/engine-supervisor'
 import type { EventBus } from '@core/events/event-bus'
 import type { Logger } from '@core/logger'
 import type { MediaSelectionQueue } from '@core/media/media-selection-queue'
@@ -258,7 +257,7 @@ export function buildCoreTaskCommands(
       ),
     runTaskMutation,
     waitForEngineReady: async () => {
-      await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+      await supervisor.waitUntilReady()
       await waitForTasksReady?.()
     },
     assertEngineReady: () => supervisor.assertReady(),
@@ -647,7 +646,7 @@ export function buildCoreTaskCommands(
 
     [Commands.ChangeBtStorage]: async (rawPayload: unknown) => {
       const request = btStorageRequestSchema.parse(rawPayload)
-      await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+      await supervisor.waitUntilReady()
       await waitForTasksReady?.()
       return btStorage ? btStorage.run(request) : { error: 'unavailable' }
     },

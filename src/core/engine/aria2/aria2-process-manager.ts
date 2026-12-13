@@ -182,6 +182,24 @@ export class Aria2ProcessManager {
   private readonly probeRetryDelaysMs: readonly number[]
   private recentStderr = ''
   private outputGeneration = 0
+  private outputClosed = Promise.resolve()
+  private exited = Promise.resolve()
+
+  // Exit may precede the final stderr chunk. A descendant holding a pipe
+  // open must not stall failure reporting indefinitely.
+  async drainStartupOutput(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        this.outputClosed,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 250)
+        }),
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 
   onExit: ((code: number | null, signal: string | null) => void) | null = null
   onError: ((err: Error) => void) | null = null
@@ -287,14 +305,6 @@ export class Aria2ProcessManager {
       'aria2 process spawned'
     )
 
-    if (child.pid) {
-      await this.writeOwnershipRecord(child.pid, binaryPath, args).catch(
-        (err) => {
-          log.warn({ err }, 'failed to persist aria2 ownership record')
-        }
-      )
-    }
-
     for (const stream of ['stdout', 'stderr'] as const) {
       const output = new Aria2ProcessOutput(
         stream,
@@ -318,21 +328,45 @@ export class Aria2ProcessManager {
       child.on('close', () => output.end())
     }
 
-    child.on('exit', (code, signal) => {
+    this.outputClosed = new Promise((resolve) => {
+      child.on('close', () => resolve())
+    })
+    const exited = Promise.withResolvers<void>()
+    this.exited = exited.promise
+    const onExit = (code: number | null, signal: string | null) => {
+      exited.resolve()
+      if (this.process !== child) return
       log.info({ code, signal }, 'aria2 process exited')
       this.running = false
       this.process = null
       if (child.pid) void this.clearOwnershipRecord(child.pid)
       this.onExit?.(code, signal)
-    })
+    }
+    child.on('exit', onExit)
+    child.on('close', onExit)
 
     child.on('error', (err) => {
+      if (this.process !== child) return
       log.error({ err: redactSpawnError(err, args) }, 'aria2 process error')
-      this.running = false
-      this.process = null
-      if (child.pid) void this.clearOwnershipRecord(child.pid)
+      // An unsuccessful signal can emit error while the child is alive.
+      // Only failed spawns lack a PID and are not guaranteed an exit event.
+      if (!child.pid) {
+        this.running = false
+        this.process = null
+        exited.resolve()
+      }
       this.onError?.(err)
     })
+
+    // Install all lifecycle and pipe listeners before the first await.
+    if (child.pid) {
+      await this.writeOwnershipRecord(child.pid, binaryPath, args).catch(
+        (err) => {
+          log.warn({ err }, 'failed to persist aria2 ownership record')
+        }
+      )
+      if (this.process !== child) await this.clearOwnershipRecord(child.pid)
+    }
   }
 
   gracefulStop(timeoutMs = 5000): Promise<void> {
@@ -341,19 +375,34 @@ export class Aria2ProcessManager {
       return Promise.resolve()
     }
 
-    return new Promise<void>((resolve) => {
+    const exited = this.exited
+    return new Promise<void>((resolve, reject) => {
+      let forceTimer: ReturnType<typeof setTimeout> | undefined
+      const failed = () =>
+        reject(
+          new AppError(
+            ErrorCode.EngineProcessTerminationFailed,
+            'Download engine did not exit after force termination'
+          )
+        )
       const timeout = setTimeout(() => {
-        // Timeout reached — force kill
-        child.kill('SIGKILL')
+        try {
+          if (!child.kill('SIGKILL')) {
+            failed()
+            return
+          }
+          forceTimer = setTimeout(failed, 5_000)
+        } catch {
+          failed()
+        }
       }, timeoutMs)
 
-      const originalOnExit = this.onExit
-      this.onExit = (code, signal) => {
+      // Follow this specific child even if a subsequent spawn replaces it.
+      void exited.then(() => {
         clearTimeout(timeout)
-        this.onExit = originalOnExit
-        originalOnExit?.(code, signal)
+        clearTimeout(forceTimer)
         resolve()
-      }
+      })
 
       child.kill('SIGTERM')
     })

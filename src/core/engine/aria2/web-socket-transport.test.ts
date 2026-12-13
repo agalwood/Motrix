@@ -94,6 +94,38 @@ describe('WebSocketTransport', () => {
       expect(transport.isConnected()).toBe(false)
     })
 
+    it('terminates a stalled handshake and ignores its events after a new connection', async () => {
+      const controller = new AbortController()
+      const closed = vi.fn()
+      transport.onClose(closed)
+      const pending = transport.connect('ws://localhost', controller.signal)
+      const first = getMockWebSocket()
+      controller.abort(new Error('engine exited'))
+      await expect(pending).rejects.toThrow('engine exited')
+      expect(first.terminate).toHaveBeenCalledOnce()
+
+      const next = transport.connect('ws://localhost')
+      const second = getMockWebSocket()
+      second._simulateOpen()
+      await next
+      first._simulateOpen()
+      first._simulateError(new Error('late error'))
+      first._simulateClose(1006, '')
+      expect(closed).not.toHaveBeenCalled()
+      transport.send('test')
+      expect(second.send).toHaveBeenCalledWith('test')
+    })
+
+    it('rejects a close before open, including explicit disconnect', async () => {
+      const closed = transport.connect('ws://localhost')
+      getMockWebSocket()._simulateClose(1006, '')
+      await expect(closed).rejects.toThrow('during handshake')
+      const pending = transport.connect('ws://localhost')
+      transport.disconnect()
+      await expect(pending).rejects.toThrow('cancelled')
+      expect(getMockWebSocket().terminate).toHaveBeenCalledOnce()
+    })
+
     it('rejects if already connected', async () => {
       const p = transport.connect('ws://127.0.0.1:16800/jsonrpc')
       getMockWebSocket()._simulateOpen()

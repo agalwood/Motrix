@@ -10,6 +10,7 @@ import type {
   EngineSessionRecoveryStore,
   EngineSessionTaskFailure,
 } from '../engine-session-recovery'
+import { startupEntries } from './aria2-startup'
 
 const gidSchema = z.string().regex(/^[0-9a-f]{16}$/)
 const rowSchema = z.object({
@@ -105,7 +106,8 @@ async function readMatchingMetadata(
 export async function recoverAria2SessionIdentity(
   databasePath: string,
   canRepair: () => boolean = () => true,
-  recoveryStore?: EngineSessionRecoveryStore
+  recoveryStore?: EngineSessionRecoveryStore,
+  reportStartupEntries?: (count: number) => void
 ): Promise<SessionIdentityRecovery | null> {
   try {
     await stat(databasePath)
@@ -121,6 +123,9 @@ export async function recoverAria2SessionIdentity(
     const rows = z
       .array(rowSchema)
       .parse(db.prepare('SELECT gid, state, serialized FROM task').all())
+    reportStartupEntries?.(
+      startupEntries(db, Number(schemaVersion), rows.length)
+    )
     const candidates = rows.flatMap((row) => {
       const entry = parseEntry(row.serialized)
       return entry && row.gid !== entry.gid ? [{ row, entry }] : []

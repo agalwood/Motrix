@@ -3,6 +3,7 @@ import type { DownloadCookie } from '../engine-adapter'
 import type { Aria2LegacyCheckpointImport } from './aria2-legacy-checkpoint'
 import { Aria2NetworkDns, dnsNetworkSignature } from './aria2-network-dns'
 import { Aria2PauseState } from './aria2-pause-state'
+import { BASE_RPC_STARTUP_MS } from './aria2-startup'
 import type { JsonRpcProtocol } from './json-rpc-protocol'
 import type {
   Aria2CheckpointStatus,
@@ -47,7 +48,22 @@ const DNS_REFRESH_METHODS = new Set([
   'aria2.getVersion',
 ])
 
+function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', abort, { once: true })
+  })
+}
+
 export class Aria2RpcClient {
+  private connecting: AbortController | null = null
   private networkDns: Aria2NetworkDns | null = null
   private notificationHandlers = new Map<string, Set<EventHandler>>()
   private pauseState = new Aria2PauseState()
@@ -76,30 +92,70 @@ export class Aria2RpcClient {
 
   // ─── Connection ──────────────────────────────────────────────
 
-  async connect(port: number, retries = 10, delayMs = 500): Promise<void> {
+  async connect(
+    port: number,
+    {
+      timeoutMs = BASE_RPC_STARTUP_MS,
+      signal,
+    }: { timeoutMs?: number; signal?: AbortSignal } = {}
+  ): Promise<void> {
+    if (this.connecting) throw new Error('RPC connection already in progress')
+    signal?.throwIfAborted()
     this.networkDns?.disconnect()
     this.networkDns = null
     this.pauseState.clear()
     this.invalidateTaskMetadata()
     const url = `ws://127.0.0.1:${port}/jsonrpc`
-    for (let attempt = 0; attempt < retries; attempt++) {
-      try {
-        await this.transport.connect(url)
-        this.networkDns = new Aria2NetworkDns(
-          this.readDnsNetwork,
-          () => this.getGlobalOption(),
-          (value) =>
-            this.call('aria2.changeGlobalOption', [{ 'async-dns': value }])
-        )
-        return
-      } catch (err) {
-        if (attempt === retries - 1) throw err
-        await new Promise((r) => setTimeout(r, delayMs))
+    const controller = new AbortController()
+    this.connecting = controller
+    const cancel = () => controller.abort(signal?.reason)
+    signal?.addEventListener('abort', cancel, { once: true })
+    const deadline = performance.now() + timeoutMs
+    const timeout = new Error(
+      `aria2 RPC startup timed out after ${timeoutMs}ms`
+    )
+    // One timer bounds every handshake (even a silent TCP peer) and retry.
+    const timer = setTimeout(() => controller.abort(timeout), timeoutMs)
+    try {
+      for (;;) {
+        controller.signal.throwIfAborted()
+        if (performance.now() >= deadline) throw timeout
+        try {
+          await this.transport.connect(url, controller.signal)
+          break
+        } catch (err) {
+          controller.signal.throwIfAborted()
+          const code = (err as NodeJS.ErrnoException).code
+          if (
+            code !== 'ECONNREFUSED' &&
+            code !== 'ECONNRESET' &&
+            code !== 'ETIMEDOUT'
+          )
+            throw err
+          const remaining = deadline - performance.now()
+          if (remaining <= 0) throw timeout
+          await waitForRetry(Math.min(500, remaining), controller.signal)
+        }
       }
+      if (controller.signal.aborted || performance.now() >= deadline) {
+        this.transport.disconnect()
+        throw controller.signal.reason ?? timeout
+      }
+      this.networkDns = new Aria2NetworkDns(
+        this.readDnsNetwork,
+        () => this.getGlobalOption(),
+        (value) =>
+          this.call('aria2.changeGlobalOption', [{ 'async-dns': value }])
+      )
+    } finally {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', cancel)
+      this.connecting = null
     }
   }
 
   disconnect(): void {
+    this.connecting?.abort(new Error('RPC connection cancelled'))
     this.networkDns?.disconnect()
     this.networkDns = null
     this.pauseState.clear()

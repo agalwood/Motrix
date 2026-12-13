@@ -39,7 +39,7 @@ import { Aria2ProcessManager } from './aria2-process-manager'
 function createMockChildProcess() {
   const listeners: Record<string, ((...args: unknown[]) => void)[]> = {}
   return {
-    pid: 12345,
+    pid: 12345 as number | undefined,
     killed: false,
     listeners,
     on(event: string, handler: (...args: unknown[]) => void) {
@@ -541,6 +541,24 @@ describe('Aria2ProcessManager', () => {
       expect(manager.getRecentStderr()).toBe('new process error\n')
     })
 
+    it('collects a fast child exit and final diagnostics even before spawn resolves', async () => {
+      const child = createMockChildProcess()
+      mockSpawnFn.mockReturnValue(child)
+      const onExit = vi.fn()
+      manager.onExit = onExit
+      const spawning = manager.spawn('/usr/bin/aria2c', [])
+      child._emit('exit', 28, null)
+      const drained = manager.drainStartupOutput()
+      child.stderr.on.mock.calls[0][1](
+        Buffer.from('GID 283f007637e2399d is not unique.')
+      )
+      child._emit('close', 28, null)
+      await Promise.all([spawning, drained])
+      expect(onExit).toHaveBeenCalledWith(28, null)
+      expect(manager.getRecentStderr()).toContain('is not unique.')
+      expect(manager.isRunning()).toBe(false)
+    })
+
     it('calls onExit when process exits', async () => {
       const mockChild = createMockChildProcess()
       mockSpawnFn.mockReturnValue(mockChild)
@@ -557,8 +575,9 @@ describe('Aria2ProcessManager', () => {
       expect(manager.isRunning()).toBe(false)
     })
 
-    it('calls onError when process errors', async () => {
+    it('clears ownership when spawning fails before assigning a PID', async () => {
       const mockChild = createMockChildProcess()
+      mockChild.pid = undefined
       mockSpawnFn.mockReturnValue(mockChild)
 
       const onError = vi.fn()
@@ -570,6 +589,7 @@ describe('Aria2ProcessManager', () => {
       mockChild._emit('error', err)
 
       expect(onError).toHaveBeenCalledWith(err)
+      expect(manager.isRunning()).toBe(false)
     })
 
     it('redacts credentials carried by spawn errors', async () => {
@@ -657,6 +677,44 @@ describe('Aria2ProcessManager', () => {
 
     afterEach(() => {
       vi.useRealTimers()
+    })
+
+    it('waits for exit even after a failed termination signal', async () => {
+      const child = createMockChildProcess()
+      mockSpawnFn.mockReturnValue(child)
+      await manager.spawn('/usr/bin/aria2c', [])
+      const onExit = vi.fn()
+      manager.onExit = onExit
+      child.kill = () => {
+        child._emit(
+          'error',
+          Object.assign(new Error('denied'), { code: 'EPERM' })
+        )
+        return false
+      }
+      const stop = manager.gracefulStop(5000)
+      expect(manager.isRunning()).toBe(true)
+      child._emit('exit', 1, null)
+      child._emit('close', 1, null)
+      await stop
+      expect(onExit).toHaveBeenCalledOnce()
+      expect(manager.isRunning()).toBe(false)
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('rejects a failed forced stop without forgetting a running child', async () => {
+      const child = createMockChildProcess()
+      mockSpawnFn.mockReturnValue(child)
+      await manager.spawn('/usr/bin/aria2c', [])
+      child.kill = () => false
+      const result = expect(manager.gracefulStop(10)).rejects.toMatchObject({
+        code: ErrorCode.EngineProcessTerminationFailed,
+      })
+      await vi.advanceTimersByTimeAsync(10)
+      await result
+      expect(manager.getPid()).toBe(child.pid)
+      child._emit('exit', 0, null)
+      expect(manager.isRunning()).toBe(false)
     })
 
     it('sends SIGTERM and waits for exit', async () => {
