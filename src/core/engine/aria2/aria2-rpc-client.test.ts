@@ -81,6 +81,62 @@ describe('Aria2RpcClient', () => {
     vi.restoreAllMocks()
   })
 
+  describe('startup deadline', () => {
+    const refused = Object.assign(new Error('refused'), {
+      code: 'ECONNREFUSED',
+    })
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    it('connects on the first successful attempt after a slow session restore', async () => {
+      const readyAt = performance.now() + 5200
+      fakeTransport.connect.mockImplementation(async () => {
+        if (performance.now() < readyAt) throw refused
+      })
+      const pending = client.connect(16800)
+      await vi.advanceTimersByTimeAsync(5500)
+      await pending
+      expect(fakeTransport.connect).toHaveBeenCalledTimes(12)
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('charges the handshake and final partial retry interval to one budget', async () => {
+      fakeTransport.connect.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150))
+        throw refused
+      })
+      const result = expect(
+        client.connect(16800, { timeoutMs: 900 })
+      ).rejects.toThrow('900ms')
+      await vi.advanceTimersByTimeAsync(900)
+      await result
+      expect(fakeTransport.connect).toHaveBeenCalledTimes(2)
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('cancels the retry delay on disconnect and never reconnects a stopped engine', async () => {
+      fakeTransport.connect.mockRejectedValue(refused)
+      const result = expect(client.connect(16800)).rejects.toThrow('cancelled')
+      await vi.advanceTimersByTimeAsync(50)
+      client.disconnect()
+      await result
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(fakeTransport.connect).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('does not retry a rejected protocol upgrade', async () => {
+      fakeTransport.connect.mockRejectedValue(
+        new Error('Unexpected server response: 403')
+      )
+      await expect(client.connect(16800)).rejects.toThrow('403')
+      expect(fakeTransport.connect).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+  })
+
   it('invalidates metadata after successful single and batch option edits, and on reconnect', async () => {
     const changed = vi.fn()
     const unsubscribe = client.onTaskMetadataChanged(changed)
@@ -533,7 +589,8 @@ describe('Aria2RpcClient', () => {
       await client.connect(16800)
 
       expect(fakeTransport.connect).toHaveBeenCalledWith(
-        'ws://127.0.0.1:16800/jsonrpc'
+        'ws://127.0.0.1:16800/jsonrpc',
+        expect.any(AbortSignal)
       )
     })
 

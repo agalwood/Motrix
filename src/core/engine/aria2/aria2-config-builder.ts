@@ -26,6 +26,7 @@ export interface Aria2ConfigBuilderOptions {
 }
 
 export class Aria2ConfigBuilder {
+  readonly startupTimingPath: string
   private readonly userConfPath: string
   private readonly defaultDbPath: string
   private readonly saveSessionPath: string
@@ -43,6 +44,7 @@ export class Aria2ConfigBuilder {
     private userConfigDir: string,
     options: Aria2ConfigBuilderOptions = {}
   ) {
+    this.startupTimingPath = path.join(userConfigDir, 'aria2-startup-ms')
     this.userConfPath = path.join(userConfigDir, 'aria2.conf')
     this.runtimeConfPath = this.userConfPath
     this.persistenceDirectory = options.persistenceDirectory

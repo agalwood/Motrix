@@ -38,6 +38,12 @@ import {
 import type { Aria2RpcClient } from './aria2/aria2-rpc-client'
 import { recoverAria2SessionIdentity } from './aria2/aria2-session-identity-recovery'
 import { isSqliteCorruptionDiagnostic } from './aria2/aria2-sqlite-recovery'
+import {
+  BASE_RPC_STARTUP_MS,
+  readStartupDuration,
+  saveStartupDuration,
+  startupTimeoutMs,
+} from './aria2/aria2-startup'
 import type { Aria2TrustStore } from './aria2/aria2-trust-store'
 import { recommend } from './aria2/aria2-tuning'
 import type { EngineStartupGuard } from './aria2/completed-task-startup-guard'
@@ -51,10 +57,10 @@ import { checkPort, findAvailablePort } from './port-check'
 
 const log = getLogger('engine')
 
-/** How long task creation waits for the aria2 engine to become Ready
- *  before failing. Engine cold start = process spawn + RPC connect retry
- *  loop (~5s); 15s is a safe margin that still bounds a stuck engine. */
-export const ENGINE_READY_TIMEOUT_MS = 15_000
+// Allow for the probe (including Windows retry delays) before spawn and
+// mandatory reconciliation after the RPC handshake.
+const PROBE_ALLOWANCE_MS = 60_000
+const READY_GRACE_MS = 15_000
 
 const BACKOFF_BASE = 1_000
 const BACKOFF_MAX = 30_000
@@ -104,6 +110,8 @@ export class EngineSupervisor {
   private consecutiveFailures = 0
   private restartTimer: ReturnType<typeof setTimeout> | null = null
   private stopping = false
+  private startup: AbortController | null = null
+  private readyDeadline = 0
   private suppressExitHandling = false
   private lastError: string | null = null
   private failure: EngineFailureInfo | null = null
@@ -135,10 +143,20 @@ export class EngineSupervisor {
       Partial<Pick<AppliedDownloadProxyPolicy, 'publishStartupRoute'>>
   ) {
     // Wire up process exit handler
-    this.processManager.onExit = (code, _signal) => {
+    this.processManager.onError = (error) => {
+      const code = (error as NodeJS.ErrnoException).code
+      this.startup?.abort(
+        new Error(`aria2 process error during startup (${code ?? 'unknown'})`)
+      )
+    }
+    this.processManager.onExit = (code, signal) => {
       if (this.stopping || this.suppressExitHandling) return
       if (this.state === EngineState.Ready) {
         this.handleUnexpectedExit(code)
+      } else if (this.state === EngineState.Starting) {
+        this.startup?.abort(
+          new Error(`aria2 exited during startup (${signal ?? `code ${code}`})`)
+        )
       }
     }
   }
@@ -413,6 +431,7 @@ export class EngineSupervisor {
    */
   prepareForShutdown(): void {
     this.stopping = true
+    this.startup?.abort()
     this.stopHealthCheck()
     this.clearRestartTimer()
   }
@@ -448,6 +467,14 @@ export class EngineSupervisor {
   private async doStart(): Promise<void> {
     if (!this.binaryPath || this.stopping) return
 
+    // A stopped attempt stays cancelled even if restart() resets stopping
+    // before a slow probe, session read or socket callback returns.
+    this.startup?.abort()
+    const startup = new AbortController()
+    const { signal } = startup
+    this.startup = startup
+    this.readyDeadline =
+      performance.now() + PROBE_ALLOWANCE_MS + BASE_RPC_STARTUP_MS
     this.setState(EngineState.Starting)
     this.lastError = null
     this.failure = null
@@ -457,7 +484,7 @@ export class EngineSupervisor {
 
     try {
       const featureReport = await this.processManager.probe(this.binaryPath)
-      if (this.stopping) return
+      signal.throwIfAborted()
 
       this.featureReport = featureReport
       // The adapter's durable-remove trust gate reads its own featureReport,
@@ -475,9 +502,9 @@ export class EngineSupervisor {
       // Step 2: Ensure config and build args
       phase = 'config'
       await this.configBuilder.ensureUserConfig()
-      if (this.stopping) return
+      signal.throwIfAborted()
       const processEnv = await this.trustStore.prepareEnvironment()
-      if (this.stopping) return
+      signal.throwIfAborted()
 
       const configuredEngineSettings = this.settingsManager.getEngine()
       const resolvedEngineSettings = this.applyCompatibilityLimits(
@@ -485,6 +512,7 @@ export class EngineSupervisor {
           await this.persistCompatibilityLimits(configuredEngineSettings)
         )
       )
+      signal.throwIfAborted()
       engineSettings = this.sqliteFallbackActive
         ? { ...resolvedEngineSettings, sqlite3Persistence: false }
         : resolvedEngineSettings
@@ -495,7 +523,7 @@ export class EngineSupervisor {
       const configuredProxy = structuredClone(this.settingsManager.getProxy())
       const resolvedProxy =
         await this.proxyBridge.resolveForDownload(configuredProxy)
-      if (this.stopping) return
+      signal.throwIfAborted()
       const defaultSaveDir = this.settingsManager.getApp().defaultSaveDir
       // Provider is wired by the shell (Task 8) before start() in production;
       // the { 0, 0 } (unlimited) fallback only fires in tests or if start()
@@ -509,7 +537,7 @@ export class EngineSupervisor {
         engineSettings.sqlite3Persistence === true
       const loadTextSession =
         !sqliteActive && (await this.configBuilder.hasSavedSession())
-      if (this.stopping) return
+      signal.throwIfAborted()
       log.debug(
         {
           rpcPort: engineSettings.rpcPort,
@@ -529,11 +557,13 @@ export class EngineSupervisor {
 
       // Step 3: Port check
       const portAvailable = await checkPort(engineSettings.rpcPort)
+      signal.throwIfAborted()
       if (!portAvailable) {
         const processInfo = await this.processManager.inspectPort(
           engineSettings.rpcPort,
           { binaryPath: this.binaryPath, args }
         )
+        signal.throwIfAborted()
         this.recordFailure(
           EngineFailureReason.PortInUse,
           `RPC port ${engineSettings.rpcPort} is already in use`
@@ -548,45 +578,49 @@ export class EngineSupervisor {
 
       // Repair known fork session identities only after the RPC ownership
       // check, and before the completed-task guard reads persisted run intent.
+      let entries = 0
       if (sqliteActive) {
         const recovery = await recoverAria2SessionIdentity(
           this.configBuilder.resolveSqliteDbPath(engineSettings),
-          () => !this.stopping && !this.processManager.isRunning(),
-          this.sessionRecoveryStore
+          () => !signal.aborted && !this.processManager.isRunning(),
+          this.sessionRecoveryStore,
+          (count) => {
+            entries = count
+          }
         )
         if (recovery)
           log.warn(recovery, 'recovered aria2 metadata task identities')
       }
 
       // Step 4: Spawn process (abort if stop() was called during earlier awaits)
-      if (this.stopping) return
+      signal.throwIfAborted()
       phase = 'spawn'
       const guardedStartup = await this.startupGuard?.prepare(args)
-      if (this.stopping) return
+      signal.throwIfAborted()
       const startArgs = guardedStartup?.args ?? args
       this.lastStartArgs = startArgs
+      const timingPath = this.configBuilder.startupTimingPath
+      const previousMs = timingPath ? await readStartupDuration(timingPath) : 0
+      signal.throwIfAborted()
+      const timeoutMs = startupTimeoutMs(entries, previousMs)
       await this.processManager.spawn(this.binaryPath, startArgs, processEnv)
 
       // Step 5: Connect RPC
-      if (this.stopping) {
-        await this.processManager.gracefulStop()
-        return
-      }
       phase = 'rpc'
-      await this.rpcClient.connect(engineSettings.rpcPort)
-      if (this.stopping) {
-        this.rpcClient.disconnect()
-        await this.processManager.gracefulStop()
-        return
-      }
+      signal.throwIfAborted()
+      const started = performance.now()
+      this.readyDeadline = started + timeoutMs + READY_GRACE_MS
+      await this.rpcClient.connect(engineSettings.rpcPort, {
+        timeoutMs,
+        signal,
+      })
+      signal.throwIfAborted()
+      const connectMs = Math.round(performance.now() - started)
+      log.info({ connectMs, timeoutMs, entries }, 'aria2 RPC connected')
       // Unlike best-effort maintenance, failure here must stop the paused
       // process. Otherwise a known completed GID can recreate deleted files.
-      await guardedStartup?.reconcile(() => this.stopping)
-      if (this.stopping) {
-        this.rpcClient.disconnect()
-        await this.processManager.gracefulStop()
-        return
-      }
+      await guardedStartup?.reconcile(() => signal.aborted)
+      signal.throwIfAborted()
       if (this.preReadyMaintenance) {
         try {
           await this.preReadyMaintenance()
@@ -595,17 +629,14 @@ export class EngineSupervisor {
           // the visibility/resume window but must not make aria2 unavailable.
           log.warn({ err: error }, 'pre-ready engine maintenance failed')
         }
-        if (this.stopping) {
-          this.rpcClient.disconnect()
-          await this.processManager.gracefulStop()
-          return
-        }
+        signal.throwIfAborted()
       }
       // Raw JSON-RPC clients commonly omit per-task options. Seed the global
       // template so their new HTTP/FTP tasks retain aria2's historical Motrix
       // resume behavior. Motrix-owned recovery still overrides `continue`
       // explicitly per task where safety requires it.
       await this.rpcClient.changeGlobalOption({ continue: 'true' })
+      signal.throwIfAborted()
       // Inspect only a sanitized compatibility decision. Raw global options
       // can contain passwords, custom headers and cookie paths and must never
       // be cached on the adapter or published to task composition.
@@ -624,25 +655,25 @@ export class EngineSupervisor {
       }
 
       // Step 6: Ready
-      if (this.stopping) {
-        this.rpcClient.disconnect()
-        await this.processManager.gracefulStop()
-        return
-      }
+      signal.throwIfAborted()
       // A save during startup persists immediately, but hot updates wait for
       // Ready. Re-read after each write in case another save raced the RPC.
       this.appliedConcurrency = engineSettings.maxConcurrentDownloads
       const reconcileConcurrency = async () => {
-        while (!this.stopping) {
+        while (!signal.aborted) {
           const limit = this.settingsManager.getEngine().maxConcurrentDownloads
           if (limit === this.appliedConcurrency) return
           await this.rpcClient.changeGlobalOption({
             [CONCURRENCY_OPTION]: String(limit),
           })
+          signal.throwIfAborted()
           this.appliedConcurrency = limit
         }
       }
       const publishReady = () => {
+        signal.throwIfAborted()
+        if (timingPath)
+          void saveStartupDuration(timingPath, previousMs, connectMs)
         this.adapter.setDirectResourceMetadataProfile?.(pendingMetadataProfile)
         this.setState(EngineState.Ready)
       }
@@ -658,6 +689,7 @@ export class EngineSupervisor {
               )
               const latestResolvedProxy =
                 await this.proxyBridge.resolveForDownload(latestConfiguredProxy)
+              signal.throwIfAborted()
               if (!sameProxyOptions(resolvedProxy, latestResolvedProxy)) {
                 await this.writeGlobalProxyOptions(latestResolvedProxy)
               }
@@ -665,12 +697,12 @@ export class EngineSupervisor {
               return latestResolvedProxy
             },
             publishReady,
-            () => !this.stopping
+            () => this.startup === startup && !this.stopping
           )
         if (!published) return
       } else {
         await reconcileConcurrency()
-        if (this.stopping) return
+        signal.throwIfAborted()
         this.appliedDownloadProxyPolicy?.commit(resolvedProxy)
         publishReady()
       }
@@ -680,7 +712,13 @@ export class EngineSupervisor {
       this.consecutiveFailures = 0
       this.startHealthCheck()
     } catch (err) {
-      this.lastError = err instanceof Error ? err.message : String(err)
+      if (this.stopping || this.startup !== startup) return
+      const exited = signal.aborted
+      if (exited) await this.processManager.drainStartupOutput?.()
+      if (this.stopping || this.startup !== startup) return
+      const failure = signal.reason ?? err
+      this.lastError =
+        failure instanceof Error ? failure.message : String(failure)
       const stderr = this.processManager.getRecentStderr?.() ?? ''
       // Preserve the startup identity failure instead of its later connection
       // refusal. Only capture the fixed diagnostic, never raw task options.
@@ -702,6 +740,7 @@ export class EngineSupervisor {
           this.suppressExitHandling = false
         }
       }
+      if (this.stopping || this.startup !== startup) return
       this.rpcClient.disconnect()
 
       if (
@@ -711,6 +750,7 @@ export class EngineSupervisor {
           `${this.lastError}\n${stderr}`
         ))
       ) {
+        if (this.stopping || this.startup !== startup) return
         this.setState(EngineState.Restarting)
         await this.doStart()
         return
@@ -719,7 +759,7 @@ export class EngineSupervisor {
       const reason =
         phase === 'probe'
           ? EngineFailureReason.BinaryUnavailable
-          : phase === 'spawn'
+          : phase === 'spawn' || exited
             ? EngineFailureReason.SpawnFailed
             : phase === 'rpc'
               ? EngineFailureReason.RpcUnavailable
@@ -738,6 +778,8 @@ export class EngineSupervisor {
         'start failed'
       )
       this.setState(EngineState.Failed)
+    } finally {
+      if (this.startup === startup) this.startup = null
     }
   }
 
@@ -1113,13 +1155,22 @@ export class EngineSupervisor {
    * the engine instead of hitting a not-yet-connected RPC socket. Always
    * removes its listener and clears its timer on settle.
    */
-  async waitUntilReady(timeoutMs: number): Promise<void> {
+  async waitUntilReady(timeoutMs?: number): Promise<void> {
     if (this.state === EngineState.Ready) return
+    if (this.state === EngineState.Failed || this.stopping) {
+      throw new AppError(ErrorCode.EngineTimeout, 'engine unavailable')
+    }
+    const started = performance.now()
     return new Promise<void>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout>
       const onState = (...args: unknown[]): void => {
         const next = args[0] as EngineState
-        if (next !== EngineState.Ready && next !== EngineState.Failed) return
+        if (
+          next !== EngineState.Ready &&
+          next !== EngineState.Failed &&
+          next !== EngineState.Stopped
+        )
+          return
         clearTimeout(timer)
         this.eventBus.off(Events.EngineStateChanged, onState)
         if (next === EngineState.Ready) {
@@ -1128,21 +1179,33 @@ export class EngineSupervisor {
           reject(
             new AppError(
               ErrorCode.EngineTimeout,
-              'engine entered failed state while waiting for ready'
+              'engine stopped or failed while waiting for ready'
             )
           )
         }
       }
-      timer = setTimeout(() => {
+      // Callers can arrive before the SQLite estimate or even before start().
+      // Re-evaluate the shared deadline when the original timer fires.
+      const checkDeadline = () => {
+        const deadline =
+          timeoutMs === undefined && this.state === EngineState.Starting
+            ? this.readyDeadline
+            : started + (timeoutMs ?? READY_GRACE_MS)
+        const remaining = deadline - performance.now()
+        if (remaining > 0) {
+          timer = setTimeout(checkDeadline, Math.ceil(remaining))
+          return
+        }
         this.eventBus.off(Events.EngineStateChanged, onState)
         reject(
           new AppError(
             ErrorCode.EngineTimeout,
-            `engine not ready within ${timeoutMs}ms`
+            `engine not ready within ${Math.round(deadline - started)}ms`
           )
         )
-      }, timeoutMs)
+      }
       this.eventBus.on(Events.EngineStateChanged, onState)
+      checkDeadline()
     })
   }
 

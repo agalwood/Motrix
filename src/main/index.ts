@@ -16,10 +16,7 @@ import { createDnsFallbackConsumer } from '@core/engine/aria2/dns-fallback'
 import { JsonRpcProtocol } from '@core/engine/aria2/json-rpc-protocol'
 import { PollingScheduler } from '@core/engine/aria2/polling-scheduler'
 import { WebSocketTransport } from '@core/engine/aria2/web-socket-transport'
-import {
-  ENGINE_READY_TIMEOUT_MS,
-  EngineSupervisor,
-} from '@core/engine/engine-supervisor'
+import { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { EventBus } from '@core/events/event-bus'
 import { locateFfmpeg } from '@core/ffmpeg/ffmpeg-locator'
 import {
@@ -2613,7 +2610,7 @@ async function initializeMainProcess(): Promise<void> {
       // the second wait, a submit racing restore() gets clobbered by its
       // clear() + orphan re-adopt (see mainProcessWork.waitForStartup()).
       waitForEngineReady: async () => {
-        await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+        await supervisor.waitUntilReady()
         await mainProcessWork.waitForStartup()
       },
       assertEngineReady: () => supervisor.assertReady(),

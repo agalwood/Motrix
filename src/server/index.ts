@@ -23,10 +23,7 @@ import { createDnsFallbackConsumer } from '@core/engine/aria2/dns-fallback'
 import { JsonRpcProtocol } from '@core/engine/aria2/json-rpc-protocol'
 import { PollingScheduler } from '@core/engine/aria2/polling-scheduler'
 import { WebSocketTransport } from '@core/engine/aria2/web-socket-transport'
-import {
-  ENGINE_READY_TIMEOUT_MS,
-  EngineSupervisor,
-} from '@core/engine/engine-supervisor'
+import { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { EventBus } from '@core/events/event-bus'
 import { pathExists } from '@core/fs/path-exists'
 import { GeoIPManager } from '@core/geoip/geo-ip-manager'
@@ -2098,8 +2095,7 @@ async function main() {
           taskIds: readonly string[],
           operation: () => Promise<T>
         ) => taskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
-        waitForEngineReady: () =>
-          supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS),
+        waitForEngineReady: () => supervisor.waitUntilReady(),
         assertEngineReady: () => supervisor.assertReady(),
         prepareSaveDir: (requested: string) =>
           downloadPathPolicy.prepareSaveDir(requested),
@@ -2271,8 +2267,7 @@ async function main() {
               taskInspectorActivityRuntime.recordTransition(input),
             runTaskMutation: (taskIds, operation) =>
               taskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
-            waitForReady: () =>
-              supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS),
+            waitForReady: () => supervisor.waitUntilReady(),
           })),
         // The web approval UI is a separate (Fastify) service; the operator points
         // device-code clients at it via MOTRIX_PUBLIC_URL. Unset → no URL printed.

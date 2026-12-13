@@ -563,7 +563,10 @@ describe('EngineSupervisor', () => {
         ['--conf-path=/tmp/aria2.conf'],
         undefined
       )
-      expect(rpcClient.connect).toHaveBeenCalledWith(16800)
+      expect(rpcClient.connect).toHaveBeenCalledWith(16800, {
+        timeoutMs: 30_000,
+        signal: expect.any(AbortSignal),
+      })
     })
 
     it('passes the prepared trust environment only to the aria2 process', async () => {
@@ -875,7 +878,8 @@ describe('EngineSupervisor', () => {
     expect(recoverSessionMock).toHaveBeenCalledWith(
       '/tmp/aria2.db',
       expect.any(Function),
-      undefined
+      undefined,
+      expect.any(Function)
     )
     expect(recoverSessionMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
       prepare.mock.invocationCallOrder[0]!
@@ -919,7 +923,8 @@ describe('EngineSupervisor', () => {
     expect(recoverSessionMock).toHaveBeenLastCalledWith(
       '/tmp/aria2.db',
       expect.any(Function),
-      store
+      store,
+      expect.any(Function)
     )
     expect(processManager.spawn).toHaveBeenCalledOnce()
     expect(supervisor.getState()).toBe(EngineState.Ready)
@@ -962,6 +967,103 @@ describe('EngineSupervisor', () => {
       await supervisor.start('/usr/bin/aria2c')
 
       expect(supervisor.getState()).toBe(EngineState.Failed)
+    })
+  })
+
+  describe('slow startup', () => {
+    it('lets a request submitted before startup follow the computed session deadline', async () => {
+      recoverSessionMock.mockImplementationOnce(
+        async (_path, _canRepair, _store, report) => {
+          report(5000)
+          return null
+        }
+      )
+      vi.mocked(rpcClient.connect).mockImplementationOnce(
+        async () => new Promise((resolve) => setTimeout(resolve, 95_000))
+      )
+      const waiting = supervisor.waitUntilReady()
+      const start = supervisor.start('/usr/bin/aria2c')
+      await vi.advanceTimersByTimeAsync(95_000)
+      await start
+      await expect(waiting).resolves.toBeUndefined()
+      expect(rpcClient.connect).toHaveBeenCalledWith(
+        16800,
+        expect.objectContaining({ timeoutMs: 130_000 })
+      )
+    })
+
+    it('aborts on early exit and waits for trailing SQLite diagnostics before retrying', async () => {
+      processManager.drainStartupOutput = vi.fn(async () => {
+        vi.mocked(processManager.getRecentStderr).mockReturnValue(
+          'SQLite error: database disk image is malformed'
+        )
+      })
+      vi.mocked(rpcClient.connect).mockImplementationOnce(
+        async (_port, options) => {
+          processManager.onExit?.(1, null)
+          options?.signal?.throwIfAborted()
+        }
+      )
+      await supervisor.start('/usr/bin/aria2c')
+      expect(configBuilder.quarantineSqliteDatabase).toHaveBeenCalledOnce()
+      expect(processManager.spawn).toHaveBeenCalledTimes(2)
+      expect(supervisor.getState()).toBe(EngineState.Ready)
+    })
+
+    it('observes exit before spawn returns and preserves the exit code', async () => {
+      vi.mocked(processManager.spawn).mockImplementationOnce(async () => {
+        vi.mocked(processManager.isRunning).mockReturnValue(false)
+        processManager.onExit?.(28, null)
+      })
+      await supervisor.start('/usr/bin/aria2c')
+      expect(rpcClient.connect).not.toHaveBeenCalled()
+      expect(supervisor.getLastError()).toContain('code 28')
+      expect(supervisor.getStatus().failure?.reason).toBe(
+        EngineFailureReason.SpawnFailed
+      )
+      await expect(supervisor.waitUntilReady()).rejects.toMatchObject({
+        code: ErrorCode.EngineTimeout,
+      })
+    })
+
+    it('discards a late preflight result after restart without spawning another child', async () => {
+      const probe = Promise.withResolvers<EngineFeatureReport>()
+      vi.mocked(processManager.probe).mockImplementationOnce(
+        () => probe.promise
+      )
+      const first = supervisor.start('/usr/bin/aria2c')
+      await supervisor.restart()
+      expect(supervisor.getState()).toBe(EngineState.Ready)
+      probe.resolve(FEATURE_REPORT)
+      await first
+      expect(processManager.spawn).toHaveBeenCalledOnce()
+      expect(rpcClient.connect).toHaveBeenCalledOnce()
+      expect(supervisor.getState()).toBe(EngineState.Ready)
+    })
+
+    it('cancels a pending connection during shutdown without reporting a crash', async () => {
+      const incident = vi.fn()
+      eventBus.on(Events.EngineFailureOccurred, incident)
+      vi.mocked(rpcClient.connect).mockImplementationOnce(
+        (_port, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () =>
+              reject(options.signal?.reason)
+            )
+          })
+      )
+      const boot = supervisor.start('/usr/bin/aria2c')
+      await vi.advanceTimersByTimeAsync(1)
+      expect(rpcClient.connect).toHaveBeenCalledOnce()
+      const waiting = expect(supervisor.waitUntilReady()).rejects.toMatchObject(
+        { code: ErrorCode.EngineTimeout }
+      )
+      await supervisor.stop()
+      await boot
+      await waiting
+      expect(incident).not.toHaveBeenCalled()
+      expect(supervisor.getState()).toBe(EngineState.Stopped)
+      expect(processManager.gracefulStop).toHaveBeenCalledOnce()
     })
   })
 

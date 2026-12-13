@@ -182,6 +182,23 @@ export class Aria2ProcessManager {
   private readonly probeRetryDelaysMs: readonly number[]
   private recentStderr = ''
   private outputGeneration = 0
+  private outputClosed = Promise.resolve()
+
+  // Exit may precede the final stderr chunk. A descendant holding a pipe
+  // open must not stall failure reporting indefinitely.
+  async drainStartupOutput(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        this.outputClosed,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 250)
+        }),
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 
   onExit: ((code: number | null, signal: string | null) => void) | null = null
   onError: ((err: Error) => void) | null = null
@@ -287,14 +304,6 @@ export class Aria2ProcessManager {
       'aria2 process spawned'
     )
 
-    if (child.pid) {
-      await this.writeOwnershipRecord(child.pid, binaryPath, args).catch(
-        (err) => {
-          log.warn({ err }, 'failed to persist aria2 ownership record')
-        }
-      )
-    }
-
     for (const stream of ['stdout', 'stderr'] as const) {
       const output = new Aria2ProcessOutput(
         stream,
@@ -318,7 +327,11 @@ export class Aria2ProcessManager {
       child.on('close', () => output.end())
     }
 
+    this.outputClosed = new Promise((resolve) => {
+      child.on('close', () => resolve())
+    })
     child.on('exit', (code, signal) => {
+      if (this.process !== child) return
       log.info({ code, signal }, 'aria2 process exited')
       this.running = false
       this.process = null
@@ -327,12 +340,23 @@ export class Aria2ProcessManager {
     })
 
     child.on('error', (err) => {
+      if (this.process !== child) return
       log.error({ err: redactSpawnError(err, args) }, 'aria2 process error')
       this.running = false
       this.process = null
       if (child.pid) void this.clearOwnershipRecord(child.pid)
       this.onError?.(err)
     })
+
+    // Install all lifecycle and pipe listeners before the first await.
+    if (child.pid) {
+      await this.writeOwnershipRecord(child.pid, binaryPath, args).catch(
+        (err) => {
+          log.warn({ err }, 'failed to persist aria2 ownership record')
+        }
+      )
+      if (this.process !== child) await this.clearOwnershipRecord(child.pid)
+    }
   }
 
   gracefulStop(timeoutMs = 5000): Promise<void> {
