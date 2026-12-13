@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { AppError, ErrorCode } from '@shared/errors'
 import { magnetResolutionSchema } from '@shared/schemas/magnet-resolution'
 import { torrentManifestResponseSchema } from '@shared/schemas/torrent-manifest'
@@ -67,6 +68,20 @@ export class TaijiRpcClient extends Aria2RpcClient {
     previous: readonly string[],
     next: readonly string[]
   ): Promise<void> {
+    // A successful pause may still be draining the HTTP driver. The
+    // optimistic UI reports paused immediately, but editing the mirror
+    // before the native confirmation can persist a running row on restart.
+    const pause = this.pauseState.getPendingPause(gid)
+    while (pause && pause.confirmedBy === undefined) {
+      await this.tellStatus(gid, ['status'])
+      if (pause.confirmedBy === undefined) await delay(50)
+      if (this.pauseState.getPendingPause(gid) !== pause)
+        throw new AppError(
+          ErrorCode.EngineProtocolError,
+          'task.sources.changed'
+        )
+    }
+
     try {
       const counts = z
         .tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])

@@ -58,7 +58,7 @@ export class Aria2RpcClient {
   }
 
   private notificationHandlers = new Map<string, Set<EventHandler>>()
-  private pauseState = new Aria2PauseState()
+  protected readonly pauseState = new Aria2PauseState()
   private requestSequence = 0
   private metadataListeners = new Set<(gid?: string) => void>()
 

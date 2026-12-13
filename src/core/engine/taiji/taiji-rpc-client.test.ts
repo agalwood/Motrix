@@ -30,6 +30,39 @@ function fixture() {
 }
 
 describe('native taiji RPC boundary', () => {
+  it('waits for a native pause before writing the source ledger', async () => {
+    const { rpc, protocol } = fixture()
+    await rpc.pause('gid')
+    protocol.call
+      .mockResolvedValueOnce({ status: 'active' })
+      .mockResolvedValueOnce({ status: 'active' })
+      .mockResolvedValueOnce({ status: 'paused' })
+      .mockResolvedValueOnce([1, 1])
+    expect((await rpc.tellStatus('gid')).status).toBe('paused')
+    await rpc.replaceUris('gid', ['old'], ['new'])
+    expect(protocol.call.mock.calls.map(([method]) => method)).toEqual([
+      'taiji.pause',
+      'taiji.tellStatus',
+      'taiji.tellStatus',
+      'taiji.tellStatus',
+      'taiji.changeUri',
+    ])
+  })
+
+  it('abandons source replacement if the accepted pause was superseded', async () => {
+    const { rpc, protocol } = fixture()
+    await rpc.pause('gid')
+    const pending = Promise.withResolvers<{ status: string }>()
+    protocol.call.mockImplementationOnce(() => pending.promise)
+    const edit = rpc.replaceUris('gid', ['old'], ['new'])
+    await rpc.unpause('gid')
+    pending.resolve({ status: 'paused' })
+    await expect(edit).rejects.toThrow('task.sources.changed')
+    expect(
+      protocol.call.mock.calls.some(([method]) => method === 'taiji.changeUri')
+    ).toBe(false)
+  })
+
   it.each([
     [
       'video-only',
