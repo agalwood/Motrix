@@ -137,20 +137,22 @@ export async function verifyFlatpakPackaging(root = REPO_ROOT) {
     'engine.lock.json must carry tag and version'
   )
 
-  // Every taiji version literal in the packaging inputs must equal the
-  // engine lock's version: the manifest builds the engine from source and
-  // the workflow smoke-asserts its --version output, so any spot left
-  // behind after a lock bump ships (or green-lights) the previous engine.
-  for (const [label, text] of [
-    ['flatpak/app.motrix.native.yml', manifestSource],
-    ['.github/workflows/flatpak.yml', workflow],
-  ]) {
-    for (const token of text.match(/\d+\.\d+\.\d+-motrix\.\d+/g) ?? []) {
-      invariant(
-        token === engineLock.version,
-        `${label} pins taiji ${token} but engine.lock.json ships ` +
-          `${engineLock.version} — bump every packaging target together`
-      )
+  // The manifest pins source by commit. Verify the installed executable
+  // against the matching native version as well as the locked source.
+  invariant(
+    engineLock.tag === `v${engineLock.version}` &&
+      workflow.includes(`grep -qxF "taiji taiji/${engineLock.version}"`),
+    `Flatpak must verify the locked taiji version ${engineLock.version}`
+  )
+  for (const text of [manifestSource, workflow]) {
+    invariant(
+      !/\d+\.\d+\.\d+-motrix\.\d+/.test(text),
+      'Flatpak packaging still references an aria2 fork version'
+    )
+    for (const [, version] of text.matchAll(
+      /\btaiji\/(\d+\.\d+\.\d+[\w.+-]*)/g
+    )) {
+      invariant(version === engineLock.version, 'Flatpak taiji version drifted')
     }
   }
 

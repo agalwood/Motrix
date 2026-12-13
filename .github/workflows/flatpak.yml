@@ -311,7 +311,7 @@ jobs:
                 -path "*/native-messaging-hosts/*" \
               \) -print -quit)"
               output="$("$taiji" --version)"
-              printf "%s\n" "$output" | grep -qF "taiji/0.2.0"
+              printf "%s\n" "$output" | grep -qxF "taiji taiji/0.9.4"
               test -s "/app/motrix/resources/extra/linux/$MOTRIX_EXPECTED_ARCH/taiji-licenses.txt"
             '
           broker_hex="$(
