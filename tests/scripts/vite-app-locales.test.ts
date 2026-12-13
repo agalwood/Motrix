@@ -21,6 +21,7 @@ describe('desktop main locale projection', () => {
       const result = JSON.parse(transform(source, path.join(root, file))!.code)
       expect(result.operatorAdmin).toBeUndefined()
       expect(result.operatorToken).toBeUndefined()
+      expect(result.settings.advanced.persistence).toBeUndefined()
       expect(result.settings.integration.browser).toBeUndefined()
       expect(result.task.add.duplicate).toBeUndefined()
       expect(result.task.storage).toEqual({
@@ -31,6 +32,7 @@ describe('desktop main locale projection', () => {
       delete original.operatorAdmin
       delete original.operatorToken
       original.createTorrent = { menuLabel: original.createTorrent.menuLabel }
+      delete original.settings.advanced.persistence
       delete original.settings.integration.browser
       delete original.task.add.duplicate
       original.task.storage = {
@@ -60,6 +62,7 @@ describe('desktop main locale projection', () => {
     const original = JSON.parse(source)
     delete original.operatorAdmin
     expect(projected).toEqual(original)
+    expect(projected.settings.advanced.persistence.managedByTaiji).toBeTruthy()
     expect(projected.createTorrent.seedAfter).toBeTruthy()
     expect(projected.operatorToken).toEqual(original.operatorToken)
   })

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Aria2RpcClient } from './aria2-rpc-client'
-import type { JsonRpcProtocol } from './json-rpc-protocol'
+import { JsonRpcProtocol } from './json-rpc-protocol'
 import type { WebSocketTransport } from './web-socket-transport'
 
 // ─── Fake JsonRpcProtocol ────────────────────────────────────
@@ -79,6 +79,109 @@ describe('Aria2RpcClient', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  describe('startup deadline', () => {
+    const refused = Object.assign(new Error('refused'), {
+      code: 'ECONNREFUSED',
+    })
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    it('connects on the first successful attempt after a slow session restore', async () => {
+      const readyAt = performance.now() + 5200
+      fakeTransport.connect.mockImplementation(async () => {
+        if (performance.now() < readyAt) throw refused
+      })
+      const pending = client.connect(16800)
+      await vi.advanceTimersByTimeAsync(5500)
+      await pending
+      expect(fakeTransport.connect).toHaveBeenCalledTimes(12)
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('charges the handshake and final partial retry interval to one budget', async () => {
+      fakeTransport.connect.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150))
+        throw refused
+      })
+      const result = expect(
+        client.connect(16800, { timeoutMs: 900 })
+      ).rejects.toThrow('900ms')
+      await vi.advanceTimersByTimeAsync(900)
+      await result
+      expect(fakeTransport.connect).toHaveBeenCalledTimes(2)
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('cancels the retry delay on disconnect and never reconnects a stopped engine', async () => {
+      fakeTransport.connect.mockRejectedValue(refused)
+      const result = expect(client.connect(16800)).rejects.toThrow('cancelled')
+      await vi.advanceTimersByTimeAsync(50)
+      client.disconnect()
+      await result
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(fakeTransport.connect).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('keeps the session bootstrap budget after upgrade, then restores normal call timeouts', async () => {
+      const transport = fakeTransport as unknown as WebSocketTransport
+      const protocol = new JsonRpcProtocol(transport, { timeoutMs: 100 })
+      const rpc = new Aria2RpcClient(transport, protocol, 'secret')
+      const controller = new AbortController()
+      await rpc.connect(16800, { timeoutMs: 30_000, signal: controller.signal })
+      const version = rpc.getVersion()
+      await vi.advanceTimersByTimeAsync(12_000)
+      const request = JSON.parse(fakeTransport.send.mock.calls[0][0])
+      const receive = fakeTransport.onMessage.mock.calls[0][0]
+      receive(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: request.id,
+          result: { version: 'taiji/0.9.3' },
+        })
+      )
+      await expect(version).resolves.toMatchObject({ version: 'taiji/0.9.3' })
+      rpc.finishStartup()
+      const normal = expect(rpc.getVersion()).rejects.toThrow('100ms')
+      controller.abort()
+      await vi.advanceTimersByTimeAsync(100)
+      await normal
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('cancels in-flight startup RPCs on process exit and ignores late replies', async () => {
+      const transport = fakeTransport as unknown as WebSocketTransport
+      const rpc = new Aria2RpcClient(
+        transport,
+        new JsonRpcProtocol(transport),
+        'secret'
+      )
+      const controller = new AbortController()
+      await rpc.connect(16800, { signal: controller.signal })
+      const status = expect(rpc.getVersion()).rejects.toThrow('process exited')
+      const options = expect(rpc.getGlobalOption()).rejects.toThrow(
+        'process exited'
+      )
+      controller.abort(new Error('process exited'))
+      await Promise.all([status, options])
+      fakeTransport.onMessage.mock.calls[0][0](
+        JSON.stringify({ id: '1', result: 'stale' })
+      )
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('does not retry a rejected protocol upgrade', async () => {
+      fakeTransport.connect.mockRejectedValue(
+        new Error('Unexpected server response: 403')
+      )
+      await expect(client.connect(16800)).rejects.toThrow('403')
+      expect(fakeTransport.connect).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(0)
+    })
   })
 
   it('invalidates metadata after successful single and batch option edits, and on reconnect', async () => {
@@ -424,7 +527,8 @@ describe('Aria2RpcClient', () => {
       await client.connect(16800)
 
       expect(fakeTransport.connect).toHaveBeenCalledWith(
-        'ws://127.0.0.1:16800/jsonrpc'
+        'ws://127.0.0.1:16800/jsonrpc',
+        expect.any(AbortSignal)
       )
     })
 

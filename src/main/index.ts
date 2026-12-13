@@ -14,10 +14,7 @@ import {
 import { translateRawToTask } from '@core/engine/aria2/translate'
 import type { Aria2TaskStatus } from '@core/engine/aria2/types'
 import { WebSocketTransport } from '@core/engine/aria2/web-socket-transport'
-import {
-  ENGINE_READY_TIMEOUT_MS,
-  EngineSupervisor,
-} from '@core/engine/engine-supervisor'
+import { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { TaijiAdapter } from '@core/engine/taiji/taiji-adapter'
 import { TaijiConfigBuilder } from '@core/engine/taiji/taiji-config-builder'
 import { TaijiNatBridge } from '@core/engine/taiji/taiji-nat-bridge'
@@ -40,10 +37,7 @@ import {
 import { LegacyBtActivationService } from '@core/legacy-import/bt-activation-service'
 import { LegacyHttpActivationService } from '@core/legacy-import/http-activation-service'
 import { LegacyImportService } from '@core/legacy-import/import-service'
-import {
-  getLegacyQuarantinedGids,
-  hasLegacyImport,
-} from '@core/legacy-import/legacy-task-policy'
+import { hasLegacyImport } from '@core/legacy-import/legacy-task-policy'
 import { newTaskId } from '@core/lib/ids'
 import { getLogger } from '@core/logger'
 import { registerEngineCompatibilitySubscriber } from '@core/notifications/engine-compatibility-subscriber'
@@ -82,6 +76,7 @@ import {
 import type { DurableFinalizeRuntime } from '@core/session/durable-finalize-runtime'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { SessionManager } from '@core/session/session-manager'
+import { createStartupTaskReader } from '@core/session/startup-task-index'
 import { SettingsManager } from '@core/settings/settings-manager'
 import { SpeedLimitController } from '@core/speed-limit/speed-limit-controller'
 import {
@@ -2442,13 +2437,8 @@ async function initializeMainProcess(): Promise<void> {
 
   supervisor.setStartupGuard(
     new TaijiStartupGuard({
-      completedGids: () => sessionManager.getCompletedDirectEngineTaskIds(),
-      heldGids: () =>
-        new Set(
-          motrixDb
-            .getAllTasks()
-            .flatMap((pair) => [...getLegacyQuarantinedGids(pair)])
-        ),
+      createTaskReader: () => createStartupTaskReader(motrixDb),
+      countPending: () => motrixDb.countPendingEngineTasks(),
       rpc: rpcClient,
       removeResult: (gid) => adapter.removeDownloadResult(gid),
     })
@@ -2881,7 +2871,7 @@ async function initializeMainProcess(): Promise<void> {
       // the second wait, a submit racing restore() gets clobbered by its
       // clear() + orphan re-adopt (see mainProcessWork.waitForStartup()).
       waitForEngineReady: async () => {
-        await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+        await supervisor.waitUntilReady()
         await mainProcessWork.waitForStartup()
       },
       assertEngineReady: () => supervisor.assertReady(),

@@ -1,3 +1,7 @@
+import { isDeepStrictEqual } from 'node:util'
+import { getLogger } from '@core/logger'
+import type { TaskWithInstances } from '@core/session/motrix-database'
+import type { StartupTaskIndex } from '@core/session/startup-task-index'
 import { z } from 'zod'
 import { isNotFoundError } from '../aria2/error-utils'
 import type {
@@ -6,6 +10,9 @@ import type {
 } from '../engine-startup-guard'
 import type { TaijiRpcClient } from './taiji-rpc-client'
 
+const log = getLogger('taiji-startup')
+const AUTHORIZATION_CONCURRENCY = 4
+const RELEASE_BATCH_SIZE = 1000
 const startupTasks = z.array(
   z.tuple([z.string().regex(/^[0-9a-f]{16}$/), z.boolean()])
 )
@@ -14,9 +21,12 @@ const startupTasks = z.array(
 export class TaijiStartupGuard implements EngineStartupGuard {
   constructor(
     private readonly deps: {
-      completedGids: () => ReadonlySet<string>
-      heldGids?: () => ReadonlySet<string>
-      authorizeResume?: (gid: string) => Promise<boolean>
+      createTaskReader: () => () => StartupTaskIndex
+      countPending?: () => number
+      authorizeResume?: (
+        gid: string,
+        owner: TaskWithInstances | undefined
+      ) => Promise<boolean>
       rpc: Pick<
         TaijiRpcClient,
         | 'getGlobalOption'
@@ -75,59 +85,101 @@ export class TaijiStartupGuard implements EngineStartupGuard {
     return undefined
   }
 
+  // Only disposal is serial. The durable state may change while we await
+  // the daemon, so check it again before each destructive operation.
+  private async discard(
+    gid: string,
+    sessionId: string | undefined,
+    read: () => StartupTaskIndex,
+    isStopping: () => boolean
+  ) {
+    if (sessionId) {
+      await this.deps.rpc.discardStartupTask(sessionId, gid)
+      return
+    }
+    let state: string | undefined
+    try {
+      state = (await this.deps.rpc.tellStatus(gid)).status
+    } catch (error) {
+      if (!isNotFoundError(error)) throw error
+    }
+    if (isStopping()) return
+    const current = read()
+    if (current.held.has(gid) || !current.completed.has(gid)) return
+    if (state && !['complete', 'error', 'removed'].includes(state))
+      await this.deps.rpc.forceRemove(gid)
+    if (isStopping()) return
+    const latest = read()
+    if (latest.held.has(gid) || !latest.completed.has(gid)) return
+    await this.deps.removeResult(gid)
+  }
+
   async prepare(args: readonly string[]): Promise<PreparedEngineStartup> {
     return {
       args: [...args],
+      pendingTasks: this.deps.countPending?.(),
       reconcile: async (isStopping) => {
+        const start = performance.now()
         const listing = await this.readStartupTasks(isStopping)
         if (!listing || isStopping()) return
+        const listed = performance.now()
         const { tasks, sessionId } = listing
+        if (!tasks.length) return
+        const read = this.deps.createTaskReader()
+        let policy = read()
         const release: string[] = []
         for (const [gid, resume] of tasks) {
           if (isStopping()) return
-          if (this.deps.heldGids?.().has(gid)) continue
-          if (this.deps.completedGids().has(gid)) {
-            if (sessionId) {
-              await this.deps.rpc.discardStartupTask(sessionId, gid)
-              continue
-            }
-            let state: string | undefined
-            try {
-              state = (await this.deps.rpc.tellStatus(gid)).status
-            } catch (error) {
-              if (!isNotFoundError(error)) throw error
-            }
+          if (policy.held.has(gid)) continue
+          if (policy.completed.has(gid)) {
+            await this.discard(gid, sessionId, read, isStopping)
             if (isStopping()) return
-            if (
-              this.deps.heldGids?.().has(gid) ||
-              !this.deps.completedGids().has(gid)
-            )
-              continue
-            if (state && !['complete', 'error', 'removed'].includes(state))
-              await this.deps.rpc.forceRemove(gid)
-            if (isStopping()) return
-            if (!this.deps.heldGids?.().has(gid))
-              await this.deps.removeResult(gid)
-          } else if (
-            resume &&
-            (!this.deps.authorizeResume ||
-              (await this.deps.authorizeResume(gid)))
-          ) {
-            release.push(gid)
-          }
+            policy = read()
+          } else if (resume) release.push(gid)
         }
-        if (isStopping()) return
-        // Release only after every required cleanup succeeds. Holdings do not
-        // rewrite persisted run intent, so a crash during reconciliation is retryable.
-        for (let offset = 0; offset < release.length; offset += 1000) {
+        const cleaned = performance.now()
+        // Keep the hold until every mandatory cleanup has succeeded. NAS
+        // checks are independent, but release order must match the inventory.
+        const authorize = this.deps.authorizeResume
+        let released = 0
+        for (
+          let offset = 0;
+          offset < release.length;
+          offset += RELEASE_BATCH_SIZE
+        ) {
           if (isStopping()) return
-          const current = release
-            .slice(offset, offset + 1000)
+          const before = read()
+          const batch = release
+            .slice(offset, offset + RELEASE_BATCH_SIZE)
             .filter(
-              (gid) =>
-                !this.deps.completedGids().has(gid) &&
-                !this.deps.heldGids?.().has(gid)
+              (gid) => !before.completed.has(gid) && !before.held.has(gid)
             )
+          const approved: string[] = []
+          if (authorize) {
+            for (let i = 0; i < batch.length; i += AUTHORIZATION_CONCURRENCY) {
+              if (isStopping()) return
+              const group = batch.slice(i, i + AUTHORIZATION_CONCURRENCY)
+              const allowed = await Promise.all(
+                group.map((gid) =>
+                  authorize(gid, before.owners.get(gid) ?? undefined)
+                )
+              )
+              for (const [index, gid] of group.entries())
+                if (allowed[index]) approved.push(gid)
+            }
+          }
+          if (isStopping()) return
+          const latest = read()
+          const current = (authorize ? approved : batch).filter(
+            (gid) =>
+              !latest.completed.has(gid) &&
+              !latest.held.has(gid) &&
+              (before === latest ||
+                isDeepStrictEqual(
+                  before.owners.get(gid),
+                  latest.owners.get(gid)
+                ))
+          )
           if (sessionId) {
             if (current.length)
               await this.deps.rpc.releaseStartupTasks(sessionId, current)
@@ -136,7 +188,18 @@ export class TaijiStartupGuard implements EngineStartupGuard {
               'motrix-release-startup': JSON.stringify(current),
             })
           }
+          released += current.length
         }
+        log.info(
+          {
+            tasks: tasks.length,
+            released,
+            inventoryMs: Math.round(listed - start),
+            cleanupMs: Math.round(cleaned - listed),
+            authorizationMs: Math.round(performance.now() - cleaned),
+          },
+          'Taiji startup reconciliation complete'
+        )
       },
     }
   }

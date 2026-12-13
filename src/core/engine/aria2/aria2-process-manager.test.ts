@@ -418,6 +418,24 @@ describe('Aria2ProcessManager', () => {
       expect(manager.getRecentStderr()).toBe('new process error\n')
     })
 
+    it('collects a fast child exit and final diagnostics even before spawn resolves', async () => {
+      const child = createMockChildProcess()
+      mockSpawnFn.mockReturnValue(child)
+      const onExit = vi.fn()
+      manager.onExit = onExit
+      const spawning = manager.spawn('/usr/bin/aria2c', [])
+      child._emit('exit', 28, null)
+      const drained = manager.drainStartupOutput()
+      child.stderr.on.mock.calls[0][1](
+        Buffer.from('GID 283f007637e2399d is not unique.')
+      )
+      child._emit('close', 28, null)
+      await Promise.all([spawning, drained])
+      expect(onExit).toHaveBeenCalledWith(28, null)
+      expect(manager.getRecentStderr()).toContain('is not unique.')
+      expect(manager.isRunning()).toBe(false)
+    })
+
     it('calls onExit when process exits', async () => {
       const mockChild = createMockChildProcess()
       mockSpawnFn.mockReturnValue(mockChild)

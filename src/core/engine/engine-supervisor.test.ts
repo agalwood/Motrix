@@ -113,6 +113,7 @@ function createMockProcessManager(): Aria2ProcessManager {
     isRunning: vi.fn(() => true),
     getPid: vi.fn(() => 12345),
     getRecentStderr: vi.fn(() => ''),
+    drainStartupOutput: vi.fn().mockResolvedValue(undefined),
     inspectPort: vi.fn().mockResolvedValue(null),
     forceTerminateVerified: vi.fn().mockResolvedValue(undefined),
     onExit: null,
@@ -132,6 +133,7 @@ function createMockRpcClient(): Aria2RpcClient {
     setSecret: vi.fn(),
     connect: vi.fn().mockResolvedValue(undefined),
     disconnect: vi.fn(),
+    finishStartup: vi.fn(),
     isConnected: vi.fn(() => true),
     getConnectionStatus: vi.fn(() => ({
       transport: 'websocket',
@@ -542,7 +544,10 @@ describe('EngineSupervisor', () => {
         ['--conf-path=/tmp/aria2.conf'],
         undefined
       )
-      expect(rpcClient.connect).toHaveBeenCalledWith(16800)
+      expect(rpcClient.connect).toHaveBeenCalledWith(16800, {
+        timeoutMs: 30_000,
+        signal: expect.any(AbortSignal),
+      })
     })
 
     it('passes the prepared trust environment only to the aria2 process', async () => {
@@ -651,6 +656,109 @@ describe('EngineSupervisor', () => {
       await supervisor.start('/usr/bin/aria2c')
 
       expect(supervisor.getState()).toBe(EngineState.Failed)
+    })
+  })
+
+  describe('slow startup', () => {
+    it('lets a request submitted before startup follow the computed session deadline', async () => {
+      supervisor.setStartupGuard({
+        prepare: async (args) => ({
+          args: [...args],
+          pendingTasks: 5000,
+          reconcile: async () => {},
+        }),
+      })
+      vi.mocked(rpcClient.connect).mockImplementationOnce(
+        async () => new Promise((resolve) => setTimeout(resolve, 95_000))
+      )
+      const waiting = supervisor.waitUntilReady()
+      const start = supervisor.start('/usr/bin/aria2c')
+      await vi.advanceTimersByTimeAsync(95_000)
+      await start
+      await expect(waiting).resolves.toBeUndefined()
+      expect(rpcClient.connect).toHaveBeenCalledWith(
+        16800,
+        expect.objectContaining({ timeoutMs: 130_000 })
+      )
+    })
+
+    it('bounds a stalled host authorization and fences its late completion', async () => {
+      const gate = Promise.withResolvers<void>()
+      let released = false
+      supervisor.setStartupGuard({
+        prepare: async (args) => ({
+          args: [...args],
+          reconcile: async (stopped) => {
+            await gate.promise
+            if (!stopped()) released = true
+          },
+        }),
+      })
+      const start = supervisor.start('/usr/bin/taiji')
+      await vi.advanceTimersByTimeAsync(30_001)
+      await start
+      expect(supervisor.getState()).toBe(EngineState.Failed)
+      expect(supervisor.getLastError()).toContain('30000ms')
+      expect(processManager.gracefulStop).toHaveBeenCalledOnce()
+      gate.resolve()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(released).toBe(false)
+    })
+
+    it('observes exit before spawn returns and preserves the exit code', async () => {
+      vi.mocked(processManager.spawn).mockImplementationOnce(async () => {
+        vi.mocked(processManager.isRunning).mockReturnValue(false)
+        processManager.onExit?.(28, null)
+      })
+      await supervisor.start('/usr/bin/aria2c')
+      expect(rpcClient.connect).not.toHaveBeenCalled()
+      expect(supervisor.getLastError()).toContain('code 28')
+      expect(supervisor.getStatus().failure?.reason).toBe(
+        EngineFailureReason.SpawnFailed
+      )
+      await expect(supervisor.waitUntilReady()).rejects.toMatchObject({
+        code: ErrorCode.EngineTimeout,
+      })
+    })
+
+    it('discards a late preflight result after restart without spawning another child', async () => {
+      const probe = Promise.withResolvers<EngineFeatureReport>()
+      vi.mocked(processManager.probe).mockImplementationOnce(
+        () => probe.promise
+      )
+      const first = supervisor.start('/usr/bin/aria2c')
+      await supervisor.restart()
+      expect(supervisor.getState()).toBe(EngineState.Ready)
+      probe.resolve(FEATURE_REPORT)
+      await first
+      expect(processManager.spawn).toHaveBeenCalledOnce()
+      expect(rpcClient.connect).toHaveBeenCalledOnce()
+      expect(supervisor.getState()).toBe(EngineState.Ready)
+    })
+
+    it('cancels a pending connection during shutdown without reporting a crash', async () => {
+      const incident = vi.fn()
+      eventBus.on(Events.EngineFailureOccurred, incident)
+      vi.mocked(rpcClient.connect).mockImplementationOnce(
+        (_port, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () =>
+              reject(options.signal?.reason)
+            )
+          })
+      )
+      const boot = supervisor.start('/usr/bin/aria2c')
+      await vi.advanceTimersByTimeAsync(1)
+      expect(rpcClient.connect).toHaveBeenCalledOnce()
+      const waiting = expect(supervisor.waitUntilReady()).rejects.toMatchObject(
+        { code: ErrorCode.EngineTimeout }
+      )
+      await supervisor.stop()
+      await boot
+      await waiting
+      expect(incident).not.toHaveBeenCalled()
+      expect(supervisor.getState()).toBe(EngineState.Stopped)
+      expect(processManager.gracefulStop).toHaveBeenCalledOnce()
     })
   })
 

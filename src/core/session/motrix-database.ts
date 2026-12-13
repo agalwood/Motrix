@@ -665,6 +665,15 @@ export class MotrixDatabase {
     tx(payloads)
   }
 
+  countPendingEngineTasks(): number {
+    return this.db
+      .prepare(
+        'SELECT count(*) FROM task_instances WHERE gid IS NOT NULL AND status NOT IN (?, ?)'
+      )
+      .pluck()
+      .get(TaskStatus.Completed, TaskStatus.Error) as number
+  }
+
   getAllTasks(): TaskWithInstances[] {
     const taskRows = this.stmtGetAllTasks.all() as RawTaskRow[]
     if (taskRows.length === 0) return []

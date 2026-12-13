@@ -115,6 +115,7 @@ import type {
   TaskWithInstances,
   TerminalHookCommitInput,
 } from './motrix-database'
+import { indexStartupTasks } from './startup-task-index'
 
 const log = getLogger('SessionManager')
 
@@ -764,14 +765,7 @@ export class SessionManager {
   }
 
   getCompletedDirectEngineTaskIds(): ReadonlySet<string> {
-    const result = new Set<string>()
-    for (const pair of this.db.getAllTasks()) {
-      if (pair.task.aggStatus !== TaskStatus.Completed) continue
-      const task = taskRowToDownloadTask(pair.task, pair.instances)
-      if (isCompletedDirectOutput(task) && task.engineTaskId)
-        result.add(task.engineTaskId)
-    }
-    return result
+    return indexStartupTasks(this.db.getAllTasks()).completed
   }
 
   /** Bind the same pre-spawn recovery policy in both application hosts. */

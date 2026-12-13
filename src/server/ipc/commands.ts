@@ -1,7 +1,6 @@
 import type { Aria2RpcClient } from '@core/engine/aria2/aria2-rpc-client'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
-import { ENGINE_READY_TIMEOUT_MS } from '@core/engine/engine-supervisor'
 import type { EventBus } from '@core/events/event-bus'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createUpdateGeoIPDatabaseHandler } from '@core/geoip/update-geo-ip-database'
@@ -314,8 +313,7 @@ export function buildServerCommandHandlers(
         })
       ),
     runTaskMutation,
-    waitForEngineReady: () =>
-      supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS),
+    waitForEngineReady: () => supervisor.waitUntilReady(),
     assertEngineReady: () => supervisor.assertReady(),
     prepareSaveDir: (requested: string) =>
       downloadPathPolicy.prepareSaveDir(requested),
@@ -738,7 +736,7 @@ export function buildServerCommandHandlers(
     // action from the web renderer. Same handlers as desktop.
     [Commands.ChangeBtStorage]: async (rawPayload: unknown) => {
       const request = btStorageRequestSchema.parse(rawPayload)
-      await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+      await supervisor.waitUntilReady()
       return btStorage ? btStorage.run(request) : { error: 'unavailable' }
     },
     [Commands.CancelBtStorage]: async (taskId: unknown) => {

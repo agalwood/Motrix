@@ -23,10 +23,7 @@ import {
 import { translateRawToTask } from '@core/engine/aria2/translate'
 import type { Aria2TaskStatus } from '@core/engine/aria2/types'
 import { WebSocketTransport } from '@core/engine/aria2/web-socket-transport'
-import {
-  ENGINE_READY_TIMEOUT_MS,
-  EngineSupervisor,
-} from '@core/engine/engine-supervisor'
+import { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { TaijiAdapter } from '@core/engine/taiji/taiji-adapter'
 import { TaijiConfigBuilder } from '@core/engine/taiji/taiji-config-builder'
 import { TaijiNatBridge } from '@core/engine/taiji/taiji-nat-bridge'
@@ -46,10 +43,7 @@ import {
   TaskInspectorActivityStore,
   taskInspectorActivityEnvironment,
 } from '@core/inspector-activity'
-import {
-  getLegacyQuarantinedGids,
-  hasLegacyImport,
-} from '@core/legacy-import/legacy-task-policy'
+import { hasLegacyImport } from '@core/legacy-import/legacy-task-policy'
 import { newTaskId } from '@core/lib/ids'
 import { getLogger, initLogger } from '@core/logger'
 import { registerEngineCompatibilitySubscriber } from '@core/notifications/engine-compatibility-subscriber'
@@ -79,6 +73,7 @@ import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-p
 import { ProxyBridgeManager } from '@core/proxy/proxy-bridge-manager'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { SessionManager } from '@core/session/session-manager'
+import { createStartupTaskReader } from '@core/session/startup-task-index'
 import { SettingsManager } from '@core/settings/settings-manager'
 import { SpeedLimitController } from '@core/speed-limit/speed-limit-controller'
 import {
@@ -902,16 +897,6 @@ async function main() {
         access: nasTaskAccess,
         policy: downloadPathPolicy,
         tempDir: runtimeDirectories.tempDir,
-        getTask: (gid) => {
-          const owners = db
-            .getAllTasks()
-            .filter((pair) =>
-              pair.instances.some((instance) => instance.gid === gid)
-            )
-          return owners.length === 1
-            ? taskRowToDownloadTask(owners[0].task, owners[0].instances)
-            : undefined
-        },
         getEnginePaths: async (gid) => {
           const state = await rpcClient.tellStatus(gid, ['dir', 'files'])
           return {
@@ -927,16 +912,19 @@ async function main() {
     )
   supervisor.setStartupGuard(
     new TaijiStartupGuard({
-      completedGids: () => sessionManager.getCompletedDirectEngineTaskIds(),
-      heldGids: () =>
-        new Set(
-          db
-            .getAllTasks()
-            .flatMap((pair) => [...getLegacyQuarantinedGids(pair)])
-        ),
+      createTaskReader: () => createStartupTaskReader(db),
+      countPending: () => db.countPendingEngineTasks(),
       rpc: rpcClient,
       removeResult: (gid) => adapter.removeDownloadResult(gid),
-      authorizeResume: nasRecoveryAccess?.authorizeResume,
+      authorizeResume: nasRecoveryAccess
+        ? (gid, owner) =>
+            nasRecoveryAccess.authorizeResume(
+              gid,
+              owner
+                ? taskRowToDownloadTask(owner.task, owner.instances)
+                : undefined
+            )
+        : undefined,
     })
   )
   supervisor.setPreReadyMaintenance(() =>
@@ -2282,8 +2270,7 @@ async function main() {
           taskIds: readonly string[],
           operation: () => Promise<T>
         ) => taskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
-        waitForEngineReady: () =>
-          supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS),
+        waitForEngineReady: () => supervisor.waitUntilReady(),
         assertEngineReady: () => supervisor.assertReady(),
         prepareSaveDir: (requested: string) =>
           downloadPathPolicy.prepareSaveDir(requested),
@@ -2440,8 +2427,7 @@ async function main() {
               taskInspectorActivityRuntime.recordTransition(input),
             runTaskMutation: (taskIds, operation) =>
               taskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
-            waitForReady: () =>
-              supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS),
+            waitForReady: () => supervisor.waitUntilReady(),
           })),
         // The web approval UI is a separate (Fastify) service; the operator points
         // device-code clients at it via MOTRIX_PUBLIC_URL. Unset → no URL printed.

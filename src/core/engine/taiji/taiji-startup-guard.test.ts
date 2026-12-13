@@ -30,8 +30,7 @@ function fixture() {
     removeResult,
     authorizeResume,
     guard: new TaijiStartupGuard({
-      completedGids: () => completed,
-      heldGids: () => held,
+      createTaskReader: () => () => ({ completed, held, owners: new Map() }),
       rpc,
       removeResult,
       authorizeResume,
@@ -174,4 +173,52 @@ describe('taiji startup authorization', () => {
     ).rejects.toThrow('session changed')
     expect(f.rpc.changeGlobalOption).not.toHaveBeenCalled()
   })
+})
+
+it('bounds concurrent NAS checks, preserves order and drops changed owners', async () => {
+  const f = fixture()
+  const tasks = Array.from(
+    { length: 12 },
+    (_, i) => [(i + 1).toString(16).padStart(16, '0'), true] as const
+  )
+  f.rpc.getGlobalOption.mockResolvedValue({
+    'motrix-startup-tasks': JSON.stringify(tasks),
+  })
+  let active = 0,
+    peak = 0
+  let changed = false
+  const initial = { completed: f.completed, held: f.held, owners: new Map() }
+  const next = { ...initial, owners: new Map([[second, null]]) }
+  const guard = new TaijiStartupGuard({
+    rpc: f.rpc,
+    removeResult: f.removeResult,
+    createTaskReader: () => () => (changed ? next : initial),
+    authorizeResume: async (gid) => {
+      active++
+      peak = Math.max(peak, active)
+      await Promise.resolve()
+      if (gid === first) changed = true
+      active--
+      return true
+    },
+  })
+  await (await guard.prepare([])).reconcile(() => false)
+  expect(peak).toBeGreaterThan(1)
+  expect(peak).toBeLessThanOrEqual(4)
+  expect(f.rpc.changeGlobalOption).toHaveBeenCalledWith({
+    'motrix-release-startup': JSON.stringify(
+      tasks.map(([gid]) => gid).filter((gid) => gid !== second)
+    ),
+  })
+})
+
+it('does not release an in-flight authorization batch after shutdown', async () => {
+  const f = fixture()
+  let stopping = false
+  f.authorizeResume.mockImplementation(async () => {
+    stopping = true
+    return true
+  })
+  await (await f.guard.prepare([])).reconcile(() => stopping)
+  expect(f.rpc.changeGlobalOption).not.toHaveBeenCalled()
 })

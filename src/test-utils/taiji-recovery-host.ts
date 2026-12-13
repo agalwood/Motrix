@@ -50,7 +50,10 @@ async function run() {
     return new Promise(() => {})
   }
   try {
-    await rpc.connect(Number(rawPort), 30, 100)
+    await rpc.connect(Number(rawPort), {
+      timeoutMs: 3000,
+      retryIntervalMs: 100,
+    })
     await adapter.connect()
     if (phase === 'publish') {
       const pending = makeDownloadTask({

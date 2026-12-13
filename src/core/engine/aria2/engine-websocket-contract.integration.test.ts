@@ -29,7 +29,7 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
       const transport = new WebSocketTransport()
       const protocol = new JsonRpcProtocol(transport, { timeoutMs: 5_000 })
       rpc = new Aria2RpcClient(transport, protocol, handle.secret)
-      await rpc.connect(handle.port, 40, 250)
+      await rpc.connect(handle.port, { timeoutMs: 10_000 })
 
       // This is the first round trip EngineSupervisor performs after the
       // WebSocket upgrade. An open socket without this response is not ready.

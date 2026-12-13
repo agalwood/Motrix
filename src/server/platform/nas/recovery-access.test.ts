@@ -46,7 +46,6 @@ async function fixture() {
     access: new NasTaskAccess(files, policy),
     policy,
     tempDir: root,
-    getTask: (gid) => (gid === 'owned' ? task : undefined),
     getEnginePaths: async () => actual,
   })
   return {
@@ -65,13 +64,13 @@ async function fixture() {
 
 it('holds unowned rows, revoked grants, and actual engine paths outside the task grant', async () => {
   const f = await fixture()
-  expect(await f.recovery.authorizeResume('owned')).toBe(true)
-  expect(await f.recovery.authorizeResume('unknown')).toBe(false)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(true)
+  expect(await f.recovery.authorizeResume('unknown', undefined)).toBe(false)
   f.actual.files = [path.join(f.outside, 'injected.bin')]
-  expect(await f.recovery.authorizeResume('owned')).toBe(false)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(false)
   f.actual.files = [f.file]
   f.revoke()
-  expect(await f.recovery.authorizeResume('owned')).toBe(false)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(false)
   await expect(f.recovery.authorizeWrite(f.task)).rejects.toThrow()
 })
 
@@ -80,7 +79,7 @@ it('rejects an output replaced by a symlink before restoring the engine', async 
   await writeFile(path.join(f.outside, 'private.bin'), 'private')
   await rm(f.file)
   await symlink(path.join(f.outside, 'private.bin'), f.file)
-  expect(await f.recovery.authorizeResume('owned')).toBe(false)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(false)
 })
 
 it('allows protected metadata staging but rejects shared or symlinked metadata workspaces', async () => {
@@ -95,11 +94,11 @@ it('allows protected metadata staging but rejects shared or symlinked metadata w
   ]
   f.actual.directory = metadata
   f.actual.files = [path.join(metadata, 'metadata.torrent')]
-  expect(await f.recovery.authorizeResume('owned')).toBe(true)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(true)
   f.task.instances[0].payload.metadataDir = f.downloads
-  expect(await f.recovery.authorizeResume('owned')).toBe(false)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(false)
   f.task.instances[0].payload.metadataDir = metadata
   await rm(metadata, { recursive: true })
   await symlink(f.outside, metadata)
-  expect(await f.recovery.authorizeResume('owned')).toBe(false)
+  expect(await f.recovery.authorizeResume('owned', f.task)).toBe(false)
 })

@@ -35,12 +35,19 @@ import type {
 import type { EngineStartupGuard } from './engine-startup-guard'
 import { checkPort, findAvailablePort } from './port-check'
 
+import {
+  BASE_RPC_STARTUP_MS,
+  readStartupDuration,
+  saveStartupDuration,
+  startupTimeoutMs,
+} from './startup-timeout'
+
 const log = getLogger('engine')
 
-/** How long task creation waits for the engine to become Ready
- *  before failing. Engine cold start = process spawn + RPC connect retry
- *  loop (~5s); 15s is a safe margin that still bounds a stuck engine. */
-export const ENGINE_READY_TIMEOUT_MS = 15_000
+// The optional legacy import has its own five-minute process timeout.
+const MIGRATION_ALLOWANCE_MS = 300_000
+const READY_GRACE_MS = 15_000
+class StartupProcessExit extends Error {}
 
 const BACKOFF_BASE = 1_000
 const BACKOFF_MAX = 30_000
@@ -62,6 +69,7 @@ function getBackoffDelay(attempt: number): number {
 
 export class EngineSupervisor {
   private startAbort: AbortController | null = null
+  private readyDeadline = 0
   private state: EngineState = EngineState.Stopped
   private featureReport: EngineFeatureReport | null = null
   private getEffectiveLimits:
@@ -101,10 +109,23 @@ export class EngineSupervisor {
       Partial<Pick<AppliedDownloadProxyPolicy, 'publishStartupRoute'>>
   ) {
     // Wire up process exit handler
-    this.processManager.onExit = (code, _signal) => {
+    this.processManager.onError = (err) => {
+      if (this.stopping || this.suppressExitHandling) return
+      const code = (err as NodeJS.ErrnoException).code ?? 'unknown'
+      this.startAbort?.abort(
+        new StartupProcessExit(`Engine process error during startup (${code})`)
+      )
+    }
+    this.processManager.onExit = (code, signal) => {
       if (this.stopping || this.suppressExitHandling) return
       if (this.state === EngineState.Ready) {
         this.handleUnexpectedExit(code)
+      } else if (this.state === EngineState.Starting) {
+        this.startAbort?.abort(
+          new StartupProcessExit(
+            `Engine exited during startup (${signal ?? `code ${code}`})`
+          )
+        )
       }
     }
   }
@@ -133,8 +154,6 @@ export class EngineSupervisor {
   }
 
   async start(binaryPath: string): Promise<void> {
-    this.startAbort?.abort()
-    this.startAbort = new AbortController()
     this.stopping = false
     this.binaryPath = binaryPath
     this.restartAttempts = 0
@@ -257,10 +276,15 @@ export class EngineSupervisor {
   }
 
   private async doStart(): Promise<void> {
-    const startSignal = this.startAbort?.signal
-    const cancelled = () => this.stopping || startSignal?.aborted === true
-    if (!this.binaryPath || cancelled()) return
-
+    if (!this.binaryPath || this.stopping) return
+    this.startAbort?.abort()
+    const attempt = new AbortController()
+    this.startAbort = attempt
+    const { signal } = attempt
+    const stale = () => this.stopping || this.startAbort !== attempt
+    const started = performance.now()
+    this.readyDeadline = started + BASE_RPC_STARTUP_MS + READY_GRACE_MS
+    let deadlineTimer: ReturnType<typeof setTimeout> | undefined
     this.setState(EngineState.Starting)
     this.lastError = null
     this.failure = null
@@ -270,7 +294,7 @@ export class EngineSupervisor {
 
     try {
       const featureReport = await this.processManager.probe(this.binaryPath)
-      if (cancelled()) return
+      signal.throwIfAborted()
 
       this.featureReport = featureReport
       // Validate the probed engine before preparing or mutating its state.
@@ -278,9 +302,9 @@ export class EngineSupervisor {
       // Step 2: Ensure config and build args
       phase = 'config'
       await this.configBuilder.prepare()
-      if (cancelled()) return
+      signal.throwIfAborted()
       const processEnv = await this.trustStore.prepareEnvironment()
-      if (cancelled()) return
+      signal.throwIfAborted()
 
       if (!this.settingsManager.getEngine().rpcSecret.trim()) {
         await this.settingsManager.update({
@@ -291,11 +315,12 @@ export class EngineSupervisor {
       // Engine connection is long-lived and caches its credential. Refresh it on
       // every start so an explicit settings rotation authenticates the first
       // RPC sent to the newly spawned engine process.
+      signal.throwIfAborted()
       this.rpcClient.setSecret(engineSettings.rpcSecret)
       const configuredProxy = structuredClone(this.settingsManager.getProxy())
       const resolvedProxy =
         await this.proxyBridge.resolveForDownload(configuredProxy)
-      if (cancelled()) return
+      signal.throwIfAborted()
       const defaultSaveDir = this.settingsManager.getApp().defaultSaveDir
       // Provider is wired by the shell (Task 8) before start() in production;
       // the { 0, 0 } (unlimited) fallback only fires in tests or if start()
@@ -304,7 +329,7 @@ export class EngineSupervisor {
         download: 0,
         upload: 0,
       }
-      if (cancelled()) return
+      signal.throwIfAborted()
       log.debug(
         {
           rpcPort: engineSettings.rpcPort,
@@ -321,11 +346,13 @@ export class EngineSupervisor {
 
       // Step 3: Port check
       const portAvailable = await checkPort(engineSettings.rpcPort)
+      signal.throwIfAborted()
       if (!portAvailable) {
         const processInfo = await this.processManager.inspectPort(
           engineSettings.rpcPort,
           { binaryPath: this.binaryPath, args }
         )
+        signal.throwIfAborted()
         this.recordFailure(
           EngineFailureReason.PortInUse,
           `RPC port ${engineSettings.rpcPort} is already in use`
@@ -338,48 +365,74 @@ export class EngineSupervisor {
         return
       }
 
+      if (this.configBuilder.migrateSession)
+        this.readyDeadline =
+          performance.now() + MIGRATION_ALLOWANCE_MS + READY_GRACE_MS
       await this.configBuilder.migrateSession?.(
         this.binaryPath,
         engineSettings,
         defaultSaveDir,
-        startSignal
+        signal
       )
-      if (cancelled()) return
+      signal.throwIfAborted()
 
-      // Step 4: Spawn process (abort if stop() was called during earlier awaits)
-      if (cancelled()) return
+      // Step 4: Spawn the process with the restored queue held.
       phase = 'spawn'
       const guardedStartup = await this.startupGuard?.prepare(args)
-      if (cancelled()) return
+      signal.throwIfAborted()
       const startArgs = guardedStartup?.args ?? args
       this.lastStartArgs = startArgs
+      const timingPath = this.configBuilder.startupTimingPath
+      const previousMs = timingPath ? await readStartupDuration(timingPath) : 0
+      signal.throwIfAborted()
+      const pendingTasks = guardedStartup?.pendingTasks ?? 0
+      const timeoutMs = startupTimeoutMs(pendingTasks, previousMs)
+      const spawning = performance.now()
       await this.processManager.spawn(this.binaryPath, startArgs, processEnv)
+      signal.throwIfAborted()
 
-      // Step 5: Connect RPC
-      if (cancelled()) {
-        await this.processManager.gracefulStop()
-        return
-      }
+      // A listening socket does not mean the session actor is ready. Share
+      // one budget across the handshake, initial calls and host authorization.
       phase = 'rpc'
-      await this.rpcClient.connect(engineSettings.rpcPort)
-      if (cancelled()) {
-        this.rpcClient.disconnect()
-        await this.processManager.gracefulStop()
-        return
-      }
+      this.readyDeadline = performance.now() + timeoutMs + READY_GRACE_MS
+      deadlineTimer = setTimeout(
+        () =>
+          attempt.abort(
+            new Error(`Engine startup timed out after ${timeoutMs}ms`)
+          ),
+        timeoutMs
+      )
+      await this.rpcClient.connect(engineSettings.rpcPort, {
+        timeoutMs,
+        signal,
+      })
+      signal.throwIfAborted()
+      const connected = performance.now()
       await this.adapter.connect()
-      // The authenticated runtime report replaces the conservative binary probe.
+      signal.throwIfAborted()
       this.featureReport = this.adapter.getFeatureReport()
       await this.adapter.applySettings(engineSettings)
+      signal.throwIfAborted()
       await this.writeGlobalProxyOptions(resolvedProxy)
-      // Unlike best-effort maintenance, failure here must stop the paused
-      // process. Otherwise a known completed GID can recreate deleted files.
-      await guardedStartup?.reconcile(() => cancelled())
-      if (cancelled()) {
-        this.rpcClient.disconnect()
-        await this.processManager.gracefulStop()
-        return
+      signal.throwIfAborted()
+      const configured = performance.now()
+      if (guardedStartup) {
+        // A mounted volume may stop answering an authorization probe. Let
+        // startup fail promptly and fence any late result before release.
+        const interrupted = Promise.withResolvers<never>()
+        const cancel = () => interrupted.reject(signal.reason)
+        signal.addEventListener('abort', cancel, { once: true })
+        try {
+          await Promise.race([
+            guardedStartup.reconcile(() => signal.aborted),
+            interrupted.promise,
+          ])
+        } finally {
+          signal.removeEventListener('abort', cancel)
+        }
       }
+      signal.throwIfAborted()
+      const reconciled = performance.now()
       if (this.preReadyMaintenance) {
         try {
           await this.preReadyMaintenance()
@@ -388,11 +441,7 @@ export class EngineSupervisor {
           // the visibility/resume window but must not make engine unavailable.
           log.warn({ err: error }, 'pre-ready engine maintenance failed')
         }
-        if (cancelled()) {
-          this.rpcClient.disconnect()
-          await this.processManager.gracefulStop()
-          return
-        }
+        signal.throwIfAborted()
       }
       // Inspect only a sanitized compatibility decision. Raw global options
       // can contain passwords, custom headers and cookie paths and must never
@@ -412,12 +461,30 @@ export class EngineSupervisor {
       }
 
       // Step 6: Ready
-      if (cancelled()) {
-        this.rpcClient.disconnect()
-        await this.processManager.gracefulStop()
-        return
-      }
+      signal.throwIfAborted()
       const publishReady = () => {
+        signal.throwIfAborted()
+        clearTimeout(deadlineTimer)
+        this.rpcClient.finishStartup()
+        const ready = performance.now()
+        if (timingPath)
+          void saveStartupDuration(
+            timingPath,
+            previousMs,
+            Math.round(ready - spawning)
+          )
+        log.info(
+          {
+            pendingTasks,
+            timeoutMs,
+            preflightMs: Math.round(spawning - started),
+            connectMs: Math.round(connected - spawning),
+            configureMs: Math.round(configured - connected),
+            reconcileMs: Math.round(reconciled - configured),
+            totalMs: Math.round(ready - started),
+          },
+          'Engine startup complete'
+        )
         this.adapter.setDirectResourceMetadataProfile?.(pendingMetadataProfile)
         this.setState(EngineState.Ready)
       }
@@ -433,13 +500,14 @@ export class EngineSupervisor {
               )
               const latestResolvedProxy =
                 await this.proxyBridge.resolveForDownload(latestConfiguredProxy)
+              signal.throwIfAborted()
               if (!sameProxyOptions(resolvedProxy, latestResolvedProxy)) {
                 await this.writeGlobalProxyOptions(latestResolvedProxy)
               }
               return latestResolvedProxy
             },
             publishReady,
-            () => !cancelled()
+            () => !stale()
           )
         if (!published) return
       } else {
@@ -452,8 +520,14 @@ export class EngineSupervisor {
       this.consecutiveFailures = 0
       this.startHealthCheck()
     } catch (err) {
-      if (startSignal?.aborted) return
-      this.lastError = err instanceof Error ? err.message : String(err)
+      clearTimeout(deadlineTimer)
+      if (stale()) return
+      const failure = signal.reason ?? err
+      const exited = failure instanceof StartupProcessExit
+      if (exited) await this.processManager.drainStartupOutput()
+      if (stale()) return
+      this.lastError =
+        failure instanceof Error ? failure.message : String(failure)
       const stderr = this.processManager.getRecentStderr?.() ?? ''
       // Preserve the startup identity failure instead of its later connection
       // refusal. Only capture the fixed diagnostic, never raw task options.
@@ -475,19 +549,30 @@ export class EngineSupervisor {
           this.suppressExitHandling = false
         }
       }
+      if (stale()) return
       this.rpcClient.disconnect()
 
       const reason =
         phase === 'probe'
           ? EngineFailureReason.BinaryUnavailable
-          : phase === 'spawn'
+          : phase === 'spawn' || exited
             ? EngineFailureReason.SpawnFailed
             : phase === 'rpc'
               ? EngineFailureReason.RpcUnavailable
               : EngineFailureReason.Unknown
       this.recordFailure(reason, this.lastError)
-      log.error({ err: this.lastError }, 'start failed')
+      log.error(
+        {
+          err: this.lastError,
+          phase,
+          elapsedMs: Math.round(performance.now() - started),
+        },
+        'start failed'
+      )
       this.setState(EngineState.Failed)
+    } finally {
+      clearTimeout(deadlineTimer)
+      if (this.startAbort === attempt) this.startAbort = null
     }
   }
 
@@ -810,18 +895,27 @@ export class EngineSupervisor {
   }
 
   /**
-   * Resolve once the engine is (or becomes) Ready; reject on Failed or after
-   * `timeoutMs`. Used to gate task creation so cold-start requests wait for
+   * Follow the current boot deadline unless the caller sets its own timeout.
+   * Used to gate task creation so cold-start requests wait for
    * the engine instead of hitting a not-yet-connected RPC socket. Always
    * removes its listener and clears its timer on settle.
    */
-  async waitUntilReady(timeoutMs: number): Promise<void> {
+  async waitUntilReady(timeoutMs?: number): Promise<void> {
     if (this.state === EngineState.Ready) return
+    if (this.state === EngineState.Failed || this.stopping) {
+      throw new AppError(ErrorCode.EngineTimeout, 'engine unavailable')
+    }
+    const started = performance.now()
     return new Promise<void>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout>
       const onState = (...args: unknown[]): void => {
         const next = args[0] as EngineState
-        if (next !== EngineState.Ready && next !== EngineState.Failed) return
+        if (
+          next !== EngineState.Ready &&
+          next !== EngineState.Failed &&
+          next !== EngineState.Stopped
+        )
+          return
         clearTimeout(timer)
         this.eventBus.off(Events.EngineStateChanged, onState)
         if (next === EngineState.Ready) {
@@ -830,21 +924,33 @@ export class EngineSupervisor {
           reject(
             new AppError(
               ErrorCode.EngineTimeout,
-              'engine entered failed state while waiting for ready'
+              'engine stopped or failed while waiting for ready'
             )
           )
         }
       }
-      timer = setTimeout(() => {
+      // Callers can arrive before the SQLite estimate or even before start().
+      // Re-evaluate the shared deadline when the original timer fires.
+      const checkDeadline = () => {
+        const deadline =
+          timeoutMs === undefined && this.state === EngineState.Starting
+            ? this.readyDeadline
+            : started + (timeoutMs ?? READY_GRACE_MS)
+        const remaining = deadline - performance.now()
+        if (remaining > 0) {
+          timer = setTimeout(checkDeadline, Math.ceil(remaining))
+          return
+        }
         this.eventBus.off(Events.EngineStateChanged, onState)
         reject(
           new AppError(
             ErrorCode.EngineTimeout,
-            `engine not ready within ${timeoutMs}ms`
+            `engine not ready within ${Math.round(deadline - started)}ms`
           )
         )
-      }, timeoutMs)
+      }
       this.eventBus.on(Events.EngineStateChanged, onState)
+      checkDeadline()
     })
   }
 

@@ -93,7 +93,7 @@ export async function start(
   )
   const adapter = new TaijiAdapter(rpc)
   try {
-    await rpc.connect(port, 50, 100)
+    await rpc.connect(port, { timeoutMs: 5000, retryIntervalMs: 100 })
     await adapter.connect()
   } catch (error) {
     adapter.dispose()

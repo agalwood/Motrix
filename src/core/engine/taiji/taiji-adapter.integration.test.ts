@@ -281,7 +281,11 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
         )
         expect(held).toContainEqual([gid, true])
         const guard = new TaijiStartupGuard({
-          completedGids: () => new Set([gid]),
+          createTaskReader: () => () => ({
+            completed: new Set([gid]),
+            held: new Set(),
+            owners: new Map(),
+          }),
           rpc: handle.rpc,
           removeResult: (id) => handle!.adapter.removeDownloadResult(id),
         })

@@ -4,7 +4,6 @@ import { BridgeReceiverError } from '@core/bridge-receiver/errors'
 import type { AdaptedMux } from '@core/bridge-receiver/submit-download-adapter'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
-import { ENGINE_READY_TIMEOUT_MS } from '@core/engine/engine-supervisor'
 import type { EventBus } from '@core/events/event-bus'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { createUpdateGeoIPDatabaseHandler } from '@core/geoip/update-geo-ip-database'
@@ -399,7 +398,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     // racing SessionManager.restore() gets wiped by its clear() and the gid
     // re-adopted as an engine orphan — see startupTasksSettled in main/index.
     waitForEngineReady: async () => {
-      await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+      await supervisor.waitUntilReady()
       await waitForTasksReady?.()
     },
     assertEngineReady: () => supervisor.assertReady(),
@@ -849,7 +848,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     // runBulkTaskAction forces one immediate snapshot flush.
     [Commands.ChangeBtStorage]: async (rawPayload: unknown) => {
       const request = btStorageRequestSchema.parse(rawPayload)
-      await supervisor.waitUntilReady(ENGINE_READY_TIMEOUT_MS)
+      await supervisor.waitUntilReady()
       await waitForTasksReady?.()
       return btStorage ? btStorage.run(request) : { error: 'unavailable' }
     },

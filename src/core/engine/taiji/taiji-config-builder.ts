@@ -14,6 +14,7 @@ export interface TaijiConfigOptions {
 
 /** Only taiji startup options; never reads aria2.conf, aria2.db or text sessions. */
 export class TaijiConfigBuilder {
+  readonly startupTimingPath: string
   readonly databasePath: string
   private readonly rpcMaxRequestSizeBytes: number
 
@@ -21,6 +22,7 @@ export class TaijiConfigBuilder {
     private readonly userDataDir: string,
     private readonly options: TaijiConfigOptions = {}
   ) {
+    this.startupTimingPath = path.join(userDataDir, 'taiji-startup-ms')
     this.databasePath = path.join(
       options.persistenceDirectory ?? userDataDir,
       'taiji.sqlite3'

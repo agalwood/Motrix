@@ -23,6 +23,10 @@ export function appLocaleProjection(
         | undefined
       if (creator) catalog.createTorrent = { menuLabel: creator.menuLabel }
       const settings = catalog.settings as Record<string, unknown> | undefined
+      // The renderer owns the recovery settings and the Taiji persistence
+      // explanation. Native validation errors live under settings.validation.
+      const advanced = settings?.advanced as Record<string, unknown> | undefined
+      if (advanced) delete advanced.persistence
       const integration = settings?.integration as
         | Record<string, unknown>
         | undefined

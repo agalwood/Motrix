@@ -1,5 +1,7 @@
 import type { EngineConnectionSnapshot } from '@shared/schemas/engine-connection'
 import type { DownloadCookie } from '../engine-adapter'
+import type { EngineConnectOptions } from '../engine-runtime'
+import { BASE_RPC_STARTUP_MS } from '../startup-timeout'
 import type { Aria2LegacyCheckpointImport } from './aria2-legacy-checkpoint'
 import { Aria2PauseState } from './aria2-pause-state'
 import type { JsonRpcProtocol } from './json-rpc-protocol'
@@ -32,7 +34,29 @@ const SECRET_EXEMPT_METHODS = new Set([
   'system.listNotifications',
 ])
 
+function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', abort, { once: true })
+  })
+}
+
 export class Aria2RpcClient {
+  private connecting: AbortController | null = null
+  private startup?: { deadline: number; signal: AbortSignal }
+  private readonly cancelStartup = () => {
+    this.protocol.rejectPending(
+      this.startup?.signal.reason ?? new Error('Engine startup cancelled')
+    )
+  }
+
   private notificationHandlers = new Map<string, Set<EventHandler>>()
   private pauseState = new Aria2PauseState()
   private requestSequence = 0
@@ -68,19 +92,69 @@ export class Aria2RpcClient {
 
   // ─── Connection ──────────────────────────────────────────────
 
-  async connect(port: number, retries = 10, delayMs = 500): Promise<void> {
+  async connect(
+    port: number,
+    {
+      timeoutMs = BASE_RPC_STARTUP_MS,
+      signal,
+      retryIntervalMs = 500,
+    }: EngineConnectOptions = {}
+  ): Promise<void> {
+    if (this.connecting) throw new Error('RPC connection already in progress')
+    signal?.throwIfAborted()
     this.pauseState.clear()
     this.invalidateTaskMetadata()
     const url = `ws://127.0.0.1:${port}/jsonrpc`
-    for (let attempt = 0; attempt < retries; attempt++) {
-      try {
-        await this.transport.connect(url)
-        return
-      } catch (err) {
-        if (attempt === retries - 1) throw err
-        await new Promise((r) => setTimeout(r, delayMs))
+    const controller = new AbortController()
+    this.connecting = controller
+    const cancel = () => controller.abort(signal?.reason)
+    signal?.addEventListener('abort', cancel, { once: true })
+    const deadline = performance.now() + timeoutMs
+    const timeout = new Error(`RPC startup timed out after ${timeoutMs}ms`)
+    // One timer bounds every handshake (even a silent TCP peer) and retry.
+    const timer = setTimeout(() => controller.abort(timeout), timeoutMs)
+    try {
+      for (;;) {
+        controller.signal.throwIfAborted()
+        if (performance.now() >= deadline) throw timeout
+        try {
+          await this.transport.connect(url, controller.signal)
+          break
+        } catch (err) {
+          controller.signal.throwIfAborted()
+          const code = (err as NodeJS.ErrnoException).code
+          if (
+            code !== 'ECONNREFUSED' &&
+            code !== 'ECONNRESET' &&
+            code !== 'ETIMEDOUT'
+          )
+            throw err
+          const remaining = deadline - performance.now()
+          if (remaining <= 0) throw timeout
+          await waitForRetry(
+            Math.min(retryIntervalMs, remaining),
+            controller.signal
+          )
+        }
       }
+      if (controller.signal.aborted || performance.now() >= deadline) {
+        this.transport.disconnect()
+        throw controller.signal.reason ?? timeout
+      }
+      if (signal) {
+        this.startup = { deadline, signal }
+        signal.addEventListener('abort', this.cancelStartup, { once: true })
+      }
+    } finally {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', cancel)
+      this.connecting = null
     }
+  }
+
+  finishStartup(): void {
+    this.startup?.signal.removeEventListener('abort', this.cancelStartup)
+    this.startup = undefined
   }
 
   async healthCheck(): Promise<void> {
@@ -88,6 +162,8 @@ export class Aria2RpcClient {
   }
 
   disconnect(): void {
+    this.connecting?.abort(new Error('RPC connection cancelled'))
+    this.finishStartup()
     this.pauseState.clear()
     this.invalidateTaskMetadata()
     this.transport.disconnect()
@@ -132,10 +208,18 @@ export class Aria2RpcClient {
       : this.withSecret(wireParams)
     // Large file maps can take longer to initialize even when the request is
     // within the wire budget. Keep ordinary status/control deadlines short.
+    let timeoutMs = method === 'aria2.addTorrent' ? 60_000 : undefined
+    // The RPC listener can accept sockets before the session actor has
+    // restored its queues. Bound those initial calls by the same deadline.
+    if (this.startup) {
+      this.startup.signal.throwIfAborted()
+      timeoutMs = Math.ceil(this.startup.deadline - performance.now())
+      if (timeoutMs <= 0) throw new Error('RPC startup deadline exceeded')
+    }
     const result = await this.protocol.call<T>(
       this.wireMethod(method),
       finalParams,
-      method === 'aria2.addTorrent' ? { timeoutMs: 60_000 } : undefined
+      timeoutMs === undefined ? undefined : { timeoutMs }
     )
     return this.reconcileResult(method, params, result, sequence) as T
   }

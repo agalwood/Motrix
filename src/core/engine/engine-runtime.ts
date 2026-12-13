@@ -24,8 +24,15 @@ export interface EngineRuntimeControl {
   ): void
 }
 
+export interface EngineConnectOptions {
+  timeoutMs?: number
+  retryIntervalMs?: number
+  signal?: AbortSignal
+}
+
 export interface EngineConnection {
-  connect(port: number): Promise<void>
+  connect(port: number, options?: EngineConnectOptions): Promise<void>
+  finishStartup(): void
   disconnect(): void
   setSecret(secret: string): void
   healthCheck(): Promise<void>
@@ -37,6 +44,8 @@ export interface ExpectedEngineProcess {
   args: string[]
 }
 export interface EngineProcess {
+  onError: ((error: Error) => void) | null
+  drainStartupOutput(): Promise<void>
   onExit: ((code: number | null, signal: string | null) => void) | null
   probe(binaryPath: string): Promise<EngineFeatureReport>
   spawn(
@@ -60,6 +69,7 @@ export interface EngineProcess {
 }
 
 export interface EngineConfiguration {
+  readonly startupTimingPath?: string
   prepare(): Promise<void>
   buildStartupArgs(
     settings: EngineSettings,

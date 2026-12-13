@@ -72,6 +72,14 @@ export class JsonRpcProtocol {
     this.transport.onMessage((data) => this.handleMessage(data))
   }
 
+  rejectPending(reason: Error): void {
+    for (const request of this.pending.values()) {
+      clearTimeout(request.timer)
+      request.reject(reason)
+    }
+    this.pending.clear()
+  }
+
   call<T>(
     method: string,
     params: unknown[],

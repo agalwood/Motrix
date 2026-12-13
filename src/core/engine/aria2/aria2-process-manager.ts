@@ -127,6 +127,23 @@ export class Aria2ProcessManager {
   private readonly inspector: Aria2ProcessInspector
   private recentStderr = ''
   private outputGeneration = 0
+  private outputClosed = Promise.resolve()
+
+  // Exit may precede the final stderr chunk. A descendant holding a pipe
+  // open must not stall failure reporting indefinitely.
+  async drainStartupOutput(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        this.outputClosed,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 250)
+        }),
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 
   onExit: ((code: number | null, signal: string | null) => void) | null = null
   onError: ((err: Error) => void) | null = null
@@ -211,7 +228,11 @@ export class Aria2ProcessManager {
       child.on('close', () => output.end())
     }
 
+    this.outputClosed = new Promise((resolve) => {
+      child.on('close', () => resolve())
+    })
     child.on('exit', (code, signal) => {
+      if (this.process !== child) return
       log.info({ code, signal }, `${this.engineName} process exited`)
       this.running = false
       this.process = null
@@ -220,6 +241,7 @@ export class Aria2ProcessManager {
     })
 
     child.on('error', (err) => {
+      if (this.process !== child) return
       log.error(
         { err: redactSpawnError(err, args) },
         `${this.engineName} process error`

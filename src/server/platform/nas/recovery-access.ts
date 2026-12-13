@@ -16,7 +16,6 @@ export class NasRecoveryAccess {
       access: Pick<NasTaskAccess, 'authorizeWrite' | 'authorizeOutputWrite'>
       policy: Pick<ServerDownloadPathPolicy, 'authorizeDirectory'>
       tempDir: string
-      getTask: (gid: string) => DownloadTask | undefined
       getEnginePaths: (
         gid: string
       ) => Promise<{ directory: string; files: string[] }>
@@ -53,9 +52,11 @@ export class NasRecoveryAccess {
     await this.metadataDirectory(task)
   }
 
-  readonly authorizeResume = async (gid: string): Promise<boolean> => {
+  readonly authorizeResume = async (
+    gid: string,
+    task: DownloadTask | undefined
+  ): Promise<boolean> => {
     try {
-      const task = this.deps.getTask(gid)
       if (!task || task.kind === TaskKind.Hls || task.kind === TaskKind.Mux)
         return false
       await this.authorizeWrite(task)
