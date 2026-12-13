@@ -18,8 +18,8 @@ export const FLATPAK_BUILDER_TOOLS_COMMIT =
 // tag resolves to is pinned by hand (and cross-checked against the manifest).
 export const ARIA2_SOURCE = Object.freeze({
   url: 'https://github.com/motrixapp/aria2.git',
-  // v1.37.0-motrix.27 — current Motrix aria2 fork release
-  commit: 'd11487f133ea41c626f492f0b857895f7ae9a3ff',
+  // v1.37.0-motrix.28 — current Motrix aria2 fork release
+  commit: 'edcb29f175b5ced881a57cea7da4280349f90835',
 })
 
 const PNPM_SOURCE = Object.freeze({
