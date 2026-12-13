@@ -183,6 +183,7 @@ export class Aria2ProcessManager {
   private recentStderr = ''
   private outputGeneration = 0
   private outputClosed = Promise.resolve()
+  private exited = Promise.resolve()
 
   // Exit may precede the final stderr chunk. A descendant holding a pipe
   // open must not stall failure reporting indefinitely.
@@ -330,21 +331,30 @@ export class Aria2ProcessManager {
     this.outputClosed = new Promise((resolve) => {
       child.on('close', () => resolve())
     })
-    child.on('exit', (code, signal) => {
+    const exited = Promise.withResolvers<void>()
+    this.exited = exited.promise
+    const onExit = (code: number | null, signal: string | null) => {
+      exited.resolve()
       if (this.process !== child) return
       log.info({ code, signal }, 'aria2 process exited')
       this.running = false
       this.process = null
       if (child.pid) void this.clearOwnershipRecord(child.pid)
       this.onExit?.(code, signal)
-    })
+    }
+    child.on('exit', onExit)
+    child.on('close', onExit)
 
     child.on('error', (err) => {
       if (this.process !== child) return
       log.error({ err: redactSpawnError(err, args) }, 'aria2 process error')
-      this.running = false
-      this.process = null
-      if (child.pid) void this.clearOwnershipRecord(child.pid)
+      // An unsuccessful signal can emit error while the child is alive.
+      // Only failed spawns lack a PID and are not guaranteed an exit event.
+      if (!child.pid) {
+        this.running = false
+        this.process = null
+        exited.resolve()
+      }
       this.onError?.(err)
     })
 
@@ -365,19 +375,34 @@ export class Aria2ProcessManager {
       return Promise.resolve()
     }
 
-    return new Promise<void>((resolve) => {
+    const exited = this.exited
+    return new Promise<void>((resolve, reject) => {
+      let forceTimer: ReturnType<typeof setTimeout> | undefined
+      const failed = () =>
+        reject(
+          new AppError(
+            ErrorCode.EngineProcessTerminationFailed,
+            'Download engine did not exit after force termination'
+          )
+        )
       const timeout = setTimeout(() => {
-        // Timeout reached — force kill
-        child.kill('SIGKILL')
+        try {
+          if (!child.kill('SIGKILL')) {
+            failed()
+            return
+          }
+          forceTimer = setTimeout(failed, 5_000)
+        } catch {
+          failed()
+        }
       }, timeoutMs)
 
-      const originalOnExit = this.onExit
-      this.onExit = (code, signal) => {
+      // Follow this specific child even if a subsequent spawn replaces it.
+      void exited.then(() => {
         clearTimeout(timeout)
-        this.onExit = originalOnExit
-        originalOnExit?.(code, signal)
+        clearTimeout(forceTimer)
         resolve()
-      }
+      })
 
       child.kill('SIGTERM')
     })
