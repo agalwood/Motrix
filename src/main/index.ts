@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { TaskActivityService, TaskActivityStore } from '@core/activity'
+import { createPairedDownloadPolicy } from '@core/bridge/agent-download'
 import { createDownloadDirectories } from '@core/bridge-receiver/download-directories'
 import { Aria2SegmentClient } from '@core/download/aria2-segment-client'
 import { Aria2Adapter } from '@core/engine/aria2/aria2-adapter'
@@ -496,9 +497,7 @@ const occurrenceDispatcher = new OccurrenceDispatcher({
 
 // ─── Task lifecycle helpers ─────────────────────────────
 
-const finalNamePicker = new FinalNamePickerImpl({
-  exists: pathExists,
-})
+const finalNamePicker = new FinalNamePickerImpl()
 const torrentMetaStore = new TorrentMetaStoreImpl(
   path.join(platform.userDataDir, 'torrents')
 )
@@ -2693,6 +2692,12 @@ async function initializeMainProcess(): Promise<void> {
     const downloadDirectories = createDownloadDirectories({
       getSettings: () => settingsManager.getApp(),
     })
+    const pairedTaskDeps = {
+      ...createTaskDeps,
+      ...createPairedDownloadPolicy(
+        () => settingsManager.getApp().defaultSaveDir
+      ),
+    }
     return bootstrapBridge({
       ...(handoffJournal
         ? {
@@ -2758,7 +2763,11 @@ async function initializeMainProcess(): Promise<void> {
           resumeTaskAction(taskId, mediaActionDeps),
         removeTask: (taskId: string, { deleteFiles }) =>
           removeTask(taskId, { deleteWithFiles: deleteFiles }, removeTaskDeps),
-        createTask: (req) => handleCreateTask(req, createTaskDeps),
+        createTask: (req, credential) =>
+          handleCreateTask(
+            req,
+            credential === 'local' ? createTaskDeps : pairedTaskDeps
+          ),
         parseTorrentFileCount: async (base64: string) =>
           (await torrentParser.parse(base64)).files.length,
         revealTask: async (taskId) => {

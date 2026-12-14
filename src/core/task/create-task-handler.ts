@@ -16,7 +16,10 @@ import type {
 } from '@core/engine/engine-adapter'
 import { DIRECT_RESOURCE_METADATA_PROFILE } from '@core/engine/engine-adapter'
 import { ensureDirectory } from '@core/fs/ensure-directory'
-import { sanitizeFinalizeFilename } from '@core/fs/finalize-path'
+import {
+  isDownloadFilename,
+  sanitizeFinalizeFilename,
+} from '@core/fs/finalize-path'
 import { newEngineTaskId, newTaskId } from '@core/lib/ids'
 import { getLogger } from '@core/logger'
 import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
@@ -107,7 +110,6 @@ import {
 } from './direct-resource-validator'
 import type { FinalNamePicker } from './final-name-picker'
 import { findPathOverrun } from './path-length'
-import { toTempPath } from './paths'
 import {
   admitDownloadSources,
   admitHttpSource,
@@ -178,6 +180,8 @@ export interface CreateTaskDeps {
    * and shell own that policy.
    */
   prepareSaveDir?: (requested: string) => Promise<string>
+  /** Delegated downloads recheck the authorized destination after async work. */
+  revalidateSaveDir?: (prepared: string) => Promise<void>
   /** Rejecting parent-row durability barrier, invoked before publication. */
   persistTask?: (task: DownloadTask) => Promise<void>
   /**
@@ -572,6 +576,7 @@ async function handleCreateTaskUnderAdmission(
   // 占位或创建子目录，否则 aria2 会把文件写入 Downloads/<info_hash>/file (#2552)。
   const isUnresolvedMagnet = req.type === 'bt' && req.payload.kind === 'magnet'
   const desiredName = deriveDesiredName(req, torrentInfoName)
+  if (req.type === 'bt' && !isUnresolvedMagnet) assertOutputName(desiredName)
   const existingName = sanitizeFinalizeFilename(desiredName)
   if (
     req.type === 'bt' &&
@@ -592,10 +597,12 @@ async function handleCreateTaskUnderAdmission(
     effectiveSaveDir,
     req.type === 'bt' ? req.existingTaskId : undefined
   )
-  const pickHttpFinalName = (desired: string) =>
-    reservedNames.length > 0
+  const pickHttpFinalName = (desired: string) => {
+    assertOutputName(desired)
+    return reservedNames.length > 0
       ? deps.finalNamePicker.pick(effectiveSaveDir, desired, reservedNames)
       : deps.finalNamePicker.pick(effectiveSaveDir, desired)
+  }
   let finalName = isUnresolvedMagnet
     ? ''
     : useExistingFiles
@@ -608,6 +615,7 @@ async function handleCreateTaskUnderAdmission(
             parsedBtLayout?.multiFile === false
           )
         : await pickHttpFinalName(desiredName)
+  if (!isUnresolvedMagnet) assertOutputName(finalName)
 
   if (useExistingFiles) {
     if (!torrentBytes || !parsedBtLayout || req.type !== 'bt')
@@ -644,7 +652,7 @@ async function handleCreateTaskUnderAdmission(
     ? ''
     : isTorrentLikeType(taskType)
       ? finalPath
-      : toTempPath(finalPath)
+      : `${finalPath}${INCOMPLETE_SUFFIX}`
   // Anchor "now" early so the hook DTO's requestedAt and the persisted
   // task row share a clock — they are written in the same SQLite
   // transaction when plugin metadata is staged.
@@ -712,6 +720,23 @@ async function handleCreateTaskUnderAdmission(
   // incomplete suffix. BT uses its final output directory and no `out`;
   // parsed torrents additionally carry per-file output mappings. The adapter
   // is responsible for the aria2 wire shape.
+  const revalidateOutput = async () => {
+    await deps.revalidateSaveDir?.(effectiveSaveDir)
+    if (
+      !isUnresolvedMagnet &&
+      (!deps.finalNamePicker.isTaken ||
+        (await deps.finalNamePicker.isTaken(
+          effectiveSaveDir,
+          finalName,
+          parsedBtLayout?.multiFile === false
+        )))
+    ) {
+      throw new AppError(
+        ErrorCode.TaskCreateFailed,
+        'Download output is already occupied'
+      )
+    }
+  }
   let recordPluginEngineDispatch:
     | ((params: CreateDownloadParams) => void)
     | undefined
@@ -796,10 +821,13 @@ async function handleCreateTaskUnderAdmission(
     let hookHeaders = req.headers
     const pickHttpName = async (nextDesiredName: string): Promise<void> => {
       if (nextDesiredName === currentHttpDesiredName) return
-      finalName = await pickHttpFinalName(nextDesiredName)
+      // A failed optional probe must leave the original name and paths intact.
+      const picked = await pickHttpFinalName(nextDesiredName)
+      assertOutputName(picked)
+      finalName = picked
       currentHttpDesiredName = nextDesiredName
       finalPath = path.join(effectiveSaveDir, finalName)
-      diskPath = toTempPath(finalPath)
+      diskPath = `${finalPath}${INCOMPLETE_SUFFIX}`
       params.filename = `${finalName}${INCOMPLETE_SUFFIX}`
     }
 
@@ -950,6 +978,7 @@ async function handleCreateTaskUnderAdmission(
             sourceMeta: null,
             receipt: opts.receipt,
           }
+          if (deps.revalidateSaveDir) await revalidateOutput()
           const muxDispatchResult = await dispatchMux(adaptedMux)
           return {
             outcome: 'created',
@@ -1282,6 +1311,22 @@ async function handleCreateTaskUnderAdmission(
     await deps.waitForEngineReady()
   }
 
+  if (deps.revalidateSaveDir) {
+    try {
+      await revalidateOutput()
+    } catch (cause) {
+      // The engine has no owner yet. Discard only this attempt's metadata.
+      if (torrentMetaPath) {
+        try {
+          await deps.torrentMetaStore.remove(torrentMetaPath)
+        } catch {
+          log.warn({ taskId }, 'could not discard rejected torrent metadata')
+        }
+      }
+      throw cause
+    }
+  }
+
   const gid =
     opts.handoff?.gid ?? newEngineTaskId(deps.createEngineTaskId, 'createTask')
   // 5. Build a fully-populated durable owner before engine dispatch.
@@ -1550,6 +1595,11 @@ function deriveUris(req: TaskCreateRequest): string[] {
   if (req.type === 'http') return [...req.uris]
   if (req.payload.kind === 'magnet') return [req.payload.uri]
   return []
+}
+
+function assertOutputName(name: string): void {
+  if (!isDownloadFilename(name))
+    throw new AppError(ErrorCode.IpcInvalidPayload, 'Invalid download name')
 }
 
 function deriveDesiredName(
