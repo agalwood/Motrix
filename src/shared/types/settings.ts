@@ -49,12 +49,7 @@ export type { WindowBounds, WindowState } from '@shared/schemas/window-bounds'
 
 // 当前生效限速原因（运行时状态，不参与持久化）
 export type SpeedLimitReason =
-  | 'none'
-  | 'base'
-  | 'turtle'
-  | 'schedule'
-  | 'videoApp'
-  | 'adaptive'
+  'none' | 'base' | 'turtle' | 'schedule' | 'videoApp' | 'adaptive'
 
 export interface AppSettings {
   version: number

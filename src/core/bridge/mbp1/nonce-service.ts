@@ -41,8 +41,7 @@ export interface NonceServiceOptions {
 }
 
 export type IssueResult =
-  | { nonce: string; ttlSeconds: number }
-  | { error: 'limited' }
+  { nonce: string; ttlSeconds: number } | { error: 'limited' }
 
 export class NonceService {
   private readonly ttlMs: number

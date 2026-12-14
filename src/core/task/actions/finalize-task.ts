@@ -1435,8 +1435,7 @@ interface BeforeFinalizeOutcomeCommit {
 }
 
 type BeforeFinalizeOutcome =
-  | BeforeFinalizeOutcomeAborted
-  | BeforeFinalizeOutcomeCommit
+  BeforeFinalizeOutcomeAborted | BeforeFinalizeOutcomeCommit
 
 const NOOP_COMMIT_OUTCOME: BeforeFinalizeOutcomeCommit = {
   aborted: false,

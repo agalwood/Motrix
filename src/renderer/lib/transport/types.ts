@@ -6,9 +6,7 @@ export type AnyChannel = CommandChannel | QueryChannel
 export type EventListener = (...args: unknown[]) => void
 
 export type TransportConnectionState =
-  | 'connecting'
-  | 'connected'
-  | 'disconnected'
+  'connecting' | 'connected' | 'disconnected'
 
 export interface TransportConnectionEvent {
   state: TransportConnectionState

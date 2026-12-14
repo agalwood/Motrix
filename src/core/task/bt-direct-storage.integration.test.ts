@@ -29,11 +29,7 @@ import {
 import { TorrentMetaStoreImpl } from './torrent-meta-store'
 
 type BencodeValue =
-  | string
-  | number
-  | Buffer
-  | BencodeValue[]
-  | { [key: string]: BencodeValue }
+  string | number | Buffer | BencodeValue[] | { [key: string]: BencodeValue }
 
 function encode(value: BencodeValue): Buffer {
   if (typeof value === 'number') return Buffer.from(`i${value}e`)

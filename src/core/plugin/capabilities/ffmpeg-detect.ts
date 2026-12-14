@@ -24,9 +24,7 @@ import path from 'node:path'
 // ---------------------------------------------------------------------------
 
 export type FfmpegDetectionFailureReason =
-  | 'missing'
-  | 'untrusted'
-  | 'verification_unavailable'
+  'missing' | 'untrusted' | 'verification_unavailable'
 
 export interface FfmpegDetection {
   available: boolean

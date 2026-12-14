@@ -22,11 +22,7 @@ import { useTranslation } from 'react-i18next'
 import type { IntegrationFormValues } from './integration-dialog'
 
 type AssociationDisplayState =
-  | 'checking'
-  | 'setupRequired'
-  | 'default'
-  | 'notDefault'
-  | 'unavailable'
+  'checking' | 'setupRequired' | 'default' | 'notDefault' | 'unavailable'
 
 const ASSOCIATION_STATUS_CLASS: Record<AssociationDisplayState, string> = {
   checking: 'bg-muted-foreground/50',

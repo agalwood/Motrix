@@ -337,10 +337,7 @@ const createProxyHttpClient: ProxyHttpClientFactory = async ({
 }
 
 export type DirectResourceValidationOutcome =
-  | 'unchanged'
-  | 'source-changed'
-  | 'range-unsupported'
-  | 'unverifiable'
+  'unchanged' | 'source-changed' | 'range-unsupported' | 'unverifiable'
 
 export interface DirectResourceValidationResult {
   outcome: DirectResourceValidationOutcome

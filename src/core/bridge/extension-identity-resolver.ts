@@ -96,9 +96,7 @@ export type ExtensionIdentityAttestation =
     }
 
 export type ExtensionIdentityEvidence =
-  | 'verified-origin'
-  | 'verified-nm-ticket'
-  | 'none'
+  'verified-origin' | 'verified-nm-ticket' | 'none'
 
 export type ExtensionIdentityResolution =
   | {

@@ -9,10 +9,7 @@ type Run = (
   args: readonly string[]
 ) => Promise<{ stdout: string; stderr: string }>
 export type SafariBootstrapRegistrationStatus =
-  | 'not-bundled'
-  | 'enabled'
-  | 'requires-approval'
-  | 'failed'
+  'not-bundled' | 'enabled' | 'requires-approval' | 'failed'
 
 export interface SafariBootstrapRegistrationOptions {
   platform: NodeJS.Platform

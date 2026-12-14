@@ -20,7 +20,7 @@ const REPOSITORY_ROOT = path.resolve(
 )
 const SCHEMA_VERSION = 2
 const ELECTRON_BUILDER_VERSION = '26.18.1'
-const ELECTRON_VERSION = '45.5.0'
+const ELECTRON_VERSION = '45.7.0'
 const PLATFORMS = new Set(['darwin', 'win32'])
 const ARCHES = new Set(['arm64', 'x64'])
 
@@ -47,7 +47,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'scripts/sign-macos.mjs':
     '98bda5c77dce2a3e5d9c9a2f8211f4d5594d060bf9d2839326db50dc41f8c58b',
   'electron-builder.signing.json':
-    'd70df62b97a88b5660d40820d3216d9f9cad17707fbdf974f4019504dad9b76e',
+    'd993bcf0f3c20bec127251e4f4b386eaaed5f53b6fd769f7b4e638146c31c0d1',
   'signing-build-resources/256x256.png':
     'dcc14074b89edd296147ccd427e204e592c873cb2710eef539fabf2184ad0031',
   'signing-build-resources/background.tiff':
@@ -71,7 +71,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'signing-tool/package.json':
     'dd3d363d1c432c23ddfd03559745538576a59459e8505c2c519505d383cf0bbb',
   'signing-tool/package-lock.json':
-    '7ce6319116ede5b3e0856d2c20c2d696a790d3f45c812b5207a13a40d5f6e2b6',
+    'cd08e882c97d1f271a1550d792451bb8f3731173ea9affff9e430c1a2041f814',
   'scripts/electron-package-size-budgets.json':
     'c9a7b04ab93071809f9dca3d5ece6a2e7daa8fd211c34a1c9087eadef9f5fc89',
   'scripts/electron-package-utils.mjs':

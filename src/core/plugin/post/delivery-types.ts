@@ -42,9 +42,7 @@ export type PostDeliveryAdmissionReason =
 
 export type JsonPrimitive = string | number | boolean | null
 export type JsonValue =
-  | JsonPrimitive
-  | { readonly [key: string]: JsonValue }
-  | readonly JsonValue[]
+  JsonPrimitive | { readonly [key: string]: JsonValue } | readonly JsonValue[]
 
 export interface PluginExecutableIdentity {
   pluginId: string

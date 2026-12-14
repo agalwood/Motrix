@@ -16,9 +16,7 @@ import {
 } from './dashboard-registry'
 
 export type DashboardLayoutFailureReason =
-  | 'unsupported-span'
-  | 'out-of-bounds'
-  | 'insufficient-space'
+  'unsupported-span' | 'out-of-bounds' | 'insufficient-space'
 
 export type DashboardLayoutMutationResult =
   | {

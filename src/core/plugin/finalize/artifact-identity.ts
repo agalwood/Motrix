@@ -36,9 +36,7 @@ export type RenameFileArtifactIdentity = z.infer<
 >
 
 export type ArtifactIdentity =
-  | FileArtifactIdentity
-  | DirectoryArtifactIdentity
-  | RenameFileArtifactIdentity
+  FileArtifactIdentity | DirectoryArtifactIdentity | RenameFileArtifactIdentity
 
 /**
  * Only a held, write-excluded rename may account for changed timestamps.

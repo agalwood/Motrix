@@ -10,18 +10,10 @@ const MAX_TOP_LEVEL_NODES = 7
 const MAX_MARKERS = 8
 
 export type ActivityTimelinePresentation =
-  | 'event'
-  | 'repeated'
-  | 'cluster'
-  | 'current'
-  | 'truncated'
+  'event' | 'repeated' | 'cluster' | 'current' | 'truncated'
 
 export type ActivityTimelineTone =
-  | 'normal'
-  | 'paused'
-  | 'failed'
-  | 'current'
-  | 'muted'
+  'normal' | 'paused' | 'failed' | 'current' | 'muted'
 
 export interface ActivityTimelineNode {
   id: string

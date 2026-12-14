@@ -16,12 +16,7 @@ export interface Audience {
 }
 
 export type PrimaryActionKind =
-  | 'settings'
-  | 'open'
-  | 'reviewAccess'
-  | 'viewIssue'
-  | 'grantAccess'
-  | 'turnOn'
+  'settings' | 'open' | 'reviewAccess' | 'viewIssue' | 'grantAccess' | 'turnOn'
 
 export interface PrimaryAction {
   kind: PrimaryActionKind

@@ -13,17 +13,9 @@ import { z } from 'zod'
 import { useTaskList } from './use-task-list'
 
 export type EngineDisplayState =
-  | 'ready'
-  | 'starting'
-  | 'reconnecting'
-  | 'failed'
-  | 'disconnected'
-  | 'stopped'
+  'ready' | 'starting' | 'reconnecting' | 'failed' | 'disconnected' | 'stopped'
 export type WebConnectionStatus =
-  | 'polling'
-  | 'reconnecting'
-  | 'unavailable'
-  | 'originMismatch'
+  'polling' | 'reconnecting' | 'unavailable' | 'originMismatch'
 export interface EngineDisplayStatus {
   state: EngineDisplayState
   version: string

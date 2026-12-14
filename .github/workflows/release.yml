@@ -188,7 +188,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.25.1
+          version: 12.29.0
           run_install: false
 
       - name: Setup Node.js
@@ -637,7 +637,7 @@ jobs:
             electron_builder_args: --mac --arm64
             resources_dir: release/mac-arm64/Motrix.app/Contents/Resources
             app_path: release/mac-arm64/Motrix.app
-            electron_sha256: 00d345b061064de7e6e2c02bec7ffa1adb7ef488fe4b673bd8ad3e059a182245
+            electron_sha256: 6ccded869a1211225ae94258a0988429fe02aedbdafd979e09fb91c9445a01b3
           - target: darwin-x64
             os: macos-26-intel
             platform: darwin
@@ -646,7 +646,7 @@ jobs:
             electron_builder_args: --mac --x64
             resources_dir: release/mac/Motrix.app/Contents/Resources
             app_path: release/mac/Motrix.app
-            electron_sha256: 9ce4b0e25ce95e743b2d8f04ebfbfd76027060ff8b47829de22334fbdbdd4cc4
+            electron_sha256: 1c1610dd4f2176690ad8b89a4db62f1beef155c05db372bd5c5c4493f5bc3091
           - target: win32-x64
             os: windows-2025
             platform: win32
@@ -655,7 +655,7 @@ jobs:
             electron_builder_args: --win nsis zip --x64
             resources_dir: release/win-unpacked/resources
             app_path: release/win-unpacked
-            electron_sha256: 20155c8b8aa5b1f575f3757bdf21490e0bac2f19a65a26ce9ba99bcf9f2c69bd
+            electron_sha256: 911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82
           - target: win32-arm64
             os: windows-11-arm
             platform: win32
@@ -664,7 +664,7 @@ jobs:
             electron_builder_args: --win nsis zip --arm64 '-c.nsis.artifactName=Motrix-Setup-${version}-arm64.exe' '-c.win.artifactName=Motrix-${version}-win-arm64.${ext}'
             resources_dir: release/win-arm64-unpacked/resources
             app_path: release/win-arm64-unpacked
-            electron_sha256: 5b00f9a9fb4dff9ce448b7ff33eae14af9318b3207f7a66170254cd541becd48
+            electron_sha256: b4756526bc623e05e30449d5b514f7bd80e4b0c9179bffd0ef3898d88b6f3c4f
     env:
       CUSTOM_DMGBUILD_PATH: ''
       ELECTRON_BUILDER_7ZIP_PATH: ''
@@ -941,7 +941,7 @@ jobs:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_PLATFORM: ${{ matrix.platform }}
           # Updated only after reviewing the verifier source itself.
-          VERIFIER_SHA256: 33f52122db3d3f1311b266e5e116da420f84e324d3c9a572fe8d7c7987f343e2
+          VERIFIER_SHA256: 03b1df30365ff8404d1fda094c25b7a3f781f69adca935388a85eb7950d86f07
         run: |
           const crypto = require('node:crypto')
           const fs = require('node:fs')
@@ -1099,7 +1099,7 @@ jobs:
           cp \
             signing-input/signing-policy/installer.nsh \
             signing-input/trusted/installer.nsh
-          url="https://github.com/electron/electron/releases/download/v45.5.0/electron-v45.5.0-${{ matrix.platform }}-${{ matrix.arch }}.zip"
+          url="https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-${{ matrix.platform }}-${{ matrix.arch }}.zip"
           curl --fail --location --proto '=https' --tlsv1.2 \
             "$url" --output signing-input/trusted/electron.zip
           node - <<'NODE'
@@ -1615,7 +1615,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.25.1
+          version: 12.29.0
           run_install: false
 
       - name: Setup Node.js

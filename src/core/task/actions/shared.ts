@@ -284,10 +284,7 @@ export interface PollTerminalCommitDeps {
  * observes the same delta and retries.
  */
 export type PolledTerminalCommitOutcome =
-  | 'not-terminal'
-  | 'published'
-  | 'persist-failed'
-  | 'stale'
+  'not-terminal' | 'published' | 'persist-failed' | 'stale'
 
 /**
  * Commit a poll-detected transition into Completed/Error through the

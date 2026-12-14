@@ -1,8 +1,7 @@
 import { createContext, useContext, useMemo } from 'react'
 
 type CollisionPadding =
-  | number
-  | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>
+  number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>
 
 /** null means no host boundary; zero keeps its identity while fullscreen. */
 export const PopupTopInsetContext = createContext<number | null>(null)

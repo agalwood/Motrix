@@ -4,10 +4,7 @@ import type {
 } from '@shared/types/settings'
 
 export type DashboardLayoutPresetId =
-  | 'balanced'
-  | 'taskFocus'
-  | 'speedFocus'
-  | 'compact'
+  'balanced' | 'taskFocus' | 'speedFocus' | 'compact'
 
 export interface DashboardLayoutPreset {
   id: DashboardLayoutPresetId

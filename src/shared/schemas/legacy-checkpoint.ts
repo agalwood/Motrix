@@ -161,5 +161,4 @@ export type LegacyCheckpointReceipt = z.infer<
   typeof legacyCheckpointReceiptSchema
 >
 export type LegacyCheckpointReconciliation =
-  | LegacyCheckpointReceipt
-  | (LegacyCheckpointReconcile & { status: 'absent' })
+  LegacyCheckpointReceipt | (LegacyCheckpointReconcile & { status: 'absent' })

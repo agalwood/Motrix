@@ -74,8 +74,7 @@ export type FinalizeReservedRenameIntent = FinalizeReservedRenameBase &
   )
 
 export type FinalizePublicationIntent =
-  | FinalizeLinkIntent
-  | FinalizeReservedRenameIntent
+  FinalizeLinkIntent | FinalizeReservedRenameIntent
 
 export interface FinalizeIsolation {
   directory: string

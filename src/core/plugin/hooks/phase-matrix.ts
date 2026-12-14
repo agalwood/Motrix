@@ -1,8 +1,5 @@
 export type Phase =
-  | 'beforeCreate'
-  | 'beforeFinalize'
-  | 'afterComplete'
-  | 'onError'
+  'beforeCreate' | 'beforeFinalize' | 'afterComplete' | 'onError'
 export type Verdict = 'immediate' | 'staged' | 'disallowed'
 
 function immediate(): Record<Phase, Verdict> {

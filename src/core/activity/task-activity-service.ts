@@ -20,9 +20,7 @@ interface ActivityEventEmitter {
 }
 
 export type TaskActivityServiceOperation =
-  | 'record'
-  | 'persist_coverage_gap'
-  | 'emit_update'
+  'record' | 'persist_coverage_gap' | 'emit_update'
 
 export interface TaskActivityServiceOptions {
   onError?: (
