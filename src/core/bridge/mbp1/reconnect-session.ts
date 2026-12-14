@@ -124,10 +124,7 @@ export interface ReconnectSessionDeps {
 }
 
 type ReconnectState =
-  | 'awaiting-response'
-  | 'processing'
-  | 'authenticated'
-  | 'closed'
+  'awaiting-response' | 'processing' | 'authenticated' | 'closed'
 
 export class ReconnectSession {
   private readonly deps: ReconnectSessionDeps

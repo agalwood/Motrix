@@ -111,8 +111,7 @@ const CODE_LIFETIME_MS = 120_000
  * `PairFloodControl.admit`, which is what the wiring passes through.
  */
 export type PairAdmission =
-  | { ok: true }
-  | { ok: false; code: 'busy' | 'rateLimited' }
+  { ok: true } | { ok: false; code: 'busy' | 'rateLimited' }
 
 /** Everything `pairHello` needs to describe the approval prompt (§5, §7.1). */
 export interface PairDialogRequest {

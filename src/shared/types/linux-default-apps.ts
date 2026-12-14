@@ -1,9 +1,5 @@
 export type LinuxPackageKind =
-  | 'appimage'
-  | 'native'
-  | 'flatpak'
-  | 'snap'
-  | 'unknown'
+  'appimage' | 'native' | 'flatpak' | 'snap' | 'unknown'
 
 export interface LinuxDefaultAssociations {
   supported: boolean

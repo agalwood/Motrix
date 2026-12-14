@@ -31,8 +31,7 @@ export interface PairFloodControlOptions {
 }
 
 export type AdmitResult =
-  | { ok: true }
-  | { ok: false; code: 'busy' | 'rateLimited' }
+  { ok: true } | { ok: false; code: 'busy' | 'rateLimited' }
 
 export interface PairOutcome {
   /** An approval dialog was shown to the user for this session. */

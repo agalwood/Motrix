@@ -167,8 +167,6 @@ export type BridgeWorkerEvent =
   | BridgeDeactivateComplete
 
 export type HostToWorker =
-  | BridgeInitMessage
-  | BridgeResponseMessage
-  | BridgeEventMessage
+  BridgeInitMessage | BridgeResponseMessage | BridgeEventMessage
 
 export type WorkerToHost = BridgeCallMessage | BridgeWorkerEvent

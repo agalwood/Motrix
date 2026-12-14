@@ -22,10 +22,7 @@ const CLEANUP_LEASE_BRAND: unique symbol = Symbol(
 
 type ProjectionStatus = 'ready' | 'cleanup-pending'
 export type ExtensionPairingProjectionHealth =
-  | 'uninitialized'
-  | 'ready'
-  | 'degraded'
-  | 'stopped'
+  'uninitialized' | 'ready' | 'degraded' | 'stopped'
 
 export interface ExtensionTransportIdentity {
   readonly kind: 'extension'

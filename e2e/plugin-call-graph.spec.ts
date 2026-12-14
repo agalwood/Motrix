@@ -416,6 +416,9 @@ test.describe('plugin diagnostics call graph', () => {
       const filenameNode = page.locator(
         '[data-testid="rf__node-motrix.filename-template"]'
       )
+      await expect(filenameNode).toHaveAccessibleDescription(
+        'Choose a plugin node to inspect it. Use the arrow keys to move this plugin node.'
+      )
       await filenameNode.focus()
       await page.keyboard.press('Enter')
       await expect(filenameNode).toHaveAttribute('aria-pressed', 'true')

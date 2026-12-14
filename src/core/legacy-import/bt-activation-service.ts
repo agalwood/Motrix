@@ -456,7 +456,8 @@ export class LegacyBtActivationService {
   private async persist(
     pair: TaskWithInstances,
     intent: LegacyBtActivation,
-    bound: boolean
+    bound: boolean,
+    status?: TaskStatus
   ): Promise<TaskWithInstances> {
     const next = structuredClone(pair)
     const marker = legacyTaskMetadataSchema.parse(
@@ -475,6 +476,10 @@ export class LegacyBtActivationService {
       next.instances[0].gid = intent.engineTaskId
       next.instances[0].diskPath = intent.targetPath
       next.task.saveDir = intent.saveDir
+    }
+    if (status !== undefined) {
+      next.task.aggStatus = status
+      next.instances[0].status = status
     }
     next.task.updatedAt = next.instances[0].updatedAt = Date.now()
     await this.deps.runExclusivePersistence(() =>
@@ -567,7 +572,8 @@ export class LegacyBtActivationService {
         // Binding is durable before this side effect. Ordinary resume can now safely address only this GID.
         await this.deps.adapter.resumeTask(intent.engineTaskId)
         intent.stage = 'active'
-        await this.persist(pair, intent, true)
+        // Match ordinary resume: immediate actions must see the accepted transition.
+        await this.persist(pair, intent, true, TaskStatus.Downloading)
       }
       return
     }

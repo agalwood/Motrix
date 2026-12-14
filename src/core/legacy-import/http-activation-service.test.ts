@@ -176,6 +176,29 @@ async function fixture(
 }
 
 describe('durable HTTP legacy activation', () => {
+  it('publishes and persists a resumed legacy task before the next engine poll', async () => {
+    const f = await fixture()
+    await f.service.activate(f.taskId, async () => f.downloads)
+    expect(f.taskManager.getById(f.taskId)?.status).toBe(TaskStatus.Downloading)
+    const saved = f.db.getTask(f.taskId)
+    expect(saved?.task.aggStatus).toBe(TaskStatus.Downloading)
+    expect(saved?.instances[0].status).toBe(TaskStatus.Downloading)
+  })
+
+  it('keeps the legacy task paused when the engine rejects resume', async () => {
+    const f = await fixture()
+    vi.mocked(f.adapter.resumeTask).mockRejectedValueOnce(
+      new Error('Resume rejected')
+    )
+    await expect(
+      f.service.activate(f.taskId, async () => f.downloads)
+    ).rejects.toThrow('Resume rejected')
+    expect(f.taskManager.getById(f.taskId)?.status).toBe(TaskStatus.Paused)
+    const saved = f.db.getTask(f.taskId)
+    expect(saved?.task.aggStatus).toBe(TaskStatus.Paused)
+    expect(saved?.instances[0].status).toBe(TaskStatus.Paused)
+  })
+
   it.each([
     'placeholder',
     'engine owner',

@@ -12,11 +12,7 @@ import { webBaseUrl } from './web-base-url'
 
 const base = webBaseUrl()
 type SessionState =
-  | 'checking'
-  | 'authenticated'
-  | 'locked'
-  | 'unavailable'
-  | 'logging-out'
+  'checking' | 'authenticated' | 'locked' | 'unavailable' | 'logging-out'
 interface OperatorSession {
   state: SessionState
   status: OperatorStatus | null

@@ -1,11 +1,7 @@
 import { createHash } from 'node:crypto'
 
 type Encodable =
-  | string
-  | number
-  | Buffer
-  | Encodable[]
-  | { [key: string]: Encodable }
+  string | number | Buffer | Encodable[] | { [key: string]: Encodable }
 function encode(value: Encodable): Buffer {
   if (typeof value === 'number') return Buffer.from(`i${value}e`)
   if (Array.isArray(value))

@@ -797,12 +797,15 @@ describe('PluginDiagnosticsPage', () => {
       await renderSuccess()
       const english = readMovementConfig()
       expect(Object.keys(english.config)).toHaveLength(11)
-      expect(english.config['node.a11yDescription.keyboardDisabled']).toBe(
-        'Use the arrow keys to move this plugin node.'
+      expect(english.config['node.a11yDescription.default']).toBe(
+        'Choose a plugin node to inspect it. Use the arrow keys to move this plugin node.'
       )
       expect(
         english.config['node.a11yDescription.keyboardDisabled']
       ).not.toMatch(/unavailable/i)
+      expect(english.config['node.a11yDescription.keyboardDisabled']).toBe(
+        'Choose a plugin node to inspect it.'
+      )
       for (const direction of ['left', 'right', 'up', 'down'] as const) {
         expect(english.liveMessage({ direction, x: 1, y: 2 })).toBe(
           `Plugin node moved ${direction} to 1, 2.`
@@ -825,12 +828,15 @@ describe('PluginDiagnosticsPage', () => {
       await screen.findByRole('application', { name: '插件命令调用关系' })
 
       const chinese = readMovementConfig()
-      expect(chinese.config['node.a11yDescription.keyboardDisabled']).toBe(
-        '使用方向键移动此插件节点。'
+      expect(chinese.config['node.a11yDescription.default']).toBe(
+        '选择插件节点以查看详情。 使用方向键移动此插件节点。'
       )
       expect(
         chinese.config['node.a11yDescription.keyboardDisabled']
       ).not.toMatch(/无法/)
+      expect(chinese.config['node.a11yDescription.keyboardDisabled']).toBe(
+        '选择插件节点以查看详情。'
+      )
       const directions = {
         left: '左',
         right: '右',

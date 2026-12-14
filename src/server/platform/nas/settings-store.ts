@@ -15,9 +15,7 @@ const MAX_BYTES = 32 * 1024
 // Up to 64 package-generated device/inode pairs may accompany the public settings.
 const MAX_PRIVATE_BYTES = MAX_BYTES + 4 * 1024
 type GrantValidation =
-  | boolean
-  | 'folderUnavailable'
-  | { directoryIdentities: string[] }
+  boolean | 'folderUnavailable' | { directoryIdentities: string[] }
 export async function readNasConfigurationText(
   file: string,
   optional = false

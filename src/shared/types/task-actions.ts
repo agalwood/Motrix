@@ -237,10 +237,7 @@ export function canRetryMagnetMetadata(t: DownloadTask): boolean {
 }
 
 export type TaskRetryKind =
-  | 'torrent-readd'
-  | 'direct-readd'
-  | 'magnet-metadata'
-  | 'finalize-recovery'
+  'torrent-readd' | 'direct-readd' | 'magnet-metadata' | 'finalize-recovery'
 
 const NON_RETRYABLE_DIRECT_RECOVERY_ERRORS = new Set([
   'task.recovery.startup.resumeCheckpointMissing',

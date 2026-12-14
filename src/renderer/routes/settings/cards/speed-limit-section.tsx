@@ -45,8 +45,7 @@ type LimitName =
   | 'speedLimit.alt.download'
   | 'speedLimit.alt.upload'
 type MbpsLimitName =
-  | 'speedLimit.auto.adaptive.linkDown'
-  | 'speedLimit.auto.adaptive.linkUp'
+  'speedLimit.auto.adaptive.linkDown' | 'speedLimit.auto.adaptive.linkUp'
 
 function sanitizeTimeDraft(rawValue: string): string {
   const sanitized = rawValue.replaceAll('：', ':').replace(/[^\d:]/g, '')

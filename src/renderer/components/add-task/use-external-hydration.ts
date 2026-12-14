@@ -23,9 +23,7 @@ export interface TorrentQueueState {
 }
 
 export type TorrentQueueUpdate =
-  | TorrentQueueState
-  | { queueTotal: number }
-  | null
+  TorrentQueueState | { queueTotal: number } | null
 
 export function useExternalHydration(
   form: UseFormReturn<AddTaskFormValues>,

@@ -68,6 +68,11 @@
   </screenshots>
 
   <releases>
+    <release version="2.6.0" date="2026-12-14">
+      <description>
+        <p>Adds completed-file availability checks and Swedish, preserves magnet batch selections, and improves engine startup, NAS cleanup and Windows tray behavior. Updates Electron and compatible dependencies and bundles aria2 1.37.0-motrix.28.</p>
+      </description>
+    </release>
     <release version="2.5.2" date="2026-12-03">
       <description>
         <p>Improves Windows engine probe recovery and diagnostics, refreshes stale aria2 DNS entries after network changes, and checks video tools before showing previews. Makes media setup and quality/subtitle preferences easier to find.</p>

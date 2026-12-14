@@ -7,20 +7,12 @@ import type {
 } from '@shared/types/settings'
 
 export type DashboardTileContentLevel =
-  | 'compact'
-  | 'summary'
-  | 'detailed'
-  | 'focus'
+  'compact' | 'summary' | 'detailed' | 'focus'
 
 export type DashboardTileOrientation = 'square' | 'wide' | 'tall'
 
 export type DashboardTileSizeLabel =
-  | 'compact'
-  | 'wide'
-  | 'tall'
-  | 'large'
-  | 'fullWidth'
-  | 'fullHeight'
+  'compact' | 'wide' | 'tall' | 'large' | 'fullWidth' | 'fullHeight'
 
 export type DashboardTileSpanKey =
   `${DashboardTileWidth}x${DashboardTileHeight}`

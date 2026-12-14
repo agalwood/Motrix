@@ -22,9 +22,7 @@ export type PairingPromptSessionOutcome = Extract<
 >
 
 export type PairingPromptCallbackStatus =
-  | 'delivered'
-  | 'failed'
-  | 'not-configured'
+  'delivered' | 'failed' | 'not-configured'
 
 /**
  * Synchronous receipt returned only after a trusted in-repo shell adapter has

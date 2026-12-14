@@ -2,11 +2,7 @@ import type { TaskErrorFields } from '../task-error/descriptor'
 import type { TaskStatus } from './task'
 
 export type OccurrenceCause =
-  | 'engine'
-  | 'finalize'
-  | 'media'
-  | 'recovery'
-  | 'user-cancel'
+  'engine' | 'finalize' | 'media' | 'recovery' | 'user-cancel'
 
 export interface TaskTerminalOccurrence {
   occurrenceId: string
