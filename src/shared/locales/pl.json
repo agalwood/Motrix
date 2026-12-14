@@ -1232,7 +1232,7 @@
     "cards": {
       "general": {
         "title": "Ogólne",
-        "desc": "Uruchamianie, domyślny folder zapisu, integracja z systemem"
+        "desc": "Uruchamianie, kończenie i powiadomienia"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1252,7 +1252,7 @@
       },
       "downloads": {
         "title": "Pobieranie",
-        "desc": "Równoczesne pobieranie, limity przepustowości, niezawodność sieci"
+        "desc": "Domyślny folder, prędkość i połączenia"
       },
       "network": {
         "title": "Sieć",

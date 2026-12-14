@@ -1196,7 +1196,7 @@
     "cards": {
       "general": {
         "title": "一般",
-        "desc": "啟動、預設儲存資料夾、系統整合"
+        "desc": "啟動、結束與通知"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1216,7 +1216,7 @@
       },
       "downloads": {
         "title": "下載",
-        "desc": "並行數、頻寬限制、網路可靠性"
+        "desc": "預設儲存位置、限速與連線"
       },
       "network": {
         "title": "網路",

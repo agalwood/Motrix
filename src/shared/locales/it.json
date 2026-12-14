@@ -1220,7 +1220,7 @@
     "cards": {
       "general": {
         "title": "Generali",
-        "desc": "Avvio, cartella di salvataggio predefinita, integrazione con il sistema"
+        "desc": "Avvio, uscita e notifiche"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1240,7 +1240,7 @@
       },
       "downloads": {
         "title": "Download",
-        "desc": "Download simultanei, limiti di banda, affidabilità della rete"
+        "desc": "Cartella predefinita, velocità e connessioni"
       },
       "network": {
         "title": "Rete",

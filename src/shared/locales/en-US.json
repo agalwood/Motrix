@@ -1208,7 +1208,7 @@
     "cards": {
       "general": {
         "title": "General",
-        "desc": "Startup, default save folder, system integration"
+        "desc": "Startup, quitting and notifications"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1228,7 +1228,7 @@
       },
       "downloads": {
         "title": "Downloads",
-        "desc": "Concurrency, bandwidth limits, network reliability"
+        "desc": "Default download folder, speed limits, connections"
       },
       "network": {
         "title": "Network",

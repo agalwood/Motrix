@@ -1196,7 +1196,7 @@
     "cards": {
       "general": {
         "title": "通用",
-        "desc": "启动、默认保存目录、系统集成"
+        "desc": "启动、退出与通知"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1216,7 +1216,7 @@
       },
       "downloads": {
         "title": "下载",
-        "desc": "并发、带宽限制、网络可靠性"
+        "desc": "默认保存位置、限速与连接"
       },
       "network": {
         "title": "网络",

@@ -1940,11 +1940,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Descărcări simultane, limite de lățime de bandă, fiabilitatea rețelei",
+        "desc": "Dosar implicit, viteză și conexiuni",
         "title": "Descărcări"
       },
       "general": {
-        "desc": "Pornire, dosar de salvare implicit, integrare cu sistemul",
+        "desc": "Pornire, ieșire și notificări",
         "title": "General"
       },
       "integration": {

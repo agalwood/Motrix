@@ -1196,7 +1196,7 @@
     "cards": {
       "general": {
         "title": "一般",
-        "desc": "起動、既定の保存先、システム連携"
+        "desc": "起動、終了、通知"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1216,7 +1216,7 @@
       },
       "downloads": {
         "title": "ダウンロード",
-        "desc": "同時実行数、帯域幅の上限、ネットワークの信頼性"
+        "desc": "既定の保存先、速度、接続"
       },
       "network": {
         "title": "ネットワーク",

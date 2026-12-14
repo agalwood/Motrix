@@ -1196,7 +1196,7 @@
     "cards": {
       "general": {
         "title": "Umum",
-        "desc": "Startup, folder penyimpanan bawaan, integrasi sistem"
+        "desc": "Startup, keluar, dan notifikasi"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1216,7 +1216,7 @@
       },
       "downloads": {
         "title": "Unduhan",
-        "desc": "Unduhan bersamaan, batas bandwidth, keandalan jaringan"
+        "desc": "Folder bawaan, kecepatan, dan koneksi"
       },
       "network": {
         "title": "Jaringan",

@@ -1923,11 +1923,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Gelijktijdige downloads, bandbreedtelimieten, netwerkbetrouwbaarheid",
+        "desc": "Standaardmap, snelheid en verbindingen",
         "title": "Downloads"
       },
       "general": {
-        "desc": "Opstarten, standaardopslagmap, systeemintegratie",
+        "desc": "Opstarten, afsluiten en meldingen",
         "title": "Algemeen"
       },
       "integration": {

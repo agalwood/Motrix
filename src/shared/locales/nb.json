@@ -1923,11 +1923,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Samtidige nedlastinger, båndbreddegrenser, nettverkspålitelighet",
+        "desc": "Standardmappe, hastighet og tilkoblinger",
         "title": "Nedlastinger"
       },
       "general": {
-        "desc": "Oppstart, standard lagringsmappe, systemintegrasjon",
+        "desc": "Oppstart, avslutning og varsler",
         "title": "Generelt"
       },
       "integration": {

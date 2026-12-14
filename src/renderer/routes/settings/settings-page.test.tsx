@@ -17,8 +17,7 @@ beforeEach(() => {
 })
 
 // Real card dialogs (e.g. GeneralDialog) call transport.invoke on mount.
-// SettingsPage tests do not assert on dialog internals, so a no-op stub
-// keeps these tests focused on routing.
+// A no-op stub lets us check routing without loading persisted settings.
 vi.mock('@renderer/lib/transport', () => ({
   transport: {
     invoke: vi.fn(async () => ({})),
@@ -78,6 +77,15 @@ describe('SettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByRole('button', { name: /General/ })).toBeVisible()
+  })
+
+  it('shows the default folder field from the card that mentions it', async () => {
+    const user = userEvent.setup()
+    const folder = /default .*folder/i
+    render(wrap('/settings'))
+
+    await user.click(screen.getByRole('button', { name: folder }))
+    expect(await screen.findByLabelText(folder)).toBeVisible()
   })
 
   it('does not open a dialog for unknown cardId', () => {

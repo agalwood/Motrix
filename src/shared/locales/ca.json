@@ -1940,11 +1940,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Baixades simultànies, límits d'amplada de banda i fiabilitat de la xarxa",
+        "desc": "Carpeta predeterminada, velocitat i connexions",
         "title": "Baixades"
       },
       "general": {
-        "desc": "Inici, carpeta de destinació predeterminada i integració amb el sistema",
+        "desc": "Inici, sortida i notificacions",
         "title": "General"
       },
       "integration": {

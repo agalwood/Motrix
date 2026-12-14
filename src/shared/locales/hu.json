@@ -1208,7 +1208,7 @@
     "cards": {
       "general": {
         "title": "Általános",
-        "desc": "Indítás, alapértelmezett mentési mappa, rendszerintegráció"
+        "desc": "Indítás, kilépés és értesítések"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1228,7 +1228,7 @@
       },
       "downloads": {
         "title": "Letöltések",
-        "desc": "Párhuzamos letöltések, sávszélességkorlátok, hálózati megbízhatóság"
+        "desc": "Alapértelmezett mappa, sebesség és kapcsolatok"
       },
       "network": {
         "title": "Hálózat",

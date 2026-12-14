@@ -1208,7 +1208,7 @@
     "cards": {
       "general": {
         "title": "Allmänt",
-        "desc": "Start, standardmapp för hämtningar och systemintegration"
+        "desc": "Start, avslut och aviseringar"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1228,7 +1228,7 @@
       },
       "downloads": {
         "title": "Hämtningar",
-        "desc": "Samtidiga hämtningar, hastighetsgränser och nätverkets tillförlitlighet"
+        "desc": "Standardmapp, hastighet och anslutningar"
       },
       "network": {
         "title": "Nätverk",

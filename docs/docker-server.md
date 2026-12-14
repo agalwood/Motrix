@@ -587,7 +587,7 @@ services:
 
 ### Choosing a folder in the Web UI
 
-The folder controls in Add links, Add torrent, and General settings open a
+The folder controls in Add links, Add torrent, and **Settings → Downloads** open a
 server folder picker. Its paths belong to the server: with the example mounts,
 `/downloads/Movies` maps to `./downloads/Movies` on the Docker host. A browser
 on another computer does not browse that computer’s local folders.
@@ -620,11 +620,12 @@ Choose a favorite or recent path there to fill the form directly. This does not
 start a download. The desktop App offers the same history menu and keeps its
 system-native Browse dialog.
 
-Open **Settings → General** to manage folders below the default save directory.
-The compact form can add or remove favorites, promote a recent folder, delete
-one recent record, or clear the displayed recent records. Save applies these
-edits together with General settings; Cancel discards them. The history menu’s
-Manage directories entry opens the same folder controls with Save and Cancel.
+Open **Settings → Downloads** and choose the **Default download folder** under
+**Save folders**. Below it, you can add or remove favorites, promote a recent
+folder, delete one recent record, or clear the displayed recent records.
+Save applies these edits with the other download settings. Cancel discards them.
+The history menu’s **Manage directories** entry opens the same folder controls
+with Save and Cancel.
 Removing records never deletes folders or downloads. Concurrently added records
 are preserved when saving your edits.
 If a save fails, the form keeps your edits. You can retry or change the values
@@ -633,10 +634,10 @@ later choice. A failed response can follow a saved update, so Cancel does not
 undo a save that the server already committed.
 Favorite folders are limited to 20; the 10 most recent folders appear newest
 first. AddTask folder confirmations and directories used by successful
-AddTask submissions update recent history. General folder choices remain drafts
-and do not themselves enter recent history. Cancelling the folder picker does
-not add a record; cancelling AddTask afterward does not undo an already
-confirmed folder choice. Adding a favorite in the manager does not itself add
+AddTask submissions update recent history. Choosing a default folder in
+**Settings → Downloads** does not add it to recent history. Cancelling the
+folder picker adds no record. Cancelling AddTask afterward leaves a confirmed
+folder choice in the history. Adding a favorite in the manager does not itself add
 a recent record. Headless/CLI downloads are not automatically imported into
 this UI history.
 

@@ -68,9 +68,7 @@ test('opens the remembered or fixed downloads view from the sidebar after restar
     ).toBeVisible()
 
     await visit(page, 'Settings')
-    await page
-      .getByRole('button', { name: /Concurrency, bandwidth limits/ })
-      .click()
+    await page.getByRole('button', { name: /^downloads Downloads / }).click()
     const preference = page.getByRole('combobox', {
       name: 'When opening Downloads, show',
     })

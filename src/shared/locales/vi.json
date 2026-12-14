@@ -1196,7 +1196,7 @@
     "cards": {
       "general": {
         "title": "Cài đặt chung",
-        "desc": "Khởi động, thư mục lưu mặc định, tích hợp hệ thống"
+        "desc": "Khởi động, thoát, thông báo"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1216,7 +1216,7 @@
       },
       "downloads": {
         "title": "Tải xuống",
-        "desc": "Số lượt tải đồng thời, giới hạn băng thông, độ tin cậy của mạng"
+        "desc": "Thư mục mặc định, tốc độ và kết nối"
       },
       "network": {
         "title": "Mạng",

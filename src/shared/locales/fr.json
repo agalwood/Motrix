@@ -1940,11 +1940,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Téléchargements simultanés, limites de débit, fiabilité réseau",
+        "desc": "Dossier par défaut, débit et connexions",
         "title": "Téléchargements"
       },
       "general": {
-        "desc": "Démarrage, dossier de destination par défaut, intégration au système",
+        "desc": "Démarrage, fermeture et notifications",
         "title": "Général"
       },
       "integration": {

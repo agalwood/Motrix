@@ -1196,7 +1196,7 @@
     "cards": {
       "general": {
         "title": "일반",
-        "desc": "시작, 기본 저장 폴더, 시스템 연동"
+        "desc": "시작, 종료 및 알림"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1216,7 +1216,7 @@
       },
       "downloads": {
         "title": "다운로드",
-        "desc": "동시 실행 수, 대역폭 제한, 네트워크 안정성"
+        "desc": "기본 저장 폴더, 속도 제한, 연결"
       },
       "network": {
         "title": "네트워크",
