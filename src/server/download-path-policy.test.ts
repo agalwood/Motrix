@@ -11,6 +11,8 @@ import filesystem, {
 import { syncBuiltinESMExports } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
+import { createPairedDownloadPolicy } from '@core/bridge/agent-download'
+import { ErrorCodes } from '@motrix/mdxp'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createServerDownloadPathPolicy,
@@ -57,6 +59,46 @@ describe('resolveServerDefaultSaveDir', () => {
 })
 
 describe('ServerDownloadPathPolicy', () => {
+  it.each([true, false])(
+    'bounds paired downloads with configured roots: %s',
+    async (configured) => {
+      const base = await realpath(await tempRoot())
+      const downloads = path.join(base, 'downloads')
+      const other = path.join(base, 'other')
+      await mkdir(other)
+      const policy = await createServerDownloadPathPolicy({
+        defaultSaveDir: downloads,
+        allowedSaveDirs: configured ? [downloads] : [],
+      })
+      const { prepareSaveDir: prepare, revalidateSaveDir } =
+        createPairedDownloadPolicy(() => downloads, policy)
+      expect(await prepare(downloads)).toBe(downloads)
+      const child = path.join(downloads, 'child')
+      if (configured) expect(await prepare(child)).toBe(child)
+      else
+        await expect(prepare(child)).rejects.toMatchObject({
+          code: ErrorCodes.PermissionDenied,
+        })
+      const link = path.join(downloads, 'link')
+      await symlink(other, link, 'junction')
+      await expect(revalidateSaveDir(link)).rejects.toMatchObject({
+        code: ErrorCodes.PermissionDenied,
+      })
+      for (const requested of [
+        path.join(other, 'new'),
+        path.join(link, 'new'),
+      ]) {
+        await expect(prepare(requested)).rejects.toMatchObject({
+          code: ErrorCodes.PermissionDenied,
+          message: expect.not.stringContaining(base),
+        })
+      }
+      await expect(stat(path.join(other, 'new'))).rejects.toMatchObject({
+        code: 'ENOENT',
+      })
+    }
+  )
+
   it.each([false, true])(
     'prepares an existing volume root whose mkdir reports EPERM (allowlist: %s)',
     async (allowlisted) => {

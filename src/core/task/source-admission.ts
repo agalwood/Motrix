@@ -1,3 +1,4 @@
+import { isDownloadFilename } from '@core/fs/finalize-path'
 import { AppError, ErrorCode } from '@shared/errors'
 import { analyzeDownloadSource } from '@shared/lib/download-source'
 import { taskCreateRequestSchema } from '@shared/schemas/add-task'
@@ -74,6 +75,9 @@ export function admitTaskCreateRequest(raw: unknown) {
       'Invalid task create request'
     )
   const req = parsed.data
+  const name = req.type === 'http' ? req.filename : req.displayName
+  if (name && !isDownloadFilename(name))
+    throw new AppError(ErrorCode.IpcInvalidPayload, 'Invalid download name')
   if (req.type === 'http') {
     req.uris = admitDownloadSources(req.uris, 'input', [
       'http',

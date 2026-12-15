@@ -71,6 +71,17 @@ export function sanitizeFinalizeFilename(component: string): string {
   return clamped === '' ? FALLBACK_NAME : clamped
 }
 
+/** Check a single output component before any join, collision probe or write.
+ * Length limits are handled separately from path safety. */
+export function isDownloadFilename(value: string): boolean {
+  for (const character of value) {
+    if (isForbiddenFilenameCharacter(character)) return false
+  }
+  const name = value.trim()
+  const stem = name.split('.', 1)[0].trimEnd()
+  return name.length > 0 && !name.endsWith('.') && !isReservedFilenameStem(stem)
+}
+
 /** Sanitize only the final component of an absolute target path. */
 export function sanitizeFinalizePath(
   targetPath: string,

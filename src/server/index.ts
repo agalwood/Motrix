@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TaskActivityService, TaskActivityStore } from '@core/activity'
+import { createPairedDownloadPolicy } from '@core/bridge/agent-download'
 import {
   acquireBridgeDataDirLock,
   type BridgeDataDirLockHandle,
@@ -25,7 +26,6 @@ import { PollingScheduler } from '@core/engine/aria2/polling-scheduler'
 import { WebSocketTransport } from '@core/engine/aria2/web-socket-transport'
 import { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { EventBus } from '@core/events/event-bus'
-import { pathExists } from '@core/fs/path-exists'
 import { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import {
   bindEngineCompletionAndPolling,
@@ -1105,9 +1105,7 @@ async function main() {
   }
 
   // ─── Task lifecycle helpers ───────────────────────────────────
-  const finalNamePicker = new FinalNamePickerImpl({
-    exists: pathExists,
-  })
+  const finalNamePicker = new FinalNamePickerImpl()
   const torrentMetaStore = new TorrentMetaStoreImpl(
     runtimeDirectories.torrentsDir
   )
@@ -2181,6 +2179,13 @@ async function main() {
       ) {
         throw new Error('Bridge data ownership is unavailable')
       }
+      const pairedTaskDeps = {
+        ...createTaskDeps,
+        ...createPairedDownloadPolicy(
+          () => settingsManager.getApp().defaultSaveDir,
+          downloadPathPolicy
+        ),
+      }
       const downloadDirectories = createDownloadDirectories({
         getSettings: () => settingsManager.getApp(),
         authorizeDirectory: async (path) =>
@@ -2292,7 +2297,11 @@ async function main() {
               { deleteWithFiles: deleteFiles },
               removeTaskDeps
             ),
-          createTask: (req) => handleCreateTask(req, createTaskDeps),
+          createTask: (req, credential) =>
+            handleCreateTask(
+              req,
+              credential === 'local' ? createTaskDeps : pairedTaskDeps
+            ),
           parseTorrentFileCount: async (base64) =>
             (await torrentParser.parse(base64)).files.length,
         },

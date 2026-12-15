@@ -299,6 +299,46 @@ describe('task/reveal', () => {
 })
 
 describe('download/add', () => {
+  it.each([
+    '../other',
+    'folder\\file',
+    '/other',
+    'C:relative',
+    'thing:stream',
+    'CON.txt',
+    ' .. ',
+    'file\0name',
+    'file\nname',
+  ])(
+    'rejects unsafe URL and torrent names before parsing or creation: %j',
+    async (name) => {
+      const { d, deps } = setup()
+      for (const params of [
+        { kind: 'url', uris: ['https://example.com/file'], filename: name },
+        { kind: 'torrent', base64: 'Zm9v', displayName: name },
+      ]) {
+        await expect(
+          d.dispatch('download/add', { saveDir: '/dl', ...params }, cliCtx)
+        ).rejects.toMatchObject({ code: ErrorCodes.InvalidParams })
+      }
+      expect(deps.parseTorrentFileCount).not.toHaveBeenCalled()
+      expect(deps.createTask).not.toHaveBeenCalled()
+    }
+  )
+
+  it('never infers owner privileges from a client id', async () => {
+    const { d, deps } = setup()
+    await d.dispatch(
+      'download/add',
+      { kind: 'magnet', saveDir: '/dl', uri: 'magnet:?xt=urn:btih:abc' },
+      cliCtx
+    )
+    expect(deps.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'bt' }),
+      'paired-cli'
+    )
+  })
+
   it('creates a url download and returns the created task snapshot', async () => {
     const { d, deps } = setup()
     const result = (await d.dispatch(

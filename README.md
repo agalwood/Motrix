@@ -19,12 +19,12 @@ The same core powers two ways to run Motrix:
 - **Desktop app:** Runs on macOS, Windows, and Linux
 - **Headless server:** Runs without a desktop environment, either directly on Node.js or in Docker, and includes a web UI for NAS devices and home servers
 
-## Motrix 2.6.0
+## Motrix 2.6.1
 
-Adds completed-file availability checks and Swedish, preserves selections in magnet batches, and improves engine startup, NAS cleanup and Windows tray behavior.
-Updates Electron and compatible dependencies, with aria2 1.37.0-motrix.28.
-Download [v2.6.0 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.6.0)
-and read the [full release notes](./docs/release-notes/2.6.0.md).
+This security update restricts where paired tools can save downloads and checks filenames before transfers start.
+If you use CLI or agent automation, upgrade the Motrix app or Server that receives the downloads.
+Download [v2.6.1 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.6.1)
+and read the [full release notes](./docs/release-notes/2.6.1.md).
 
 Back up your existing Motrix profile and downloads before upgrading. The bundled
 engine upgrades its SQLite database to schema 6 and keeps a pre-upgrade backup;
@@ -187,7 +187,7 @@ included `compose.yaml` keeps Server state separate from downloaded resources:
 ```bash
 mkdir -p motrix-data downloads
 sudo chown 1000:1000 motrix-data downloads
-export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.6.0'
+export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.6.1'
 export MOTRIX_PUBLIC_URL='http://nas.example.lan:8080'
 docker compose pull server
 docker compose up -d --wait

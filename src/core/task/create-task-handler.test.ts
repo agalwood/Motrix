@@ -162,6 +162,116 @@ function httpRequest() {
 }
 
 describe('source admission before side effects', () => {
+  it('rejects path-bearing names before directory, metadata or engine work', async () => {
+    const prepareSaveDir = vi.fn(async () => '/d')
+    const deps = makeDeps({ prepareSaveDir })
+    for (const request of [
+      { ...httpRequest(), filename: 'folder/file' },
+      {
+        type: 'bt',
+        saveDir: '/d',
+        displayName: 'folder\\file',
+        payload: { kind: 'torrent-base64', base64: sampleTorrentBase64 },
+        selectedFiles: [0],
+      },
+    ]) {
+      await expect(handleCreateTask(request, deps)).rejects.toMatchObject({
+        code: ErrorCode.IpcInvalidPayload,
+      })
+    }
+    for (const step of [
+      prepareSaveDir,
+      deps.pick,
+      deps.persist,
+      deps.addUri,
+      deps.addTorrent,
+    ])
+      expect(step).not.toHaveBeenCalled()
+  })
+
+  it('also validates the actual output selected after deduplication', async () => {
+    const deps = makeDeps({ pick: async () => 'subdir/file' })
+    await expect(handleCreateTask(httpRequest(), deps)).rejects.toMatchObject({
+      code: ErrorCode.IpcInvalidPayload,
+    })
+    expect(deps.addUri).not.toHaveBeenCalled()
+  })
+
+  it('stops a delegated download before publication if the directory grant changes', async () => {
+    const deps = makeDeps({ prepareSaveDir: async () => '/canonical' })
+    const revalidateSaveDir = vi.fn(async () => {
+      throw new Error('grant changed')
+    })
+    await expect(
+      handleCreateTask(httpRequest(), { ...deps, revalidateSaveDir })
+    ).rejects.toThrow('grant changed')
+    expect(revalidateSaveDir).toHaveBeenCalledWith('/canonical')
+    expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
+    expect(deps.addUri).not.toHaveBeenCalled()
+  })
+
+  it('stops a delegated download if another entry claims the output during discovery', async () => {
+    const deps = makeDeps()
+    deps.finalNamePicker.isTaken = vi.fn(async () => true)
+    await expect(
+      handleCreateTask(httpRequest(), {
+        ...deps,
+        revalidateSaveDir: async () => {},
+      })
+    ).rejects.toMatchObject({ code: ErrorCode.TaskCreateFailed })
+    expect(deps.addUri).not.toHaveBeenCalled()
+  })
+
+  it('discards staged torrent metadata if the destination is no longer authorized', async () => {
+    const deps = makeDeps({ persist: async () => '/torrents/staged.torrent' })
+    deps.revalidateSaveDir = vi.fn(async () => {
+      throw new Error('directory changed')
+    })
+    await expect(
+      handleCreateTask(
+        {
+          type: 'bt',
+          payload: { kind: 'torrent-base64', base64: sampleTorrentBase64 },
+          saveDir: '/d',
+          selectedFiles: [0],
+        },
+        deps
+      )
+    ).rejects.toThrow('directory changed')
+    expect(deps.torrentMetaStore.remove).toHaveBeenCalledWith(
+      '/torrents/staged.torrent'
+    )
+    expect(deps.addTorrent).not.toHaveBeenCalled()
+  })
+
+  it('tracks exactly the temporary file sent to the engine even for a suffix-like final name', async () => {
+    const deps = makeDeps()
+    await handleCreateTask({ ...httpRequest(), filename: 'file.motrix' }, deps)
+    expect(lastAddedTask(deps)).toMatchObject({
+      finalPath: '/d/file.motrix',
+      diskPath: '/d/file.motrix.motrix',
+    })
+    expect(deps.addUri.mock.calls[0][1].out).toBe('file.motrix.motrix')
+  })
+
+  it('keeps the name and paths consistent when an optional metadata name fails validation', async () => {
+    const deps = makeDeps({
+      pick: async (_dir, name) => (name === 'b' ? name : 'subdir/file'),
+    })
+    deps.directResourceValidator = {
+      capture: vi.fn(),
+      probe: vi.fn(async () => ({ filename: 'replacement', validator: null })),
+    }
+    await handleCreateTask(httpRequest(), deps)
+    expect(deps.pick).toHaveBeenCalledTimes(2)
+    expect(lastAddedTask(deps)).toMatchObject({
+      name: 'b',
+      finalName: 'b',
+      finalPath: '/d/b',
+      diskPath: '/d/b.motrix',
+    })
+  })
+
   it.each([
     'https:example.test/a',
     'https://example.test/a\\b',

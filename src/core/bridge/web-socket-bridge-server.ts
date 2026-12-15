@@ -1811,6 +1811,7 @@ export class WebSocketBridgeServer {
     try {
       const ctx: MdxpSessionContext = {
         identity: client.identity,
+        credentialKind: client.credential.kind,
         startedAt: Date.now(),
         isReady: () => true,
         markReady: () => {},
