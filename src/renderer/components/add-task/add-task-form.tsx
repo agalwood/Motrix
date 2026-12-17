@@ -23,6 +23,10 @@ import {
   TabsList,
   TabsTrigger,
 } from '@renderer/components/ui/tabs'
+import {
+  type BatchRename,
+  useBatchRename,
+} from '@renderer/hooks/use-batch-rename'
 import { useExitSnapshot } from '@renderer/hooks/use-exit-snapshot'
 import {
   defaultMediaChoice,
@@ -255,6 +259,11 @@ export function AddTaskForm({
   })
   const previewActive =
     purpose === 'create' && active && tab === 'links' && !showPending
+  const batchRename = useBatchRename(
+    form,
+    text ?? '',
+    active && tab === 'links' && !showPending
+  )
   const rows = useMemo(
     () => videoDraftRows(text ?? '', explicit, taskProxy?.trim() ?? ''),
     [text, explicit, taskProxy]
@@ -629,11 +638,15 @@ export function AddTaskForm({
       intent: 'download' | 'later' | 'rest' = 'download'
     ) => {
       if (!active || submitting || advancingTorrent || batchSubmitting) return
+      if (!batchRename.matches(values)) return
       setSubmitting(true)
       try {
         form.clearErrors('urls')
         form.clearErrors('root.torrentSubmission')
-        const requests = formValuesToTaskCreateRequests(values)
+        const requests = formValuesToTaskCreateRequests(
+          values,
+          batchRename.names
+        )
         const lines = values.tab === 'links' ? parseUrlLines(values.urls) : []
         const validLines = lines.filter((line) => line.valid)
         const inputs = identifyCreateInputs(
@@ -753,15 +766,7 @@ export function AddTaskForm({
           }
         }
         if (values.tab === 'links' && form.getValues('urls') === values.urls) {
-          form.setValue(
-            'urls',
-            values.urls
-              .split('\n')
-              .filter((_, index) => !completedLines.has(index))
-              .join('\n'),
-            // A concurrent resolver pass would erase the submission error below.
-            { shouldDirty: true, shouldValidate: false }
-          )
+          batchRename.removeCompleted(completedLines)
           submissionInputs.current = inputs.filter(
             (_, index) => !completedLines.has(validLines[index]?.line)
           )
@@ -835,6 +840,7 @@ export function AddTaskForm({
       advancingTorrent,
       batchSubmitting,
       askMedia,
+      batchRename,
       drafts,
       onSubmitSuccess,
       mediaExtractionEnabled,
@@ -854,19 +860,12 @@ export function AddTaskForm({
       setDuplicateConflict(null)
       if (conflict?.draft !== undefined && conflict.line !== undefined) {
         if (form.getValues('urls') !== conflict.draft) return
-        const remaining = conflict.draft
-          .split('\n')
-          .filter((_, index) => index !== conflict.line)
-          .join('\n')
-        form.setValue('urls', remaining, {
-          shouldDirty: true,
-          shouldValidate: true,
-        })
-        if (remaining.trim()) return
+        batchRename.removeCompleted(new Set([conflict.line]))
+        if (form.getValues('urls')?.trim()) return
       }
       await completeCurrentSubmission(taskId)
     },
-    [duplicateConflict, form, completeCurrentSubmission]
+    [duplicateConflict, form, completeCurrentSubmission, batchRename]
   )
 
   const createSeparateCopy = useCallback(
@@ -981,9 +980,10 @@ export function AddTaskForm({
                 )}
               <RendererSubmissionNotice className="mb-3 mt-1" />
               {purpose === 'redownload' ? (
-                <LinksTabPanel advancedDefaultOpen />
+                <LinksTabPanel advancedDefaultOpen batchRename={batchRename} />
               ) : (
                 <TabsSection
+                  batchRename={batchRename}
                   pending={
                     showPending && pickerIds ? (
                       <MediaSelectionPanel
@@ -1055,6 +1055,7 @@ export function AddTaskForm({
               }
               onDownloadAll={handleDownloadAllTorrents}
               onSubmit={() => void form.handleSubmit((v) => onSubmit(v))()}
+              canSubmitLinks={batchRename.canSubmit}
               submitting={submitting || advancingTorrent || batchSubmitting}
               torrentQueue={torrentQueue}
             />
@@ -1133,6 +1134,7 @@ export function AddTaskForm({
 }
 
 function TabsSection({
+  batchRename,
   pending,
   preview,
   busy,
@@ -1141,6 +1143,7 @@ function TabsSection({
   allowVideoPageOption,
   allowMagnetDownloadOption,
 }: {
+  batchRename: BatchRename
   pending: ReactNode
   preview: ReactNode
   busy: boolean
@@ -1174,6 +1177,7 @@ function TabsSection({
       >
         {pending || (
           <LinksTabPanel
+            batchRename={batchRename}
             allowMagnetDownloadOption={allowMagnetDownloadOption}
             allowVideoPageOption={allowVideoPageOption}
             preview={preview}
@@ -1192,6 +1196,7 @@ function TabsSection({
 }
 
 function FooterActionsBridge({
+  canSubmitLinks,
   disableDownload,
   onDefer,
   onDefaults,
@@ -1202,6 +1207,7 @@ function FooterActionsBridge({
   submitting,
   torrentQueue,
 }: {
+  canSubmitLinks: boolean
   disableDownload?: boolean
   onDefer?: () => void
   onDefaults?: () => void
@@ -1213,7 +1219,6 @@ function FooterActionsBridge({
   torrentQueue: TorrentQueueState | null
 }) {
   const tab = useWatch<AddTaskFormValues, 'tab'>({ name: 'tab' })
-  const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
   const saveDir = useWatch<AddTaskFormValues, 'saveDir'>({ name: 'saveDir' })
   const selectedFiles = useWatch<AddTaskFormValues, 'selectedFiles'>({
     name: 'selectedFiles',
@@ -1223,12 +1228,10 @@ function FooterActionsBridge({
   })
 
   const hasSaveDir = Boolean((saveDir ?? '').trim())
-  const inputLines = tab === 'links' ? parseUrlLines(urls ?? '') : []
-  const validLinks = inputLines.filter((line) => line.valid).length
   const canSubmit =
     hasSaveDir &&
     (tab === 'links'
-      ? validLinks > 0
+      ? canSubmitLinks
       : Boolean(torrentMeta) && (selectedFiles ?? []).length > 0)
 
   return (

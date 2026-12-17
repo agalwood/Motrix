@@ -812,6 +812,34 @@ describe('HookOrchestrator', () => {
   })
 
   describe('runBeforeFinalize', () => {
+    it('preserves explicit filenames without skipping other finalizers', async () => {
+      const { host, extras } = makeMockHost([
+        {
+          id: 'motrix.filename-template',
+          role: 'pre-resolve',
+          hooks: ['beforeFinalize'],
+        },
+        { id: 'other-plugin', role: 'post-process', hooks: ['beforeFinalize'] },
+      ])
+      const orch = new HookOrchestrator({
+        host,
+        hookTimeoutMs: TIMEOUTS,
+        ...ORCH_OPTS_BASE,
+      })
+      await orch.runBeforeFinalize(makeBeforeFinalizeDto(), 'task-1', {
+        explicitFilename: true,
+      })
+      expect(extras.invocations.map((i) => i.pluginId)).toEqual([
+        'other-plugin',
+      ])
+      await orch.runBeforeFinalize(makeBeforeFinalizeDto(), 'task-2')
+      expect(extras.invocations.map((i) => i.pluginId)).toEqual([
+        'other-plugin',
+        'motrix.filename-template',
+        'other-plugin',
+      ])
+    })
+
     it('the last set finalize path wins and propagates through finalFilePath', async () => {
       const { host } = makeMockHost([
         {

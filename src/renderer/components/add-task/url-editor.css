@@ -30,7 +30,7 @@
   display: block;
   width: 100%;
   field-sizing: fixed;
-  height: 100px;
+  height: 80px;
   overflow-y: auto;
   color: var(--foreground);
   caret-color: var(--foreground);

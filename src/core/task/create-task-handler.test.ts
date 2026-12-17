@@ -987,6 +987,7 @@ describe('handleCreateTask', () => {
 
     const taskPayload = lastAddedTask(deps).instances[0]?.payload
     expect(taskPayload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         connections: 8,
@@ -1050,6 +1051,7 @@ describe('handleCreateTask', () => {
     ])
     expect(task.instances[0]?.uris).toEqual(task.uris)
     expect(task.instances[0]?.payload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         requestModifiers: [],
@@ -1918,6 +1920,7 @@ describe('handleCreateTask download paths', () => {
     )
     expect(deps.pick).toHaveBeenCalledWith('/d', 'chosen.exe')
     expect(lastAddedTask(deps).instances[0]?.payload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         requestModifiers: [],
@@ -2377,6 +2380,7 @@ describe('handleCreateTask CreateTaskOptions', () => {
     })
     const task = lastAddedTask(deps)
     expect(task.source).toBe('bridge')
+    expect(task.instances[0]?.payload).not.toHaveProperty('explicitFilename')
     expect(task.sourceMeta?.kind).toBe('direct')
   })
 
@@ -2405,6 +2409,7 @@ describe('handleCreateTask CreateTaskOptions', () => {
     expect(options['load-cookies']).toBe('/tmp/jar.txt')
     expect(options.referer).toBe('http://page')
     expect(lastAddedTask(deps).instances[0]?.payload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         connections: 1,

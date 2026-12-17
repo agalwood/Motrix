@@ -2769,6 +2769,13 @@
       },
       "filename": "Nom du fichier",
       "filenameAuto": "Auto",
+      "batchRename": "Renommer par lot",
+      "renameHelp": "Règles de nommage",
+      "renameGuide": "Laissez vide pour un nom automatique. Pour un lot, indiquez l’extension et un compteur. Seuls les liens HTTP et FTP valides sont numérotés dans l’ordre.",
+      "renameInvalid": "Utilisez un seul compteur tel que (01+) avec un pas non nul.",
+      "renameUnavailable": "Activez le module de modèle de nom ou désactivez le renommage par lot.",
+      "renamePreview": "Aperçu ({{count}})",
+      "renameExample": "Piste-(01+).mp3",
       "filterBy": {
         "audio": "Audio",
         "doc": "Document",

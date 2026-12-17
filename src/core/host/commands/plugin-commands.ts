@@ -1,5 +1,6 @@
 import type { EventBus } from '@core/events/event-bus'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
+import { previewBatchRename } from '@core/plugin/commands/batch-rename'
 import { pluginSecretFields } from '@core/plugin/configuration-schema'
 import type { GrantsManager } from '@core/plugin/grants/grants-manager'
 import type { PluginHost } from '@core/plugin/host/plugin-host'
@@ -80,6 +81,9 @@ export function buildCorePluginCommands(
   } = ctx
 
   return {
+    [Commands.PreviewBatchRename]: async (payload: unknown) =>
+      previewBatchRename(payload, pluginRegistry, pluginHost),
+
     [Commands.EnablePlugin]: async (id: string) => {
       await pluginHost.enable(id)
       const state = pluginStateStore.get(id)

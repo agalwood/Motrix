@@ -71,6 +71,7 @@ export const Commands = {
   DisablePlugin: 'command:disablePlugin',
   UpdatePluginOrder: 'command:updatePluginOrder',
   UpdatePluginConfig: 'command:updatePluginConfig',
+  PreviewBatchRename: 'command:previewBatchRename',
   InstallPlugin: 'command:installPlugin',
   ConfirmPluginInstall: 'command:confirmPluginInstall',
   CancelPluginInstall: 'command:cancelPluginInstall',

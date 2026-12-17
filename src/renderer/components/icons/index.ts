@@ -50,6 +50,7 @@ import {
   LayoutTemplate,
   ListChecks,
   ListFilter,
+  ListOrdered,
   LoaderCircle,
   Lock,
   Magnet,
@@ -144,6 +145,11 @@ export const AttachIcon = /* @__PURE__ */ createIcon(
   'lucide'
 )
 export const AudioIcon = /* @__PURE__ */ createIcon('audio', Music, 'lucide')
+export const BatchRenameIcon = /* @__PURE__ */ createIcon(
+  'batch-rename',
+  ListOrdered,
+  'lucide'
+)
 export const CallGraphIcon = /* @__PURE__ */ createIcon(
   'call-graph',
   Workflow,
