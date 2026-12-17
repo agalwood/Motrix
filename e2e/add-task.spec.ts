@@ -18,6 +18,7 @@ import {
   test,
   waitForEngineReady,
 } from './fixtures/electron-app'
+import { startHttpFixture } from './fixtures/http-server'
 
 const TORRENT_ANNOUNCE = 'http://127.0.0.1:9/announce'
 
@@ -87,7 +88,7 @@ test.describe('add task', () => {
         }
       })
     const initial = await heights()
-    expect(initial.editor).toBe(100)
+    expect(initial.editor).toBe(80)
     expect(initial.natural).toBeLessThanOrEqual(initial.window)
     await textbox.focus()
     await textbox.press('ControlOrMeta+Enter')
@@ -538,6 +539,83 @@ test.describe('add task', () => {
       }
     })
   }
+
+  test('previews and saves numbered files in link order ahead of the global template', async ({
+    electronApp,
+    mainWindow,
+    httpFixture,
+    userDataDir,
+  }, testInfo) => {
+    await waitForEngineReady(mainWindow)
+    await mainWindow.evaluate(
+      (command) =>
+        window.motrix.invoke(command, {
+          pluginId: 'motrix.filename-template',
+          patch: { template: 'global-{{title}}' },
+        }),
+      Commands.UpdatePluginConfig
+    )
+    const second = await startHttpFixture({ pathname: '/other.bin' })
+    try {
+      await mainWindow.getByRole('button', { name: 'New task' }).click()
+      const page = await findAddTaskWindow(electronApp)
+      const filename = page.getByRole('textbox', { name: 'Filename' })
+      const directory = page.getByRole('button', { name: 'Change directory' })
+      await expect(filename).toBeInViewport()
+      expect((await filename.boundingBox())!.y).toBeLessThan(
+        (await directory.boundingBox())!.y
+      )
+      await page
+        .getByRole('textbox', { name: 'URLs' })
+        .fill([httpFixture.fileUrl, second.fileUrl].join('\n'))
+      await page.getByRole('switch', { name: 'Batch rename' }).click()
+      await filename.fill('Part-.bin')
+      const download = page.getByRole('button', {
+        name: 'Download',
+        exact: true,
+      })
+      await expect(download).toBeDisabled()
+      await expect(filename).toHaveAttribute('aria-invalid', 'true')
+      await page.getByRole('button', { name: 'Filename rules' }).click()
+      await expect(page.getByRole('button', { name: /\(10-2\)/ })).toBeVisible()
+      await page.screenshot({
+        path: testInfo.outputPath('batch-help.png'),
+        animations: 'disabled',
+        scale: 'css',
+      })
+      await page.getByRole('button', { name: /\(10-2\)/ }).click()
+      await expect(filename).toHaveValue('Part-(10-2).bin')
+      await expect(page.getByText('Part-10.bin', { exact: true })).toBeVisible()
+      await expect(download).toBeEnabled()
+      await page.screenshot({
+        path: testInfo.outputPath('batch-preview.png'),
+        scale: 'css',
+      })
+      await page.getByRole('button', { name: /Preview \(2\)/ }).click()
+      const list = page.getByRole('dialog', { name: 'Preview (2)' })
+      await expect(list.getByRole('listitem')).toHaveText([
+        'Part-10.bin',
+        'Part-08.bin',
+      ])
+      await page.keyboard.press('Escape')
+      await expect(list).toBeHidden()
+      await download.click()
+      await expect(async () => {
+        expect(
+          await httpFixture.verifyFile(
+            path.join(userDataDir, 'downloads', 'Part-10.bin')
+          )
+        ).toBe(true)
+        expect(
+          await second.verifyFile(
+            path.join(userDataDir, 'downloads', 'Part-08.bin')
+          )
+        ).toBe(true)
+      }).toPass({ timeout: 30_000 })
+    } finally {
+      await second.close()
+    }
+  })
 
   test('saves a single HTTP download under the name entered with Advanced collapsed', async ({
     electronApp,

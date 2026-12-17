@@ -299,6 +299,26 @@ describe('formValuesToTaskCreateRequests', () => {
     expect(single[0]).toMatchObject({ filename: 'x.zip' })
   })
 
+  it('assigns the preview only to valid file links, skipping magnets and invalid rows', () => {
+    const form = {
+      tab: 'links' as const,
+      urls: ['https://a/1', 'bad', 'a'.repeat(40), 'ftp://b/2'].join('\n'),
+      saveDir: '/d',
+      filename: 'single.zip',
+      batchRenameEnabled: true,
+      batchRenameRule: '(03-).zip',
+    }
+    expect(() => formValuesToTaskCreateRequests(form, ['03.zip'])).toThrow()
+    const tasks = formValuesToTaskCreateRequests(form, ['03.zip', '02.zip'])
+    expect(tasks).toMatchObject([
+      { type: 'http', filename: '03.zip' },
+      { type: 'bt' },
+      { type: 'http', filename: '02.zip' },
+    ])
+    expect(tasks[1]).not.toHaveProperty('filename')
+    for (const task of tasks) expect(task).not.toHaveProperty('batchRenameRule')
+  })
+
   it('wraps a torrent submission in a single request', () => {
     const reqs = formValuesToTaskCreateRequests({
       tab: 'torrent',

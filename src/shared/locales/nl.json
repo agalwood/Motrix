@@ -2751,6 +2751,13 @@
       },
       "filename": "Bestandsnaam",
       "filenameAuto": "Automatisch",
+      "batchRename": "Groepsgewijs hernoemen",
+      "renameHelp": "Regels voor bestandsnamen",
+      "renameGuide": "Laat leeg voor automatische namen. Gebruik voor een groep de extensie en één teller. Alleen geldige HTTP- en FTP-links worden op volgorde genummerd.",
+      "renameInvalid": "Gebruik één teller zoals (01+) met een stap die niet nul is.",
+      "renameUnavailable": "Schakel de plug-in voor bestandsnaamsjablonen in of zet groepsgewijs hernoemen uit.",
+      "renamePreview": "Voorbeeld ({{count}})",
+      "renameExample": "Nummer-(01+).mp3",
       "filterBy": {
         "audio": "Audio",
         "doc": "Document",

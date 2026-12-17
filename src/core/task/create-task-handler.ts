@@ -1358,6 +1358,15 @@ async function handleCreateTaskUnderAdmission(
     updatedAt: now,
   }
 
+  // Keep user-selected names authoritative after a restart as well as on
+  // the initial download. Browser-suggested names still use the global template.
+  if (
+    req.type === 'http' &&
+    req.filename?.trim() &&
+    (opts.source ?? 'user') === 'user'
+  ) {
+    primaryInstance.payload.explicitFilename = true
+  }
   if (opts.receipt) {
     primaryInstance.payload = {
       ...primaryInstance.payload,

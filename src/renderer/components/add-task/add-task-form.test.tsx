@@ -778,6 +778,108 @@ describe('AddTaskForm', () => {
     expect(filename).toHaveValue('release-2.zip')
   })
 
+  it('ignores stale previews, guards keyboard submission and keeps automatic naming available', async () => {
+    const user = userEvent.setup()
+    const old = Promise.withResolvers<unknown>()
+    invokeMock.mockImplementation(async (command, input) => {
+      if (command !== Commands.PreviewBatchRename) return { gid: 'task' }
+      if (input.rule === '(01+)') return old.promise
+      if (input.rule === '(02-)') return { names: ['02', '01'] }
+      return { error: 'unavailable' }
+    })
+    renderForm({
+      defaultValues: {
+        tab: 'links',
+        urls: 'https://a/1\nftp://b/2',
+        saveDir: '/d',
+      },
+    })
+    const toggle = screen.getByRole('switch', { name: 'Batch rename' })
+    const download = screen.getByRole('button', { name: 'Download' })
+    const filename = screen.getByLabelText('Filename')
+    expect(toggle).not.toBeChecked()
+    await user.click(toggle)
+    await user.type(filename, '(01+)')
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(Commands.PreviewBatchRename, {
+        rule: '(01+)',
+        count: 2,
+      })
+    )
+    expect(download).toBeDisabled()
+    fireEvent.keyDown(filename, { key: 'Enter', ctrlKey: true })
+    fireEvent.change(filename, { target: { value: '(02-)' } })
+    expect(await screen.findByText('02')).toBeVisible()
+    await act(async () => old.resolve({ names: ['stale', 'results'] }))
+    expect(screen.queryByText('stale')).toBeNull()
+    fireEvent.change(filename, { target: { value: '(03+)' } })
+    expect(download).toBeDisabled()
+    expect(
+      await screen.findByText(/enable the filename template plugin/i)
+    ).toBeVisible()
+    expect(
+      invokeMock.mock.calls.some(([cmd]) => cmd === Commands.CreateTask)
+    ).toBe(false)
+    await user.click(toggle)
+    await user.click(download)
+    const requests = invokeMock.mock.calls
+      .filter(([cmd]) => cmd === Commands.CreateTask)
+      .map(([, req]) => req)
+    expect(requests.map((req) => req.filename)).toEqual([undefined, undefined])
+  })
+
+  it('keeps the original preview names and request IDs when retrying a partial batch', async () => {
+    const user = userEvent.setup()
+    let attempt = 0
+    const submitted: { filename: string; requestId: string }[] = []
+    invokeMock.mockImplementation(async (command, input) => {
+      if (command === Commands.PreviewBatchRename)
+        return { names: ['01.bin', '02.bin', '03.bin'] }
+      if (command === Commands.CreateTask) {
+        submitted.push(input)
+        if (
+          (attempt === 0 && input.filename !== '02.bin') ||
+          (attempt === 1 && input.filename === '03.bin')
+        )
+          throw new TypeError('Failed to fetch')
+      }
+      return { gid: 'ok' }
+    })
+    renderForm({
+      defaultValues: {
+        tab: 'links',
+        urls: 'https://a/1\nhttps://a/2\nhttps://a/3',
+        saveDir: '/d',
+      },
+    })
+    await user.click(screen.getByRole('switch', { name: 'Batch rename' }))
+    await user.type(screen.getByLabelText('Filename'), '(01+).bin')
+    expect(await screen.findByText('01.bin')).toBeVisible()
+    const download = screen.getByRole('button', { name: 'Download' })
+    await user.click(download)
+    await waitFor(() =>
+      expect(screen.getByLabelText('URLs')).toHaveValue(
+        'https://a/1\nhttps://a/3'
+      )
+    )
+    attempt++
+    await user.click(download)
+    await waitFor(() =>
+      expect(screen.getByLabelText('Filename')).toHaveValue('03.bin')
+    )
+    attempt++
+    await user.click(download)
+    expect(submitted.map((r) => r.filename)).toEqual([
+      '01.bin',
+      '02.bin',
+      '03.bin',
+      '01.bin',
+      '03.bin',
+      '03.bin',
+    ])
+    expect(submitted[5].requestId).toBe(submitted[2].requestId)
+  })
+
   it('measures natural content separately from the scroll viewport', () => {
     const { container } = renderForm()
     const content = container.querySelector('[data-adaptive-content]')

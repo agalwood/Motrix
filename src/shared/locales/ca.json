@@ -2769,6 +2769,13 @@
       },
       "filename": "Nom del fitxer",
       "filenameAuto": "Automàtic",
+      "batchRename": "Canvia els noms en lot",
+      "renameHelp": "Regles dels noms de fitxer",
+      "renameGuide": "Deixeu-ho en blanc per a noms automàtics. Per a un lot, indiqueu l’extensió i un comptador. Només es numeren els enllaços HTTP i FTP vàlids, en ordre.",
+      "renameInvalid": "Feu servir un sol comptador com (01+) amb un pas diferent de zero.",
+      "renameUnavailable": "Activeu el connector de plantilles de noms o desactiveu el canvi de noms en lot.",
+      "renamePreview": "Previsualització ({{count}})",
+      "renameExample": "Pista-(01+).mp3",
       "filterBy": {
         "audio": "Àudio",
         "doc": "Document",

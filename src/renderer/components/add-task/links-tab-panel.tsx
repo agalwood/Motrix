@@ -1,18 +1,16 @@
 import { DirectoryPicker } from '@renderer/components/desktop-kit/directory-picker'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Checkbox } from '@renderer/components/ui/checkbox'
-import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
-import {
-  analyzeDownloadInput,
-  type DownloadInputLine,
-} from '@shared/lib/download-source-input'
+import type { BatchRename } from '@renderer/hooks/use-batch-rename'
+import type { DownloadInputLine } from '@shared/lib/download-source-input'
 import { classifyMediaUrl } from '@shared/lib/media-url'
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
 import { type ReactNode, useEffect, useId, useMemo } from 'react'
 import { useController, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { AdvancedPanel } from './advanced-panel'
+import { FilenameField } from './filename-field'
 import { UrlTextarea } from './url-textarea'
 
 const noPages: string[] = []
@@ -104,45 +102,21 @@ function MagnetDownloadOption() {
   )
 }
 
-function FilenameField({ disabled }: { disabled: boolean }) {
-  const { t } = useTranslation()
-  const id = useId()
-  const { field } = useController<AddTaskFormValues, 'filename'>({
-    name: 'filename',
-  })
-  return (
-    <div className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 ps-3">
-      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
-        {t('task.add.filename')}
-      </Label>
-      <Input
-        {...field}
-        id={id}
-        value={field.value ?? ''}
-        disabled={disabled}
-        placeholder={t('task.add.filenameAuto')}
-        className="h-8 text-xs"
-      />
-    </div>
-  )
-}
-
 export function LinksTabPanel({
+  batchRename,
   advancedDefaultOpen = false,
   allowVideoPageOption = false,
   allowMagnetDownloadOption = false,
   preview,
 }: {
+  batchRename: BatchRename
   advancedDefaultOpen?: boolean
   allowVideoPageOption?: boolean
   allowMagnetDownloadOption?: boolean
   preview?: ReactNode
 }) {
   const { t } = useTranslation()
-  const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
-  const lines = useMemo(() => analyzeDownloadInput(urls ?? ''), [urls])
-  const validLinks = lines.filter((line) => line.valid)
-  const hasMagnet = validLinks.some((line) => line.url.startsWith('magnet:?'))
+  const { lines, hasMagnet } = batchRename
   const requestOptions = useWatch<AddTaskFormValues, 'legacyRequestOptions'>({
     name: 'legacyRequestOptions',
   })
@@ -175,6 +149,7 @@ export function LinksTabPanel({
       {allowMagnetDownloadOption && hasMagnet && <MagnetDownloadOption />}
       <VideoPageOption enabled={allowVideoPageOption} lines={lines} />
       {preview}
+      <FilenameField batch={batchRename} />
       <DirectoryPicker
         name="saveDir"
         variant="compact"
@@ -182,7 +157,6 @@ export function LinksTabPanel({
         prefixLabel={t('task.add.saveTo')}
         placeholder={t('task.add.saveDirEmpty')}
       />
-      <FilenameField disabled={hasMagnet || validLinks.length > 1} />
       <AdvancedPanel defaultOpen={advancedDefaultOpen} />
     </div>
   )

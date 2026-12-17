@@ -1467,7 +1467,11 @@ async function runBeforeFinalize(
     filePath: task.finalPath,
     targetFilePath: task.finalPath,
   }
-  const result = await deps.orchestrator.runBeforeFinalize(ctxDto, task.id)
+  const result = await deps.orchestrator.runBeforeFinalize(ctxDto, task.id, {
+    explicitFilename: task.instances.some(
+      (instance) => instance.payload.explicitFilename === true
+    ),
+  })
   if (result.aborted) {
     await deps.auditLog?.log({
       type: 'chain.abort',

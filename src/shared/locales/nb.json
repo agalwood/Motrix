@@ -2751,6 +2751,13 @@
       },
       "filename": "Filnavn",
       "filenameAuto": "Automatisk",
+      "batchRename": "Gi nytt navn samlet",
+      "renameHelp": "Regler for filnavn",
+      "renameGuide": "La feltet stå tomt for automatiske navn. Angi filtype og én teller for en gruppe. Bare gyldige HTTP- og FTP-lenker nummereres i rekkefølge.",
+      "renameInvalid": "Bruk én teller som (01+) med en trinnverdi ulik null.",
+      "renameUnavailable": "Aktiver tillegget for filnavnmaler eller slå av samlet navneendring.",
+      "renamePreview": "Forhåndsvisning ({{count}})",
+      "renameExample": "Spor-(01+).mp3",
       "filterBy": {
         "audio": "Lyd",
         "doc": "Dokument",
