@@ -39,23 +39,42 @@ describe('batch filename plugin bridge', () => {
   })
   it('uses the signed single-preview seed once per edit', async () => {
     const { preview, host, command } = fixture(true)
-    host.invokeCommand.mockResolvedValue({
+    host.invokeCommand.mockImplementation(async (_, __, { metadata }) => ({
       valid: true,
-      output: 'A_(Live) (001+2).mp3',
+      output: metadata.rule.replace(':', '_'),
       diagnostics: [],
-    })
-    expect(await preview('A:(Live) (001+2).mp3')).toEqual({
-      names: ['A_(Live) 001.mp3', 'A_(Live) 003.mp3', 'A_(Live) 005.mp3'],
+    }))
+    expect(await preview('#A:(Live) (001+2)#.mp3')).toEqual({
+      names: ['#A_(Live) 001#.mp3', '#A_(Live) 003#.mp3', '#A_(Live) 005#.mp3'],
     })
     expect(host.invokeCommand).toHaveBeenCalledExactlyOnceWith(
       FILENAME_TEMPLATE_ID,
       command,
       {
         template: '{{meta.rule}}',
-        metadata: { rule: 'A:(Live) (001+2).mp3' },
+        metadata: { rule: expect.any(String) },
         filePath: 'download',
       }
     )
+  })
+  it('normalizes reserved names and checks length after expanding the counter on older seeds', async () => {
+    const { preview, host } = fixture(true)
+    host.invokeCommand.mockImplementation(async (_, __, { metadata }) => {
+      const name = metadata.rule.replace(/^(COM[1-9])\./, '_$1.')
+      return {
+        valid: true,
+        output: name.slice(0, 240),
+        diagnostics: name.length > 240 ? [{ code: 'filename_truncated' }] : [],
+      }
+    })
+    expect(await preview('COM(1+).bin', 2)).toEqual({
+      names: ['_COM1.bin', '_COM2.bin'],
+    })
+    const prefix = 'A'.repeat(235)
+    expect(await preview(`${prefix}(1+).txt`, 2)).toEqual({
+      names: [`${prefix}1.txt`, `${prefix}2.txt`],
+    })
+    expect(await preview(`${prefix}(9+).txt`, 2)).toEqual({ error: 'invalid' })
   })
   it.each(['(01+0)', '(Live)', '(01+)(10-)', '(99999999999999999+)'])(
     'rejects an invalid legacy sequence %s',

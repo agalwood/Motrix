@@ -836,13 +836,79 @@ describe('AddTaskForm', () => {
     expect(requests.map((req) => req.filename)).toEqual([undefined, undefined])
   })
 
+  it('lets users disable an overlong rule inserted from the help menu', async () => {
+    const user = userEvent.setup()
+    renderForm({
+      defaultValues: {
+        tab: 'links',
+        urls: 'https://a/1\nhttps://a/2',
+        saveDir: '/d',
+      },
+    })
+    const toggle = screen.getByRole('button', { name: 'Batch rename' })
+    await user.click(toggle)
+    fireEvent.change(screen.getByLabelText('Filename'), {
+      target: { value: 'x'.repeat(510) },
+    })
+    await user.click(screen.getByRole('button', { name: 'Filename rules' }))
+    await user.click(await screen.findByRole('button', { name: /\(01\+\)/ }))
+    await user.click(toggle)
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    const requests = invokeMock.mock.calls.filter(
+      ([cmd]) => cmd === Commands.CreateTask
+    )
+    expect(requests.map(([, request]) => request.filename)).toEqual([
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('retries an unavailable preview after enabling the plugin in another window', async () => {
+    const { transport } = await import('@renderer/lib/transport')
+    let enabled = false
+    invokeMock.mockImplementation(async (command) => {
+      if (command !== Commands.PreviewBatchRename) return {}
+      return enabled
+        ? { names: ['01.bin', '02.bin'] }
+        : { error: 'unavailable' }
+    })
+    renderForm({
+      defaultValues: {
+        tab: 'links',
+        urls: 'https://a/1\nhttps://a/2',
+        saveDir: '/d',
+      },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Batch rename' }))
+    await userEvent.type(screen.getByLabelText('Filename'), '(01+).bin')
+    expect(
+      await screen.findByText(/enable the filename template plugin/i)
+    ).toBeVisible()
+    const listener = vi
+      .mocked(transport.on)
+      .mock.calls.find(
+        ([event]) => event === Events.ContributionIndexChanged
+      )?.[1]
+    enabled = true
+    act(() => {
+      listener?.()
+    })
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
+    )
+    expect(transport.off).toHaveBeenCalledWith(
+      Events.ContributionIndexChanged,
+      listener
+    )
+  })
+
   it('keeps the original preview names and request IDs when retrying a partial batch', async () => {
     const user = userEvent.setup()
     let attempt = 0
     const submitted: { filename: string; requestId: string }[] = []
     invokeMock.mockImplementation(async (command, input) => {
       if (command === Commands.PreviewBatchRename)
-        return { names: ['01.bin', '02.bin', '03.bin'] }
+        return { names: ['01.bin', '02.bin', '03.bin'].slice(0, input.count) }
       if (command === Commands.CreateTask) {
         submitted.push(input)
         if (
@@ -856,7 +922,7 @@ describe('AddTaskForm', () => {
     renderForm({
       defaultValues: {
         tab: 'links',
-        urls: 'https://a/1\nhttps://a/2\nhttps://a/3',
+        urls: 'https://a/1\nhttps://a/2\nhttps://a/3\nbad',
         saveDir: '/d',
       },
     })
@@ -867,9 +933,13 @@ describe('AddTaskForm', () => {
     await user.click(download)
     await waitFor(() =>
       expect(screen.getByLabelText('URLs')).toHaveValue(
-        'https://a/1\nhttps://a/3'
+        'https://a/1\nhttps://a/3\nbad'
       )
     )
+    fireEvent.change(screen.getByLabelText('URLs'), {
+      target: { value: 'https://a/1\n\nhttps://a/3' },
+    })
+    await waitFor(() => expect(download).toBeEnabled())
     attempt++
     await user.click(download)
     await waitFor(() =>

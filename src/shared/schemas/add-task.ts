@@ -45,7 +45,9 @@ const linksTabSchema = z.object({
   saveDir: z.string().min(1, { message: 'task.add.errors.saveDirRequired' }),
   filename: z.string().optional(),
   batchRenameEnabled: z.boolean().optional(),
-  batchRenameRule: z.string().max(512).optional(),
+  // Draft-only. The preview schema validates the active rule. A hidden draft
+  // must never block an ordinary download.
+  batchRenameRule: z.string().optional(),
   extraHeaders: z.array(extraHeaderDraftSchema).optional(),
   split: z.number().int().min(1).max(128).optional(),
   userAgent: z.string().optional(),

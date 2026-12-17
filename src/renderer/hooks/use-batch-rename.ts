@@ -1,16 +1,18 @@
 import { transport } from '@renderer/lib/transport'
 import { analyzeDownloadInput } from '@shared/lib/download-source-input'
 import { Commands } from '@shared/protocol/commands'
+import { Events } from '@shared/protocol/events'
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
 import {
   type BatchRenameResult,
+  batchRenameInputSchema,
   batchRenameResultSchema,
 } from '@shared/schemas/batch-rename'
 import { useEffect, useMemo, useState } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 
 interface Preview {
-  urls: string
+  fileKey: string
   rule: string
   result: BatchRenameResult
 }
@@ -30,11 +32,31 @@ export function useBatchRename(
   const [preview, setPreview] = useState<Preview>()
   const rule = draft?.trim() ?? ''
   const count = files.length
+  // Ignore edits to invalid lines, whitespace and magnets. Remaining files
+  // must keep their original ordinals and request IDs after a partial retry.
+  const fileKey = files.map((line) => line.url).join('\n')
   const current =
-    preview?.urls === urls && preview.rule === rule ? preview.result : undefined
+    preview?.fileKey === fileKey && preview.rule === rule
+      ? preview.result
+      : undefined
   const names = current && 'names' in current ? current.names : undefined
   const available = count > 1
   const on = active && available && !!enabled
+
+  // An open draft can outlive plugin enablement in another window. Retry
+  // unavailable previews without replacing already accepted retry names.
+  useEffect(() => {
+    if (
+      !on ||
+      !current ||
+      !('error' in current) ||
+      current.error !== 'unavailable'
+    )
+      return
+    const retry = () => setPreview(undefined)
+    transport.on(Events.ContributionIndexChanged, retry)
+    return () => transport.off(Events.ContributionIndexChanged, retry)
+  }, [on, current])
 
   useEffect(() => {
     if (!enabled || !rule || !available) {
@@ -42,24 +64,30 @@ export function useBatchRename(
       return
     }
     if (!active || current) return
+    const input = batchRenameInputSchema.safeParse({ rule, count })
+    if (!input.success) {
+      setPreview({ fileKey, rule, result: { error: 'invalid' } })
+      return
+    }
     let stale = false
     const timer = setTimeout(async () => {
       try {
         const result = batchRenameResultSchema.parse(
-          await transport.invoke(Commands.PreviewBatchRename, { rule, count })
+          await transport.invoke(Commands.PreviewBatchRename, input.data)
         )
         if ('names' in result && result.names.length !== count)
           throw new Error('Unexpected preview size')
-        if (!stale) setPreview({ urls, rule, result })
+        if (!stale) setPreview({ fileKey, rule, result })
       } catch {
-        if (!stale) setPreview({ urls, rule, result: { error: 'unavailable' } })
+        if (!stale)
+          setPreview({ fileKey, rule, result: { error: 'unavailable' } })
       }
     }, 160)
     return () => {
       stale = true
       clearTimeout(timer)
     }
-  }, [enabled, active, available, urls, count, rule, current])
+  }, [enabled, active, available, fileKey, count, rule, current])
 
   // Only remove successful rows. Failed rows keep their original names and
   // request identities, including when a magnet conflict interrupts a batch.
@@ -77,7 +105,12 @@ export function useBatchRename(
       if (kept.length < 2) {
         form.setValue('batchRenameEnabled', false)
       } else {
-        setPreview({ urls: remaining, rule, result: { names: kept } })
+        const remainingFiles = files.filter((line) => !completed.has(line.line))
+        setPreview({
+          fileKey: remainingFiles.map((line) => line.url).join('\n'),
+          rule,
+          result: { names: kept },
+        })
       }
     }
     form.setValue('urls', remaining, {

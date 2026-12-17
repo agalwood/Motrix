@@ -17,13 +17,9 @@ const legacyPreview = z.object({
   diagnostics: z.array(z.object({ code: z.string() })),
 })
 
-// The signed 1.1.1 seed has only a single-file preview command. Ask it to
-// normalize the literal rule once, then expand the counter in input order.
-// This avoids 1,000 worker calls per edit while older seeds are in use.
-async function previewLegacy(
+async function normalizeLegacy(
   host: Pick<PluginHost, 'invokeCommand'>,
-  rule: string,
-  count: number
+  rule: string
 ) {
   const result = legacyPreview.safeParse(
     await host.invokeCommand(FILENAME_TEMPLATE_ID, legacyCommand, {
@@ -37,19 +33,43 @@ async function previewLegacy(
     result.data.diagnostics.some((d) => d.code === 'filename_truncated')
   )
     return null
-  const pattern = result.data.output
-  const tokens = [...pattern.matchAll(/\((\d+)([+-])(\d*)\)/g)]
+  return result.data.output
+}
+
+// The 1.1.1 seed can only preview one name at a time. Normalize the common
+// text once, keeping the normal path to one worker call even for 1,000 files.
+async function previewLegacy(
+  host: Pick<PluginHost, 'invokeCommand'>,
+  rule: string,
+  count: number
+) {
+  const tokens = [...rule.matchAll(/\((\d+)([+-])(\d*)\)/g)]
   if (tokens.length !== 1) return null
   const [token, digits, sign, stride] = tokens[0]
   const step = Number(stride || '1') * (sign === '-' ? -1 : 1)
   let index = Number(digits)
   if (!Number.isSafeInteger(step) || !step) return null
+
+  // Reserve one byte for the shortest possible number. A full token such
+  // as (01+2) can exceed the byte limit even though the output fits.
+  // The sanitizer preserves literal # characters, including any before ours.
+  const marker = rule.slice(0, tokens[0].index).split('#').length
+  const pattern = await normalizeLegacy(host, rule.replace(token, '#'))
+  if (!pattern || !isDownloadFilename(pattern)) return null
+  const parts = pattern.split('#')
+  if (parts.length <= marker) return null
+  const prefix = parts.slice(0, marker).join('#')
+  const suffix = parts.slice(marker).join('#')
   const names = []
   for (let i = 0; i < count; i++, index += step) {
     if (!Number.isSafeInteger(index)) return null
-    names.push(
-      pattern.replace(token, String(index).padStart(digits.length, '0'))
-    )
+    const name = prefix + String(index).padStart(digits.length, '0') + suffix
+    // A number can complete a reserved device name, e.g. COM(1+).txt.
+    const output = isDownloadFilename(name)
+      ? name
+      : await normalizeLegacy(host, name)
+    if (!output) return null
+    names.push(output)
   }
   return { names }
 }
