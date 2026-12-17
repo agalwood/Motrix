@@ -92,6 +92,7 @@ export function useBatchRename(
     canSubmit: valid.length > 0 && (!on || !!names),
     singleDisabled: valid.length > 0 && count !== 1,
     available,
+    count,
     on,
     names: on ? names : undefined,
     error: on && current && 'error' in current ? current.error : undefined,

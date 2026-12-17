@@ -1,12 +1,18 @@
-import { ChevronDownIcon, HelpIcon } from '@renderer/components/icons'
+import { HelpIcon, RevealIcon } from '@renderer/components/icons'
 import { Button } from '@renderer/components/ui/button'
-import { Input } from '@renderer/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@renderer/components/ui/input-group'
 import { Label } from '@renderer/components/ui/label'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@renderer/components/ui/popover'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { Switch } from '@renderer/components/ui/switch'
 import type { BatchRename } from '@renderer/hooks/use-batch-rename'
 import { cn } from '@renderer/lib/utils'
@@ -91,45 +97,40 @@ function insertToken(text: string, token: string) {
   return text.slice(0, split) + token + text.slice(split)
 }
 
-function FilenamePreview({ names }: { names: string[] }) {
+function FilenamePreview({ batch }: { batch: BatchRename }) {
   const { t } = useTranslation()
-  const label = t('task.add.renamePreview', { count: names.length })
-  const sample =
-    names.length > 3 ? [names[0], names[1], names[names.length - 1]] : names
+  const { names, pending, count } = batch
+  const label = t('task.add.renamePreview', { count })
   return (
     <Popover>
       <PopoverTrigger
-        type="button"
-        className="flex w-full min-w-0 items-center gap-1 rounded-sm text-start hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="shrink-0">{label}</span>
-        <ChevronDownIcon className="me-1 size-3 shrink-0" aria-hidden />
-        <span className="truncate">
-          {sample.map((name, index) => (
-            <bdi key={name}>
-              {index === 0
-                ? ''
-                : index === 2 && names.length > 3
-                  ? ' … '
-                  : ' · '}
-              {name}
-            </bdi>
-          ))}
-        </span>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
+        openOnHover
         aria-label={label}
-        className="w-96 max-w-[calc(100vw-2rem)] p-3 text-xs"
+        disabled={!names && !pending}
+        render={<InputGroupButton size="icon-xs" variant="ghost" />}
       >
-        <ol className="list-decimal space-y-1 ps-6 tabular-nums marker:text-muted-foreground">
-          {names.map((name) => (
-            <li key={name} className="wrap-anywhere">
-              <bdi>{name}</bdi>
-            </li>
-          ))}
-        </ol>
-      </PopoverContent>
+        {pending ? <Spinner aria-hidden /> : <RevealIcon aria-hidden />}
+      </PopoverTrigger>
+      {(names || pending) && (
+        <PopoverContent
+          align="end"
+          aria-label={label}
+          className="w-80 max-w-[calc(100vw-2rem)] space-y-2 p-3 text-xs"
+        >
+          <p className="font-medium">{label}</p>
+          {names ? (
+            <ol className="list-decimal space-y-1 ps-6 tabular-nums marker:text-muted-foreground">
+              {names.map((name) => (
+                <li key={name} className="wrap-anywhere">
+                  <bdi>{name}</bdi>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p role="status">{t('common.loading')}</p>
+          )}
+        </PopoverContent>
+      )}
     </Popover>
   )
 }
@@ -150,7 +151,7 @@ export function FilenameField({ batch }: { batch: BatchRename }) {
   const { field: rule } = useController<AddTaskFormValues, 'batchRenameRule'>({
     name: 'batchRenameRule',
   })
-  const { available, on, names, error, pending } = batch
+  const { available, on, error } = batch
   const field = on ? rule : filename
   const disabled = !on && batch.singleDisabled
   const toggle = (checked: boolean) => {
@@ -177,19 +178,26 @@ export function FilenameField({ batch }: { batch: BatchRename }) {
             insert={available && !isSubmitting ? insert : undefined}
           />
         </div>
-        <Input
-          {...field}
-          id={id}
-          value={disabled ? '' : (field.value ?? '')}
-          disabled={isSubmitting || disabled}
-          aria-invalid={!!error}
-          aria-describedby={on ? hintId : undefined}
-          maxLength={on ? 512 : undefined}
-          placeholder={
-            on ? t('task.add.renameExample') : t('task.add.filenameAuto')
-          }
-          className="col-start-2 h-8 text-xs"
-        />
+        <InputGroup className="col-start-2 h-8">
+          <InputGroupInput
+            {...field}
+            id={id}
+            value={disabled ? '' : (field.value ?? '')}
+            disabled={isSubmitting || disabled}
+            aria-invalid={!!error}
+            aria-describedby={error ? hintId : undefined}
+            maxLength={on ? 512 : undefined}
+            placeholder={
+              on ? t('task.add.renameExample') : t('task.add.filenameAuto')
+            }
+            className="h-8 text-xs"
+          />
+          {on && (
+            <InputGroupAddon align="inline-end">
+              <FilenamePreview batch={batch} />
+            </InputGroupAddon>
+          )}
+        </InputGroup>
         {available && (
           <div className="col-start-2 row-start-2 flex items-center justify-end gap-2 @min-[28rem]/rename:col-start-3 @min-[28rem]/rename:row-start-1">
             <Label htmlFor={switchId} className="text-xs font-normal">
@@ -204,30 +212,18 @@ export function FilenameField({ batch }: { batch: BatchRename }) {
             />
           </div>
         )}
-        {on && (
-          <div
+        {error && (
+          <p
             id={hintId}
             role="status"
-            className="col-span-full min-w-0 text-xs text-muted-foreground @min-[28rem]/rename:col-start-2"
+            className="col-span-full min-w-0 text-xs text-destructive @min-[28rem]/rename:col-start-2"
           >
-            {error ? (
-              <span className="text-destructive">
-                {t(
-                  error === 'invalid'
-                    ? 'task.add.renameInvalid'
-                    : 'task.add.renameUnavailable'
-                )}
-              </span>
-            ) : names ? (
-              <FilenamePreview names={names} />
-            ) : pending ? (
-              t('common.loading')
-            ) : (
-              <span dir="ltr" className="font-mono">
-                (01+) → 01 · 02 · 03 …
-              </span>
+            {t(
+              error === 'invalid'
+                ? 'task.add.renameInvalid'
+                : 'task.add.renameUnavailable'
             )}
-          </div>
+          </p>
         )}
       </div>
     </div>

@@ -585,10 +585,15 @@ test.describe('add task', () => {
       })
       await page.getByRole('button', { name: /\(10-2\)/ }).click()
       await expect(filename).toHaveValue('Part-(10-2).bin')
-      await expect(page.getByText('Part-10.bin', { exact: true })).toBeVisible()
       await expect(download).toBeEnabled()
+      await expect(page.getByText('Part-10.bin', { exact: true })).toHaveCount(
+        0
+      )
+      await expect
+        .poll(() => page.evaluate(() => innerHeight))
+        .toBe(ADD_TASK_COLLAPSED_HEIGHT)
       await page.screenshot({
-        path: testInfo.outputPath('batch-preview.png'),
+        path: testInfo.outputPath('batch-collapsed.png'),
         scale: 'css',
       })
       await page.getByRole('button', { name: /Preview \(2\)/ }).click()
@@ -597,6 +602,14 @@ test.describe('add task', () => {
         'Part-10.bin',
         'Part-08.bin',
       ])
+      expect(await page.evaluate(() => innerHeight)).toBe(
+        ADD_TASK_COLLAPSED_HEIGHT
+      )
+      await page.screenshot({
+        path: testInfo.outputPath('batch-preview.png'),
+        animations: 'disabled',
+        scale: 'css',
+      })
       await page.keyboard.press('Escape')
       await expect(list).toBeHidden()
       await download.click()

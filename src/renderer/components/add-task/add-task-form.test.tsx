@@ -809,9 +809,14 @@ describe('AddTaskForm', () => {
     expect(download).toBeDisabled()
     fireEvent.keyDown(filename, { key: 'Enter', ctrlKey: true })
     fireEvent.change(filename, { target: { value: '(02-)' } })
+    await waitFor(() => expect(download).toBeEnabled())
+    expect(screen.queryByText('02')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Preview (2)' }))
     expect(await screen.findByText('02')).toBeVisible()
     await act(async () => old.resolve({ names: ['stale', 'results'] }))
     expect(screen.queryByText('stale')).toBeNull()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByText('02')).toBeNull())
     fireEvent.change(filename, { target: { value: '(03+)' } })
     expect(download).toBeDisabled()
     expect(
@@ -854,8 +859,8 @@ describe('AddTaskForm', () => {
     })
     await user.click(screen.getByRole('switch', { name: 'Batch rename' }))
     await user.type(screen.getByLabelText('Filename'), '(01+).bin')
-    expect(await screen.findByText('01.bin')).toBeVisible()
     const download = screen.getByRole('button', { name: 'Download' })
+    await waitFor(() => expect(download).toBeEnabled())
     await user.click(download)
     await waitFor(() =>
       expect(screen.getByLabelText('URLs')).toHaveValue(
