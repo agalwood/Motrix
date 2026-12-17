@@ -568,7 +568,13 @@ test.describe('add task', () => {
       await page
         .getByRole('textbox', { name: 'URLs' })
         .fill([httpFixture.fileUrl, second.fileUrl].join('\n'))
-      await page.getByRole('switch', { name: 'Batch rename' }).click()
+      const batchRename = page.getByRole('button', { name: 'Batch rename' })
+      await expect(batchRename).toHaveAttribute('aria-pressed', 'false')
+      await batchRename.hover()
+      await expect(page.getByRole('tooltip')).toHaveText('Batch rename')
+      await batchRename.press('Space')
+      await expect(batchRename).toHaveAttribute('aria-pressed', 'true')
+      await expect(filename).toBeFocused()
       await filename.fill('Part-.bin')
       const download = page.getByRole('button', {
         name: 'Download',

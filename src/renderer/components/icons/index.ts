@@ -69,6 +69,7 @@ import {
   Rabbit,
   RadioTower,
   RefreshCw,
+  Regex,
   Repeat2,
   RotateCcw,
   RotateCcwClock,
@@ -144,6 +145,11 @@ export const AttachIcon = /* @__PURE__ */ createIcon(
   'lucide'
 )
 export const AudioIcon = /* @__PURE__ */ createIcon('audio', Music, 'lucide')
+export const BatchRenameIcon = /* @__PURE__ */ createIcon(
+  'batch-rename',
+  Regex,
+  'lucide'
+)
 export const CallGraphIcon = /* @__PURE__ */ createIcon(
   'call-graph',
   Workflow,

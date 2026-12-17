@@ -794,11 +794,12 @@ describe('AddTaskForm', () => {
         saveDir: '/d',
       },
     })
-    const toggle = screen.getByRole('switch', { name: 'Batch rename' })
+    const toggle = screen.getByRole('button', { name: 'Batch rename' })
     const download = screen.getByRole('button', { name: 'Download' })
     const filename = screen.getByLabelText('Filename')
-    expect(toggle).not.toBeChecked()
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await user.type(filename, '(01+)')
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith(Commands.PreviewBatchRename, {
@@ -826,6 +827,8 @@ describe('AddTaskForm', () => {
       invokeMock.mock.calls.some(([cmd]) => cmd === Commands.CreateTask)
     ).toBe(false)
     await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(filename).toBeDisabled()
     await user.click(download)
     const requests = invokeMock.mock.calls
       .filter(([cmd]) => cmd === Commands.CreateTask)
@@ -857,7 +860,7 @@ describe('AddTaskForm', () => {
         saveDir: '/d',
       },
     })
-    await user.click(screen.getByRole('switch', { name: 'Batch rename' }))
+    await user.click(screen.getByRole('button', { name: 'Batch rename' }))
     await user.type(screen.getByLabelText('Filename'), '(01+).bin')
     const download = screen.getByRole('button', { name: 'Download' })
     await waitFor(() => expect(download).toBeEnabled())

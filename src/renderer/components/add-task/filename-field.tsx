@@ -1,4 +1,8 @@
-import { HelpIcon, RevealIcon } from '@renderer/components/icons'
+import {
+  BatchRenameIcon,
+  HelpIcon,
+  RevealIcon,
+} from '@renderer/components/icons'
 import { Button } from '@renderer/components/ui/button'
 import {
   InputGroup,
@@ -13,9 +17,13 @@ import {
   PopoverTrigger,
 } from '@renderer/components/ui/popover'
 import { Spinner } from '@renderer/components/ui/spinner'
-import { Switch } from '@renderer/components/ui/switch'
+import { Toggle } from '@renderer/components/ui/toggle'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@renderer/components/ui/tooltip'
 import type { BatchRename } from '@renderer/hooks/use-batch-rename'
-import { cn } from '@renderer/lib/utils'
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
 import { useId, useState } from 'react'
 import { useController, useFormContext } from 'react-hook-form'
@@ -138,7 +146,6 @@ function FilenamePreview({ batch }: { batch: BatchRename }) {
 export function FilenameField({ batch }: { batch: BatchRename }) {
   const { t } = useTranslation()
   const id = useId()
-  const switchId = useId()
   const hintId = useId()
   const {
     setValue,
@@ -164,12 +171,7 @@ export function FilenameField({ batch }: { batch: BatchRename }) {
   }
   return (
     <div className="@container/rename min-w-0">
-      <div
-        className={cn(
-          'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 ps-3',
-          available && '@min-[28rem]/rename:grid-cols-[auto_minmax(0,1fr)_auto]'
-        )}
-      >
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 ps-3">
         <div className="flex min-w-20 max-w-32 items-center gap-0.5 text-muted-foreground">
           <Label htmlFor={id} className="text-xs font-normal">
             {t('task.add.filename')}
@@ -178,40 +180,48 @@ export function FilenameField({ batch }: { batch: BatchRename }) {
             insert={available && !isSubmitting ? insert : undefined}
           />
         </div>
-        <InputGroup className="col-start-2 h-8">
-          <InputGroupInput
-            {...field}
-            id={id}
-            value={disabled ? '' : (field.value ?? '')}
-            disabled={isSubmitting || disabled}
-            aria-invalid={!!error}
-            aria-describedby={error ? hintId : undefined}
-            maxLength={on ? 512 : undefined}
-            placeholder={
-              on ? t('task.add.renameExample') : t('task.add.filenameAuto')
-            }
-            className="h-8 text-xs"
-          />
-          {on && (
-            <InputGroupAddon align="inline-end">
-              <FilenamePreview batch={batch} />
-            </InputGroupAddon>
-          )}
-        </InputGroup>
-        {available && (
-          <div className="col-start-2 row-start-2 flex items-center justify-end gap-2 @min-[28rem]/rename:col-start-3 @min-[28rem]/rename:row-start-1">
-            <Label htmlFor={switchId} className="text-xs font-normal">
-              {t('task.add.batchRename')}
-            </Label>
-            <Switch
-              id={switchId}
-              size="sm"
-              checked={on}
-              onCheckedChange={toggle}
-              disabled={isSubmitting}
+        <div className="flex min-w-0 items-center gap-2">
+          <InputGroup className="h-8 flex-1">
+            <InputGroupInput
+              {...field}
+              id={id}
+              value={disabled ? '' : (field.value ?? '')}
+              disabled={isSubmitting || disabled}
+              aria-invalid={!!error}
+              aria-describedby={error ? hintId : undefined}
+              maxLength={on ? 512 : undefined}
+              placeholder={
+                on ? t('task.add.renameExample') : t('task.add.filenameAuto')
+              }
+              className="h-8 text-xs"
             />
-          </div>
-        )}
+            {on && (
+              <InputGroupAddon align="inline-end">
+                <FilenamePreview batch={batch} />
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+          {available && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Toggle
+                    size="sm"
+                    variant="outline"
+                    aria-label={t('task.add.batchRename')}
+                    pressed={on}
+                    onPressedChange={toggle}
+                    disabled={isSubmitting}
+                    className="size-8 shrink-0 text-muted-foreground data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
+                  />
+                }
+              >
+                <BatchRenameIcon aria-hidden />
+              </TooltipTrigger>
+              <TooltipContent>{t('task.add.batchRename')}</TooltipContent>
+            </Tooltip>
+          )}
+        </div>
         {error && (
           <p
             id={hintId}
