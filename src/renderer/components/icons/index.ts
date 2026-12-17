@@ -50,6 +50,7 @@ import {
   LayoutTemplate,
   ListChecks,
   ListFilter,
+  ListOrdered,
   LoaderCircle,
   Lock,
   Magnet,
@@ -69,7 +70,6 @@ import {
   Rabbit,
   RadioTower,
   RefreshCw,
-  Regex,
   Repeat2,
   RotateCcw,
   RotateCcwClock,
@@ -147,7 +147,7 @@ export const AttachIcon = /* @__PURE__ */ createIcon(
 export const AudioIcon = /* @__PURE__ */ createIcon('audio', Music, 'lucide')
 export const BatchRenameIcon = /* @__PURE__ */ createIcon(
   'batch-rename',
-  Regex,
+  ListOrdered,
   'lucide'
 )
 export const CallGraphIcon = /* @__PURE__ */ createIcon(
