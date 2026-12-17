@@ -1,8 +1,12 @@
 import { DirectoryPicker } from '@renderer/components/desktop-kit/directory-picker'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Checkbox } from '@renderer/components/ui/checkbox'
+import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
-import { analyzeDownloadInput } from '@shared/lib/download-source-input'
+import {
+  analyzeDownloadInput,
+  type DownloadInputLine,
+} from '@shared/lib/download-source-input'
 import { classifyMediaUrl } from '@shared/lib/media-url'
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
 import { type ReactNode, useEffect, useId, useMemo } from 'react'
@@ -12,10 +16,15 @@ import { AdvancedPanel } from './advanced-panel'
 import { UrlTextarea } from './url-textarea'
 
 const noPages: string[] = []
-function VideoPageOption({ enabled }: { enabled: boolean }) {
+function VideoPageOption({
+  enabled,
+  lines,
+}: {
+  enabled: boolean
+  lines: DownloadInputLine[]
+}) {
   const { t } = useTranslation()
   const id = useId()
-  const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
   const tab = useWatch<AddTaskFormValues, 'tab'>({ name: 'tab' })
   const { field } = useController<AddTaskFormValues, 'parseAsVideoUrls'>({
     name: 'parseAsVideoUrls',
@@ -26,7 +35,7 @@ function VideoPageOption({ enabled }: { enabled: boolean }) {
       enabled
         ? [
             ...new Set(
-              analyzeDownloadInput(urls ?? '').flatMap((line) =>
+              lines.flatMap((line) =>
                 line.valid &&
                 /^https?:\/\//i.test(line.url) &&
                 classifyMediaUrl(line.url) === 'unknown'
@@ -36,14 +45,14 @@ function VideoPageOption({ enabled }: { enabled: boolean }) {
             ),
           ]
         : [],
-    [enabled, urls]
+    [enabled, lines]
   )
   useEffect(() => {
     const kept = selected.filter((url) => pages.includes(url))
     if (kept.length !== selected.length) field.onChange(kept)
   }, [selected, pages, field.onChange])
   if (tab !== 'links' || !pages.length) return null
-  const single = analyzeDownloadInput(urls ?? '').length === 1
+  const single = lines.length === 1
   const controls = pages.map((page, index) => (
     <div key={page} className="flex min-w-0 items-center gap-2">
       <Checkbox
@@ -80,18 +89,9 @@ function VideoPageOption({ enabled }: { enabled: boolean }) {
 function MagnetDownloadOption() {
   const { t } = useTranslation()
   const id = useId()
-  const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
   const { field } = useController<AddTaskFormValues, 'downloadAllMagnetFiles'>({
     name: 'downloadAllMagnetFiles',
   })
-  const hasMagnet = useMemo(
-    () =>
-      analyzeDownloadInput(urls ?? '').some(
-        (line) => line.valid && line.url.startsWith('magnet:?')
-      ),
-    [urls]
-  )
-  if (!hasMagnet) return null
   return (
     <div className="flex items-center gap-2">
       <Checkbox
@@ -100,6 +100,29 @@ function MagnetDownloadOption() {
         onCheckedChange={field.onChange}
       />
       <Label htmlFor={id}>{t('task.add.downloadAllMagnetFiles')}</Label>
+    </div>
+  )
+}
+
+function FilenameField({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation()
+  const id = useId()
+  const { field } = useController<AddTaskFormValues, 'filename'>({
+    name: 'filename',
+  })
+  return (
+    <div className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 ps-3">
+      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
+        {t('task.add.filename')}
+      </Label>
+      <Input
+        {...field}
+        id={id}
+        value={field.value ?? ''}
+        disabled={disabled}
+        placeholder={t('task.add.filenameAuto')}
+        className="h-8 text-xs"
+      />
     </div>
   )
 }
@@ -116,6 +139,10 @@ export function LinksTabPanel({
   preview?: ReactNode
 }) {
   const { t } = useTranslation()
+  const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
+  const lines = useMemo(() => analyzeDownloadInput(urls ?? ''), [urls])
+  const validLinks = lines.filter((line) => line.valid)
+  const hasMagnet = validLinks.some((line) => line.url.startsWith('magnet:?'))
   const requestOptions = useWatch<AddTaskFormValues, 'legacyRequestOptions'>({
     name: 'legacyRequestOptions',
   })
@@ -145,8 +172,8 @@ export function LinksTabPanel({
         </Alert>
       )}
       <UrlTextarea name="urls" autoFocus />
-      {allowMagnetDownloadOption && <MagnetDownloadOption />}
-      <VideoPageOption enabled={allowVideoPageOption} />
+      {allowMagnetDownloadOption && hasMagnet && <MagnetDownloadOption />}
+      <VideoPageOption enabled={allowVideoPageOption} lines={lines} />
       {preview}
       <DirectoryPicker
         name="saveDir"
@@ -155,6 +182,7 @@ export function LinksTabPanel({
         prefixLabel={t('task.add.saveTo')}
         placeholder={t('task.add.saveDirEmpty')}
       />
+      <FilenameField disabled={hasMagnet || validLinks.length > 1} />
       <AdvancedPanel defaultOpen={advancedDefaultOpen} />
     </div>
   )

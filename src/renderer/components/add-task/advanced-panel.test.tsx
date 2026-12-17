@@ -79,7 +79,7 @@ describe('AdvancedPanel', () => {
     const user = userEvent.setup()
     render(<Wrapper tab="links" />)
     await user.click(screen.getByRole('button', { name: /advanced/i }))
-    expect(screen.getByLabelText(/filename/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/filename/i)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/user-agent/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/connections/i)).toHaveValue(null)
   })

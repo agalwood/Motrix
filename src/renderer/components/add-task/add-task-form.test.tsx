@@ -295,7 +295,7 @@ describe('AddTaskForm', () => {
         subscribeEvents: true,
         defaultValues: { tab: 'links', urls: firstPage, saveDir: '/d' },
       })
-      const urls = screen.getByRole('textbox')
+      const urls = screen.getByLabelText('URLs')
       const change = (value: string) =>
         fireEvent.change(urls, { target: { value } })
       await userEvent.click(await screen.findByRole('checkbox', option))
@@ -572,7 +572,7 @@ describe('AddTaskForm', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Download' }))
     await waitFor(() =>
-      expect(screen.getByRole('textbox')).toHaveValue('sftp://a/file')
+      expect(screen.getByLabelText('URLs')).toHaveValue('sftp://a/file')
     )
     expect(
       invokeMock.mock.calls.filter(
@@ -603,7 +603,7 @@ describe('AddTaskForm', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: /download/i }))
     await waitFor(() =>
-      expect(screen.getByRole('textbox')).toHaveValue('https://a/second')
+      expect(screen.getByLabelText('URLs')).toHaveValue('https://a/second')
     )
     retry = true
     await userEvent.click(screen.getByRole('button', { name: /download/i }))
@@ -624,7 +624,7 @@ describe('AddTaskForm', () => {
     )
     renderForm()
     await waitFor(() =>
-      expect(screen.getByRole('textbox')).toHaveValue(
+      expect(screen.getByLabelText('URLs')).toHaveValue(
         `magnet:?xt=urn:btih:${hash}\nhttps://a/b`
       )
     )
@@ -676,7 +676,7 @@ describe('AddTaskForm', () => {
     const hash = 'a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc'
     const onSubmitSuccess = vi.fn()
     renderForm({ onSubmitSuccess })
-    const textbox = screen.getByRole('textbox')
+    const textbox = screen.getByLabelText('URLs')
     await user.type(textbox, hash)
     fireEvent.click(screen.getByRole('button', { name: /download/i }))
     await waitFor(() =>
@@ -734,9 +734,48 @@ describe('AddTaskForm', () => {
     expect(localStorage.getItem('motrix.pending-create-inputs.v1')).toBeNull()
   })
 
-  it('renders links tab by default', () => {
+  it('lets users rename a single download without opening Advanced', async () => {
+    const user = userEvent.setup()
     renderForm()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    const filename = screen.getByRole('textbox', { name: 'Filename' })
+    expect(filename).toBeVisible()
+    expect(filename).toHaveAttribute('placeholder', 'Auto')
+    await user.click(screen.getByLabelText('URLs'))
+    await user.paste('curl -o "1.mp3" https://example.com/1.mp3')
+    expect(filename).toHaveValue('1.mp3')
+    await user.clear(filename)
+    await user.type(filename, 'Episode 42.mp3')
+    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        Commands.CreateTask,
+        expect.objectContaining({
+          uris: ['https://example.com/1.mp3'],
+          filename: 'Episode 42.mp3',
+        })
+      )
+    )
+  })
+
+  it('keeps the filename draft when switching between single links, batches and magnets', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const urls = screen.getByLabelText('URLs')
+    const filename = screen.getByRole('textbox', { name: 'Filename' })
+    await user.type(filename, 'release-2.zip')
+    fireEvent.change(urls, {
+      target: { value: 'https://a/one.zip\nftp://b/two.zip' },
+    })
+    expect(filename).toBeDisabled()
+    fireEvent.change(urls, { target: { value: 'a'.repeat(40) } })
+    expect(filename).toBeDisabled()
+    fireEvent.change(urls, { target: { value: 'ftp://b/two.zip' } })
+    expect(filename).toBeEnabled()
+    expect(filename).toHaveValue('release-2.zip')
   })
 
   it('measures natural content separately from the scroll viewport', () => {
@@ -798,7 +837,7 @@ describe('AddTaskForm', () => {
     const user = userEvent.setup()
     renderForm({ defaultValues: { tab: 'links', urls: '', saveDir: '' } })
 
-    await user.type(screen.getByRole('textbox'), 'https://a/b')
+    await user.type(screen.getByLabelText('URLs'), 'https://a/b')
     const submit = screen.getByRole('button', { name: /download/i })
     expect(submit).toBeDisabled()
   })
@@ -817,7 +856,7 @@ describe('AddTaskForm', () => {
     )
     renderForm()
     await waitFor(() =>
-      expect(screen.getByRole('textbox')).toHaveValue(
+      expect(screen.getByLabelText('URLs')).toHaveValue(
         'https://example.com/f.zip'
       )
     )
@@ -841,7 +880,7 @@ describe('AddTaskForm', () => {
     })
 
     await waitFor(() =>
-      expect(screen.getByRole('textbox')).toHaveValue(
+      expect(screen.getByLabelText('URLs')).toHaveValue(
         'https://example.com/after-show.zip'
       )
     )
@@ -942,7 +981,7 @@ describe('AddTaskForm', () => {
     )
     await new Promise((resolve) => setTimeout(resolve, 10))
     expect(mockServices.readClipboard).not.toHaveBeenCalled()
-    expect(screen.getByRole('textbox')).toHaveValue('')
+    expect(screen.getByLabelText('URLs')).toHaveValue('')
   })
 
   it('does not overwrite urls that are already filled', async () => {
@@ -957,7 +996,7 @@ describe('AddTaskForm', () => {
       defaultValues: { tab: 'links', urls: 'https://kept/1', saveDir: '/d' },
     })
     await new Promise((resolve) => setTimeout(resolve, 10))
-    expect(screen.getByRole('textbox')).toHaveValue('https://kept/1')
+    expect(screen.getByLabelText('URLs')).toHaveValue('https://kept/1')
   })
 
   it('ignores clipboard content that is not a downloadable link', async () => {
@@ -973,7 +1012,7 @@ describe('AddTaskForm', () => {
     renderForm()
     await waitFor(() => expect(mockServices.readClipboard).toHaveBeenCalled())
     await new Promise((resolve) => setTimeout(resolve, 10))
-    expect(screen.getByRole('textbox')).toHaveValue('')
+    expect(screen.getByLabelText('URLs')).toHaveValue('')
   })
 
   it('stays quiet when the clipboard cannot be read', async () => {
@@ -987,7 +1026,7 @@ describe('AddTaskForm', () => {
     renderForm()
     await waitFor(() => expect(mockServices.readClipboard).toHaveBeenCalled())
     await new Promise((resolve) => setTimeout(resolve, 10))
-    expect(screen.getByRole('textbox')).toHaveValue('')
+    expect(screen.getByLabelText('URLs')).toHaveValue('')
   })
 
   it('submit flow calls transport and onSubmitSuccess', async () => {
@@ -996,7 +1035,7 @@ describe('AddTaskForm', () => {
     const { transport } = await import('@renderer/lib/transport')
     renderForm({ onSubmitSuccess })
 
-    await user.type(screen.getByRole('textbox'), 'https://a/b')
+    await user.type(screen.getByLabelText('URLs'), 'https://a/b')
     await user.click(screen.getByRole('button', { name: /download/i }))
 
     await waitFor(() =>
@@ -1105,7 +1144,7 @@ describe('AddTaskForm', () => {
     renderForm({ onSubmitSuccess })
 
     await user.type(
-      screen.getByRole('textbox'),
+      screen.getByLabelText('URLs'),
       'https://a/1{Enter}https://b/2'
     )
     await user.click(screen.getByRole('button', { name: /download/i }))
@@ -1386,7 +1425,7 @@ describe('AddTaskForm', () => {
     renderForm({ onSubmitSuccess })
 
     await user.type(
-      screen.getByRole('textbox'),
+      screen.getByLabelText('URLs'),
       'https://a/1{Enter}https://bad/2'
     )
     await user.click(screen.getByRole('button', { name: /download/i }))
@@ -1400,7 +1439,7 @@ describe('AddTaskForm', () => {
     )
     expect(onSubmitSuccess).not.toHaveBeenCalled()
     expect(invalidateTaskList).toHaveBeenCalled()
-    expect(screen.getByRole('textbox')).toHaveValue('https://bad/2')
+    expect(screen.getByLabelText('URLs')).toHaveValue('https://bad/2')
     expect(recordRecentMock).not.toHaveBeenCalled()
   })
 
@@ -1418,7 +1457,7 @@ describe('AddTaskForm', () => {
     })
     renderForm({ onSubmitSuccess })
 
-    await user.type(screen.getByRole('textbox'), 'https://a/video')
+    await user.type(screen.getByLabelText('URLs'), 'https://a/video')
     const submit = screen.getByRole('button', { name: /download/i })
     await user.click(submit)
 
@@ -1451,7 +1490,7 @@ describe('AddTaskForm', () => {
     await waitFor(() =>
       expect(transport.invoke).toHaveBeenCalledWith('query:getSettings')
     )
-    await user.type(screen.getByRole('textbox'), 'https://a/profile.zip')
+    await user.type(screen.getByLabelText('URLs'), 'https://a/profile.zip')
     await user.click(screen.getByRole('button', { name: /download/i }))
 
     await waitFor(() =>
@@ -1472,7 +1511,7 @@ describe('AddTaskForm', () => {
         saveDir: '/d',
       },
     })
-    expect(screen.getByRole('textbox')).toHaveValue(
+    expect(screen.getByLabelText('URLs')).toHaveValue(
       'https://example.test/closing.zip'
     )
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })
@@ -1515,7 +1554,7 @@ describe('AddTaskForm', () => {
     renderForm({ onSubmitSuccess })
 
     await user.type(
-      screen.getByRole('textbox'),
+      screen.getByLabelText('URLs'),
       'magnet:?xt=urn:btih:a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc'
     )
     await user.click(screen.getByRole('button', { name: /download/i }))

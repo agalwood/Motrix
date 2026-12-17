@@ -134,15 +134,20 @@ test.describe('add task', () => {
     })
     await undo.click()
     expect(await heights()).toEqual(initial)
+    const filename = page.getByRole('textbox', { name: 'Filename' })
+    await expect(filename).toBeInViewport()
+    await filename.fill('release-2.zip')
     const advanced = page.getByRole('button', { name: 'Advanced', exact: true })
     await advanced.click()
     await expect
       .poll(() => page.evaluate(() => innerHeight))
       .toBeGreaterThan(initial.window)
+    await expect(filename).toHaveValue('release-2.zip')
     await advanced.click()
     await expect
       .poll(() => page.evaluate(() => innerHeight))
       .toBe(initial.window)
+    await expect(filename).toHaveValue('release-2.zip')
   })
 
   test('URL editor highlights tokens and keeps diagnostics aligned through wrapping, scrolling and resizing', async ({
@@ -533,6 +538,26 @@ test.describe('add task', () => {
       }
     })
   }
+
+  test('saves a single HTTP download under the name entered with Advanced collapsed', async ({
+    electronApp,
+    mainWindow,
+    httpFixture,
+    userDataDir,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const page = await findAddTaskWindow(electronApp)
+    const filename = 'release 2.0.bin'
+    await page.getByRole('textbox', { name: 'URLs' }).fill(httpFixture.fileUrl)
+    await page.getByRole('textbox', { name: 'Filename' }).fill(filename)
+    await page.getByRole('button', { name: 'Download', exact: true }).click()
+
+    const output = path.join(userDataDir, 'downloads', filename)
+    await expect(async () => {
+      expect(await httpFixture.verifyFile(output)).toBe(true)
+    }).toPass({ timeout: 30_000 })
+  })
 
   test('http url submitted via the add-task window reveals hidden main and appears in Downloads', async ({
     electronApp,
