@@ -14,7 +14,8 @@ export interface LauncherCallbacks {
 }
 
 export interface LauncherHandle {
-  wasOpenedAtLogin: boolean
+  /** Read after app ready, when Electron has processed the macOS launch event. */
+  readonly wasOpenedAtLogin: boolean
   /** OS-level process ownership proof used only for bridge crash recovery. */
   bridgeDataDirLockRecoveryAuthority: BridgeDataDirLockRecoveryAuthority | null
   /** Enable window activation independently of deferred download ingress. */
@@ -77,14 +78,12 @@ export function setupLauncher(callbacks: LauncherCallbacks): LauncherHandle {
       assertExclusiveProcessOwnership: () => app.hasSingleInstanceLock(),
     })
 
-  // Detect login launch
-  let wasOpenedAtLogin = false
-  if (process.platform === 'darwin') {
-    wasOpenedAtLogin = app.getLoginItemSettings().wasOpenedAtLogin
-  } else if (process.argv.includes('--opened-at-login=1')) {
-    wasOpenedAtLogin = true
-  }
-  log.info({ wasOpenedAtLogin }, 'login launch detection')
+  // Snapshot the initial argv on Windows/Linux. On macOS, Electron sets the
+  // login flag in applicationDidFinishLaunching, after this setup runs.
+  const loginFromArgv =
+    process.platform === 'darwin'
+      ? undefined
+      : process.argv.includes('--opened-at-login=1')
 
   // Deferred queue
   const pendingUrls: string[] = []
@@ -170,7 +169,12 @@ export function setupLauncher(callbacks: LauncherCallbacks): LauncherHandle {
   })
 
   return {
-    wasOpenedAtLogin,
+    get wasOpenedAtLogin() {
+      const wasOpenedAtLogin =
+        loginFromArgv ?? app.getLoginItemSettings().wasOpenedAtLogin
+      log.info({ wasOpenedAtLogin }, 'login launch detection')
+      return wasOpenedAtLogin
+    },
     bridgeDataDirLockRecoveryAuthority,
     markWindowReady() {
       windowReady = true
