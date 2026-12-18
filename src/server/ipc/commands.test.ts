@@ -221,6 +221,7 @@ function makeFakeCtx() {
     ),
     downloadPathPolicy: {
       allowedSaveDirs: ['/downloads'],
+      hasExplicitAllowedRoots: true,
       prepareSaveDir: vi.fn(async (requested: string) => requested),
       authorizeDirectory: vi.fn(),
     },

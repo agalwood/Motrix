@@ -68,7 +68,7 @@ describe('ServerDownloadPathPolicy', () => {
       await mkdir(other)
       const policy = await createServerDownloadPathPolicy({
         defaultSaveDir: downloads,
-        allowedSaveDirs: configured ? [downloads] : [],
+        allowedSaveDirsValue: configured ? downloads : undefined,
       })
       const { prepareSaveDir: prepare, revalidateSaveDir } =
         createPairedDownloadPolicy(() => downloads, policy)
@@ -319,17 +319,50 @@ describe('ServerDownloadPathPolicy', () => {
     ).rejects.toThrow('Save directory resolves outside the allowed root')
   })
 
-  it('permits any absolute writable path when no allowlist is configured', async () => {
+  it('confines bare-Node server downloads to defaultSaveDir when MOTRIX_ALLOWED_SAVE_DIRS is unset', async () => {
     const root = await tempRoot()
     const downloads = path.join(root, 'downloads')
-    const custom = path.join(root, 'custom')
+    const nested = path.join(downloads, 'sub')
+    const outside = path.join(root, 'outside')
     const policy = await createServerDownloadPathPolicy({
       defaultSaveDir: downloads,
     })
 
-    expect(policy.allowedSaveDirs).toEqual([])
-    const prepared = await policy.prepareSaveDir(custom)
-    expect(prepared).toBe(await realpath(custom))
+    expect(policy.hasExplicitAllowedRoots).toBe(false)
+    expect(policy.allowedSaveDirs).toEqual([downloads])
+    expect(await policy.prepareSaveDir(nested)).toBe(await realpath(nested))
+    await expect(policy.prepareSaveDir(outside)).rejects.toMatchObject({
+      directoryCode: 'outsideRoots',
+    })
+    await expect(stat(outside)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('rejects empty explicit MOTRIX_ALLOWED_SAVE_DIRS and denies all paths for empty NAS root lists', async () => {
+    const root = await tempRoot()
+    const downloads = path.join(root, 'downloads')
+    await mkdir(downloads, { recursive: true })
+
+    await expect(
+      createServerDownloadPathPolicy({
+        defaultSaveDir: downloads,
+        allowedSaveDirsValue: '   ',
+      })
+    ).rejects.toThrow('MOTRIX_ALLOWED_SAVE_DIRS must contain at least one')
+
+    // NAS 用户无任何授权共享目录时，allowedSaveDirs: [] 必须严格零授权而非回退到 defaultSaveDir
+    const emptyNasPolicy = await createServerDownloadPathPolicy({
+      defaultSaveDir: downloads,
+      allowedSaveDirs: [],
+      initialize: false,
+    })
+    expect(emptyNasPolicy.hasExplicitAllowedRoots).toBe(true)
+    expect(emptyNasPolicy.allowedSaveDirs).toEqual([])
+    await expect(
+      emptyNasPolicy.authorizeDirectory(downloads)
+    ).rejects.toMatchObject({ directoryCode: 'outsideRoots' })
+    await expect(
+      emptyNasPolicy.prepareSaveDir(downloads)
+    ).rejects.toMatchObject({ directoryCode: 'outsideRoots' })
   })
 
   it('surfaces an unwritable save directory clearly', async () => {

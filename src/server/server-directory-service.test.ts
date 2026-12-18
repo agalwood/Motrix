@@ -247,7 +247,7 @@ describe('ServerDirectoryService', () => {
     expect(await readdir(downloads)).toEqual(['file'])
   })
 
-  it('uses deepest logical root boundaries and unrestricted filesystem roots', async () => {
+  it('uses deepest logical root boundaries and confines default policy to defaultSaveDir', async () => {
     const { root, downloads } = await fixture()
     const nested = path.join(downloads, 'nested')
     const policy = await createServerDownloadPathPolicy({
@@ -262,18 +262,25 @@ describe('ServerDirectoryService', () => {
         breadcrumbs: [{ name: 'nested', path: nested }],
       },
     })
-    const unrestricted = await createServerDownloadPathPolicy({
+    // 未设置 MOTRIX_ALLOWED_SAVE_DIRS 时自动收敛至 defaultSaveDir，禁止遍历父目录或宿主机根目录
+    const defaultConfined = await createServerDownloadPathPolicy({
       defaultSaveDir: downloads,
     })
     expect(
-      await new ServerDirectoryService(unrestricted).list({ path: root })
+      await new ServerDirectoryService(defaultConfined).list({ path: root })
+    ).toEqual({
+      ok: false,
+      error: { code: 'outsideRoots' },
+    })
+    expect(
+      await new ServerDirectoryService(defaultConfined).list({
+        path: downloads,
+      })
     ).toMatchObject({
       ok: true,
       value: {
-        parentPath: path.dirname(root),
-        breadcrumbs: expect.arrayContaining([
-          { name: path.parse(root).root, path: path.parse(root).root },
-        ]),
+        parentPath: null,
+        breadcrumbs: [{ name: path.basename(downloads), path: downloads }],
       },
     })
   })
@@ -526,8 +533,11 @@ describe('ServerDirectoryService', () => {
 })
 
 describe('ServerDirectoryService locations', () => {
-  it('discovers existing unrestricted common places without creating missing directories and preserves semantic duplicates', async () => {
-    const { root, policy, downloads } = await fixture(true)
+  it('confines discovered common places to defaultSaveDir when no allowlist is configured', async () => {
+    const { root, downloads } = await fixture(true)
+    const policy = await createServerDownloadPathPolicy({
+      defaultSaveDir: root,
+    })
     await mkdir(path.join(root, 'Desktop'))
     await mkdir(path.join(root, 'Downloads'), { recursive: true })
     const fs = {
@@ -551,7 +561,6 @@ describe('ServerDirectoryService locations', () => {
           { kind: 'home', path: root },
           { kind: 'desktop', path: path.join(root, 'Desktop') },
           { kind: 'downloads', path: path.join(root, 'Downloads') },
-          { kind: 'root', path: path.parse(root).root },
         ],
         favorites: [],
         recent: [],

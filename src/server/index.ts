@@ -457,6 +457,15 @@ async function main() {
       app: { defaultSaveDir: effectiveDefaultSaveDir },
     })
   }
+  if (!nasFiles && !downloadPathPolicy.hasExplicitAllowedRoots) {
+    log.warn(
+      {
+        defaultSaveDir: settingsManager.getApp().defaultSaveDir,
+        allowedSaveDirs: downloadPathPolicy.allowedSaveDirs,
+      },
+      'MOTRIX_ALLOWED_SAVE_DIRS is not set; confining server downloads to defaultSaveDir. Set MOTRIX_ALLOWED_SAVE_DIRS to authorize additional roots.'
+    )
+  }
   log.info(
     {
       defaultSaveDir: settingsManager.getApp().defaultSaveDir,

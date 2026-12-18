@@ -19,6 +19,8 @@ export interface ServerDownloadPathPolicyOptions {
 
 export interface ServerDownloadPathPolicy {
   readonly allowedSaveDirs: readonly string[]
+  /** 是否显式配置了根目录边界（false 表示 bare-Node 未配置 MOTRIX_ALLOWED_SAVE_DIRS，已默认收敛至 defaultSaveDir）。 */
+  readonly hasExplicitAllowedRoots: boolean
   prepareSaveDir(requested: string | undefined): Promise<string>
   authorizeDirectory(requested: string): Promise<AuthorizedServerDirectory>
 }
@@ -139,7 +141,8 @@ class DownloadPathPolicy implements ServerDownloadPathPolicy {
 
   constructor(
     private readonly defaultSaveDir: string,
-    private readonly allowedRoots: readonly AllowedRoot[]
+    private readonly allowedRoots: readonly AllowedRoot[],
+    readonly hasExplicitAllowedRoots: boolean
   ) {
     this.allowedSaveDirs = allowedRoots.map((root) => root.configured)
   }
@@ -168,7 +171,8 @@ class DownloadPathPolicy implements ServerDownloadPathPolicy {
         )
       }
     }
-    if (this.allowedRoots.length > 0 && matchingRoots.length === 0) {
+    // 始终 fail-closed：即使 allowedRoots 为空（例如 NAS 无授权共享）也拒绝一切路径
+    if (matchingRoots.length === 0) {
       throw new DirectoryAuthorizationError(
         'outsideRoots',
         `Save directory is outside MOTRIX_ALLOWED_SAVE_DIRS: ${candidate}`
@@ -181,11 +185,11 @@ class DownloadPathPolicy implements ServerDownloadPathPolicy {
     candidate: string,
     canonical: string,
     roots: readonly AllowedRoot[]
-  ): AllowedRoot | undefined {
+  ): AllowedRoot {
     const matching = roots
       .filter((root) => pathIsInside(root.canonical, canonical))
       .sort((a, b) => b.configured.length - a.configured.length)
-    if (roots.length > 0 && matching.length === 0) {
+    if (matching.length === 0) {
       throw new DirectoryAuthorizationError(
         'outsideRoots',
         `Save directory resolves outside the allowed root: ${candidate}`
@@ -210,7 +214,7 @@ class DownloadPathPolicy implements ServerDownloadPathPolicy {
     return {
       path: candidate,
       canonicalPath: canonical,
-      rootPath: root?.configured ?? path.parse(candidate).root,
+      rootPath: root.configured,
       ...(Number.isFinite(info.mtimeMs) ? { modifiedAt: info.mtimeMs } : {}),
     }
   }
@@ -222,11 +226,9 @@ class DownloadPathPolicy implements ServerDownloadPathPolicy {
         : requested
     const { candidate, matchingRoots } = this.resolveCandidate(raw)
 
-    if (matchingRoots.length > 0) {
-      const ancestor = await deepestExistingAncestor(candidate)
-      const canonicalAncestor = await realpath(ancestor)
-      this.checkCanonical(candidate, canonicalAncestor, matchingRoots)
-    }
+    const ancestor = await deepestExistingAncestor(candidate)
+    const canonicalAncestor = await realpath(ancestor)
+    this.checkCanonical(candidate, canonicalAncestor, matchingRoots)
 
     await ensureSaveDirectory(candidate)
     const canonical = await realpath(candidate)
@@ -255,14 +257,33 @@ export async function createServerDownloadPathPolicy(
     options.defaultSaveDir,
     'MOTRIX_DEFAULT_SAVE_DIR'
   )
-  const configuredRoots =
-    options.allowedSaveDirs?.map((value) =>
+  let hasExplicitAllowedRoots: boolean
+  let configuredRoots: string[]
+  if (options.allowedSaveDirs !== undefined) {
+    // 显式数组（如 NAS 共享目录列表）：空数组代表零授权，不得回退到 defaultSaveDir
+    hasExplicitAllowedRoots = true
+    configuredRoots = options.allowedSaveDirs.map((value) =>
       absolutePath(value, 'Allowed save directory')
-    ) ??
-    parseAllowedSaveDirs(
+    )
+  } else if (options.allowedSaveDirsValue !== undefined) {
+    // 显式设置环境变量但内容为空/无效时 fail-closed 报错，防止误配置
+    const parsed = parseAllowedSaveDirs(
       options.allowedSaveDirsValue,
       options.pathDelimiter ?? path.delimiter
     )
+    if (parsed.length === 0) {
+      throw new AppError(
+        ErrorCode.SettingsInvalid,
+        'MOTRIX_ALLOWED_SAVE_DIRS must contain at least one absolute path'
+      )
+    }
+    hasExplicitAllowedRoots = true
+    configuredRoots = parsed
+  } else {
+    // bare-Node 未设置 MOTRIX_ALLOWED_SAVE_DIRS 时默认收敛至 defaultSaveDir
+    hasExplicitAllowedRoots = false
+    configuredRoots = [defaultSaveDir]
+  }
   const allowedRoots: AllowedRoot[] = []
   for (const configured of configuredRoots) {
     if (options.initialize !== false) await ensureSaveDirectory(configured)
@@ -273,8 +294,14 @@ export async function createServerDownloadPathPolicy(
     allowedRoots.push({ configured, canonical })
   }
 
-  const policy = new DownloadPathPolicy(defaultSaveDir, allowedRoots)
+  const policy = new DownloadPathPolicy(
+    defaultSaveDir,
+    allowedRoots,
+    hasExplicitAllowedRoots
+  )
   if (options.initialize === false) return policy
+  // 未显式配置根目录时，defaultSaveDir 已在上方完成创建与可写校验，避免重复探针
+  if (!hasExplicitAllowedRoots) return policy
   try {
     await policy.prepareSaveDir(defaultSaveDir)
   } catch (error) {
