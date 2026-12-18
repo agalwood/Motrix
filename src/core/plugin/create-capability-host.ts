@@ -145,6 +145,8 @@ export async function createBaseCapabilityHost(
       new FsStorageCapabilityHost({
         pluginStorageRoot: path.join(opts.pluginsDir, pluginId, 'storage'),
       }),
+    pluginStorageRootFor: (pluginId) =>
+      path.join(opts.pluginsDir, pluginId, 'storage'),
     storage,
     metadata,
     crypto,

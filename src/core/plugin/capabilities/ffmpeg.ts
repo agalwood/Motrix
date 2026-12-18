@@ -31,24 +31,81 @@
 
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import path from 'node:path'
+import { isForbiddenFfmpegPathSyntax } from '../hooks/ffmpeg-path-classify'
 import {
   type FfmpegDetection,
   type FfmpegDetectionResult,
   projectActiveToLegacy,
 } from './ffmpeg-detect'
 
-// Manual merges accept standalone media, never playlists or demuxers that
-// discover other files. A file-only protocol allowlist alone still lets HLS,
-// DASH, concat and image sequences read paths the user never selected.
-// MOV external data references keep FFmpeg's disabled default; this API does
-// not accept demuxer options that could enable them. Apply this policy
-// before opening *each* input, for both probing and merging.
+// 强制单文件本地媒体输入白名单，阻断 HLS/DASH/concat/image2/rawvideo 等跨文件或任意字节解复用攻击
 const LOCAL_MEDIA_INPUT_OPTIONS = [
   '-protocol_whitelist',
   'file',
   '-format_whitelist',
   'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
 ]
+
+// 输出端同样显式锁定仅允许 file 协议
+const LOCAL_MEDIA_OUTPUT_OPTIONS = ['-protocol_whitelist', 'file']
+
+export const ALLOWED_VIDEO_CODECS = new Set([
+  'libx264',
+  'libx265',
+  'libvpx',
+  'libvpx-vp9',
+  'libaom-av1',
+  'libsvtav1',
+  'mpeg4',
+  'copy',
+])
+
+export const ALLOWED_AUDIO_CODECS = new Set([
+  'aac',
+  'libmp3lame',
+  'libopus',
+  'libvorbis',
+  'flac',
+  'pcm_s16le',
+  'copy',
+])
+
+const STRIPPED_FFMPEG_ENV_KEYS = [
+  'FFREPORT',
+  'http_proxy',
+  'https_proxy',
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'ALL_PROXY',
+  'all_proxy',
+  'NO_PROXY',
+  'no_proxy',
+]
+
+function sanitizedFfmpegEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env }
+  for (const key of STRIPPED_FFMPEG_ENV_KEYS) {
+    delete env[key]
+  }
+  return env
+}
+
+/** 强制校验所有传给 FFmpeg 的本地路径为安全的绝对本地文件路径，阻断协议 URI 与选项注入。 */
+function assertSafeLocalFfmpegPath(filePath: string, label: string): void {
+  if (
+    isForbiddenFfmpegPathSyntax(filePath) ||
+    !path.isAbsolute(filePath) ||
+    (process.platform === 'win32'
+      ? !/^[A-Za-z]:\\/.test(filePath)
+      : !filePath.startsWith('/'))
+  ) {
+    throw new FfmpegError(
+      'plugin.ffmpeg.invalid_path',
+      `ffmpeg ${label} must be a safe absolute local path`
+    )
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Error class
@@ -331,6 +388,7 @@ export class FfmpegCapabilityHost {
 
     const proc = this.spawnFn(binaryPath, opts.argv, {
       stdio: ['ignore', 'pipe', 'pipe'],
+      env: sanitizedFfmpegEnv(),
     })
 
     // -----------------------------------------------------------------------
@@ -484,6 +542,12 @@ export class FfmpegCapabilityHost {
       )
     }
 
+    try {
+      assertSafeLocalFfmpegPath(input.path, 'probe input')
+    } catch (err) {
+      return Promise.reject(err)
+    }
+
     // biome-ignore lint/style/noNonNullAssertion: binaryPath guarded above
     const binaryPath = this.detect.binaryPath!
 
@@ -506,17 +570,13 @@ export class FfmpegCapabilityHost {
       // a multi-GB video, tripping the 30s timeout) yet produces nothing this
       // parser reads — duration/format/streams all come from the header block.
       input.signal?.throwIfAborted()
+      // 始终强制启用本地单文件输入白名单，杜绝通过 probe 读取播放列表或发起 SSRF
       const proc = this.spawnFn(
         binaryPath,
-        [
-          ...(input.localOnly
-            ? ['-nostdin', ...LOCAL_MEDIA_INPUT_OPTIONS]
-            : []),
-          '-i',
-          input.path,
-        ],
+        ['-nostdin', ...LOCAL_MEDIA_INPUT_OPTIONS, '-i', input.path],
         {
           stdio: ['ignore', 'pipe', 'pipe'],
+          env: sanitizedFfmpegEnv(),
         }
       )
 
@@ -629,13 +689,32 @@ export class FfmpegCapabilityHost {
     signal?: AbortSignal
     expectedDurationMs?: number
   }): FfmpegOpHandle<{ outputPath: string }> {
+    assertSafeLocalFfmpegPath(opts.input, 'transcode input')
+    assertSafeLocalFfmpegPath(opts.output, 'transcode output')
+    const videoCodec = opts.videoCodec ?? 'libx264'
+    const audioCodec = opts.audioCodec ?? 'aac'
+    if (!ALLOWED_VIDEO_CODECS.has(videoCodec)) {
+      throw new FfmpegError(
+        'plugin.ffmpeg.invalid_codec',
+        `Unsupported video codec: ${videoCodec}`
+      )
+    }
+    if (!ALLOWED_AUDIO_CODECS.has(audioCodec)) {
+      throw new FfmpegError(
+        'plugin.ffmpeg.invalid_codec',
+        `Unsupported audio codec: ${audioCodec}`
+      )
+    }
     const argv = [
+      '-nostdin',
+      ...LOCAL_MEDIA_INPUT_OPTIONS,
       '-i',
       opts.input,
       '-c:v',
-      opts.videoCodec ?? 'libx264',
+      videoCodec,
       '-c:a',
-      opts.audioCodec ?? 'aac',
+      audioCodec,
+      ...LOCAL_MEDIA_OUTPUT_OPTIONS,
       '-y',
       opts.output,
     ]
@@ -660,6 +739,8 @@ export class FfmpegCapabilityHost {
     signal?: AbortSignal
     expectedDurationMs?: number
   }): FfmpegOpHandle<{ outputPath: string }> {
+    assertSafeLocalFfmpegPath(opts.input, 'extractAudio input')
+    assertSafeLocalFfmpegPath(opts.output, 'extractAudio output')
     const codecMap: Record<string, string> = {
       mp3: 'libmp3lame',
       aac: 'aac',
@@ -668,11 +749,14 @@ export class FfmpegCapabilityHost {
     }
     const ffmpegCodec = codecMap[opts.codec ?? 'mp3'] ?? 'libmp3lame'
     const argv = [
+      '-nostdin',
+      ...LOCAL_MEDIA_INPUT_OPTIONS,
       '-i',
       opts.input,
       '-vn',
       '-c:a',
       ffmpegCodec,
+      ...LOCAL_MEDIA_OUTPUT_OPTIONS,
       '-y',
       opts.output,
     ]
@@ -698,13 +782,16 @@ export class FfmpegCapabilityHost {
     timeoutMs?: number
     signal?: AbortSignal
   }): FfmpegOpHandle<{ outputPath: string }> {
-    const inputOptions = opts.localOnly ? LOCAL_MEDIA_INPUT_OPTIONS : []
+    assertSafeLocalFfmpegPath(opts.videoInput, 'mergeStreams videoInput')
+    assertSafeLocalFfmpegPath(opts.audioInput, 'mergeStreams audioInput')
+    assertSafeLocalFfmpegPath(opts.output, 'mergeStreams output')
+    // 始终独立约束每个输入，防止任一输入触发网络或播放列表越界读取
     const argv = [
       '-nostdin',
-      ...inputOptions,
+      ...LOCAL_MEDIA_INPUT_OPTIONS,
       '-i',
       opts.videoInput,
-      ...inputOptions,
+      ...LOCAL_MEDIA_INPUT_OPTIONS,
       '-i',
       opts.audioInput,
       '-map',
@@ -715,6 +802,7 @@ export class FfmpegCapabilityHost {
       'copy',
       '-c:a',
       'copy',
+      ...LOCAL_MEDIA_OUTPUT_OPTIONS,
       '-y',
       opts.output,
     ]
@@ -740,18 +828,55 @@ export class FfmpegCapabilityHost {
     timeoutMs?: number
     signal?: AbortSignal
   }): FfmpegOpHandle<{ outputPath: string }> {
+    assertSafeLocalFfmpegPath(opts.input, 'generateThumbnail input')
+    assertSafeLocalFfmpegPath(opts.output, 'generateThumbnail output')
+    // 禁止输出路径包含 %，防止 image2 序列模板展开写入多个文件
+    if (opts.output.includes('%')) {
+      throw new FfmpegError(
+        'plugin.ffmpeg.invalid_path',
+        'ffmpeg thumbnail output must not contain % format specifiers'
+      )
+    }
+    const timestampSec = opts.timestampSec ?? 1
+    if (!Number.isFinite(timestampSec) || timestampSec < 0) {
+      throw new FfmpegError(
+        'plugin.ffmpeg.invalid_option',
+        'ffmpeg thumbnail timestampSec must be a non-negative finite number'
+      )
+    }
+    for (const [label, dim] of [
+      ['width', opts.width],
+      ['height', opts.height],
+    ] as const) {
+      if (
+        dim !== undefined &&
+        (!Number.isInteger(dim) || dim < 1 || dim > 8192)
+      ) {
+        throw new FfmpegError(
+          'plugin.ffmpeg.invalid_option',
+          `ffmpeg thumbnail ${label} must be an integer between 1 and 8192`
+        )
+      }
+    }
     const sizeArgs: string[] =
       opts.width !== undefined || opts.height !== undefined
         ? ['-vf', `scale=${opts.width ?? -1}:${opts.height ?? -1}`]
         : []
     const argv = [
+      '-nostdin',
       '-ss',
-      String(opts.timestampSec ?? 1),
+      String(timestampSec),
+      ...LOCAL_MEDIA_INPUT_OPTIONS,
       '-i',
       opts.input,
       '-frames:v',
       '1',
       ...sizeArgs,
+      '-f',
+      'image2',
+      '-update',
+      '1',
+      ...LOCAL_MEDIA_OUTPUT_OPTIONS,
       '-y',
       opts.output,
     ]

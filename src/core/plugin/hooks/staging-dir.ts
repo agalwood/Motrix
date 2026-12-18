@@ -5,8 +5,9 @@
 //
 // Architecture: stays inside src/core/ — no electron, no @main/, no @server/.
 
-import { mkdir, readdir, rm, stat } from 'node:fs/promises'
+import { lstat, mkdir, readdir, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { resolveDeepInsideSandbox } from '@core/plugin/capabilities/fs-sandbox'
 import { AppError, ErrorCode } from '@shared/errors'
 
 export interface StagingOptions {
@@ -40,15 +41,89 @@ export class FfmpegStaging {
    * behave identically.
    */
   redirectOutput(userOutput: string): string {
+    if (userOutput.includes('\0')) {
+      throw new AppError(
+        ErrorCode.PluginRuntimeFault,
+        'plugin.ffmpeg.destination_phase_disallowed'
+      )
+    }
     const saveDir = this.opts.saveDir.replace(/[/\\]+$/, '')
     const resolved = path.resolve(saveDir, userOutput)
     if (!resolved.startsWith(saveDir + path.sep) && resolved !== saveDir) {
       return userOutput // not saveDir-bound; pass through unchanged
     }
     const rel = path.relative(saveDir, resolved)
-    const stagedPath = path.join(this.dir, rel)
+    if (
+      !rel ||
+      rel === '..' ||
+      rel.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(rel)
+    ) {
+      throw new AppError(
+        ErrorCode.PluginRuntimeFault,
+        'plugin.ffmpeg.destination_phase_disallowed'
+      )
+    }
+    const stagedPath = path.resolve(this.dir, rel)
+    const stagedRel = path.relative(this.dir, stagedPath)
+    if (
+      !stagedRel ||
+      stagedRel === '..' ||
+      stagedRel.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(stagedRel)
+    ) {
+      throw new AppError(
+        ErrorCode.PluginRuntimeFault,
+        'plugin.ffmpeg.destination_phase_disallowed'
+      )
+    }
     this.mappings.set(resolved, stagedPath)
     return stagedPath
+  }
+
+  /** 对 saveDir 目标做 canonical 校验、配额检查与防 symlink 覆写保护后返回暂存绝对路径。 */
+  async resolveSafeStagedOutput(userOutput: string): Promise<string> {
+    const saveDir = this.opts.saveDir.replace(/[/\\]+$/, '')
+    const canonicalTarget = await resolveDeepInsideSandbox(saveDir, userOutput)
+    const rel = path.relative(
+      await resolveDeepInsideSandbox(saveDir, '.'),
+      canonicalTarget
+    )
+    if (
+      !rel ||
+      rel === '..' ||
+      rel.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(rel)
+    ) {
+      throw new AppError(
+        ErrorCode.PluginRuntimeFault,
+        'plugin.ffmpeg.destination_phase_disallowed'
+      )
+    }
+    await this.ensureDir()
+    await this.assertQuota()
+    const canonicalStaged = await resolveDeepInsideSandbox(this.dir, rel)
+    // 确保暂存目标所在父目录已创建且自身非已有 symlink 或目录
+    const stagedParent = path.dirname(canonicalStaged)
+    await mkdir(stagedParent, { recursive: true })
+    await resolveDeepInsideSandbox(
+      this.dir,
+      path.relative(this.dir, stagedParent)
+    )
+    try {
+      const info = await lstat(canonicalStaged)
+      if (info.isSymbolicLink() || info.isDirectory()) {
+        throw new AppError(
+          ErrorCode.PluginRuntimeFault,
+          'plugin.ffmpeg.destination_phase_disallowed'
+        )
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    this.mappings.set(path.resolve(saveDir, userOutput), canonicalStaged)
+    this.mappings.set(canonicalTarget, canonicalStaged)
+    return canonicalStaged
   }
 
   async ensureDir(): Promise<void> {

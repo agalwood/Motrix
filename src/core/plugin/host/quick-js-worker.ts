@@ -1991,13 +1991,12 @@ function injectPluginApi(vm: QuickJSContext, init: BridgeInitMessage): void {
   vm.setProp(ffmpeg, 'probe', probeFn)
   probeFn.dispose()
 
-  // Launch methods: transcode, extractAudio, mergeStreams, generateThumbnail, run
+  // 仅暴露结构化 FFmpeg 方法，移除原始 argv 透传的 run 接口（GHSA-59h2-j577-hpph）
   for (const m of [
     'transcode',
     'extractAudio',
     'mergeStreams',
     'generateThumbnail',
-    'run',
   ]) {
     const f = vm.newFunction(m, (optsH) => {
       try {

@@ -1350,7 +1350,7 @@ describe('HookOrchestrator', () => {
       })
     })
 
-    it('parallel hooks (afterComplete) keep Plan-B shape — no pluginStorageRoot', async () => {
+    it('parallel hooks (afterComplete) pass full Plan-C context with phase and pluginStorageRoot', async () => {
       const { host, bridges } = makeMockHost([
         { id: 'alice', role: 'audit', hooks: ['afterComplete'] },
       ])
@@ -1361,14 +1361,20 @@ describe('HookOrchestrator', () => {
       })
       await orch.runParallel(
         'afterComplete',
-        { task: { id: 'task-1' }, filePath: '/x' } as never,
+        {
+          task: { id: 'task-1', saveDir: '/downloads' },
+          filePath: '/downloads/a.bin',
+        } as never,
         'task-1'
       )
       const ctx = bridges.get('alice')?.setHookContext.mock.calls[0]?.[0]
-      // Plan-B shape — only { fsTaskHost, taskId }
-      expect(ctx).toMatchObject({ taskId: 'task-1' })
-      expect(ctx).not.toHaveProperty('pluginStorageRoot')
-      expect(ctx).not.toHaveProperty('phase')
+      // 并行 Hook 同样必须携带完整 Plan-C 上下文，杜绝降级为 idle 绕过门禁
+      expect(ctx).toMatchObject({
+        taskId: 'task-1',
+        phase: 'afterComplete',
+        saveDir: '/downloads',
+        pluginStorageRoot: '/tmp/test-plugins/alice/storage',
+      })
     })
   })
 
