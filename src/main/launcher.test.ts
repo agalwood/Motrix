@@ -150,16 +150,27 @@ describe('setupLauncher', () => {
     )
   })
 
-  it('detects wasOpenedAtLogin on macOS', () => {
-    const originalPlatform = process.platform
-    Object.defineProperty(process, 'platform', { value: 'darwin' })
-    mockGetLoginItemSettings.mockReturnValue({ wasOpenedAtLogin: true })
-
-    const handle = setupLauncher(callbacks)
-    expect(handle.wasOpenedAtLogin).toBe(true)
-
-    Object.defineProperty(process, 'platform', { value: originalPlatform })
-  })
+  it.each([true, false])(
+    'uses the macOS login flag available at ready (%s), ignoring argv',
+    (wasOpenedAtLogin) => {
+      const originalPlatform = process.platform
+      const originalArgv = process.argv
+      Object.defineProperty(process, 'platform', { value: 'darwin' })
+      process.argv = wasOpenedAtLogin
+        ? ['Motrix']
+        : ['Motrix', '--opened-at-login=1']
+      try {
+        const handle = setupLauncher(callbacks)
+        // Electron only sets this flag as it finishes launching, before ready.
+        mockGetLoginItemSettings.mockReturnValue({ wasOpenedAtLogin })
+        expect(handle.wasOpenedAtLogin).toBe(wasOpenedAtLogin)
+        expect(mockGetLoginItemSettings).toHaveBeenCalledOnce()
+      } finally {
+        process.argv = originalArgv
+        Object.defineProperty(process, 'platform', { value: originalPlatform })
+      }
+    }
+  )
 
   it('registers second-instance, open-url, open-file handlers', () => {
     setupLauncher(callbacks)
@@ -210,7 +221,10 @@ describe('setupLauncher', () => {
       'detects login metadata on cold start: %s',
       (openedAtLogin) => {
         if (openedAtLogin) process.argv.push('--opened-at-login=1')
-        expect(setupLauncher(callbacks).wasOpenedAtLogin).toBe(openedAtLogin)
+        const handle = setupLauncher(callbacks)
+        process.argv = ['Motrix.exe']
+        expect(handle.wasOpenedAtLogin).toBe(openedAtLogin)
+        expect(mockGetLoginItemSettings).not.toHaveBeenCalled()
       }
     )
 
