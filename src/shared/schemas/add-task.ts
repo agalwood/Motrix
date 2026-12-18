@@ -1,4 +1,8 @@
 import { analyzeDownloadInput } from '@shared/lib/download-source-input'
+import {
+  isValidHttpHeaderName,
+  isValidHttpHeaderValue,
+} from '@shared/lib/http-header-validation'
 import { MAX_TORRENT_BASE64_SIZE } from '@shared/lib/torrent-meta'
 import { z } from 'zod'
 import { MAX_MIRROR_URIS, type SourceFailure } from './download-source'
@@ -21,18 +25,38 @@ const torrentMetaSchema = z.object({
 
 export { torrentMetaSchema }
 
+const httpHeaderValueSchema = z
+  .string()
+  .refine(isValidHttpHeaderValue, { message: 'Invalid HTTP header value' })
+
 const httpHeaderSchema = z.object({
-  name: z.string().min(1, { message: 'task.add.errors.headerNameRequired' }),
-  value: z.string(),
+  name: z
+    .string()
+    .min(1, { message: 'task.add.errors.headerNameRequired' })
+    .refine(isValidHttpHeaderName, { message: 'Invalid HTTP header name' }),
+  value: httpHeaderValueSchema,
 })
 
 // A blank optional form row is a draft, not an HTTP header.
-const extraHeaderDraftSchema = httpHeaderSchema
-  .extend({ name: z.string() })
+const extraHeaderDraftSchema = z
+  .object({
+    name: z.string(),
+    value: httpHeaderValueSchema,
+  })
   .refine(({ name, value }) => !!name.trim() || !value.trim(), {
     path: ['name'],
     message: 'task.add.errors.headerNameRequired',
   })
+  .refine(
+    ({ name }) => {
+      const trimmedName = name.trim()
+      return !trimmedName || isValidHttpHeaderName(trimmedName)
+    },
+    {
+      path: ['name'],
+      message: 'Invalid HTTP header name',
+    }
+  )
 
 const linksTabSchema = z.object({
   tab: z.literal('links'),
@@ -50,10 +74,10 @@ const linksTabSchema = z.object({
   batchRenameRule: z.string().optional(),
   extraHeaders: z.array(extraHeaderDraftSchema).optional(),
   split: z.number().int().min(1).max(128).optional(),
-  userAgent: z.string().optional(),
-  referer: z.string().optional(),
-  cookie: z.string().optional(),
-  authorization: z.string().optional(),
+  userAgent: httpHeaderValueSchema.optional(),
+  referer: httpHeaderValueSchema.optional(),
+  cookie: httpHeaderValueSchema.optional(),
+  authorization: httpHeaderValueSchema.optional(),
   allProxy: z.string().optional(),
   // Draft-only reminder; option values are entered explicitly in the new task.
   legacyRequestOptions: legacyOptionNamesSchema.optional(),

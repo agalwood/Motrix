@@ -12,6 +12,10 @@ import {
   TaskResumeParamsSchema,
   TaskRevealParamsSchema,
 } from '@motrix/mdxp'
+import {
+  isValidHttpHeaderName,
+  isValidHttpHeaderValue,
+} from '@shared/lib/http-header-validation'
 import { clientKey } from '@shared/protocol/bridge'
 import type { TaskCreateRequest } from '@shared/schemas/add-task'
 import type { DownloadTask } from '@shared/types/task'
@@ -151,6 +155,17 @@ export function registerWriteHandlers(
               : undefined
         if (name && !isDownloadFilename(name)) {
           throw makeMdxpError(ErrorCodes.InvalidParams, 'Invalid download name')
+        }
+        // 在宿主边缘同步拦截非法 HTTP 请求头，避免依赖客户端/旧版 @motrix/mdxp 校验
+        if (
+          params.kind === 'url' &&
+          params.headers?.some(
+            ({ name: headerName, value }) =>
+              !isValidHttpHeaderName(headerName) ||
+              !isValidHttpHeaderValue(value)
+          )
+        ) {
+          throw makeMdxpError(ErrorCodes.InvalidParams, 'Invalid HTTP header')
         }
         const createAndSnapshot = async (): Promise<MdxpTask> => {
           const req = await buildCreateRequest(

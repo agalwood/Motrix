@@ -2848,4 +2848,43 @@ describe('getEngineTaskOptions', () => {
       'connection refused'
     )
   })
+
+  it('blocks header CRLF injection, path traversal filenames, and reserved security options', async () => {
+    const rpc = createMockRpc()
+    const adapter = new Aria2Adapter(rpc)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        headers: { 'X-Tenant': 'acme\r\nX-Injected: pwned' },
+      })
+    ).rejects.toThrow(TypeError)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        filename: '../escaped.txt',
+      })
+    ).rejects.toThrow(TypeError)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        extraEngineOptions: { out: '../escaped.txt' },
+      })
+    ).rejects.toThrow(TypeError)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        extraEngineOptions: { referer: 'https://example.com\r\nX-Bad: 1' },
+      })
+    ).rejects.toThrow(TypeError)
+
+    expect(rpc.addUri).not.toHaveBeenCalled()
+  })
 })

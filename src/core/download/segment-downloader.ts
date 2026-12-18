@@ -4,6 +4,7 @@ import type {
   MediaPart,
   SegmentPlan,
 } from '@core/media/segment-plan'
+import { assertValidHttpHeader } from '@shared/lib/http-header-validation'
 import { segmentFraction } from '@shared/utils/media-progress'
 
 // ---------------------------------------------------------------------------
@@ -142,6 +143,7 @@ function buildHeaders(
   const headers: string[] = []
   // Replay caller-provided headers (Referer, Cookie, etc.)
   for (const [name, value] of Object.entries(requestHeaders)) {
+    assertValidHttpHeader(name, value)
     headers.push(`${name}: ${value}`)
   }
   // Range header for byte-range parts

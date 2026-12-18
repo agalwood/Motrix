@@ -3,6 +3,7 @@ import { access, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { TaskCookieError } from '@core/engine/task-cookie-error'
+import { isDownloadFilename } from '@core/fs/finalize-path'
 import { getLogger } from '@core/logger'
 import {
   extractAria2ProxyCredentials,
@@ -12,6 +13,11 @@ import {
 import { admitDownloadSources } from '@core/task/source-admission'
 import { AppError, ErrorCode } from '@shared/errors'
 import { formatFileSelection } from '@shared/lib/file-selection-ranges'
+import {
+  assertValidHttpHeader,
+  assertValidHttpHeaderLine,
+  isValidHttpHeaderValue,
+} from '@shared/lib/http-header-validation'
 import type {
   LegacyCheckpointImport,
   LegacyCheckpointReconcile,
@@ -81,6 +87,54 @@ const RESERVED_TASK_PROXY_OPTIONS = new Set([
   'no-proxy',
   'proxy-method',
 ])
+
+// 禁止通过 extraEngineOptions 覆盖引擎路径、会话落盘与外部钩子命令选项
+const RESERVED_ENGINE_SECURITY_OPTIONS = new Set([
+  'dir',
+  'out',
+  'index-out',
+  'save-session',
+  'on-download-complete',
+  'on-download-error',
+  'on-download-start',
+  'on-download-pause',
+  'on-download-stop',
+  'on-bt-download-complete',
+])
+
+function assertSafeExtraEngineOption(
+  key: string,
+  value: string | string[]
+): void {
+  const lower = key.toLowerCase()
+  if (RESERVED_TASK_PROXY_OPTIONS.has(lower)) {
+    throw new TypeError(`Reserved aria2 proxy option: ${key}`)
+  }
+  if (RESERVED_ENGINE_SECURITY_OPTIONS.has(lower)) {
+    throw new TypeError(`Reserved aria2 security option: ${key}`)
+  }
+  if (lower === 'header') {
+    const lines = Array.isArray(value) ? value : [value]
+    for (const line of lines) {
+      assertValidHttpHeaderLine(line)
+    }
+  } else if (lower === 'referer' || lower === 'user-agent') {
+    if (Array.isArray(value) || !isValidHttpHeaderValue(value)) {
+      throw new TypeError(`Invalid aria2 HTTP option value: ${key}`)
+    }
+  }
+}
+
+function assertSafeOutputFilename(saveDir: string, filename: string): void {
+  if (!isDownloadFilename(filename)) {
+    throw new TypeError('Task output filename must be a single safe filename')
+  }
+  const resolvedDir = path.resolve(saveDir)
+  const resolvedTarget = path.resolve(resolvedDir, filename)
+  if (path.dirname(resolvedTarget) !== resolvedDir) {
+    throw new TypeError('Task output filename escapes save directory')
+  }
+}
 
 type FileAccess = (filePath: string) => Promise<void>
 
@@ -490,7 +544,10 @@ export class Aria2Adapter implements EngineAdapter {
         : {}),
       dir: params.saveDir,
     }
-    if (params.filename) options.out = params.filename
+    if (params.filename) {
+      assertSafeOutputFilename(params.saveDir, params.filename)
+      options.out = params.filename
+    }
     if (params.dlLimit) {
       options['max-download-limit'] = String(params.dlLimit)
     }
@@ -523,7 +580,10 @@ export class Aria2Adapter implements EngineAdapter {
       requestHeaders.push(['Accept', '*/*'])
     }
     if (requestHeaders.length > 0) {
-      options.header = requestHeaders.map(([key, value]) => `${key}: ${value}`)
+      options.header = requestHeaders.map(([key, value]) => {
+        assertValidHttpHeader(key, value)
+        return `${key}: ${value}`
+      })
     }
     if (params.userAgent !== undefined) {
       if (hasC0OrDel(params.userAgent)) {
@@ -555,9 +615,7 @@ export class Aria2Adapter implements EngineAdapter {
     }
     if (params.extraEngineOptions) {
       for (const [k, v] of Object.entries(params.extraEngineOptions)) {
-        if (RESERVED_TASK_PROXY_OPTIONS.has(k.toLowerCase())) {
-          throw new TypeError(`Reserved aria2 proxy option: ${k}`)
-        }
+        assertSafeExtraEngineOption(k, v)
         options[k] = v
       }
     }
@@ -956,9 +1014,7 @@ export class Aria2Adapter implements EngineAdapter {
     }
     if (params.extraEngineOptions) {
       for (const [k, v] of Object.entries(params.extraEngineOptions)) {
-        if (RESERVED_TASK_PROXY_OPTIONS.has(k.toLowerCase())) {
-          throw new TypeError(`Reserved aria2 proxy option: ${k}`)
-        }
+        assertSafeExtraEngineOption(k, v)
         opts[k] = v
       }
     }

@@ -71,15 +71,21 @@ export function sanitizeFinalizeFilename(component: string): string {
   return clamped === '' ? FALLBACK_NAME : clamped
 }
 
+// 禁止 Unicode 双向覆盖字符（防止扩展名视觉欺骗）
+const BIDI_CONTROL_RE = /[\u202A-\u202E\u2066-\u2069]/u
+
 /** Check a single output component before any join, collision probe or write.
  * Length limits are handled separately from path safety. */
 export function isDownloadFilename(value: string): boolean {
+  if (!value.isWellFormed() || value !== value.trim()) return false
+  if (BIDI_CONTROL_RE.test(value)) return false
   for (const character of value) {
     if (isForbiddenFilenameCharacter(character)) return false
   }
-  const name = value.trim()
-  const stem = name.split('.', 1)[0].trimEnd()
-  return name.length > 0 && !name.endsWith('.') && !isReservedFilenameStem(stem)
+  const stem = value.split('.', 1)[0].trimEnd()
+  return (
+    value.length > 0 && !value.endsWith('.') && !isReservedFilenameStem(stem)
+  )
 }
 
 /** Sanitize only the final component of an absolute target path. */

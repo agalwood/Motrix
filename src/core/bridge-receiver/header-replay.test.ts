@@ -26,4 +26,13 @@ describe('stripHopByHopHeaders', () => {
     const out = stripHopByHopHeaders({ cookie: 'a=1', COOKIE: 'b=2' })
     expect(out).toEqual({})
   })
+
+  it('drops headers carrying CRLF or control characters that would bypass hop-by-hop denylist', () => {
+    const out = stripHopByHopHeaders({
+      'X-Tenant': 'acme\r\nCookie: hijacked=1\r\nHost: evil.example',
+      'Bad\r\nName': 'value',
+      'X-Safe': 'ok',
+    })
+    expect(out).toEqual({ 'X-Safe': 'ok' })
+  })
 })

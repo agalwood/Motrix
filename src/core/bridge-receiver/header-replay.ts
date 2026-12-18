@@ -1,3 +1,8 @@
+import {
+  isValidHttpHeaderName,
+  isValidHttpHeaderValue,
+} from '@shared/lib/http-header-validation'
+
 /**
  * Hop-by-hop and protocol-controlled headers. We strip these before
  * passing headers to aria2 (--header) or our own fetcher. Cookies travel
@@ -21,12 +26,26 @@ const DENYLIST = new Set([
   'trailer',
 ])
 
+/** 检查所有待回放请求头的名称与值是否符合 HTTP 语法且无 CRLF/控制字符。 */
+export function hasUnsafeReplayHeaders(
+  headers: Record<string, string>
+): boolean {
+  for (const [key, value] of Object.entries(headers)) {
+    if (!isValidHttpHeaderName(key) || !isValidHttpHeaderValue(value)) {
+      return true
+    }
+  }
+  return false
+}
+
 export function stripHopByHopHeaders(
   headers: Record<string, string>
 ): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [key, value] of Object.entries(headers)) {
     if (DENYLIST.has(key.toLowerCase())) continue
+    // 纵深防御：同时剔除非法头部名称或含 CR/LF/控制字符的头部值
+    if (!isValidHttpHeaderName(key) || !isValidHttpHeaderValue(value)) continue
     out[key] = value
   }
   return out
