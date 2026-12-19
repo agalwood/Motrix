@@ -68,6 +68,11 @@
   </screenshots>
 
   <releases>
+    <release version="2.7.1" date="2026-12-19">
+      <description>
+        <p>Updates the Electron 45.8.1 release finalization digests and includes direct filename editing, numbered batch rename previews, the macOS login window fix, plugin FFmpeg sandboxing, HTTP header and filename validation, bare-Node server path defaults, and compatible dependency updates from 2.7.0.</p>
+      </description>
+    </release>
     <release version="2.7.0" date="2026-12-19">
       <description>
         <p>Adds direct filename editing and numbered batch rename previews when creating downloads, fixes the macOS login window preference, hardens plugin FFmpeg sandboxing, HTTP header and filename validation, and bare-Node server path defaults, and updates Electron 45.8.1 and compatible dependencies.</p>

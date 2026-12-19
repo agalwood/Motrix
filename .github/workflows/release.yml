@@ -637,7 +637,7 @@ jobs:
             electron_builder_args: --mac --arm64
             resources_dir: release/mac-arm64/Motrix.app/Contents/Resources
             app_path: release/mac-arm64/Motrix.app
-            electron_sha256: 6ccded869a1211225ae94258a0988429fe02aedbdafd979e09fb91c9445a01b3
+            electron_sha256: 953b6663354bfe9cc51a2a75eb272d1f661a5c508bb0dab0f00cc94325d595ac
           - target: darwin-x64
             os: macos-26-intel
             platform: darwin
@@ -646,7 +646,7 @@ jobs:
             electron_builder_args: --mac --x64
             resources_dir: release/mac/Motrix.app/Contents/Resources
             app_path: release/mac/Motrix.app
-            electron_sha256: 1c1610dd4f2176690ad8b89a4db62f1beef155c05db372bd5c5c4493f5bc3091
+            electron_sha256: 437f2d5572d70ba33109620f246045075849a2042bc2f3c487cf04adb1f5752f
           - target: win32-x64
             os: windows-2025
             platform: win32
@@ -655,7 +655,7 @@ jobs:
             electron_builder_args: --win nsis zip --x64
             resources_dir: release/win-unpacked/resources
             app_path: release/win-unpacked
-            electron_sha256: 911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82
+            electron_sha256: 79952d052efe63056a11e868b1261585222a2bad42591d92ee90e7c0e10d1178
           - target: win32-arm64
             os: windows-11-arm
             platform: win32
@@ -664,7 +664,7 @@ jobs:
             electron_builder_args: --win nsis zip --arm64 '-c.nsis.artifactName=Motrix-Setup-${version}-arm64.exe' '-c.win.artifactName=Motrix-${version}-win-arm64.${ext}'
             resources_dir: release/win-arm64-unpacked/resources
             app_path: release/win-arm64-unpacked
-            electron_sha256: b4756526bc623e05e30449d5b514f7bd80e4b0c9179bffd0ef3898d88b6f3c4f
+            electron_sha256: 88142a20c6212ad9cadaa18210c803b2913c8621b246f4555fcd410ce7a73bdd
     env:
       CUSTOM_DMGBUILD_PATH: ''
       ELECTRON_BUILDER_7ZIP_PATH: ''
@@ -941,7 +941,7 @@ jobs:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_PLATFORM: ${{ matrix.platform }}
           # Updated only after reviewing the verifier source itself.
-          VERIFIER_SHA256: 13047a0861db7d1a8ea13cb55e36092ed69666af211d1605e75cbd237459280e
+          VERIFIER_SHA256: fd1a092aaee4dbb1bb06e6f7d2b7df49c7ed4db704175d73adf14783f4909df1
         run: |
           const crypto = require('node:crypto')
           const fs = require('node:fs')
