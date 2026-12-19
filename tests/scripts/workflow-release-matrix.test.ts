@@ -49,9 +49,9 @@ const ROOT = process.cwd()
 const WORKFLOW_DIRECTORY = path.join(ROOT, '.github/workflows')
 const require = createRequire(import.meta.url)
 const parseYaml = require('js-yaml').load as (source: string) => unknown
-const PNPM_VERSION = '12.29.0'
+const PNPM_VERSION = '12.30.1'
 const PNPM_PACKAGE_MANAGER =
-  'pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871'
+  'pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9'
 const ELECTRON_BUILDER_CUSTOM_DIR_ENVIRONMENT_VARIABLES = [
   'NPM_CONFIG_ELECTRON_BUILDER_BINARIES_CUSTOM_DIR',
   'npm_config_electron_builder_binaries_custom_dir',
@@ -1468,7 +1468,7 @@ describe('release workflow publication contract', () => {
     expect(stringField(devDeps, 'electron-builder')).toBe('26.18.1')
 
     const electronVersion = stringField(devDeps, 'electron')
-    expect(electronVersion).toBe('45.7.0')
+    expect(electronVersion).toBe('45.8.1')
     expect(stringField(signingConfig, 'electronVersion')).toBe(electronVersion)
     expect(signingInputSource).toContain(
       `const ELECTRON_VERSION = '${electronVersion}'`
@@ -2711,7 +2711,7 @@ describe('release workflow publication contract', () => {
       stringField(asRecord(config.directories, 'signing directories'), 'app')
     ).toBe('dist/electron-app')
     expect(stringField(config, 'electronDist')).toBe('trusted/electron.zip')
-    expect(stringField(config, 'electronVersion')).toBe('45.7.0')
+    expect(stringField(config, 'electronVersion')).toBe('45.8.1')
     expect(signingInputSource).toContain(
       "config.directories?.app !== 'dist/electron-app'"
     )

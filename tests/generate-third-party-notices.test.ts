@@ -204,7 +204,7 @@ describe('third-party notice generator', () => {
     )
     expect(sbom.spdxVersion).toBe('SPDX-2.3')
     expect(sbom.packages).toContainEqual(
-      expect.objectContaining({ name: 'Electron', versionInfo: '45.7.0' })
+      expect.objectContaining({ name: 'Electron', versionInfo: '45.8.1' })
     )
     expect(sbom.packages).toContainEqual(
       expect.objectContaining({
