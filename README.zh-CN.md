@@ -19,12 +19,12 @@ Motrix 是一款界面简洁、功能丰富的桌面下载管理器，可处理 
 - **桌面应用**：可在 macOS、Windows 和 Linux 上运行；
 - **Headless server**：无需桌面环境，可直接使用 Node.js 运行或通过 Docker 部署，并提供 Web 界面，适合安装在 NAS 和家庭服务器上。
 
-## Motrix 2.6.1
+## Motrix 2.7.0
 
-本次安全更新限制已配对工具可使用的保存目录，并在下载开始前检查文件名。
-使用 CLI 或 Agent 自动下载的用户，请升级接收任务的 Motrix 桌面端或 Server。
-从 GitHub Releases 下载 [v2.6.1](https://github.com/agalwood/Motrix/releases/tag/v2.6.1)，
-并阅读[完整发布说明](./docs/release-notes/2.6.1.zh-CN.md)。
+新增新建下载时的文件名直接编辑与批量编号重命名预览，修复 macOS 登录启动窗口偏好，并强化插件 FFmpeg 沙箱、HTTP 请求头、文件名校验与裸 Node Server 默认目录边界。
+升级至 Electron 45.8.1、`@motrix/mdxp` 0.10.1 及兼容依赖。
+从 GitHub Releases 下载 [v2.7.0](https://github.com/agalwood/Motrix/releases/tag/v2.7.0)，
+并阅读[完整发布说明](./docs/release-notes/2.7.0.zh-CN.md)。
 
 升级前请备份现有 Motrix 配置和下载文件。捆绑引擎会将 SQLite 数据库升级至
 schema 6，并保留升级前备份；旧引擎无法打开 schema 6，如需降级必须保留该备份。
@@ -177,7 +177,7 @@ npm install -g @motrix/cli
 ```bash
 mkdir -p motrix-data downloads
 sudo chown 1000:1000 motrix-data downloads
-export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.6.1'
+export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.7.0'
 export MOTRIX_PUBLIC_URL='http://nas.example.lan:8080'
 docker compose pull server
 docker compose up -d --wait
