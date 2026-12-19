@@ -205,7 +205,10 @@ operator 默认仍要求 HTTPS；可信局域网若要直接使用 HTTP，还必
 LAN 绝不能开启该选项，必须配置 TLS 反向代理，并用防火墙保护源端口。
 Docker Hub/GHCR 镜像与 tag 选择、群晖
 DSM 7 和飞牛 fnOS 安装、目录所有权、端口、诊断与备份/升级说明见
-[Docker Server 部署指南](./docs/docker-server.zh-CN.md)。
+[Docker Server 部署指南](./docs/docker-server.zh-CN.md)。在宿主机直接以 Node.js
+方式运行 headless Server（`pnpm start:server`）时，若未设置 `MOTRIX_ALLOWED_SAVE_DIRS`，
+服务端会自动将下载与目录访问收敛在 `MOTRIX_DEFAULT_SAVE_DIR`（或当前默认下载目录）之内；
+如需授权多个根目录，请将 `MOTRIX_ALLOWED_SAVE_DIRS` 设为以系统路径分隔符分隔的绝对路径列表。
 
 ## 🛠 开发与构建
 

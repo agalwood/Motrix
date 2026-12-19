@@ -219,7 +219,11 @@ never enable it on the Internet or an untrusted LAN. Internet access requires a
 TLS reverse proxy and firewall rules around the origin ports. See the
 [Docker Server deployment guide](./docs/docker-server.md) for ownership setup,
 Docker Hub/GHCR image and tag selection, DSM 7 and fnOS installation, ports,
-diagnostics, and backup/upgrade instructions.
+diagnostics, and backup/upgrade instructions. When running the headless Server
+directly on Node.js (`pnpm start:server`), leaving `MOTRIX_ALLOWED_SAVE_DIRS`
+unset confines downloads and server directory access to `MOTRIX_DEFAULT_SAVE_DIR`
+(or the configured default save directory); set `MOTRIX_ALLOWED_SAVE_DIRS` to a
+path-delimiter-separated list of absolute directories to authorize additional roots.
 
 ##  🛠  Development
 

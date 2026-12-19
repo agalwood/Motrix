@@ -315,7 +315,15 @@ describe('FfmpegCapabilityHost — probe', () => {
     // plugins need duration for.
     expect(spawnMock).toHaveBeenCalledWith(
       '/usr/bin/ffmpeg',
-      ['-i', '/in.mp4'],
+      [
+        '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
+        '-i',
+        '/in.mp4',
+      ],
       expect.objectContaining({ stdio: ['ignore', 'pipe', 'pipe'] })
     )
     proc._emitStderr("Input #0, mov,mp4,m4a, from '/in.mp4':")
@@ -686,7 +694,23 @@ describe('FfmpegCapabilityHost — helpers', () => {
     proc._close(0)
     expect(spawnMock).toHaveBeenCalledWith(
       '/usr/bin/ffmpeg',
-      ['-i', '/in.mp4', '-c:v', 'libx264', '-c:a', 'aac', '-y', '/out.mp4'],
+      [
+        '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
+        '-i',
+        '/in.mp4',
+        '-c:v',
+        'libx264',
+        '-c:a',
+        'aac',
+        '-protocol_whitelist',
+        'file',
+        '-y',
+        '/out.mp4',
+      ],
       expect.any(Object)
     )
   })
@@ -702,12 +726,19 @@ describe('FfmpegCapabilityHost — helpers', () => {
     expect(spawnMock).toHaveBeenCalledWith(
       '/usr/bin/ffmpeg',
       [
+        '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
         '-i',
         '/in.mp4',
         '-c:v',
         'libvpx-vp9',
         '-c:a',
         'libopus',
+        '-protocol_whitelist',
+        'file',
         '-y',
         '/out.webm',
       ],
@@ -720,7 +751,22 @@ describe('FfmpegCapabilityHost — helpers', () => {
     proc._close(0)
     expect(spawnMock).toHaveBeenCalledWith(
       '/usr/bin/ffmpeg',
-      ['-i', '/in.mp4', '-vn', '-c:a', 'libmp3lame', '-y', '/out.mp3'],
+      [
+        '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
+        '-i',
+        '/in.mp4',
+        '-vn',
+        '-c:a',
+        'libmp3lame',
+        '-protocol_whitelist',
+        'file',
+        '-y',
+        '/out.mp3',
+      ],
       expect.any(Object)
     )
   })
@@ -730,7 +776,22 @@ describe('FfmpegCapabilityHost — helpers', () => {
     proc._close(0)
     expect(spawnMock).toHaveBeenCalledWith(
       '/usr/bin/ffmpeg',
-      ['-i', '/in.mp4', '-vn', '-c:a', 'aac', '-y', '/out.aac'],
+      [
+        '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
+        '-i',
+        '/in.mp4',
+        '-vn',
+        '-c:a',
+        'aac',
+        '-protocol_whitelist',
+        'file',
+        '-y',
+        '/out.aac',
+      ],
       expect.any(Object)
     )
   })
@@ -740,7 +801,22 @@ describe('FfmpegCapabilityHost — helpers', () => {
     proc._close(0)
     expect(spawnMock).toHaveBeenCalledWith(
       '/usr/bin/ffmpeg',
-      ['-i', '/in.mp4', '-vn', '-c:a', 'pcm_s16le', '-y', '/out.wav'],
+      [
+        '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
+        '-i',
+        '/in.mp4',
+        '-vn',
+        '-c:a',
+        'pcm_s16le',
+        '-protocol_whitelist',
+        'file',
+        '-y',
+        '/out.wav',
+      ],
       expect.any(Object)
     )
   })
@@ -756,8 +832,16 @@ describe('FfmpegCapabilityHost — helpers', () => {
       '/usr/bin/ffmpeg',
       [
         '-nostdin',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
         '-i',
         '/v.mp4',
+        '-protocol_whitelist',
+        'file',
+        '-format_whitelist',
+        'mov,matroska,webm,avi,mpegts,mpegvideo,mpeg,aac,mp3,flac,ogg,wav,flv',
         '-i',
         '/a.mp3',
         '-map',
@@ -768,11 +852,52 @@ describe('FfmpegCapabilityHost — helpers', () => {
         'copy',
         '-c:a',
         'copy',
+        '-protocol_whitelist',
+        'file',
         '-y',
         '/out.mp4',
       ],
       expect.any(Object)
     )
+  })
+
+  it('blocks protocol URIs, rawvideo codec, image2 % templates, and strips FFREPORT', async () => {
+    await expect(
+      host.probe({ path: 'http://127.0.0.1:8080/secret' })
+    ).rejects.toMatchObject({ code: 'plugin.ffmpeg.invalid_path' })
+    expect(() =>
+      host.transcode({
+        input: '/in.mp4',
+        output: 'tee:/tmp/a.mp4|/tmp/pwn.sh',
+      })
+    ).toThrow(/safe absolute local path/)
+    expect(() =>
+      host.transcode({
+        input: '/in.mp4',
+        output: '/out.mp4',
+        videoCodec: 'rawvideo',
+      })
+    ).toThrow(/Unsupported video codec/)
+    expect(() =>
+      host.generateThumbnail({
+        input: '/in.mp4',
+        output: '/thumb_%03d.jpg',
+      })
+    ).toThrow(/format specifiers/)
+
+    const prevReport = process.env.FFREPORT
+    process.env.FFREPORT = 'file=/tmp/leaked.log'
+    try {
+      host.transcode({ input: '/in.mp4', output: '/out.mp4' })
+      proc._close(0)
+      const spawnOpts = spawnMock.mock.calls.at(-1)?.[2] as {
+        env?: Record<string, string | undefined>
+      }
+      expect(spawnOpts?.env?.FFREPORT).toBeUndefined()
+    } finally {
+      if (prevReport === undefined) delete process.env.FFREPORT
+      else process.env.FFREPORT = prevReport
+    }
   })
 
   it('mergeStreams: constrains both local inputs independently', async () => {

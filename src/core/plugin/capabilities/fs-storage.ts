@@ -56,6 +56,11 @@ export class FsStorageCapabilityHost {
     this.root = opts.pluginStorageRoot
   }
 
+  /** 返回当前插件隔离存储根目录，供 CapabilityBridge 统一执行沙箱约束。 */
+  get pluginStorageRoot(): string {
+    return this.root
+  }
+
   // -------------------------------------------------------------------------
   // exists
   // -------------------------------------------------------------------------

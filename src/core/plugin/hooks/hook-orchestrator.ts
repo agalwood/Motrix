@@ -576,10 +576,15 @@ export class HookOrchestrator {
           context: {
             fsTaskHost:
               this.opts.capabilityHost?.fsTaskFor(
-                ctxDto.task.saveDir,
-                ctxDto.filePath
+                ctxDto.task?.saveDir ?? '',
+                ctxDto.filePath ?? ''
               ) ?? STUB_FS_TASK_HOST,
             taskId,
+            phase: hook,
+            staged: new StagedEffectStore(),
+            role: entry.role,
+            saveDir: ctxDto.task?.saveDir ?? '',
+            pluginStorageRoot: this.opts.pluginStorageRootFor(entry.id),
           },
         })
         this.breaker.success(entry.id, hook)

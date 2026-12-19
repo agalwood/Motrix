@@ -72,6 +72,7 @@ export class NasFiles {
       get allowedSaveDirs() {
         return roots
       },
+      hasExplicitAllowedRoots: true,
       authorizeDirectory: async (candidate) => {
         const directory = await (await snapshot()).authorizeDirectory(candidate)
         await this.check(directory.canonicalPath, 'readable')

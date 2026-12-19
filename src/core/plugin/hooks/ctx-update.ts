@@ -1,9 +1,16 @@
-import { resolveFinalizeTarget } from '@core/fs/finalize-path'
+import {
+  isDownloadFilename,
+  resolveFinalizeTarget,
+} from '@core/fs/finalize-path'
 import {
   extractAria2ProxyCredentials,
   normalizeAria2TaskProxyUrl,
 } from '@core/proxy/aria2-proxy-routing'
 import { AppError, ErrorCode } from '@shared/errors'
+import {
+  isValidHttpHeaderName,
+  isValidHttpHeaderValue,
+} from '@shared/lib/http-header-validation'
 import { z } from 'zod'
 import type { RoleBand } from './role-band'
 
@@ -22,18 +29,22 @@ export const HttpPatchSchema = z
     uris: z.array(z.string().url()).optional(),
     filename: z
       .string()
-      .refine(
-        (s) =>
-          !s.includes('/') &&
-          !s.includes('\\') &&
-          s !== '..' &&
-          !s.startsWith('.'),
-        { message: 'must be a basename' }
-      )
+      .refine((s) => isDownloadFilename(s) && !s.startsWith('.'), {
+        message: 'must be a basename',
+      })
       .optional(),
     connections: z.number().int().min(1).max(16).optional(),
     headers: z
-      .array(z.object({ name: z.string(), value: z.string() }))
+      .array(
+        z.object({
+          name: z.string().refine(isValidHttpHeaderName, {
+            message: 'Invalid HTTP header name',
+          }),
+          value: z.string().refine(isValidHttpHeaderValue, {
+            message: 'Invalid HTTP header value',
+          }),
+        })
+      )
       .optional(),
     proxy: taskProxySchema.optional(),
   })

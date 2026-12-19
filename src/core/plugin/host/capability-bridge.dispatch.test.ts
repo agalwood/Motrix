@@ -3,7 +3,7 @@
 // without spawning a real worker. The Worker constructor is mocked so
 // no thread is actually created.
 
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { PluginManifest } from '@shared/types/plugin'
@@ -479,9 +479,15 @@ describe('CapabilityBridge dispatch table', () => {
 
   // 12. ffmpeg.transcode returns { opId }; op.result.await rejects (unavailable ffmpeg)
   it('ffmpeg.transcode returns { opId } immediately; op.result.await rejects on unavailable ffmpeg', async () => {
+    const storageDir = capHost.fsStorageFor(PLUGIN_ID).pluginStorageRoot
+    mkdirSync(storageDir, { recursive: true })
+    const storageIn = path.join(storageDir, 'in.mp4')
+    writeFileSync(storageIn, 'dummy')
+    const storageOut = path.join(storageDir, 'out.mp4')
+
     await bridge.dispatchCall(
       makeCall('ffmpeg', 'transcode', [
-        { input: '/tmp/in.mp4', output: '/tmp/out.mp4' },
+        { input: storageIn, output: storageOut },
       ])
     )
     const launchResp = lastPosted(posted) as {
@@ -505,9 +511,15 @@ describe('CapabilityBridge dispatch table', () => {
 
   // 12b. ffmpeg.op.abort
   it('ffmpeg.op.abort returns aborted: true for a running op', async () => {
+    const storageDir = capHost.fsStorageFor(PLUGIN_ID).pluginStorageRoot
+    mkdirSync(storageDir, { recursive: true })
+    const storageIn = path.join(storageDir, 'in-abort.mp4')
+    writeFileSync(storageIn, 'dummy')
+    const storageOut = path.join(storageDir, 'out-abort.mp4')
+
     await bridge.dispatchCall(
       makeCall('ffmpeg', 'transcode', [
-        { input: '/tmp/in.mp4', output: '/tmp/out.mp4' },
+        { input: storageIn, output: storageOut },
       ])
     )
     const launchResp = lastPosted(posted) as {
