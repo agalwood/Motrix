@@ -4,7 +4,7 @@ import path from 'node:path'
 import type { FinalizeFilesystemAdapter } from '@core/plugin/finalize/filesystem-adapter'
 import { z } from 'zod'
 import type { ServerDownloadPathPolicy } from '../../download-path-policy'
-import type { NasFiles } from './files'
+import type { NasFiles, NasRemovalTarget } from './files'
 import { nasPairingFile } from './pairing-file'
 
 const identity = (info: { dev: bigint; ino: bigint }) =>
@@ -41,7 +41,8 @@ export class NasFileRemover {
 
   remove(
     candidate: string,
-    expectedIdentity?: (selectedPath: string) => Promise<string | undefined>
+    expectedIdentity?: (selectedPath: string) => Promise<string | undefined>,
+    target: NasRemovalTarget = 'fileOrDirectory'
   ): Promise<void> {
     if (!path.isAbsolute(candidate) || candidate.includes('\0'))
       return Promise.reject(new Error('Invalid NAS cleanup path'))
@@ -49,7 +50,7 @@ export class NasFileRemover {
     const previous = this.pending.get(requested) ?? Promise.resolve()
     const current = previous
       .catch(() => {})
-      .then(() => this.perform(requested, expectedIdentity))
+      .then(() => this.perform(requested, target, expectedIdentity))
     this.pending.set(requested, current)
     void current
       .finally(() => {
@@ -62,6 +63,7 @@ export class NasFileRemover {
 
   private async perform(
     requested: string,
+    target: NasRemovalTarget,
     expectedIdentity?: (selectedPath: string) => Promise<string | undefined>
   ): Promise<void> {
     if (!this.adapter.openRemoval)
@@ -111,7 +113,7 @@ export class NasFileRemover {
     const selected = quarantineInfo ?? originalInfo
     if (
       selected &&
-      ((!selected.isFile() && !selected.isDirectory()) ||
+      ((!selected.isFile() && (target === 'file' || !selected.isDirectory())) ||
         identity(selected) !== intent.artifactIdentity)
     )
       throw new Error('NAS cleanup target changed')
@@ -124,7 +126,7 @@ export class NasFileRemover {
         }
         return
       }
-      await this.files.authorizeRemoval(selectedPath, this.policy)
+      await this.files.authorizeRemoval(selectedPath, this.policy, target)
       await checkOwnership(selectedPath)
       const artifact = await this.adapter.openRemoval(
         root,
@@ -133,12 +135,13 @@ export class NasFileRemover {
       )
       try {
         // Bind the path-based ACL result to the same parent and selected inode.
-        await this.files.authorizeRemoval(selectedPath, this.policy)
+        await this.files.authorizeRemoval(selectedPath, this.policy, target)
         const currentParent = await lstat(parentPath, { bigint: true })
         const currentFile = await lstat(selectedPath, { bigint: true })
         if (
           identity(currentParent) !== intent.rootIdentity ||
           identity(currentFile) !== intent.artifactIdentity ||
+          (target === 'file' && !currentFile.isFile()) ||
           currentFile.isSymbolicLink()
         )
           throw new Error('NAS cleanup path changed during authorization')

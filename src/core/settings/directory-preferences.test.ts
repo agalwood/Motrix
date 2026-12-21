@@ -1,30 +1,23 @@
 import {
   mkdir,
-  mkdtemp,
   readFile,
   realpath,
   rm,
   symlink,
   writeFile,
 } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { manageTempDirs } from '@test-utils/temp-dir'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDirectoryPreferencesHandlers } from './directory-preferences'
 import { SettingsManager } from './settings-manager'
 
-const temporary: string[] = []
-afterEach(async () => {
+const tempDirs = manageTempDirs('motrix-preferences-')
+afterEach(() => {
   vi.restoreAllMocks()
-  await Promise.all(
-    temporary
-      .splice(0)
-      .map((root) => rm(root, { recursive: true, force: true }))
-  )
 })
 async function fixture() {
-  const root = await mkdtemp(path.join(tmpdir(), 'motrix-preferences-'))
-  temporary.push(root)
+  const root = await tempDirs.create()
   const settingsPath = path.join(root, 'settings.json')
   const manager = new SettingsManager(settingsPath)
   await manager.load()

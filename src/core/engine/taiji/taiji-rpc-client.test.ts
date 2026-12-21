@@ -30,6 +30,31 @@ function fixture() {
 }
 
 describe('native taiji RPC boundary', () => {
+  it('rejects unsafe output overrides and invalid HTTP headers before dispatch', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    try {
+      const cases: Partial<Parameters<TaijiAdapter['createDownload']>[0]>[] = [
+        { filename: '../escaped' },
+        { wireOptions: { out: '../escaped' } },
+        { headers: { 'Bad Header': 'value' } },
+        { headers: { Referer: 'https://example.test/\r\nInjected: yes' } },
+      ]
+      for (const unsafe of cases) {
+        await expect(
+          adapter.createDownload({
+            uris: ['https://example.test/file'],
+            saveDir: '/downloads',
+            ...unsafe,
+          })
+        ).rejects.toThrow(TypeError)
+      }
+      expect(protocol.call).not.toHaveBeenCalled()
+    } finally {
+      adapter.dispose()
+    }
+  })
+
   it('waits for a native pause before writing the source ledger', async () => {
     const { rpc, protocol } = fixture()
     await rpc.pause('gid')

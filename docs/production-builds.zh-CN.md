@@ -56,7 +56,7 @@ pnpm test:e2e e2e/unit-localization.spec.ts e2e/plugin-call-graph.spec.ts
 服务端数值是 Server 和 CLI 两个入口的合集，并非单个运行进程的测量。
 gzip 字节数为各代码块独立压缩后的总和，不代表安装包体积。
 
-CI 检查初始及完整 JavaScript 体积预算，确认 26 种语言均被打包、延迟语言和 ELK
+CI 检查初始及完整 JavaScript 体积预算，确认所有已登记的语言均被打包、延迟语言和 ELK
 未进入初始代码块，并拒绝生成 source map 或向宿主产物复制浏览器资源。
 服务端构建夹具还验证压缩后源码文档已移除，而许可证声明、诊断名称和执行行为
 仍然保留。各平台的包验证与运行冒烟测试继续负责检查安装体积及原生运行时兼容性。

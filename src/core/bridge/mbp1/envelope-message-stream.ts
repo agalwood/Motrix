@@ -74,9 +74,7 @@ export interface EnvelopeChannel {
  * vs. internal-fault split above already exists to avoid one level down.
  */
 export type EnvelopeStreamFaultKind =
-  | 'peer-violation'
-  | 'usage-limit'
-  | 'internal'
+  'peer-violation' | 'usage-limit' | 'internal'
 
 export interface EnvelopeStreamFault {
   readonly kind: EnvelopeStreamFaultKind

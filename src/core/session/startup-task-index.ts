@@ -1,7 +1,7 @@
 import { getLegacyQuarantinedGids } from '@core/legacy-import/legacy-task-policy'
 import { isCompletedDirectOutput } from '@core/task/completed-direct-task-policy'
 import { taskRowToDownloadTask } from '@core/task/task-row-to-download-task'
-import { TaskStatus } from '@shared/types/task'
+import { TaskInstancePhase, TaskKind, TaskStatus } from '@shared/types/task'
 import type { MotrixDatabase, TaskWithInstances } from './motrix-database'
 
 export function indexStartupTasks(pairs: readonly TaskWithInstances[]) {
@@ -10,7 +10,15 @@ export function indexStartupTasks(pairs: readonly TaskWithInstances[]) {
   const owners = new Map<string, TaskWithInstances | null>()
   for (const pair of pairs) {
     for (const gid of getLegacyQuarantinedGids(pair)) held.add(gid)
-    for (const { gid } of pair.instances) {
+    for (const { gid, phase, payload } of pair.instances) {
+      // A native HLS child is ephemeral. The media sweep removes it before
+      // Ready. Never restart a transfer without its in-memory request keys.
+      if (
+        pair.task.kind === TaskKind.Hls &&
+        phase === TaskInstancePhase.HlsSegment &&
+        typeof payload.nativeMediaGid === 'string'
+      )
+        held.add(payload.nativeMediaGid)
       if (!gid) continue
       const previous = owners.get(gid)
       if (previous === undefined) owners.set(gid, pair)

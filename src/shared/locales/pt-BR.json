@@ -98,12 +98,8 @@
     "name": "Nome:",
     "error": "Erro",
     "remove": "Remover",
-    "collapse": "Recolher",
     "apply": "Aplicar",
     "confirm": "Confirmar",
-    "status": {
-      "finalizing": "Finalizando…"
-    },
     "reset": "Redefinir",
     "retry": "Tentar novamente",
     "showPassword": "Mostrar senha",
@@ -122,7 +118,6 @@
   "nav": {
     "dashboard": "Painel",
     "downloads": "Downloads",
-    "completed": "Concluídos",
     "trackers": "Rastreadores",
     "plugins": "Plugins",
     "notifications": "Notificações",
@@ -132,19 +127,13 @@
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "restore": "Restaurar",
-    "close": "Fechar",
     "toggleSidebar": "Mostrar ou ocultar barra lateral",
     "newTask": "Nova tarefa",
     "sidebarTitle": "Barra lateral",
     "sidebarDescription": "Navegação do aplicativo."
   },
   "tray": {
-    "newTask": "Nova tarefa",
-    "newTorrentTask": "Nova tarefa de torrent",
-    "openTorrentFile": "Abrir arquivo torrent",
-    "showMotrix": "Mostrar Motrix",
     "manual": "Manual",
-    "checkUpdates": "Verificar atualizações",
     "preferences": "Configurações",
     "quit": "Sair"
   },
@@ -159,7 +148,6 @@
       "title": "Painel",
       "engine": {
         "title": "Mecanismo",
-        "features": "Recursos",
         "startFailed": "Não foi possível iniciar o mecanismo taiji",
         "state": {
           "ready": "Pronto",
@@ -170,7 +158,6 @@
           "stopped": "Parado"
         },
         "name": "taiji",
-        "version": "Versão",
         "rpcPort": "Porta RPC",
         "listenPort": "Porta de escuta",
         "diagnostics": {
@@ -305,8 +292,7 @@
       "speed": {
         "up": "UPLOAD",
         "down": "DOWNLOAD",
-        "peak": "Pico de {{value}}",
-        "offline": "offline"
+        "peak": "Pico de {{value}}"
       },
       "speedUp": {
         "title": "Velocidade de upload"
@@ -339,7 +325,6 @@
         },
         "loading": "Carregando dados de transferência",
         "unavailable": "Dados de transferência indisponíveis",
-        "retry": "Tentar novamente",
         "updated": "Atualizado {{time}}",
         "outOfDate": "Os dados podem estar desatualizados",
         "totalLabel": "Total de transferência ({{scope}}): {{value}}"
@@ -370,7 +355,6 @@
           "recovered": "Inclui uma conclusão detectada durante a recuperação",
           "recoveredCount": "Recuperados: {{count}}",
           "untracked": "Ainda sem monitoramento",
-          "noData": "Sem dados de atividade",
           "noDataOnDate": "Sem dados de atividade em {{date}}",
           "completedOnDate": "Concluídos em {{date}}: {{count}}",
           "partial": "O monitoramento começou em {{time}}",
@@ -392,31 +376,14 @@
         "more": "Mais {{count}}",
         "loading": "Carregando tarefas",
         "unavailable": "Tarefas indisponíveis",
-        "retry": "Tentar novamente",
         "empty": {
           "active": "Nenhuma tarefa ativa",
           "failed": "Nenhuma tarefa com falha",
           "recent": "Nada concluído ainda"
         },
         "offline": "Mecanismo offline",
-        "metric": {
-          "fetching": "Obtendo",
-          "ready": "Pronta",
-          "finalizing": "Finalizando",
-          "queued": "Na fila",
-          "paused": "Pausada"
-        },
         "secondary": {
-          "metadata": "Obtendo metadados",
-          "chooseFiles": "Aguardando seleção de arquivos",
-          "finalizing": "Finalizando download",
-          "waiting": "Aguardando início",
-          "eta": "Tempo restante: {{time}}",
-          "ratio": "Taxa de compartilhamento: {{ratio}}",
-          "saved": "{{percent}}% salvo",
           "offline": "Offline (último progresso conhecido)",
-          "completed": "Concluído {{time}}",
-          "failed": "Falha: {{reason}}",
           "technicalDetail": "Detalhe técnico: {{detail}}"
         },
         "progressLabel": "Progresso de {{name}}"
@@ -425,9 +392,6 @@
         "action": "Configurar",
         "addTile": "Adicionar",
         "addTitle": "Adicionar bloco",
-        "apply": "Aplicar",
-        "cancel": "Cancelar",
-        "reset": "Redefinir",
         "drag": "Arrastar bloco",
         "removeTile": "Remover bloco",
         "resizeTile": "Redimensionar bloco",
@@ -474,13 +438,10 @@
         "expandHint": "Amplie a janela para configurar o layout do painel."
       },
       "errors": {
-        "tileFailed": "{{tile}}: falha ao exibir",
-        "retry": "Tentar novamente"
+        "tileFailed": "{{tile}}: falha ao exibir"
       },
       "speedLimit": {
         "title": "Limite de velocidade",
-        "unlimited": "Sem limite",
-        "smart": "Automático",
         "settings": "Configurações de limite de velocidade",
         "turtle": {
           "off": "Modo padrão",
@@ -535,12 +496,8 @@
         "portMapping": "Interna {{internal}} para externa {{external}}",
         "noMappings": "Nenhum mapeamento de porta ativo.",
         "state": {
-          "active": "Ativo",
-          "settingUp": "Inicializando",
-          "failed": "Falha",
           "off": "Desativado"
         },
-        "retrying": "Nova tentativa {{attempt}}/{{max}}",
         "type": "Tipo",
         "externalIp": "IP externo",
         "mappings": "Mapeamentos",
@@ -567,31 +524,14 @@
         "lastCheckNever": "Nunca",
         "actions": {
           "group": "Controles de NAT",
-          "enable": "Ativar NAT",
-          "disable": "Desativar NAT",
-          "remap": "Forçar novo mapeamento",
-          "diagnose": "Executar diagnóstico",
-          "troubleshoot": "Guia de solução de problemas de NAT",
-          "short": {
-            "enable": "Ativar",
-            "disable": "Desativar",
-            "remap": "Mapear novamente",
-            "diagnose": "Diagnosticar",
-            "help": "Ajuda"
-          },
-          "settings": "Configurações de NAT"
+          "enable": "Ativar NAT"
         },
         "rateLimited": "Solicitações frequentes demais — tente novamente em instantes",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Concluídos",
-      "desc": "Tarefas de download concluídas"
-    },
     "trackers": {
       "title": "Rastreadores",
-      "desc": "Gerencie o estado dos rastreadores e as assinaturas",
       "tab": {
         "effective": "Em uso",
         "blacklist": "Lista de bloqueio"
@@ -616,6 +556,7 @@
         "seeding": "Semeando",
         "paused": "Pausado",
         "completed": "Concluído",
+        "outputMissing": "Arquivo ausente",
         "error": "Erro"
       },
       "column": {
@@ -653,7 +594,6 @@
         "noTasksCta": "Clique em + para adicionar um",
         "noMatchFilter": "Nenhuma tarefa corresponde a este filtro",
         "noMatchSearch": "Nenhuma tarefa corresponde a “{{query}}”",
-        "clearSearch": "Limpar pesquisa",
         "unavailable": "Tarefas indisponíveis",
         "motion": {
           "open": "Ajustar animação do vidro",
@@ -684,7 +624,6 @@
         "natMapping": "Mapeamento de NAT",
         "natUnavailable": "Mapeamento automático indisponível",
         "natUnavailableDesc": "Não afeta downloads por links. As conexões BT podem ficar limitadas.",
-        "natRetry": "Tentar novamente",
         "natDisable": "Desativar mapeamento de NAT",
         "natSettings": "Configurações de rede",
         "natHelp": "Guia de rede"
@@ -734,7 +673,6 @@
           "lifetimeEmpty": "O histórico completo ainda não está disponível.",
           "noTraffic": "Sem tráfego de rede no momento.",
           "unavailable": "O histórico completo de atividade está indisponível.",
-          "retry": "Tentar novamente",
           "notAvailable": "Indisponível",
           "stale": {
             "short": "Dados desatualizados.",
@@ -750,42 +688,11 @@
             "adaptive_many": "Resolução adaptativa · {{count}} amostras"
           },
           "timeline": {
-            "title": "Histórico da tarefa",
-            "current": "Agora: {{status}}",
-            "cluster_one": "+{{count}} evento",
-            "cluster_other": "+{{count}} eventos",
-            "cluster_many": "+{{count}} eventos",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_one": "{{count}} evento omitido do histórico anterior",
             "truncated_other": "{{count}} eventos omitidos do histórico anterior",
             "truncated_many": "{{count}} eventos omitidos do histórico anterior",
-            "truncatedAt": "Omissão mais antiga: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "Detalhes de {{label}}",
-            "destination": "{{event}} {{status}}",
-            "previous": "Mostrar eventos anteriores da linha do tempo",
-            "next": "Mostrar próximos eventos da linha do tempo",
-            "event": {
-              "added": "Adicionado",
-              "started": "Iniciado",
-              "paused": "Pausado",
-              "resumed": "Retomado",
-              "stage_changed": "Etapa alterada",
-              "completed": "Concluído",
-              "failed": "Falhou",
-              "observed_state": "Estado recuperado"
-            },
             "status": {
-              "queued": "Na fila",
-              "fetching_metadata": "Obtendo metadados",
-              "metadata_ready": "Metadados prontos",
-              "downloading": "Baixando",
-              "finalizing": "Finalizando",
-              "seeding": "Semeando",
-              "paused": "Pausado",
-              "completed": "Concluído",
-              "error": "Com falha",
-              "removed": "Removido"
+              "paused": "Pausado"
             }
           },
           "summary": {
@@ -823,8 +730,6 @@
           "mapLabel": "Mapa de partes do download",
           "legend": {
             "done": "Concluída",
-            "active": "Baixando",
-            "endgame": "Fase final",
             "pending": "Pendente"
           },
           "empty": "Sem dados das partes",
@@ -851,16 +756,11 @@
           "summary_one": "{{count}} rastreador",
           "summary_other": "{{count}} rastreadores",
           "summary_many": "{{count}} rastreadores",
-          "driftSuffix_one": "{{count}} fora da lista global",
-          "driftSuffix_other": "{{count}} fora da lista global",
-          "driftSuffix_many": "{{count}} fora da lista global",
           "privateBanner": "Torrent privado — os rastreadores globais não serão adicionados.",
           "empty": "Nenhum rastreador",
           "loadFailed": "Não foi possível carregar os rastreadores: {{reason}}",
           "action": {
             "edit": "Editar",
-            "save": "Salvar",
-            "cancel": "Cancelar",
             "sync": "Sincronizar",
             "delete": "Excluir rastreador"
           },
@@ -903,11 +803,6 @@
           "peers": "Pares",
           "trackers": "Rastreadores",
           "activity": "Atividade"
-        },
-        "placeholder": {
-          "files": "Lista de arquivos.",
-          "peers": "Lista de pares.",
-          "trackers": "Lista de rastreadores."
         }
       },
       "action": {
@@ -921,7 +816,6 @@
         "moveQueueDown": "Descer na fila",
         "moveQueueUp": "Subir na fila",
         "resume": "Retomar",
-        "retry": "Tentar novamente",
         "openFolder": "Abrir pasta",
         "copyUrl": "Copiar URL",
         "copyUrls": "Copiar URLs",
@@ -933,7 +827,6 @@
         "selectFiles": "Selecionar arquivos",
         "remove": "Remover",
         "removeConfirmWithFiles": "Também excluir os arquivos baixados do disco",
-        "cancel": "Cancelar",
         "batchPartial": "{{ok}} com sucesso, {{failed}} com falha",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Parar semeadura",
@@ -979,9 +872,11 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Abra o Motrix pela área de trabalho do fnOS ou pelo aplicativo móvel para usar esta ação de arquivo."
+        "fnosHostRequired": "Abra o Motrix pela área de trabalho do fnOS ou pelo aplicativo móvel para usar esta ação de arquivo.",
+        "checkFileStatus": "Verificar status do arquivo",
+        "checkAllFiles": "Verificar todos os arquivos concluídos",
+        "cancelFileCheck": "Cancelar verificação de arquivos"
       },
-      "titleCount": "Exibidos: {{shown}} · total: {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "Magnet",
@@ -994,12 +889,8 @@
         "activeTypeFilters": "Filtro de tipo: {{types}}",
         "filters": "Filtros",
         "resetFilters": "Redefinir filtros",
-        "clearQuery": "Limpar pesquisa",
         "activeQuery": "Pesquisa: {{query}}",
-        "scopeLabel": "Tipo",
-        "clear": "Limpar",
-        "empty": "Nenhuma tarefa encontrada",
-        "emptyHint": "Tente limpar o filtro de tipo ou usar outra palavra-chave"
+        "scopeLabel": "Tipo"
       },
       "stale": {
         "banner": "A lista de tarefas pode estar desatualizada — reconectando…"
@@ -1041,7 +932,8 @@
         "outputSize": "Tamanho de saída",
         "downloadEta": "Tempo restante do download",
         "avgDownloadProgress": "Progresso médio dos downloads",
-        "processingTasks": "Processando"
+        "processingTasks": "Processando",
+        "preview": "Pré-visualizar"
       },
       "completionShutdown": {
         "more": "Mais ações de download",
@@ -1054,11 +946,56 @@
         "failed": "Não foi possível preparar ou solicitar o desligamento. Nenhum desligamento foi forçado.",
         "preparing": "Preparando para desligar…",
         "requested": "Desligamento solicitado"
+      },
+      "fileCheck": {
+        "singleExists": "Arquivo encontrado",
+        "singleMissingTitle": "Arquivo não encontrado",
+        "missingDescription": "O arquivo foi movido ou excluído.",
+        "singleUnavailable": "Não foi possível verificar o status do arquivo",
+        "revealMissingDescription": "O arquivo foi movido ou excluído. A pasta foi aberta em vez disso.",
+        "progressTitle": "Verificando arquivos…",
+        "progressCount": "{{checked}} / {{total}} verificados",
+        "progressWithMissing": "{{checked}} / {{total}} verificados · {{missing}} ausentes",
+        "doneTitle": "Verificação de arquivos concluída",
+        "doneAllPresent": "{{total}} arquivos verificados. Todos os arquivos estão presentes.",
+        "doneWithMissing": "{{total}} arquivos verificados. {{missing}} ausentes.",
+        "doneWithUnavailable": "{{total}} arquivos verificados. {{unavailable}} não puderam ser verificados.",
+        "canceledTitle": "Verificação de arquivos cancelada",
+        "canceledSummary": "{{checked}} / {{total}} arquivos verificados.",
+        "canceledWithMissing": "{{checked}} / {{total}} arquivos verificados. {{missing}} ausentes."
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Abrir configurações",
+    "enableTool": "Para baixar este vídeo, ative o download de vídeos da web nas configurações.",
+    "installTool": "Para baixar este vídeo, instale e ative o yt-dlp nas configurações.",
+    "installServerTool": "Instale o yt-dlp no servidor e ative o download de vídeos da web nas configurações.",
+    "defaultUnavailable": "Formato padrão indisponível",
+    "noSelection": "Sem legendas",
+    "manual": "Manuais",
+    "noMatches": "Nenhuma legenda encontrada",
+    "choose": "Escolher qualidade e legendas",
+    "ask": "Escolher a qualidade e as legendas antes de baixar",
+    "timeout": "Usar o padrão após 60 segundos",
+    "quality": "Qualidade",
+    "subtitles": "Legendas",
+    "default": "Seguir configurações",
+    "noSubs": "Nenhuma legenda disponível",
+    "automatic": "Geradas automaticamente",
+    "search": "Buscar idioma",
+    "later": "Escolher depois",
+    "remaining": "Usar o padrão para os demais",
+    "waiting": "Aguardando seleção de mídia",
+    "failed": "Não foi possível preparar o vídeo. Verifique o extrator.",
+    "subtitleFailed": "Vídeo salvo. Tente baixar as legendas novamente.",
+    "countdown": "Download padrão sem legendas em {{seconds}} s."
+  },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Baixar todos os arquivos dos links magnet desta vez",
+      "parseAsVideo": "Processar como vídeo",
+      "parseAsVideoDesc": "Use o yt-dlp para extrair a mídia da página apenas nesta tarefa.",
       "extraHeaders": "Cabeçalhos adicionais",
       "headerName": "Nome do cabeçalho",
       "headerValue": "Valor do cabeçalho",
@@ -1086,6 +1023,13 @@
       "advanced": "Avançado",
       "filename": "Nome do arquivo",
       "filenameAuto": "Automático",
+      "batchRename": "Renomear em lote",
+      "renameHelp": "Regras de nomeação",
+      "renameGuide": "Deixe em branco para nomes automáticos. Para um lote, inclua a extensão e um contador. Apenas links HTTP e FTP válidos são numerados em ordem.",
+      "renameInvalid": "Use um único contador como (01+) com incremento diferente de zero.",
+      "renameUnavailable": "Ative o plugin de modelo de nome ou desative a renomeação em lote.",
+      "renamePreview": "Prévia ({{count}})",
+      "renameExample": "Faixa-(01+).mp3",
       "split": "Conexões",
       "userAgent": "User-Agent",
       "referer": "Referer",
@@ -1097,11 +1041,8 @@
       "seedRatio": "Taxa de compartilhamento",
       "unlimited": "Sem limite",
       "browse": "procurar",
-      "pickPathTitle": "Selecionar pasta de destino",
-      "pickPathCustom": "Caminho personalizado",
       "saveTo": "Salvar em",
       "saveDirEmpty": "Escolha uma pasta…",
-      "changeSaveDir": "Alterar pasta de destino",
       "created": "Tarefa adicionada",
       "batchCreated": "Tarefas adicionadas: {{count}}",
       "createdCopy": "Cópia separada adicionada",
@@ -1113,7 +1054,7 @@
       "queueAdvanceFailed": "Não foi possível abrir o próximo torrent.",
       "duplicate": {
         "title": "Este torrent já existe",
-        "active-info-hash": "{{name}} já está ativo. O aria2 não pode executar o mesmo conteúdo de torrent duas vezes ao mesmo tempo.",
+        "active-info-hash": "{{name}} já está ativo. O taiji não pode executar o mesmo conteúdo de torrent duas vezes ao mesmo tempo.",
         "selection-mismatch": "{{name}} usa o mesmo destino com uma seleção de arquivos diferente. O Motrix não sobrescreverá os arquivos nem criará uma cópia com outro nome sem avisar.",
         "existing-files": "{{name}} já existe neste destino, mas seu registro de tarefa não está disponível. O Motrix não sobrescreverá os arquivos.",
         "filesOnDisk": "Arquivos do torrent",
@@ -1174,10 +1115,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Permita pop-ups para este site e selecione a pasta novamente."
     },
-    "detail": {
-      "peers": "Pares: {{count}}",
-      "seeds": "Semeadores: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Nome do arquivo",
@@ -1188,10 +1125,6 @@
       "fileSelected_other": "{{count}} arquivos selecionados",
       "fileSelected_many": "{{count}} arquivos selecionados",
       "selectAll": "Selecionar tudo",
-      "video": "Vídeo",
-      "audio": "Áudio",
-      "image": "Imagem",
-      "doc": "Documento",
       "searchFiles": "Buscar caminhos de arquivos",
       "expandAll": "Expandir tudo",
       "collapseAll": "Recolher tudo",
@@ -1202,16 +1135,10 @@
       "title": "Remover tarefa?",
       "description": "A tarefa “{{name}}” será removida da lista de downloads.",
       "deleteFilesLabel": "Excluir arquivos baixados",
-      "confirm": "Remover",
-      "cancel": "Cancelar",
-      "orphanToast": "Tarefa removida. Arquivos mantidos em {{path}}.",
-      "notAvailableDuringFinalize": "Aguarde o término da finalização da tarefa."
+      "orphanToast": "Tarefa removida. Arquivos mantidos em {{path}}."
     },
     "recovery": {
       "toast": "Tarefas interrompidas recuperadas: {{count}}. Clique para revisar.",
-      "finalizeRenameFailed": "Não foi possível renomear o arquivo. O arquivo baixado permanece com o sufixo .motrix.",
-      "reseedFailed": "Download concluído, mas não foi possível iniciar a semeadura.",
-      "metaMissing": "Os metadados do torrent estão ausentes. Não é possível iniciar a semeadura.",
       "startup": {
         "torrentMetaMissing": "Não é possível recuperar esta tarefa BitTorrent: o arquivo de metadados .torrent está ausente. Remova e adicione a tarefa novamente.",
         "reAddFailed": "Não é possível recuperar esta tarefa: o mecanismo rejeitou a solicitação para adicioná-la novamente. Remova e adicione a tarefa manualmente.",
@@ -1252,6 +1179,7 @@
         "checksumMismatch": "A soma de verificação do arquivo não corresponde",
         "tooManyRedirects": "Redirecionamentos demais",
         "serverError": "O servidor retornou um erro",
+        "btPortBindFailed": "A porta de escuta do BitTorrent está indisponível",
         "btMetadataFailed": "Não foi possível obter os metadados do torrent",
         "btTrackerError": "Falha na conexão com o rastreador",
         "generic": "Falha no download"
@@ -1265,6 +1193,7 @@
         "pathTooLong": "Encurte o caminho da pasta de destino ou o nome do arquivo e tente novamente",
         "checksumMismatch": "O arquivo baixado pode estar corrompido; baixe-o novamente para verificar",
         "tooManyRedirects": "O link de origem pode estar inválido; tente outro link",
+        "btPortBindFailed": "Altere a porta de escuta BT nas configurações do BitTorrent, reinicie o mecanismo e tente novamente",
         "btMetadataFailed": "Verifique o link magnet ou adicione mais rastreadores e tente novamente"
       }
     },
@@ -1322,11 +1251,10 @@
   },
   "settings": {
     "title": "Configurações",
-    "desc": "Configure o Motrix",
     "cards": {
       "general": {
         "title": "Geral",
-        "desc": "Inicialização, pasta de destino padrão, integração com o sistema"
+        "desc": "Inicialização, saída e notificações"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1346,7 +1274,7 @@
       },
       "downloads": {
         "title": "Downloads",
-        "desc": "Downloads simultâneos, limites de banda, confiabilidade da rede"
+        "desc": "Pasta padrão, velocidade e conexões"
       },
       "network": {
         "title": "Rede",
@@ -1437,13 +1365,10 @@
       "runMode": "Mostrar aplicativo em",
       "runModeStandard": "Dock e barra de menus",
       "runModeTray": "Somente barra de menus",
-      "runModeHideTray": "Somente Dock",
       "runModeLaunch": "Ao abrir o Motrix",
       "runModeStandardDesktop": "Abrir janela principal",
       "runModeTrayDesktop": "Iniciar na bandeja do sistema",
       "runModeLinuxDesc": "A disponibilidade da bandeja do sistema e o comportamento de ativação dependem do seu ambiente de área de trabalho.",
-      "lightweightMode": "Modo leve",
-      "lightweightModeDesc": "Economiza memória com a janela fechada. Os downloads continuam, mas reabrir demora mais e as alterações não salvas são descartadas.",
       "keepStatsBarVisible": "Manter estatísticas visíveis com os detalhes abertos",
       "keepStatsBarVisibleDesc": "Manter a barra de estatísticas de download abaixo do painel de detalhes da tarefa.",
       "byteUnitSystem": "Unidades de tamanho e velocidade",
@@ -1468,7 +1393,6 @@
       "languageAndDisplay": "Idioma e exibição",
       "menuBar": "Barra de menus",
       "description": "Tema, idioma e exibição",
-      "systemTray": "Bandeja do sistema",
       "followSystem": "Seguir o sistema"
     },
     "advanced": {
@@ -1480,20 +1404,6 @@
         "secretDesc": "Necessário para conexões RPC."
       },
       "persistence": {
-        "title": "Progresso e recuperação",
-        "enable": "Salvar dados de recuperação",
-        "enableDesc": "Mantém os dados usados para retomar downloads após reiniciar.",
-        "dbPath": "Arquivo de dados de recuperação",
-        "dbPathDesc": "Deixe vazio para usar o local padrão.",
-        "dbPathPlaceholder": "Local padrão",
-        "historyLimit": "Registros de recuperação de tarefas concluídas",
-        "historyLimitDesc": "A lista de downloads e os arquivos baixados não são afetados.",
-        "historyKeepAll": "Todos os registros",
-        "historyKeepRecent": "Registros mais recentes…",
-        "historySessionOnly": "Não manter",
-        "historyCount": "Registros a manter",
-        "historyCountHint": "Os registros de recuperação mais antigos são removidos.",
-        "historyCountPositive": "Digite um número maior que 0.",
         "managedByTaiji": "taiji automatically saves tasks and progress in its own database. Completed task history remains in Motrix."
       },
       "description": "RPC, progresso e recuperação",
@@ -1513,7 +1423,6 @@
       "webVersionNote": "Esta edição web é atualizada pelo administrador da implantação.",
       "update": {
         "title": "Atualizações do aplicativo",
-        "currentVersion": "Versão atual: {{version}}",
         "idleTitle": "Mantenha o Motrix atualizado",
         "idle": "A versão {{version}} está instalada. Verifique agora ou deixe o Motrix verificar ao abrir.",
         "managedTitle": "Atualizações pela fonte de instalação",
@@ -1543,7 +1452,6 @@
         "errorTitle": "Não foi possível atualizar o Motrix",
         "errorDescription": "Verifique sua conexão e tente novamente.",
         "error": "Falha na atualização: {{message}}",
-        "retry": "Tentar novamente",
         "automaticChecks": "Verificar automaticamente",
         "automaticChecksDescription": "Ao abrir o Motrix",
         "automaticChecksError": "Não foi possível salvar esta configuração",
@@ -1560,7 +1468,6 @@
         "manualCrossVolume": "A instalação automática entre discos está indisponível no momento. Baixe a nova versão e substitua o Motrix manualmente."
       },
       "details": {
-        "author": "Autor",
         "createdBy": "Criado por",
         "license": "Licença",
         "licenseValue": "Licença {{license}}"
@@ -1568,15 +1475,11 @@
       "resources": {
         "title": "Recursos",
         "repository": "Repositório do código-fonte",
-        "repositoryDescription": "Veja o código no GitHub",
         "manual": "Manual",
-        "manualDescription": "Leia o manual do usuário",
         "plugins": "Plugins",
         "changelog": "Histórico de alterações",
         "website": "Site oficial",
-        "websiteDescription": "Visite motrix.app",
-        "acknowledgments": "Agradecimentos",
-        "acknowledgmentsDescription": "Veja os créditos do projeto em motrix.app"
+        "acknowledgments": "Agradecimentos"
       }
     },
     "bittorrent": {
@@ -1618,10 +1521,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Atualizar automaticamente",
         "autoUpdateDesc": "Verifica se há novos dados de localização cerca de uma vez por semana.",
-        "status.loaded": "Pronto",
         "status.notDownloaded": "Dados de localização não baixados",
-        "status.downloading": "Baixando…",
-        "status.error": "Falha na atualização",
         "customUrlDesc": "Link para uma base de dados de países no formato .mmdb.",
         "saveBeforeUpdate": "Salve as alterações antes de atualizar os dados de localização.",
         "updateFailed": "Não foi possível atualizar os dados de localização. Tente novamente."
@@ -1629,9 +1529,6 @@
       "listen": {
         "title": "Conexões de entrada",
         "listenPort": "Porta de escuta BT",
-        "listenPortDesc": "Aceita conexões de entrada de pares nesta porta.",
-        "dhtListenPort": "Porta de escuta DHT",
-        "dhtListenPortDesc": "Encontra pares via DHT nesta porta.",
         "dhtEnabled": "Ativar DHT",
         "dhtEnabledDesc": "Encontra pares sem depender de um rastreador.",
         "sharedPortDesc": "taiji uses this port for peer connections and DHT."
@@ -1647,8 +1544,7 @@
         "magnetFileSelectionAutoDownload": "Baixar tudo se nenhuma seleção for feita",
         "magnetFileSelectionAutoDownloadDesc": "Inicia após o tempo abaixo, mesmo que a janela do aplicativo ou o navegador esteja fechado.",
         "magnetFileSelectionTimeoutSeconds": "Tempo para escolher arquivos (s)",
-        "magnetFileSelectionTimeoutSecondsDesc": "A contagem começa quando a lista de arquivos está pronta. As alterações também se aplicam às tarefas que já estão aguardando.",
-        "magnetFileSelectionTimeoutInvalid": "Digite um número inteiro entre {{min}} e {{max}} segundos."
+        "magnetFileSelectionTimeoutSecondsDesc": "A contagem começa quando a lista de arquivos está pronta. As alterações também se aplicam às tarefas que já estão aguardando."
       },
       "seeding": {
         "title": "Semeadura",
@@ -1669,8 +1565,7 @@
         "metrics": {
           "connections": "Máximo de conexões",
           "perServer": "Limite por servidor",
-          "minimum": "Segmento mínimo",
-          "cache": "Cache de disco"
+          "minimum": "Segmento mínimo"
         },
         "customParameters": "Parâmetros de desempenho personalizados",
         "profiles": {
@@ -1715,9 +1610,7 @@
         "maxTries": "Máximo de tentativas",
         "maxTriesDesc": "Máximo de tentativas por segmento; 0 significa ilimitado.",
         "retryWait": "Espera entre tentativas (s)",
-        "retryWaitDesc": "Espera inicial, duplicada após falhas até 30 segundos.",
-        "lowestSpeedLimit": "Velocidade mínima de conexão ({{unit}})",
-        "lowestSpeedLimitDesc": "Desconecta abaixo desta velocidade. 0 = desativado."
+        "retryWaitDesc": "Espera inicial, duplicada após falhas até 30 segundos."
       },
       "disk": {
         "title": "Disco e arquivos",
@@ -1726,61 +1619,37 @@
         "fileDeletionPermanent": "Excluir permanentemente",
         "fileDeletionTrashDesc": "O espaço é liberado ao esvaziar a lixeira.",
         "fileDeletionPermanentDesc": "Os arquivos excluídos não poderão ser restaurados da lixeira.",
-        "fileAllocation": "Reservar espaço em disco",
-        "fileAllocationDesc": "Reserva espaço antes de baixar um arquivo.",
-        "fileAllocationNone": "Não reservar",
-        "fileAllocationPrealloc": "Pré-alocar",
-        "fileAllocationTrunc": "Definir tamanho do arquivo",
-        "fileAllocationFalloc": "Alocação pelo sistema",
         "modifiedTime": "Data de modificação do arquivo",
         "modifiedTimeDesc": "Para downloads HTTP e FTP concluídos.",
         "modifiedTimeLocal": "Data do download",
         "modifiedTimeServer": "Data do servidor",
-        "diskCache": "Cache de disco ({{unit}})",
-        "diskCacheDesc": "Memória usada para armazenar temporariamente os arquivos antes de gravá-los no disco.",
         "sessionSaveInterval": "Intervalo para salvar progresso (s)",
         "sessionSaveIntervalDesc": "Salve com mais frequência para reduzir a perda de progresso após uma falha.",
         "managedByTaiji": "taiji manages disk allocation and cache automatically."
       },
       "magnet": {
-        "title": "Magnet",
         "magnetResolveTimeout": "Tempo limite para carregar magnet (s)",
         "magnetResolveTimeoutDesc": "Tempo de espera pela lista de arquivos."
       },
       "speedLimit": {
         "title": "Limites de velocidade",
-        "titleDesc": "Escolha como o Motrix usa sua conexão nos modos padrão, baixa velocidade e automático.",
-        "modeSection": "Modo de velocidade",
-        "modeSectionDesc": "Escolha como o Motrix deve usar sua conexão.",
         "turtle": "Modo de velocidade",
-        "turtleDesc_off": "Usa os limites de velocidade padrão.",
-        "turtleDesc_on": "Usa os limites de baixa velocidade agora para deixar banda disponível para outros aplicativos.",
-        "turtleDesc_auto": "Ajusta a velocidade automaticamente conforme o horário e a banda da conexão.",
         "turtle_off": "Padrão",
         "turtle_on": "Baixa velocidade",
         "turtle_auto": "Automático",
         "unitFor": "Unidade de {{field}}",
         "baseSection": "Limites padrão",
-        "baseSectionDesc": "Usados no modo padrão e quando nenhuma regra de baixa velocidade está ativa.",
         "baseDownload": "Download",
-        "baseDownloadDesc": "Velocidade máxima de download no uso cotidiano.",
         "baseUpload": "Upload",
-        "baseUploadDesc": "Velocidade máxima de upload no uso cotidiano.",
         "unlimited": "Sem limite",
         "setUnlimited": "Definir sem limite",
         "standardLimit": "Usar padrão",
         "useStandardLimit": "Usar limite padrão",
         "altSection": "Limites de baixa velocidade",
-        "altSectionDesc": "Usados no modo de baixa velocidade ou quando uma regra automática seleciona este perfil.",
         "altDownload": "Download",
-        "altDownloadDesc": "Velocidade máxima de download no modo de baixa velocidade.",
         "altUpload": "Upload",
-        "altUploadDesc": "Velocidade máxima de upload no modo de baixa velocidade.",
         "autoSection": "Regras automáticas",
-        "autoSectionDesc": "Estas regras se aplicam apenas no modo automático.",
-        "autoSchedule": "Redução de velocidade programada",
         "scheduleEnabled": "Programar baixa velocidade",
-        "scheduleEnabledDesc": "Ativa os limites de baixa velocidade nos dias e horários selecionados.",
         "scheduleFrom": "Início",
         "scheduleTo": "Fim",
         "scheduleTimeFormat": "Formato de 24 horas (HH:mm)",
@@ -1816,32 +1685,16 @@
             "long": "Sábado"
           }
         },
-        "autoAdaptive": "Deixar banda disponível para outros aplicativos",
         "adaptiveEnabled": "Reservar banda para outros aplicativos",
         "adaptiveEnabledDesc": "Informe as velocidades da sua conexão abaixo para calcular o limite.",
         "linkDown": "Velocidade de download da conexão",
-        "linkDownDesc": "Velocidade de download que sua conexão com a internet pode atingir.",
         "linkUp": "Velocidade de upload da conexão",
-        "linkUpDesc": "Velocidade de upload que sua conexão com a internet pode atingir.",
         "fillFromPeak": "Estimar velocidade da conexão",
-        "fillFromPeakHint": "Com base nos downloads e uploads recentes mais rápidos.",
         "estimateEmpty": "Ainda não há histórico de velocidade disponível. Conclua um download sem limite de velocidade ou informe a banda manualmente.",
         "estimateSuccess": "A banda da conexão foi preenchida com base nas velocidades recentes.",
         "estimateError": "Não foi possível ler o histórico recente de velocidade. Informe a banda manualmente.",
         "headroomPercent": "Reserva para outros aplicativos",
-        "headroomPercentDesc": "Reserva atual: {{reserved}}%; o Motrix pode usar até {{motrix}}%.",
         "effect": {
-          "title": "Efeito atual",
-          "standard": "Usando os limites padrão: download {{download}}, upload {{upload}}.",
-          "lowSpeed": "Usando os limites de baixa velocidade agora: download {{download}}, upload {{upload}}.",
-          "noAutoRules": "Nenhuma regra automática está ativada. No momento, o comportamento é igual ao do modo padrão.",
-          "standardValues": "Limites padrão: download {{download}}, upload {{upload}}.",
-          "scheduleRule": "usar os limites de baixa velocidade entre {{from}} e {{to}}{{nextDay}}",
-          "nextDay": " do dia seguinte",
-          "adaptiveRule": "reservar {{reserved}}% da banda para outros aplicativos",
-          "adaptiveRulePending": "reservar {{reserved}}% da banda para outros aplicativos após você informar a banda da conexão",
-          "ruleSeparator": " e ",
-          "autoRules": "O Motrix vai {{rules}}.",
           "profileSelection": "Valem os limites do modo selecionado. Campos vazios de baixa velocidade usam os limites padrão; o modo automático pode adicionar um limite adaptativo."
         },
         "bandwidthUsed": "O Motrix pode usar até {{motrix}}%.",
@@ -1851,24 +1704,16 @@
       "defaultDownloadFolder": "Pasta de download padrão",
       "autofillFromClipboard": "Preencher links da área de transferência",
       "fillInLinksWhenOpeningNewTask": "Cola os links copiados ao abrir uma nova tarefa.",
+      "openingView": "Ao abrir os downloads, mostrar",
+      "rememberLastSelection": "Lembrar a última seleção",
       "saveFolders": "Pastas de destino",
       "description": "Arquivos, velocidade de download e conexões"
     },
     "network": {
-      "dns": {
-        "title": "DNS",
-        "mode": "Resolução DNS",
-        "modeDesc": "Como os downloads resolvem os endereços dos servidores.",
-        "modeAuto": "Automática",
-        "modeSystem": "DNS do sistema",
-        "modeEngine": "DNS integrado"
-      },
       "proxy": {
         "title": "Proxy",
         "enable": "Ativar proxy",
-        "enableDesc": "Usa um proxy nas conexões selecionadas abaixo.",
         "server": "Servidor",
-        "protocol": "Protocolo",
         "host": "Endereço do servidor",
         "hostPlaceholder": "proxy.example.com",
         "port": "Porta",
@@ -1876,19 +1721,13 @@
         "authDesc": "Ative se o proxy exigir nome de usuário e senha.",
         "user": "Nome de usuário",
         "password": "Senha",
-        "showPassword": "Mostrar senha",
-        "hidePassword": "Ocultar senha",
         "bypass": "Conectar diretamente a",
         "bypassDesc": "Um domínio, IP ou CIDR por linha. Comece com . para corresponder apenas a subdomínios. Downloads de arquivos não aceitam curingas *.",
         "bypassScopeNote": "Somente downloads, plugins e atualizações do aplicativo",
         "scopes": "Usar proxy para",
-        "scopesDesc": "Escolha quais tipos de tráfego passam pelo proxy.",
         "scopeDownload": "Downloads de arquivos",
-        "scopeDownloadDesc": "No BT, apenas HTTP(S) usa o proxy. Pares, DHT e rastreadores UDP se conectam diretamente.",
-        "scopeUpdateApp": "Atualizações do aplicativo",
-        "scopeUpdateAppDesc": "Verifica atualizações do Motrix pelo proxy.",
+        "scopeUpdateApp": "Atualizações e instalação de ferramentas",
         "scopeUpdateTrackers": "Atualizações das listas de rastreadores",
-        "scopeUpdateTrackersDesc": "Baixa listas de rastreadores pelo proxy; o tráfego BT não é afetado.",
         "importFromSystem": "Importar do sistema",
         "importedToast": "Proxy do sistema importado: {{host}}:{{port}}",
         "noSystemProxy": "Nenhum proxy configurado no sistema.",
@@ -1906,11 +1745,9 @@
         "enableDesc": "Solicita ao roteador a abertura das portas definidas nas configurações de BitTorrent.",
         "preferredProtocol": "Protocolo preferido",
         "mappingTtl": "Duração do mapeamento (s)",
-        "btPortHint": "O mapeamento se aplica às portas BT/DHT configuradas em BitTorrent.",
         "automatic": "Automático"
       },
       "stun": {
-        "title": "Detecção do tipo de NAT",
         "privacyHint": "Usa servidores STUN de terceiros.",
         "enable": "Detectar tipo de NAT",
         "servers": "Servidores STUN",
@@ -1918,7 +1755,6 @@
         "addServer": "Adicionar servidor STUN"
       },
       "reachability": {
-        "title": "Verificação de portas de entrada",
         "privacyHint": "Usa um serviço de terceiros para verificar o acesso pela internet.",
         "enable": "Verificar portas de entrada",
         "endpoints": "Serviços de verificação (HTTPS)",
@@ -1926,7 +1762,6 @@
         "addEndpoint": "Adicionar serviço de verificação"
       },
       "diagnostic": {
-        "title": "Verificações automáticas de rede",
         "enable": "Verificações automáticas",
         "interval": "Intervalo de verificação (s)",
         "enableDesc": "Repete as verificações ativadas acima."
@@ -1936,11 +1771,6 @@
     },
     "common": {
       "browse": "Procurar…",
-      "add": "Adicionar",
-      "remove": "Remover",
-      "preset": "Atalhos:",
-      "noChange": "Nenhuma alteração para salvar",
-      "setAsDefault": "Definir como padrão",
       "openHelp": "Abrir ajuda",
       "generate": "Gerar",
       "changeDirectory": "Alterar pasta",
@@ -2027,10 +1857,8 @@
           "add": "Adicionar extensão",
           "idPlaceholder": "ID da extensão",
           "labelPlaceholder": "Rótulo (opcional)",
-          "browserLabel": "Navegador",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "Cancelar",
           "addAction": "Adicionar"
         },
         "pairToast": {
@@ -2058,7 +1886,6 @@
         "headerId": "ID da extensão",
         "headerBrowser": "Navegador",
         "headerSource": "Origem",
-        "removeTrusted": "Remover",
         "sourceLabel": {
           "builtin": "Integrada",
           "userAdded": "Adicionada",
@@ -2156,56 +1983,50 @@
       },
       "media": {
         "title": "Ferramentas de mídia",
-        "desc": "Combine ou converta mídia com o FFmpeg.",
-        "notDetected": "FFmpeg não detectado",
+        "desc": "Mescla ou converte arquivos de mídia.",
         "refresh": "Atualizar",
         "binaryPath": "Caminho personalizado do FFmpeg",
-        "browse": "Procurar…",
         "download": {
-          "action": "Baixar FFmpeg",
-          "verifyInstall": "Baixar e verificar",
+          "action": "Instalar {{tool}}",
+          "verifyInstall": "Instalar",
+          "manualDownload": "Baixar o {{tool}} manualmente",
           "manual": "Manual do FFmpeg",
-          "installing": "Verificando…",
-          "installed": "Verificado e instalado.",
-          "failed": "O download ou a verificação falhou. A instalação anterior foi mantida.",
-          "disclosure": "A assinatura do projeto Motrix é verificada, não Authenticode. O Windows ainda pode exibir avisos.",
-          "projectDisclosure": "Compilação Motrix · GPL. Verificada e instalada na pasta de dados do Motrix.",
-          "macDisclosure": "Developer ID e notarização são verificados. As proteções do sistema permanecem ativadas.",
-          "progress": "Progresso do download do FFmpeg",
+          "installed": "{{tool}} está instalado.",
+          "failed": "Não foi possível instalar {{tool}}.",
+          "cancelled": "Instalação de {{tool}} cancelada.",
+          "cancelFailed": "Não foi possível cancelar a instalação de {{tool}}.",
+          "disclosure": "O Windows pode avisar que o fornecedor desta versão é desconhecido.",
+          "projectDisclosure": "Baixar e instalar {{tool}}?",
+          "progress": "Progresso do download do {{tool}}",
           "bytes": "{{received}} / {{total}} bytes",
           "directory": "Diretório de instalação: {{path}}",
           "detectionRefreshFailed": "Não foi possível atualizar a detecção do FFmpeg. Clique em Atualizar novamente.",
           "restartPluginHint": "Reinicie o Motrix para que os plugins ativos detectem a instalação.",
           "phases": {
-            "idle": "Pronto para baixar",
-            "metadata": "Verificando a versão oficial…",
-            "downloading": "Baixando FFmpeg…",
-            "verifying": "Verificando a assinatura da versão…",
+            "idle": "Preparando o download…",
+            "metadata": "Buscando a versão do FFmpeg…",
+            "downloading": "Baixando {{tool}}…",
+            "verifying": "Verificando os arquivos…",
             "extracting": "Verificando e extraindo arquivos…",
-            "systemTrust": "Verificando a assinatura e a notarização do macOS…",
-            "installing": "Instalando FFmpeg…",
+            "systemTrust": "Verificando com o macOS…",
+            "installing": "Instalando {{tool}}…",
             "installed": "Verificado e instalado.",
             "failed": "A instalação falhou."
           },
           "errors": {
-            "unavailable": "Ainda não há uma versão oficial completa e imutável disponível.",
+            "unavailable": "Ainda não há uma versão disponível para instalar. Tente novamente mais tarde.",
             "unsupported": "A instalação com um clique não é compatível com esta plataforma.",
-            "busy": "Outra instalação do FFmpeg já está em andamento.",
+            "busy": "Uma instalação já está em andamento.",
             "download": "O download falhou ou excedeu o tempo limite. Verifique a rede e tente novamente.",
-            "verification": "A verificação da assinatura, da estrutura do pacote ou da integridade dos arquivos falhou.",
+            "verification": "Os arquivos baixados não passaram na verificação. Baixe-os novamente.",
             "install": "Não foi possível instalar os arquivos. Verifique as permissões e o espaço livre no diretório de dados.",
-            "systemTrust": "O macOS rejeitou a identidade de assinatura ou a notarização. As verificações de segurança do sistema não foram contornadas."
+            "systemTrust": "O macOS não conseguiu verificar esta cópia do FFmpeg. A instalação foi interrompida."
           }
         },
         "detection": {
-          "readyTitle": "FFmpeg {{version}}",
-          "unavailableTitle": "FFmpeg indisponível",
-          "untrustedTitle": "O macOS bloqueou o FFmpeg",
           "usingSource": "Usando {{source}}",
           "unavailableDesc": "Defina um caminho personalizado, instale o FFmpeg ou adicione-o ao PATH e atualize.",
           "untrustedDesc": "O arquivo existe, mas não passou na verificação de segurança do macOS. Instale uma versão confiável ou autorize-a em Privacidade e Segurança e atualize.",
-          "showDetails": "Mostrar detalhes da detecção",
-          "hideDetails": "Ocultar detalhes da detecção",
           "sourcesChecked_one": "{{count}} origem verificada",
           "sourcesChecked_other": "{{count}} origens verificadas",
           "sourcesChecked_many": "{{count}} origens verificadas",
@@ -2215,7 +2036,15 @@
           "copyManagedPath": "Copiar caminho do FFmpeg do Motrix",
           "editCustomPath": "Editar caminho personalizado do FFmpeg",
           "finishEditingCustomPath": "Concluir edição do caminho personalizado do FFmpeg",
-          "notConfigured": "Não definido"
+          "notConfigured": "Não definido",
+          "status": {
+            "checking": "Verificando…",
+            "missing": "Não encontrado",
+            "failed": "Falha na detecção",
+            "blocked": "Bloqueado pelo sistema",
+            "pending": "Aguardando verificação"
+          },
+          "activePath": "Caminho atual"
         },
         "candidateKind": {
           "manual": "Caminho personalizado",
@@ -2233,21 +2062,45 @@
           "verificationUnavailable": "Verificação indisponível"
         },
         "stagingMB": "Limite de arquivos temporários (MB)",
-        "stagingMBDesc": "Espaço para arquivos intermediários, por plugin e tarefa.",
+        "stagingMBDesc": "Aplica-se a cada plugin e tarefa.",
         "opTimeoutSec": "Tempo limite do FFmpeg (segundos)",
-        "opTimeoutSecDesc": "Tempo máximo de uma operação de mídia, até 3.600 segundos.",
-        "cleanupStaging": "Limpar arquivos temporários",
-        "cleanupConfirm": "Remover todos os diretórios temporários do FFmpeg?",
+        "opTimeoutSecDesc": "De 60 a 3.600 segundos por operação.",
         "restartHint": "Salvo. Reinicie o Motrix para que os plugins ativos detectem as alterações.",
-        "restartNow": "Reiniciar agora",
-        "validation": {
-          "fileMissing": "O arquivo não existe neste caminho."
-        },
-        "applyHint": "Salve para usar este caminho em novos downloads de mídia. Faça uma nova varredura na extensão do navegador para atualizar os recursos disponíveis.",
+        "applyHint": "Depois de salvar, faça uma nova busca na extensão do navegador.",
         "savedTitle": "Configurações do FFmpeg salvas",
         "desktopSavedHint": "Novos downloads de mídia usam o caminho salvo. Reinicie o Motrix para que os plugins ativos detectem a alteração.",
         "pipelineUnavailable": "O suporte a downloads de mídia está indisponível.",
-        "ffmpegRequired": "Este download exige o FFmpeg. Configure-o em Configurações → Integração → Ferramentas de mídia, salve e tente novamente."
+        "ffmpegRequired": "Este download exige o FFmpeg. Configure-o em Configurações → Integração → Ferramentas de mídia, salve e tente novamente.",
+        "advanced": "Opções avançadas",
+        "ytdlp": {
+          "title": "Download de vídeos da web",
+          "description": "Extrai áudio e vídeo de páginas de vídeo.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Salve para verificar o novo caminho.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Deixe em branco para que o Motrix encontre o yt-dlp automaticamente.",
+          "binaryPathPlaceholder": "Detectar automaticamente",
+          "format": "Formato de download",
+          "formatPresets": {
+            "auto": "Automático",
+            "max2160": "Até 4K (2160p)",
+            "max1080": "Até 1080p",
+            "max720": "Até 720p",
+            "single": "Melhor arquivo único",
+            "audio": "Somente áudio",
+            "custom": "Expressão personalizada"
+          },
+          "customFormat": "Expressão de formato do yt-dlp",
+          "formatHints": {
+            "auto": "Mescla as faixas com o FFmpeg, se disponível.",
+            "maxHeight": "Melhor vídeo até {{height}}p. Sem FFmpeg, apenas arquivos individuais.",
+            "single": "O site precisa oferecer um arquivo individual.",
+            "audio": "Salva uma faixa de áudio separada sem conversão.",
+            "custom": "Use a sintaxe de -f do yt-dlp."
+          },
+          "manual": "Manual do yt-dlp",
+          "pythonUnavailable": "Instale o CPython 3.11 ou posterior ou selecione um executável do yt-dlp nas opções avançadas."
+        }
       },
       "pairResolveFailed": "Não foi possível enviar sua decisão — tente novamente.",
       "appimage": {
@@ -2308,6 +2161,7 @@
       "itemCount": "Mantenha no máximo {{max}} endereços.",
       "text": "Remova quebras de linha ou caracteres de controle ocultos.",
       "directory": "Escolha uma pasta de download.",
+      "socksUsername": "Informe um nome de usuário ao usar uma senha SOCKS5.",
       "proxyHost": "Digite o nome de um servidor ou um endereço IP, sem http:// e sem porta.",
       "stunServer": "Use host:porta, como stun.example.com:3478. A porta deve estar entre 1 e 65535.",
       "httpsUrl": "Digite um endereço completo começando com https://.",
@@ -2340,8 +2194,7 @@
       "integrationUnavailable": "Portable mode keeps system settings unchanged. Startup registration, file associations, and system tool installation are unavailable.",
       "browserDescription": "The local bridge remains available while Motrix is running. Portable mode does not register a browser launcher or change existing browser integration.",
       "updateDescription": "Download the Windows ZIP, exit Motrix, and move the entire data folder to the new version. Portable mode never runs the installer.",
-      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile.",
-      "enginePathDescription": "Portable mode manages engine state inside the data folder for the current application location."
+      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile."
     },
     "nas": {
       "description": "Shared by all DSM administrators. Restart Motrix in Package Center to apply changes.",
@@ -2378,8 +2231,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Já existem arquivos demais com este nome (>9999).",
-        "torrentMetaFailed": "Não foi possível salvar os metadados do torrent."
+        "mediaTaskProxyUnsupported": "Tarefas de vídeo aceitam proxies HTTP sem autenticação. Confira o endereço e as exceções do proxy.",
+        "mediaExtractionDisabled": "Para baixar este vídeo, ative o yt-dlp em Configurações → Integração, salve as alterações e envie o link novamente.",
+        "mediaExtractionFailed": "O yt-dlp não conseguiu extrair um fluxo para download ({{reason}}). Confira as configurações do yt-dlp e tente novamente."
       }
     }
   },
@@ -2427,7 +2281,6 @@
     "window": {
       "title": "Janela",
       "reload": "Recarregar",
-      "close": "Fechar",
       "minimize": "Minimizar",
       "zoom": "Zoom",
       "toggleFullscreen": "Ativar ou desativar tela cheia",
@@ -2451,7 +2304,6 @@
       "column": {
         "url": "URL",
         "health": "Estado",
-        "responseTimeMs": "Resposta (ms)",
         "lastProbedAt": "Última verificação",
         "source": "Origem"
       }
@@ -2461,7 +2313,6 @@
       "enabledDesc": "Bloqueia conexões com servidores de rastreadores suspeitos ou com erro.",
       "disabled": "Desativado — ative para ver a lista de bloqueio.",
       "empty": "A lista de bloqueio está vazia.",
-      "summary": "URLs em vigor: {{count}}",
       "column": {
         "url": "URL",
         "source": "Origem"
@@ -2538,7 +2389,6 @@
   },
   "plugins": {
     "title": "Plugins",
-    "empty": "Nenhum plugin instalado ainda.",
     "errors_one": "{{count}} erro",
     "errors_other": "{{count}} erros",
     "errors_many": "{{count}} erros",
@@ -2550,12 +2400,7 @@
     },
     "install": {
       "title": "Adicionar plugin",
-      "github": "GitHub",
-      "github.spec": "Repositório GitHub (owner/repo[@tag])",
-      "url": "URL",
-      "url.spec": "URL do pacote (.moext)",
       "local": "Arquivo local",
-      "local.pick": "Escolher arquivo .moext",
       "lead": "Cole o endereço de um plugin, escolha um arquivo .moext ou arraste um arquivo para o campo.",
       "reviewLead": "Revise as permissões do plugin antes de instalar.",
       "preparing": "Preparando…",
@@ -2576,8 +2421,6 @@
       "localUnavailable": "A instalação por arquivo local não está disponível neste host.",
       "localPrepareFailed": "Não foi possível preparar este arquivo de plugin: {{detail}}",
       "dropHint": "Arraste um arquivo .moext para cá para verificar este plugin",
-      "dragDisabledHint": "Arrastar e soltar não é compatível com este ambiente. Use um endereço GitHub ou um URL.",
-      "warning": "Antes de instalar: continue apenas se confiar no autor e esperar que o plugin use os acessos listados acima.",
       "officialVerified": "Assinatura oficial do Motrix verificada",
       "officialSignatureInvalid": "Não foi possível verificar a assinatura oficial do plugin. Atualize o catálogo.",
       "officialBuiltinOnly": "Esta versão exige privilégios de plugin integrado. Instale uma versão mais recente que permita a instalação opcional.",
@@ -2600,8 +2443,7 @@
       "source": "Origem: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Acesso amplo a hosts",
-        "body": "Este plugin pode ler e modificar downloads de qualquer URL. Instale apenas se confiar na fonte.",
-        "tag": "Amplo"
+        "body": "Este plugin pode ler e modificar downloads de qualquer URL. Instale apenas se confiar na fonte."
       },
       "diff": {
         "title": "Alterações desde a última autorização",
@@ -2620,17 +2462,13 @@
       "overview": "Visão geral",
       "settings": "Configurações",
       "logs": "Logs",
-      "about": "Sobre",
       "loading": "Carregando…",
-      "back": "Todos os plugins",
       "author": "Autor",
       "homepage": "Página inicial",
       "uninstall": "Desinstalar",
       "uninstallConfirm": "Desinstalar este plugin? Os dados dele serão removidos.",
       "enabled": "Ativado",
-      "disabled": "Desativado",
       "access": "Acesso",
-      "advanced": "Avançado",
       "accessGranted": "O que este plugin já pode fazer",
       "accessOptional": "Acesso opcional",
       "hero": {
@@ -2659,17 +2497,13 @@
       "runtimeFailed": "O ambiente de execução do plugin parou inesperadamente",
       "attentionGeneric": "Veja os logs para mais detalhes.",
       "viewIssue": "Ver problema",
-      "removeTitle": "Remover plugin",
-      "removeDesc": "Remover este plugin também exclui os dados dele armazenados no Motrix.",
       "uninstallConfirmTitle": "Desinstalar {{name}}?",
       "uninstallConfirmDesc": "Isso removerá o plugin e as configurações dele armazenadas no Motrix.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "Este plugin não solicita permissões.",
-      "granted": "Concedida",
-      "denied": "Negada"
+      "empty": "Este plugin não solicita permissões."
     },
     "logs": {
       "verbose": "Modo detalhado",
@@ -2687,7 +2521,6 @@
       "copy": "Copiar logs com dados ocultos",
       "clear": "Limpar",
       "clearFailed": "Não foi possível limpar os registros. Tente novamente.",
-      "output": "Saída em tempo real",
       "entryCount_one": "{{count}} registro",
       "entryCount_other": "{{count}} registros",
       "entryCount_many": "{{count}} registros",
@@ -2695,7 +2528,6 @@
       "emptyHint": "Novas atividades dos plugins aparecerão aqui automaticamente.",
       "emptyFiltered": "Nenhum registro corresponde a este nível."
     },
-    "lead": "Adicione pequenos recursos ao Motrix. Mantenha os plugins em que confia e desative os demais.",
     "search": "Encontrar plugin",
     "registry": {
       "availableTitle": "Plugins disponíveis",
@@ -2722,7 +2554,6 @@
       "actionFailed": "Não foi possível concluir a ação."
     },
     "searchNoMatch": "Nenhum plugin corresponde a “{{query}}”",
-    "clearSearch": "Limpar pesquisa",
     "tone": {
       "safe": "Parece seguro",
       "review": "Precisa de revisão",
@@ -2731,8 +2562,6 @@
     },
     "card": {
       "advancedDetails": "Detalhes avançados",
-      "commandsInvoked": "Comandos invocados: {{count}}",
-      "commandsServing": "Comandos disponibilizados: {{count}}",
       "primaryAction": {
         "settings": "Configurações",
         "open": "Abrir",
@@ -3023,10 +2852,6 @@
     "disclaimer": {
       "title": "Aviso de uso",
       "language": "Idioma",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Leia as informações a seguir antes de continuar.",
       "body": "O Motrix oferece apenas gerenciamento de downloads. Ele não fornece, armazena, hospeda nem recomenda conteúdo para download. Você deve garantir que o acesso, uso ou compartilhamento de qualquer conteúdo por meio do Motrix tenha autorização legal e esteja em conformidade com as leis de direitos autorais e demais leis aplicáveis. Você é responsável pelas consequências de baixar, usar ou compartilhar conteúdo. Ao selecionar “Concordar e continuar”, você confirma que leu e compreendeu este aviso.",
       "highlights": {
@@ -3037,7 +2862,6 @@
       "localConsent": "Sua escolha será salva neste dispositivo.",
       "agree": "Concordar e continuar",
       "quit": "Sair",
-      "retry": "Tentar novamente",
       "saveFailed": "Não foi possível salvar seu consentimento. Verifique o espaço em disco e tente novamente."
     }
   },
@@ -3049,6 +2873,7 @@
       "title": "Download de {{name}} concluído"
     },
     "engineFailure": {
+      "probeFailed": "Não foi possível verificar a versão do taiji ({{code}}).",
       "title": "Falha no mecanismo de download"
     },
     "engineCompatibility": {
@@ -3088,7 +2913,6 @@
     "signOut": "Encerrar sessão…",
     "back": "Voltar",
     "serverUnavailable": "O servidor está indisponível. Sua sessão não foi encerrada.",
-    "retry": "Tentar novamente",
     "actionFailed": "Não foi possível concluir a ação. Verifique a conexão e tente novamente.",
     "clearTitle": "Limpar registros de tarefas paradas?",
     "clearDescription": "Remove os registros de tarefas concluídas, com falha e removidas que existiam quando esta janela foi aberta. Os arquivos baixados permanecem no disco.",
@@ -3132,7 +2956,6 @@
     "fallback": "A pasta solicitada não está disponível. Exibindo {{path}}.",
     "refreshAfterCreateFailed": "A pasta foi criada, mas não foi possível atualizar a lista.",
     "unknownOutcome": "Não foi possível confirmar a criação. Atualize para verificar antes de criar outra pasta aqui.",
-    "retry": "Tentar novamente",
     "errors": {
       "invalidPath": "Digite um caminho absoluto válido para a pasta.",
       "outsideRoots": "Esta pasta está fora dos locais permitidos.",
@@ -3202,7 +3025,6 @@
     "emptyFavorites": "Nenhuma pasta favorita",
     "emptyRecent": "Nenhuma pasta recente",
     "loading": "Carregando pastas…",
-    "retry": "Tentar novamente",
     "limitHint": "Você pode salvar até {{count}} pastas favoritas.",
     "pickerFailed": "Não foi possível abrir o seletor de pastas. Tente novamente.",
     "close": "Fechar",
@@ -3252,77 +3074,23 @@
     "stoppedSplit": "As tarefas paradas são agrupadas em Concluídas e Erros. Todos os downloads foram abertos.",
     "invalidStatus": "A categoria é inválida. Todos os downloads foram abertos."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Você pode migrar mais tarde em {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3099,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3185,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3194,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3227,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3552,7 +3284,7 @@
     "disabled": "Enable this plugin to use its operations.",
     "blocked": "This plugin is blocked or its permissions are changing.",
     "unsupported": "This host does not support the operation requirements.",
-    "ffmpeg": "Configure FFmpeg in Settings → Integration → Media Tools.",
+    "ffmpeg": "O FFmpeg está indisponível. Instale-o ou selecione uma cópia já instalada.",
     "busy": "Another operation is using these resources. Try again after it finishes.",
     "unavailable": "This operation is unavailable.",
     "draftExpired": "This selection expired. Reopen the operation and select the files again.",
@@ -3604,7 +3336,6 @@
     "pieceLength": "Tamanho do pedaço",
     "pieceAuto": "Automático",
     "hashing": "Calculando hashes…",
-    "resultName": "Nome",
     "resultSize": "Tamanho",
     "resultInfoHash": "Hash de info",
     "saveFile": "Salvar .torrent",

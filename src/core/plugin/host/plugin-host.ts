@@ -64,10 +64,7 @@ export interface PluginPolicyLease {
 }
 
 export type PluginUnavailableReason =
-  | 'disabled'
-  | 'uninstalled'
-  | 'quarantined'
-  | 'security_revoked'
+  'disabled' | 'uninstalled' | 'quarantined' | 'security_revoked'
 
 export type PluginUnavailableHandler = (
   pluginId: string,

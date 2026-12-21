@@ -19,10 +19,7 @@ const LEGEND_HEIGHT = 18
 const GAP_PREFERENCES = [3, 2, 1] as const
 
 export type ActivityTrackingState =
-  | 'future'
-  | 'untracked'
-  | 'partial'
-  | 'tracked'
+  'future' | 'untracked' | 'partial' | 'tracked'
 
 export interface ActivityCalendarCell {
   dateKey: string

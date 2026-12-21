@@ -62,6 +62,10 @@ export function SettingsPage() {
         <activeCard.Dialog
           open={visible}
           onClose={closeDialog}
+          focusMedia={
+            activeCard.id === 'integration' &&
+            location.hash === '#integration-media'
+          }
           labelKey={activeCard.labelKey}
           descKey={activeCard.descKey}
         />

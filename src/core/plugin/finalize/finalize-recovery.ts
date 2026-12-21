@@ -18,6 +18,7 @@ import {
   FinalizeRecoveryDeferredError,
   isUnavailableArtifactError,
   RENAMED_SOURCE_CHANGED,
+  RENAMED_TARGET_UNCHECKPOINTED,
 } from './finalize-recovery-errors'
 import {
   linkPublicationConfirmed,
@@ -392,10 +393,7 @@ export class FinalizeRecovery {
       !target ||
       !this.options.exactIdentity(target, expectedTarget)
     )
-      return this.quarantine(
-        record,
-        'renamed target has no matching durable stamp'
-      )
+      return this.quarantine(record, RENAMED_TARGET_UNCHECKPOINTED)
     if (record.phase === 'db_committed') {
       await this.options.repository.advance(record.journalId, 'cleaned')
       return

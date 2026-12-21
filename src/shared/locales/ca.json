@@ -11,7 +11,6 @@
     "logoutConfirm": "Tancar la sessió",
     "logoutDescription": "Això tanca la sessió de les altres pestanyes que utilitzen la mateixa sessió del navegador. Les baixades continuen al servidor. Es perdran les dades no desades d'aquestes pestanyes.",
     "logoutTitle": "Voleu tancar la sessió d'aquest servidor?",
-    "retry": "Tornar-ho a provar",
     "serverUnavailable": "El servidor no està disponible. No s'ha tancat la vostra sessió.",
     "signOut": "Tancar la sessió…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Tancar",
     "maximize": "Maximitzar",
     "minimize": "Minimitzar",
     "newTask": "Tasca nova",
@@ -52,7 +50,6 @@
     "cancel": "Cancel·lar",
     "clearSearch": "Esborrar la cerca",
     "close": "Tancar",
-    "collapse": "Replegar",
     "confirm": "Confirmar",
     "download": "Baixar",
     "error": "Error",
@@ -63,10 +60,7 @@
     "reset": "Restablir",
     "retry": "Tornar-ho a provar",
     "save": "Desar",
-    "showPassword": "Mostrar la contrasenya",
-    "status": {
-      "finalizing": "S'està finalitzant…"
-    }
+    "showPassword": "Mostrar la contrasenya"
   },
   "directoryPicker": {
     "back": "Enrere",
@@ -112,7 +106,6 @@
     },
     "refresh": "Actualitzar",
     "refreshAfterCreateFailed": "S'ha creat la carpeta, però no s'ha pogut actualitzar la llista.",
-    "retry": "Tornar-ho a provar",
     "selectFolder": "Seleccionar la carpeta",
     "selectedPath": "Carpeta seleccionada",
     "showHidden": "Mostrar les carpetes ocultes",
@@ -186,15 +179,15 @@
     "recent": "Carpetes recents",
     "removeFavorite": "Suprimir de les preferides",
     "removeRecent": "Suprimir de les carpetes recents",
-    "retry": "Tornar-ho a provar",
     "sectionDescription": "Manteniu a mà les carpetes que utilitzeu sovint.",
     "title": "Gestionar les carpetes"
   },
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Ja hi ha massa fitxers amb aquest nom (>9999).",
-        "torrentMetaFailed": "No s'han pogut desar les metadades del torrent."
+        "mediaTaskProxyUnsupported": "Les tasques de vídeo admeten servidors intermediaris HTTP sense autenticació. Revisa l’adreça i les excepcions.",
+        "mediaExtractionDisabled": "Per descarregar aquest vídeo, activa yt-dlp a Configuració → Integració, desa els canvis i torna a enviar l’enllaç.",
+        "mediaExtractionFailed": "El yt-dlp no ha pogut extreure cap flux que es pugui baixar ({{reason}}). Comproveu la configuració del yt-dlp i torneu-ho a provar."
       }
     }
   },
@@ -248,7 +241,6 @@
       "title": "Tasca"
     },
     "window": {
-      "close": "Tancar",
       "front": "Portar-ho tot al davant",
       "minimize": "Minimitzar",
       "reload": "Tornar a carregar",
@@ -258,7 +250,6 @@
     }
   },
   "nav": {
-    "completed": "Completades",
     "dashboard": "Tauler",
     "downloads": "Baixades",
     "notifications": "Notificacions",
@@ -295,6 +286,7 @@
       "title": "S'ha detectat un aria2 que no és del Motrix"
     },
     "engineFailure": {
+      "probeFailed": "No s’ha pogut comprovar la versió de l’taiji ({{code}}).",
       "title": "El motor de baixades ha fallat"
     },
     "engineRestartRequired": {
@@ -319,13 +311,8 @@
         "responsibility": "Sou responsables"
       },
       "language": "Idioma",
-      "languages": {
-        "chinese": "简体中文",
-        "english": "English"
-      },
       "localConsent": "La vostra elecció es desarà en aquest dispositiu.",
       "quit": "Sortir",
-      "retry": "Tornar-ho a provar",
       "saveFailed": "No s'ha pogut desar el vostre consentiment. Comproveu l'espai del disc i torneu-ho a provar.",
       "summary": "Llegiu el text següent abans de continuar.",
       "title": "Avís d'ús"
@@ -421,10 +408,6 @@
     "openDsm": "Open DSM to sign in"
   },
   "panel": {
-    "completed": {
-      "desc": "Tasques de baixada completades",
-      "title": "Completades"
-    },
     "connection": {
       "originMismatch": "L'adreça d'accés no coincideix",
       "polling": "Actualitzacions periòdiques",
@@ -455,7 +438,6 @@
           "completedOnDate": "Completades el {{date}}: {{count}}",
           "coverage": "La cobertura podria ser incompleta des de {{time}}",
           "coverageShort": "Les dades podrien ser incompletes",
-          "noData": "No hi ha dades d'activitat",
           "noDataOnDate": "No hi ha dades d'activitat el {{date}}",
           "partial": "Inici del seguiment: {{time}}",
           "partialShort": "Dia parcial",
@@ -480,13 +462,11 @@
         "action": "Configurar",
         "addTile": "Afegir",
         "addTitle": "Afegir un mosaic",
-        "apply": "Aplicar",
         "availabilityHints": {
           "bounds": "Moveu primer el mosaic cap a l'interior.",
           "space": "Reduïu o suprimiu un altre mosaic.",
           "unsupported": "Trieu una mida compatible."
         },
-        "cancel": "Cancel·lar",
         "currentSize": "Mida actual: {{width}} × {{height}}",
         "drag": "Arrossegar el mosaic",
         "expandHint": "Amplieu la finestra per configurar la disposició del tauler.",
@@ -509,7 +489,6 @@
           "undo": "Desfer l'última disposició predefinida"
         },
         "removeTile": "Suprimir el mosaic",
-        "reset": "Restablir",
         "resizeTile": "Canviar la mida del mosaic",
         "saveFailed": "No s'ha pogut desar la disposició. Torneu-ho a provar.",
         "size": "{{width}} × {{height}}",
@@ -657,7 +636,6 @@
           },
           "versionUnknown": "Versió no disponible"
         },
-        "features": "Funcions",
         "listenPort": "Port d'escolta",
         "name": "taiji",
         "rpcPort": "Port RPC",
@@ -670,29 +648,15 @@
           "starting": "S'està iniciant…",
           "stopped": "Aturat"
         },
-        "title": "Motor",
-        "version": "Versió"
+        "title": "Motor"
       },
       "errors": {
-        "retry": "Tornar-ho a provar",
         "tileFailed": "{{tile}}: no s'ha pogut mostrar"
       },
       "nat": {
         "actions": {
-          "diagnose": "Executar el diagnòstic",
-          "disable": "Desactivar NAT",
           "enable": "Activar NAT",
-          "group": "Controls de NAT",
-          "remap": "Forçar una nova redirecció",
-          "settings": "Configuració de NAT",
-          "short": {
-            "diagnose": "Diagnosticar",
-            "disable": "Desactivar",
-            "enable": "Activar",
-            "help": "Ajuda",
-            "remap": "Tornar a redirigir"
-          },
-          "troubleshoot": "Guia de resolució de problemes de NAT"
+          "group": "Controls de NAT"
         },
         "caption": {
           "failed": "La redirecció automàtica no està disponible.",
@@ -751,19 +715,14 @@
         "none": "—",
         "portMapping": "Intern {{internal}} a extern {{external}}",
         "rateLimited": "Massa sovint; torneu-ho a provar d'aquí a poc",
-        "retrying": "S'està tornant a provar {{attempt}}/{{max}}",
         "state": {
-          "active": "Actiu",
-          "failed": "Ha fallat",
-          "off": "Desactivat",
-          "settingUp": "S'està inicialitzant"
+          "off": "Desactivat"
         },
         "title": "NAT",
         "type": "Tipus"
       },
       "speed": {
         "down": "BAIXADA",
-        "offline": "sense connexió",
         "peak": "Màxim {{value}}",
         "up": "PUJADA"
       },
@@ -779,7 +738,6 @@
           "videoApp": "Aplicació de vídeo"
         },
         "settings": "Configuració del límit de velocitat",
-        "smart": "Automàtic",
         "title": "Límit de velocitat",
         "tooltip": {
           "auto": "Ajustar la velocitat automàticament segons l'horari i l'amplada de banda",
@@ -790,8 +748,7 @@
           "auto": "Mode automàtic",
           "off": "Mode estàndard",
           "on": "Mode de baixa velocitat"
-        },
-        "unlimited": "Sense límit"
+        }
       },
       "speedUp": {
         "title": "Velocitat de pujada"
@@ -803,30 +760,13 @@
           "recent": "Encara no s'ha completat cap tasca"
         },
         "loading": "S'estan carregant les tasques",
-        "metric": {
-          "fetching": "Obtenint",
-          "finalizing": "Finalitzant",
-          "paused": "Pausada",
-          "queued": "A la cua",
-          "ready": "Preparada"
-        },
         "more": "+{{count}} més",
         "newTask": "Tasca nova",
         "offline": "Motor sense connexió",
         "progressLabel": "Progrés de {{name}}",
-        "retry": "Tornar-ho a provar",
         "secondary": {
-          "chooseFiles": "S'espera la selecció de fitxers",
-          "completed": "Completada: {{time}}",
-          "eta": "Temps restant: {{time}}",
-          "failed": "Ha fallat: {{reason}}",
-          "finalizing": "S'està finalitzant la baixada",
-          "metadata": "S'estan obtenint les metadades",
           "offline": "Sense connexió (últim progrés conegut)",
-          "ratio": "Ràtio {{ratio}}",
-          "saved": "{{percent}}% desat",
-          "technicalDetail": "Detall tècnic: {{detail}}",
-          "waiting": "S'espera l'inici"
+          "technicalDetail": "Detall tècnic: {{detail}}"
         },
         "title": "Tasques",
         "unavailable": "Tasques no disponibles",
@@ -847,7 +787,6 @@
         "loading": "S'estan carregant les dades de transferència",
         "outOfDate": "Les dades podrien estar desactualitzades",
         "rangeLabel": "Període de transferència",
-        "retry": "Tornar-ho a provar",
         "scope": {
           "allTime": "Tot el període",
           "today": "Avui"
@@ -864,7 +803,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Correctes: {{ok}}, fallits: {{failed}}",
-        "cancel": "Cancel·lar",
         "chooseFiles": "Triar fitxers…",
         "copied": "Copiat al porta-retalls",
         "copyError": "Copiar la informació de l'error",
@@ -909,7 +847,6 @@
         "reseedTooltipBatch": "Tornar a distribuir {{n}} de {{total}} tasques seleccionades",
         "resume": "Reprendre",
         "resumeTooltipBatch": "Reprendre {{n}} de {{total}} tasques seleccionades",
-        "retry": "Tornar-ho a provar",
         "retryTooltipBatch": "Tornar a provar {{n}} de {{total}} tasques seleccionades",
         "retryWithDialog": "Tornar-ho a provar amb opcions… (Alt+clic)",
         "selectFiles": "Seleccionar fitxers",
@@ -931,7 +868,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Obriu Motrix des de l’escriptori del fnOS o l’aplicació mòbil per utilitzar aquesta acció de fitxer."
+        "fnosHostRequired": "Obriu Motrix des de l’escriptori del fnOS o l’aplicació mòbil per utilitzar aquesta acció de fitxer.",
+        "checkFileStatus": "Comprova l’estat del fitxer",
+        "checkAllFiles": "Comprova tots els fitxers completats",
+        "cancelFileCheck": "Cancel·la la comprovació de fitxers"
       },
       "column": {
         "connections": "Connexions",
@@ -950,7 +890,6 @@
         "up": "Pujada"
       },
       "empty": {
-        "clearSearch": "Esborrar la cerca",
         "motion": {
           "breathing": "Llum palpitant",
           "description": "Previsualització de desenvolupament",
@@ -1016,7 +955,6 @@
             "lifetime": "Acumulat",
             "session": "Últims 60 s"
           },
-          "retry": "Tornar-ho a provar",
           "stale": {
             "message": "Les dades podrien estar desactualitzades. Última actualització: {{time}}.",
             "short": "Dades desactualitzades."
@@ -1031,40 +969,9 @@
             "title": "Resum actual"
           },
           "timeline": {
-            "cluster_many": "+{{count}} esdeveniments",
-            "cluster_one": "+{{count}} esdeveniment",
-            "cluster_other": "+{{count}} esdeveniments",
-            "current": "Ara: {{status}}",
-            "destination": "{{event}} {{status}}",
-            "detailTitle": "Detalls de {{label}}",
-            "event": {
-              "added": "Afegida",
-              "completed": "Completada",
-              "failed": "Fallida",
-              "observed_state": "Estat recuperat",
-              "paused": "Pausada",
-              "resumed": "Represa",
-              "stage_changed": "Fase canviada",
-              "started": "Iniciada"
-            },
-            "next": "Mostrar els esdeveniments següents de la cronologia",
-            "previous": "Mostrar els esdeveniments anteriors de la cronologia",
-            "repeated": "{{label}} ×{{count}}",
             "status": {
-              "completed": "Completada",
-              "downloading": "Baixant",
-              "error": "Fallida",
-              "fetching_metadata": "S'estan obtenint les metadades",
-              "finalizing": "Finalitzant",
-              "metadata_ready": "Metadades preparades",
-              "paused": "Pausada",
-              "queued": "A la cua",
-              "removed": "Suprimida",
-              "seeding": "Distribuint"
+              "paused": "Pausada"
             },
-            "timeRange": "{{start}}–{{end}}",
-            "title": "Historial de la tasca",
-            "truncatedAt": "Truncament més antic: {{time}}",
             "truncated_many": "S'han truncat {{count}} esdeveniments de l'historial anterior",
             "truncated_one": "S'ha truncat {{count}} esdeveniment de l'historial anterior",
             "truncated_other": "S'han truncat {{count}} esdeveniments de l'historial anterior"
@@ -1131,19 +1038,12 @@
         "pieces": {
           "empty": "No hi ha dades de peces",
           "legend": {
-            "active": "Baixant",
             "done": "Completades",
-            "endgame": "Fase final",
             "pending": "Pendents"
           },
           "mapLabel": "Mapa de peces de la baixada",
           "pieceLength": "Mida de les peces",
           "totalPieces": "Total de peces"
-        },
-        "placeholder": {
-          "files": "Llista de fitxers.",
-          "peers": "Llista de parells.",
-          "trackers": "Llista de rastrejadors."
         },
         "tab": {
           "activity": "Activitat",
@@ -1155,16 +1055,11 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Cancel·lar",
             "delete": "Eliminar el rastrejador",
             "edit": "Editar",
-            "save": "Desar",
             "sync": "Sincronitzar"
           },
           "deleteFailed": "No s'ha pogut suprimir el rastrejador: {{reason}}",
-          "driftSuffix_many": "{{count}} no són a la llista global",
-          "driftSuffix_one": "{{count}} no és a la llista global",
-          "driftSuffix_other": "{{count}} no són a la llista global",
           "editHint": "Aquests rastrejadors substitueixen la llista bt-tracker efectiva de la tasca. No afecten les entrades announce-list del fitxer .torrent.",
           "editPlaceholder": "Un URL de rastrejador per línia. Només http(s)/udp/ws(s).",
           "empty": "No hi ha rastrejadors",
@@ -1207,15 +1102,12 @@
         "preparing": "Preparant",
         "processingTasks": "Processant",
         "renaming": "Desant",
-        "stage": "Fase"
+        "stage": "Fase",
+        "preview": "Previsualitza"
       },
       "search": {
         "activeQuery": "Cerca: {{query}}",
         "activeTypeFilters": "Filtre de tipus: {{types}}",
-        "clear": "Esborrar",
-        "clearQuery": "Esborrar la cerca",
-        "empty": "No hi ha tasques coincidents",
-        "emptyHint": "Proveu d'esborrar el filtre de tipus o d'utilitzar una altra paraula clau",
         "filters": "Filtres",
         "placeholder": "Cercar baixades",
         "resetFilters": "Restablir els filtres",
@@ -1251,7 +1143,6 @@
         "natDisable": "Desactivar la redirecció NAT",
         "natHelp": "Guia de xarxa",
         "natMapping": "Redirecció NAT",
-        "natRetry": "Tornar-ho a provar",
         "natRetrying": "Intents automàtics ({{attempt}}/{{max}})",
         "natSettingUp": "Redirecció NAT",
         "natSettings": "Configuració de xarxa",
@@ -1261,6 +1152,7 @@
       },
       "status": {
         "completed": "Completada",
+        "outputMissing": "Fitxer absent",
         "downloading": "Baixant",
         "error": "Error",
         "fetchingMetadata": "Obtenint",
@@ -1282,7 +1174,6 @@
         "relativeDateTime": "{{date}}, {{time}}"
       },
       "title": "Baixades",
-      "titleCount": "Mostrades: {{shown}} · Total: {{total}}",
       "type": {
         "bt": "BitTorrent",
         "ftp": "FTP",
@@ -1316,10 +1207,26 @@
         "failed": "No s’ha pogut preparar o sol·licitar l’apagada. No s’ha forçat l’apagada.",
         "preparing": "S’està preparant l’apagada…",
         "requested": "S’ha sol·licitat l’apagada"
+      },
+      "fileCheck": {
+        "singleExists": "El fitxer existeix",
+        "singleMissingTitle": "Fitxer no trobat",
+        "missingDescription": "El fitxer s’ha mogut o suprimit.",
+        "singleUnavailable": "No s’ha pogut comprovar l’estat del fitxer",
+        "revealMissingDescription": "El fitxer s’ha mogut o suprimit. S’ha obert la seva carpeta.",
+        "progressTitle": "Comprovant fitxers…",
+        "progressCount": "{{checked}} / {{total}} comprovats",
+        "progressWithMissing": "{{checked}} / {{total}} comprovats · {{missing}} absents",
+        "doneTitle": "Comprovació de fitxers finalitzada",
+        "doneAllPresent": "{{total}} fitxers comprovats. Tots els fitxers són presents.",
+        "doneWithMissing": "{{total}} fitxers comprovats. En falten {{missing}}.",
+        "doneWithUnavailable": "{{total}} fitxers comprovats. No s’han pogut comprovar {{unavailable}}.",
+        "canceledTitle": "Comprovació de fitxers cancel·lada",
+        "canceledSummary": "{{checked}} / {{total}} fitxers comprovats.",
+        "canceledWithMissing": "{{checked}} / {{total}} fitxers comprovats. En falten {{missing}}."
       }
     },
     "trackers": {
-      "desc": "Gestionar l'estat dels rastrejadors i les subscripcions",
       "searchPlaceholder": "Filtrar per URL…",
       "syncNow": "Sincronitzar ara",
       "tab": {
@@ -1351,8 +1258,6 @@
   "plugins": {
     "card": {
       "advancedDetails": "Detalls avançats",
-      "commandsInvoked": "Ordres cridades: {{count}}",
-      "commandsServing": "Ordres ofertes: {{count}}",
       "plain": {
         "off": "Aquest connector està desactivat.",
         "optional": "Aquest connector funciona sense accés addicional. Podeu concedir-li més accés més endavant.",
@@ -1369,11 +1274,9 @@
         "viewIssue": "Veure el problema"
       }
     },
-    "clearSearch": "Esborrar la cerca",
     "consent": {
       "broadAccess": {
         "body": "Aquest connector pot llegir i modificar baixades de qualsevol URL. Instal·leu-lo només si confieu en la font.",
-        "tag": "Ampli",
         "title": "Accés ampli a llocs web"
       },
       "calleeMissing": "No instal·lat",
@@ -1400,7 +1303,6 @@
       "upgradeTitle": "Voleu actualitzar {{name}} a {{version}}?"
     },
     "detail": {
-      "about": "Quant a",
       "access": "Accés",
       "accessBroad": "Pot llegir qualsevol lloc web",
       "accessGranted": "Què pot fer ja aquest connector",
@@ -1409,14 +1311,11 @@
       "accessHosts_other": "Pot llegir {{count}} llocs web",
       "accessNone": "Només la seva configuració",
       "accessOptional": "Accés opcional",
-      "advanced": "Avançat",
       "attentionGeneric": "Consulteu els registres per veure'n els detalls.",
       "attentionTitle": "Aquest connector ha notificat un problema",
       "runtimeStartFailed": "No s’ha pogut iniciar l’entorn d’execució del connector",
       "runtimeFailed": "L’entorn d’execució del connector s’ha aturat inesperadament",
       "author": "Autor",
-      "back": "Tots els connectors",
-      "disabled": "Desactivat",
       "enabled": "Activat",
       "healthIssues_many": "S'han notificat {{count}} problemes durant l'últim dia",
       "healthIssues_one": "S'ha notificat {{count}} problema durant l'últim dia",
@@ -1438,8 +1337,6 @@
         "purpose": "Finalitat"
       },
       "overview": "Resum",
-      "removeDesc": "Suprimir aquest connector també n'elimina les dades emmagatzemades al Motrix.",
-      "removeTitle": "Suprimir el connector",
       "settings": "Configuració",
       "uninstall": "Desinstal·lar",
       "uninstallConfirm": "Voleu desinstal·lar aquest connector? Se n'eliminaran les dades.",
@@ -1564,7 +1461,6 @@
       "intro": "Inspeccioneu les crides correctes entre connectors durant les últimes 24 hores.",
       "title": "Diagnòstic"
     },
-    "empty": "Encara no hi ha cap connector instal·lat.",
     "errors_many": "{{count}} errors",
     "errors_one": "{{count}} error",
     "errors_other": "{{count}} errors",
@@ -1591,24 +1487,17 @@
         "localSupported": "S'admeten fitxers .moext locals",
         "ok": "Detectat com a {{type}}"
       },
-      "dragDisabledHint": "Aquest entorn no permet arrossegar i deixar anar fitxers. Utilitzeu una adreça de GitHub o un URL.",
       "dropHint": "Deixeu anar un fitxer .moext aquí per comprovar el connector",
-      "github": "GitHub",
-      "github.spec": "Repositori de GitHub (owner/repo[@tag])",
       "install": "Instal·lar el connector",
       "lead": "Enganxeu l'adreça d'un connector, trieu un fitxer .moext o deixeu anar un fitxer al camp d'entrada.",
       "reviewLead": "Revisa els permisos del complement abans d’instal·lar-lo.",
       "preparing": "S’està preparant…",
       "local": "Fitxer local",
-      "local.pick": "Triar un fitxer .moext",
       "localPrepareFailed": "No s'ha pogut preparar aquest fitxer de connector: {{detail}}",
       "localUnavailable": "La instal·lació des d'un fitxer local no està disponible en aquest amfitrió.",
       "pickLocal": "Triar un fitxer .moext local",
       "placeholder": "Enganxeu una adreça de GitHub, un URL o trieu un fitxer .moext local",
       "title": "Afegir un connector",
-      "url": "URL",
-      "url.spec": "URL del paquet (.moext)",
-      "warning": "Abans d'instal·lar: continueu només si confieu en l'autor i espereu que el connector utilitzi l'accés indicat més amunt.",
       "officialVerified": "Signatura oficial de Motrix verificada",
       "officialSignatureInvalid": "No s’ha pogut verificar la signatura oficial del connector. Actualitzeu el catàleg.",
       "officialBuiltinOnly": "Aquesta versió requereix privilegis de connector integrat. Instal·leu una versió més recent que admeti la instal·lació opcional.",
@@ -1618,7 +1507,6 @@
       "optionalHint": "Desactivats per defecte; activeu-los si cal",
       "optionalLater": "Podeu canviar els permisos opcionals a la configuració del connector després d’instal·lar-lo."
     },
-    "lead": "Afegiu petites funcions al Motrix. Manteniu els connectors de confiança i desactiveu la resta.",
     "logs": {
       "clear": "Esborrar",
       "clearFailed": "No s’han pogut esborrar els registres. Torna-ho a provar.",
@@ -1639,7 +1527,6 @@
         "trace": "Traça",
         "warn": "Avís"
       },
-      "output": "Sortida en temps real",
       "verbose": "Mode detallat",
       "verboseWarning": "Registra els URL i les capçaleres complets durant 1 hora. Utilitzeu-lo amb precaució."
     },
@@ -1722,9 +1609,7 @@
       }
     },
     "permissions": {
-      "denied": "Denegat",
-      "empty": "Aquest connector no demana cap permís.",
-      "granted": "Concedit"
+      "empty": "Aquest connector no demana cap permís."
     },
     "registry": {
       "actionFailed": "No s'ha pogut completar l'acció.",
@@ -1804,23 +1689,18 @@
     "about": {
       "appIconAlt": "Icona de l'aplicació Motrix",
       "details": {
-        "author": "Autor",
         "createdBy": "Creat per",
         "license": "Llicència",
         "licenseValue": "Llicència {{license}}"
       },
       "resources": {
         "acknowledgments": "Agraïments",
-        "acknowledgmentsDescription": "Consulteu els crèdits del projecte a motrix.app",
         "changelog": "Historial de canvis",
         "manual": "Manual",
-        "manualDescription": "Llegiu el manual d'usuari",
         "plugins": "Connectors",
         "repository": "Repositori de codi font",
-        "repositoryDescription": "Exploreu el codi a GitHub",
         "title": "Recursos",
-        "website": "Lloc web oficial",
-        "websiteDescription": "Visiteu motrix.app"
+        "website": "Lloc web oficial"
       },
       "tagline": "Abans que el contingut desaparegui, preserveu allò que realment importa i feu lloc a la bellesa entre les coses que conserveu.",
       "update": {
@@ -1844,7 +1724,6 @@
         "checking": "S'està comprovant…",
         "checkingDescription": "S'està contactant amb el servei d'actualitzacions del Motrix…",
         "checkingTitle": "S'estan cercant actualitzacions…",
-        "currentVersion": "Versió actual {{version}}",
         "download": "Baixar l'actualització",
         "downloaded": "El Motrix {{version}} està preparat per instal·lar.",
         "downloadedTitle": "Actualització preparada per instal·lar",
@@ -1857,7 +1736,6 @@
         "idle": "Teniu instal·lada la versió {{version}}. Comproveu si hi ha actualitzacions ara o deixeu que el Motrix ho comprovi en obrir-se.",
         "idleTitle": "Manteniu el Motrix al dia",
         "restart": "Reiniciar i instal·lar",
-        "retry": "Tornar-ho a provar",
         "title": "Actualitzacions de l'aplicació",
         "unsupported": "Aquesta versió no es pot actualitzar automàticament. Baixeu l'última versió del lloc web oficial.",
         "managedTitle": "Actualitzacions des de la font d’instal·lació",
@@ -1877,20 +1755,6 @@
     "advanced": {
       "description": "RPC, progrés i recuperació",
       "persistence": {
-        "dbPath": "Fitxer de dades de recuperació",
-        "dbPathDesc": "Deixeu-lo buit per utilitzar la ubicació predeterminada.",
-        "dbPathPlaceholder": "Ubicació predeterminada",
-        "enable": "Desar les dades de recuperació",
-        "enableDesc": "Conserva les dades que permeten reprendre les baixades després de reiniciar.",
-        "historyCount": "Registres per conservar",
-        "historyCountHint": "Se suprimeixen els registres de recuperació més antics.",
-        "historyCountPositive": "Introduïu un nombre superior a 0.",
-        "historyKeepAll": "Tots els registres",
-        "historyKeepRecent": "Registres més recents…",
-        "historyLimit": "Registres de recuperació de tasques completades",
-        "historyLimitDesc": "No afecta la llista de baixades ni els fitxers baixats.",
-        "historySessionOnly": "No conservar",
-        "title": "Progrés i recuperació",
         "managedByTaiji": "taiji automatically saves tasks and progress in its own database. Completed task history remains in Motrix."
       },
       "rpc": {
@@ -1921,8 +1785,6 @@
       "followSystem": "Seguir el sistema",
       "language": "Idioma",
       "languageAndDisplay": "Idioma i visualització",
-      "lightweightMode": "Mode lleuger",
-      "lightweightModeDesc": "Estalvia memòria quan la finestra és tancada. Les baixades continuen, però tornar a obrir la finestra triga més i esborra les dades no desades.",
       "liquidGlassEffect": "Liquid Glass",
       "liquidGlassEffectDesc": "Dona un efecte de vidre translúcid a la barra d'eines de baixades.",
       "liquidGlassEffectMacDesc": "També s'aplica a la finestra al macOS 26 o posterior. La finestra es torna a obrir quan es canvia.",
@@ -1934,7 +1796,6 @@
       "hardwareAccelerationRecoveryTitle": "S’ha desactivat l’acceleració per maquinari",
       "hardwareAccelerationRecoveryBody": "El Motrix ha desactivat l’acceleració per maquinari després de diversos errors de visualització. Pots tornar-la a activar a Configuració → Aparença i reiniciar el Motrix.",
       "runMode": "Mostrar l'aplicació a",
-      "runModeHideTray": "Només al Dock",
       "runModeLaunch": "En obrir el Motrix",
       "runModeLinuxDesc": "La disponibilitat de la safata del sistema i el comportament d'activació depenen de l'entorn d'escriptori.",
       "runModeStandard": "Dock i barra de menús",
@@ -1954,7 +1815,6 @@
         "pink": "Rosa",
         "violet": "Violeta"
       },
-      "systemTray": "Safata del sistema",
       "theme": "Tema",
       "themeAndEffects": "Tema i efectes",
       "themeAuto": "Del sistema",
@@ -1994,9 +1854,6 @@
         "source.maxmind": "MaxMind (oficial)",
         "source.p3terx": "P3TERX (rèplica de la comunitat)",
         "sourceDesc": "Trieu d'on es baixen les dades d'ubicació.",
-        "status.downloading": "S'està baixant…",
-        "status.error": "L'actualització ha fallat",
-        "status.loaded": "Preparades",
         "status.notDownloaded": "No s'han baixat les dades d'ubicació",
         "title": "Ubicacions dels parells",
         "updateFailed": "No s'han pogut actualitzar les dades d'ubicació. Torneu-ho a provar.",
@@ -2006,10 +1863,7 @@
       "listen": {
         "dhtEnabled": "Activar DHT",
         "dhtEnabledDesc": "Troba parells sense dependre d'un rastrejador.",
-        "dhtListenPort": "Port d'escolta de DHT",
-        "dhtListenPortDesc": "Troba parells mitjançant DHT en aquest port.",
         "listenPort": "Port d'escolta de BT",
-        "listenPortDesc": "Accepta connexions entrants de parells en aquest port.",
         "title": "Connexions entrants",
         "sharedPortDesc": "taiji uses this port for peer connections and DHT."
       },
@@ -2023,7 +1877,6 @@
         "magnetFileSelectionAutoDownload": "Baixar-ho tot si no es fa cap selecció",
         "magnetFileSelectionAutoDownloadDesc": "Comença després del temps indicat, encara que la finestra de l'aplicació o el navegador estiguin tancats.",
         "magnetFileSelectionDesc": "Mostra la selecció de fitxers després de carregar un enllaç magnet.",
-        "magnetFileSelectionTimeoutInvalid": "Introduïu un nombre enter de segons entre {{min}} i {{max}}.",
         "magnetFileSelectionTimeoutSeconds": "Temps per triar els fitxers (s)",
         "magnetFileSelectionTimeoutSecondsDesc": "Comença quan la llista de fitxers està preparada. Els canvis també s'apliquen a les tasques que ja estan esperant.",
         "title": "Parells"
@@ -2073,11 +1926,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Baixades simultànies, límits d'amplada de banda i fiabilitat de la xarxa",
+        "desc": "Carpeta predeterminada, velocitat i connexions",
         "title": "Baixades"
       },
       "general": {
-        "desc": "Inici, carpeta de destinació predeterminada i integració amb el sistema",
+        "desc": "Inici, sortida i notificacions",
         "title": "General"
       },
       "integration": {
@@ -2094,17 +1947,12 @@
       }
     },
     "common": {
-      "add": "Afegir",
       "browse": "Explorar…",
       "changeDirectory": "Canviar la carpeta",
       "directoryEmpty": "(cap carpeta seleccionada)",
       "generate": "Generar",
       "hideSecret": "Amagar el secret",
-      "noChange": "No hi ha canvis per desar",
       "openHelp": "Obrir l'ajuda",
-      "preset": "Tria ràpida:",
-      "remove": "Suprimir",
-      "setAsDefault": "Establir com a predeterminat",
       "showSecret": "Mostrar el secret"
     },
     "connection": {
@@ -2113,20 +1961,11 @@
       "originMismatchBody": "Les actualitzacions en temps real no estan disponibles. Utilitzeu l'adreça configurada del servidor o demaneu a l'administrador que la corregeixi.",
       "originMismatchTitle": "L'adreça d'accés al servidor no coincideix."
     },
-    "desc": "Configurar el Motrix",
     "downloads": {
       "autofillFromClipboard": "Emplenar els enllaços des del porta-retalls",
       "defaultDownloadFolder": "Carpeta de baixades predeterminada",
       "description": "Fitxers, velocitat de baixada i connexions",
       "disk": {
-        "diskCache": "Memòria cau del disc ({{unit}})",
-        "diskCacheDesc": "Memòria per emmagatzemar temporalment els fitxers abans d'escriure'ls al disc.",
-        "fileAllocation": "Reservar espai al disc",
-        "fileAllocationDesc": "Reserva espai abans de baixar un fitxer.",
-        "fileAllocationFalloc": "Assignació del sistema",
-        "fileAllocationNone": "No reservar",
-        "fileAllocationPrealloc": "Assignar prèviament",
-        "fileAllocationTrunc": "Establir la mida del fitxer",
         "fileDeletionMode": "En eliminar els fitxers d'una tasca",
         "fileDeletionPermanent": "Eliminar permanentment",
         "fileDeletionPermanentDesc": "Els fitxers eliminats no es poden restaurar des de la paperera.",
@@ -2144,8 +1983,7 @@
       "fillInLinksWhenOpeningNewTask": "Enganxa els enllaços copiats en obrir una tasca nova.",
       "magnet": {
         "magnetResolveTimeout": "Temps d'espera de càrrega del magnet (s)",
-        "magnetResolveTimeoutDesc": "Quant de temps s'espera la llista de fitxers.",
-        "title": "Magnet"
+        "magnetResolveTimeoutDesc": "Quant de temps s'espera la llista de fitxers."
       },
       "newTasks": "Tasques noves",
       "performance": {
@@ -2156,7 +1994,6 @@
         "maxConnectionPerServer": "Límit simultani per servidor",
         "maxConnectionPerServerDesc": "Límit de peticions simultànies per fitxer i servidor; HTTP/2 utilitza fluxos simultanis.",
         "metrics": {
-          "cache": "Memòria cau del disc",
           "connections": "Màxim de connexions",
           "minimum": "Segment mínim",
           "perServer": "Límit per servidor"
@@ -2194,8 +2031,6 @@
       "reliability": {
         "connectTimeout": "Temps d'espera de connexió (s)",
         "connectTimeoutDesc": "Quant de temps s'espera per establir una connexió.",
-        "lowestSpeedLimit": "Velocitat mínima de connexió ({{unit}})",
-        "lowestSpeedLimitDesc": "Desconnecta si la velocitat és inferior. 0 = desactivat.",
         "maxTries": "Nombre màxim d'intents",
         "maxTriesDesc": "Màxim d’intents per segment; 0 indica sense límit.",
         "retryWait": "Espera entre intents (s)",
@@ -2206,71 +2041,42 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifica l'aplicació als llocs web. Canvieu-lo si un lloc en necessita un de diferent."
       },
+      "openingView": "En obrir les baixades, mostra",
+      "rememberLastSelection": "Recorda l’última selecció",
       "saveFolders": "Carpetes de destinació",
       "speedLimit": {
         "adaptiveEnabled": "Reservar amplada de banda per a altres aplicacions",
         "adaptiveEnabledDesc": "Introduïu les velocitats de connexió a continuació per calcular el límit.",
         "altDownload": "Baixada",
-        "altDownloadDesc": "Velocitat màxima de baixada mentre el mode de baixa velocitat és actiu.",
         "altSection": "Límits de baixa velocitat",
-        "altSectionDesc": "S’utilitzen en mode de velocitat baixa o quan una regla automàtica selecciona aquest perfil.",
         "altUpload": "Pujada",
-        "altUploadDesc": "Velocitat màxima de pujada mentre el mode de baixa velocitat és actiu.",
-        "autoAdaptive": "Deixar amplada de banda per a altres aplicacions",
-        "autoSchedule": "Reducció de velocitat programada",
         "autoSection": "Regles automàtiques",
-        "autoSectionDesc": "Aquestes regles només s'apliquen en el mode automàtic.",
         "bandwidthPending": "Introduïu les dues velocitats de connexió per aplicar aquest límit.",
         "bandwidthUsed": "El Motrix pot utilitzar fins al {{motrix}}%.",
         "baseDownload": "Baixada",
-        "baseDownloadDesc": "Velocitat màxima de baixada per a l'ús habitual.",
         "unitFor": "Unitat de {{field}}",
         "baseSection": "Límits estàndard",
-        "baseSectionDesc": "S’utilitzen en mode estàndard i quan no hi ha cap regla de velocitat baixa activa.",
         "baseUpload": "Pujada",
-        "baseUploadDesc": "Velocitat màxima de pujada per a l'ús habitual.",
         "effect": {
-          "adaptiveRule": "reservarà el {{reserved}}% de l'amplada de banda per a altres aplicacions",
-          "adaptiveRulePending": "reservarà el {{reserved}}% de l'amplada de banda per a altres aplicacions quan s'introdueixi l'amplada de banda de la connexió",
-          "autoRules": "El Motrix {{rules}}.",
-          "lowSpeed": "Ara s'utilitzen els límits de baixa velocitat: baixada {{download}}, pujada {{upload}}.",
-          "profileSelection": "S’apliquen els límits del mode seleccionat. Els límits de velocitat baixa buits utilitzen els estàndard; el mode automàtic pot afegir un límit adaptatiu.",
-          "nextDay": " de l'endemà",
-          "noAutoRules": "No hi ha cap regla automàtica activada. Actualment es comporta com el mode estàndard.",
-          "ruleSeparator": " i ",
-          "scheduleRule": "utilitzarà els límits de baixa velocitat de {{from}} a {{to}}{{nextDay}}",
-          "standard": "S'utilitzen els límits estàndard: baixada {{download}}, pujada {{upload}}.",
-          "standardValues": "Límits estàndard: baixada {{download}}, pujada {{upload}}.",
-          "title": "Efecte actual"
+          "profileSelection": "S’apliquen els límits del mode seleccionat. Els límits de velocitat baixa buits utilitzen els estàndard; el mode automàtic pot afegir un límit adaptatiu."
         },
         "estimateEmpty": "Encara no hi ha historial de velocitat. Completeu una baixada sense límit de velocitat o introduïu l'amplada de banda manualment.",
         "estimateError": "No s'ha pogut llegir l'historial de velocitat recent. Introduïu l'amplada de banda manualment.",
         "estimateSuccess": "S'ha emplenat l'amplada de banda de la connexió a partir de les velocitats recents.",
         "fillFromPeak": "Estimar la velocitat de connexió",
-        "fillFromPeakHint": "Es basa en les baixades i pujades recents més ràpides.",
         "headroomPercent": "Reserva per a altres aplicacions",
-        "headroomPercentDesc": "Ara es reserva el {{reserved}}%; el Motrix pot utilitzar fins al {{motrix}}%.",
         "linkDown": "Velocitat de baixada de la connexió",
-        "linkDownDesc": "Velocitat de baixada que pot assolir la connexió a Internet.",
         "linkUp": "Velocitat de pujada de la connexió",
-        "linkUpDesc": "Velocitat de pujada que pot assolir la connexió a Internet.",
-        "modeSection": "Mode de velocitat",
-        "modeSectionDesc": "Trieu com ha d'utilitzar el Motrix la connexió.",
         "scheduleDays": "Dies",
         "scheduleDaysHint": "Si l'hora de final és anterior a la d'inici, el període continua l'endemà.",
         "scheduleEnabled": "Programar la baixa velocitat",
-        "scheduleEnabledDesc": "Canvia als límits de baixa velocitat els dies i les hores seleccionats.",
         "scheduleFrom": "Inici",
         "scheduleTimeFormat": "Format de 24 hores (HH:mm)",
         "scheduleTo": "Final",
         "setUnlimited": "Establir sense límit",
         "standardLimit": "Utilitzar l'estàndard",
         "title": "Límits de velocitat",
-        "titleDesc": "Trieu com utilitza el Motrix la connexió en els modes Estàndard, Baixa velocitat i Automàtic.",
         "turtle": "Mode de velocitat",
-        "turtleDesc_auto": "Ajusta la velocitat automàticament segons l'hora i l'amplada de banda de la connexió.",
-        "turtleDesc_off": "Utilitza els límits de velocitat estàndard.",
-        "turtleDesc_on": "Utilitza ara els límits de baixa velocitat per deixar amplada de banda per a altres aplicacions.",
         "turtle_auto": "Automàtic",
         "turtle_off": "Estàndard",
         "turtle_on": "Baixa velocitat",
@@ -2414,8 +2220,6 @@
         "addTrusted": {
           "add": "Afegir una extensió",
           "addAction": "Afegir",
-          "browserLabel": "Navegador",
-          "cancel": "Cancel·lar",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
           "idPlaceholder": "ID de l'extensió",
@@ -2471,7 +2275,6 @@
           "description": "El Motrix no ha pogut actualitzar de manera segura els registres d'extensions aparellades. S'han tancat les sessions d'extensions existents i s'ha bloquejat l'accés nou durant aquesta execució. Reinicieu el Motrix per tornar a provar la reparació; no us refieu de la llista següent fins que desaparegui aquest missatge.",
           "title": "L'accés de les extensions està tancat temporalment"
         },
-        "removeTrusted": "Suprimir",
         "revoke": "Desconnectar",
         "sourceLabel": {
           "builtin": "Integrada",
@@ -2567,86 +2370,85 @@
       },
       "description": "Navegadors, aplicacions predeterminades i eines",
       "media": {
-        "applyHint": "Deseu per utilitzar aquest camí en les baixades multimèdia noves. Torneu a explorar des de l'extensió del navegador per actualitzar les funcions compatibles.",
+        "applyHint": "Després de desar, torneu a escanejar des de l’extensió del navegador.",
         "binaryPath": "Camí personalitzat de l'FFmpeg",
-        "browse": "Explorar…",
         "candidateKind": {
           "env": "MOTRIX_FFMPEG_BIN",
           "manual": "Camí personalitzat",
           "path": "PATH del sistema",
           "userData": "Carpeta de dades del Motrix"
         },
-        "cleanupConfirm": "Voleu eliminar totes les carpetes temporals de l'FFmpeg?",
-        "cleanupStaging": "Netejar els fitxers temporals",
-        "desc": "Combineu o convertiu contingut multimèdia amb l'FFmpeg.",
+        "desc": "Combina fitxers multimèdia o en converteix el format.",
         "desktopSavedHint": "Les baixades multimèdia noves utilitzen el camí desat. Reinicieu el Motrix perquè els connectors actius detectin el canvi.",
         "detection": {
           "copyManagedPath": "Copiar el camí de l'FFmpeg del Motrix",
           "editCustomPath": "Editar el camí personalitzat de l'FFmpeg",
           "finishEditingCustomPath": "Finalitzar l'edició del camí personalitzat de l'FFmpeg",
-          "hideDetails": "Amagar els detalls de detecció",
           "location": "Ubicació comprovada",
           "notConfigured": "No establert",
-          "readyTitle": "FFmpeg {{version}}",
           "result": "Resultat",
-          "showDetails": "Mostrar els detalls de detecció",
           "source": "Origen",
           "sourcesChecked_many": "{{count}} orígens comprovats",
           "sourcesChecked_one": "{{count}} origen comprovat",
           "sourcesChecked_other": "{{count}} orígens comprovats",
           "unavailableDesc": "Establiu un camí personalitzat, instal·leu l'FFmpeg o afegiu-lo al PATH i actualitzeu la vista.",
-          "unavailableTitle": "L'FFmpeg no està disponible",
           "untrustedDesc": "El fitxer existeix, però no ha superat la verificació de seguretat del macOS. Instal·leu una compilació de confiança o autoritzeu-lo a Privacitat i seguretat i actualitzeu la vista.",
-          "untrustedTitle": "El macOS ha bloquejat l'FFmpeg",
-          "usingSource": "S'utilitza {{source}}"
+          "usingSource": "S'utilitza {{source}}",
+          "status": {
+            "checking": "S’està comprovant…",
+            "missing": "No s’ha trobat",
+            "failed": "Ha fallat la detecció",
+            "blocked": "Blocat pel sistema",
+            "pending": "Pendent de comprovació"
+          },
+          "activePath": "Camí actual"
         },
         "download": {
-          "action": "Baixar l'FFmpeg",
-          "verifyInstall": "Baixar i verificar",
+          "action": "Instal·la {{tool}}",
+          "verifyInstall": "Instal·lar",
+          "manualDownload": "Baixa {{tool}} manualment",
           "manual": "Manual de FFmpeg",
-          "installing": "S’està verificant…",
-          "installed": "Verificat i instal·lat.",
-          "failed": "La baixada o la verificació ha fallat. S’ha conservat la instal·lació anterior.",
-          "disclosure": "Es verifica la signatura del projecte Motrix, no Authenticode. Windows pot continuar mostrant avisos.",
-          "projectDisclosure": "Compilació de Motrix · GPL. Es verifica i s’instal·la al directori de dades de Motrix.",
-          "macDisclosure": "Es verifiquen Developer ID i la notarització. Les proteccions del sistema es mantenen activades.",
-          "progress": "Progrés de la baixada de FFmpeg",
+          "installed": "S’ha instal·lat {{tool}}.",
+          "failed": "No s’ha pogut instal·lar {{tool}}.",
+          "cancelled": "S’ha cancel·lat la instal·lació de {{tool}}.",
+          "cancelFailed": "No s’ha pogut cancel·lar la instal·lació de {{tool}}.",
+          "disclosure": "El Windows pot avisar que l’editor d’aquesta versió és desconegut.",
+          "projectDisclosure": "Voleu baixar i instal·lar {{tool}}?",
+          "progress": "Progrés de la baixada de {{tool}}",
           "bytes": "{{received}} / {{total}} bytes",
           "directory": "Directori d’instal·lació: {{path}}",
           "detectionRefreshFailed": "No s’ha pogut actualitzar la detecció de FFmpeg. Torneu a prémer Actualitza.",
           "restartPluginHint": "Reinicieu Motrix perquè els connectors actius detectin la instal·lació.",
           "phases": {
-            "idle": "A punt per baixar",
-            "metadata": "Comprovant la publicació oficial…",
-            "downloading": "Baixant FFmpeg…",
-            "verifying": "Verificant la signatura de la publicació…",
+            "idle": "S’està preparant la baixada…",
+            "metadata": "S’està cercant la versió de l’FFmpeg…",
+            "downloading": "Baixant {{tool}}…",
+            "verifying": "S’estan comprovant els fitxers…",
             "extracting": "Verificant i extraient fitxers…",
-            "systemTrust": "Comprovant la signatura i la notarització de macOS…",
-            "installing": "Instal·lant FFmpeg…",
+            "systemTrust": "S’està comprovant amb el macOS…",
+            "installing": "Instal·lant {{tool}}…",
             "installed": "Verificat i instal·lat.",
             "failed": "La instal·lació ha fallat."
           },
           "errors": {
-            "unavailable": "Encara no hi ha cap publicació oficial completa i immutable disponible.",
+            "unavailable": "Encara no hi ha cap versió disponible per instal·lar. Torneu-ho a provar més tard.",
             "unsupported": "Aquesta plataforma no admet la instal·lació amb un clic.",
-            "busy": "Ja hi ha una altra instal·lació de FFmpeg en curs.",
+            "busy": "Ja hi ha una instal·lació en curs.",
             "download": "La baixada ha fallat o ha excedit el temps d’espera. Comproveu la xarxa i torneu-ho a provar.",
-            "verification": "La verificació de la signatura, de l’estructura del paquet o de la integritat dels fitxers ha fallat.",
+            "verification": "Els fitxers baixats no han passat la verificació. Torneu-los a baixar.",
             "install": "No s’han pogut instal·lar els fitxers. Comproveu els permisos i l’espai lliure al directori de dades.",
-            "systemTrust": "macOS ha rebutjat la identitat de signatura o la notarització. No s’han eludit les comprovacions de seguretat del sistema."
+            "systemTrust": "El macOS no ha pogut verificar aquesta còpia de l’FFmpeg. La instal·lació s’ha aturat."
           }
         },
         "ffmpegRequired": "Aquesta baixada necessita l'FFmpeg. Configureu-lo a Configuració → Integració → Eines multimèdia, deseu i torneu-ho a provar.",
-        "notDetected": "No s'ha detectat l'FFmpeg",
         "opTimeoutSec": "Temps d'espera de l'FFmpeg (segons)",
-        "opTimeoutSecDesc": "Temps màxim d'una operació multimèdia, fins a 3.600 segons.",
+        "opTimeoutSecDesc": "De 60 a 3.600 segons per operació.",
         "pipelineUnavailable": "La funció de baixades multimèdia no està disponible.",
         "refresh": "Actualitzar",
         "restartHint": "Desat. Reinicieu el Motrix perquè els connectors actius detectin els canvis.",
-        "restartNow": "Reiniciar ara",
         "savedTitle": "S'ha desat la configuració de l'FFmpeg",
         "stagingMB": "Límit de fitxers temporals (MB)",
-        "stagingMBDesc": "Espai per a fitxers intermedis, per connector i tasca.",
+        "stagingMBDesc": "S’aplica per complement i per tasca.",
         "state": {
           "active": "En ús",
           "available": "Trobat",
@@ -2657,8 +2459,35 @@
           "verificationUnavailable": "Verificació no disponible"
         },
         "title": "Eines multimèdia",
-        "validation": {
-          "fileMissing": "No existeix cap fitxer en aquest camí."
+        "advanced": "Opcions avançades",
+        "ytdlp": {
+          "title": "Baixada de vídeos del web",
+          "description": "Extreu àudio i vídeo de les pàgines de vídeo.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Deseu els canvis per comprovar el camí nou.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Deixeu el camp buit perquè el Motrix trobi el yt-dlp automàticament.",
+          "binaryPathPlaceholder": "Detecció automàtica",
+          "format": "Format de baixada",
+          "formatPresets": {
+            "auto": "Automàtic",
+            "max2160": "Fins a 4K (2160p)",
+            "max1080": "Fins a 1080p",
+            "max720": "Fins a 720p",
+            "single": "Millor fitxer únic",
+            "audio": "Només àudio",
+            "custom": "Expressió personalitzada"
+          },
+          "customFormat": "Expressió de format del yt-dlp",
+          "formatHints": {
+            "auto": "Utilitza l’FFmpeg per combinar pistes si està disponible.",
+            "maxHeight": "El millor vídeo fins a {{height}}p. Sense l’FFmpeg, només fitxers individuals.",
+            "single": "Cal que el lloc ofereixi un fitxer individual.",
+            "audio": "Desa una pista d’àudio independent sense convertir-la.",
+            "custom": "Feu servir la sintaxi de -f del yt-dlp."
+          },
+          "manual": "Manual de yt-dlp",
+          "pythonUnavailable": "Instal·leu CPython 3.11 o posterior, o seleccioneu un executable existent del yt-dlp a les opcions avançades."
         }
       },
       "pairResolveFailed": "No s'ha pogut enviar la vostra decisió; torneu-ho a provar.",
@@ -2712,21 +2541,11 @@
       "diagnostic": {
         "enable": "Comprovacions automàtiques",
         "enableDesc": "Repeteix les comprovacions activades més amunt.",
-        "interval": "Interval de comprovació (s)",
-        "title": "Comprovacions automàtiques de xarxa"
+        "interval": "Interval de comprovació (s)"
       },
       "diagnostics": "Diagnòstic de xarxa",
-      "dns": {
-        "mode": "Consulta DNS",
-        "modeAuto": "Automàtica",
-        "modeDesc": "Com cerquen les baixades les adreces dels servidors.",
-        "modeEngine": "DNS integrat",
-        "modeSystem": "DNS del sistema",
-        "title": "DNS"
-      },
       "nat": {
         "automatic": "Automàtic",
-        "btPortHint": "La redirecció s'aplica als ports BT/DHT configurats a BitTorrent.",
         "enable": "Activar la redirecció de ports",
         "enableDesc": "Demana a l'encaminador que obri els ports definits a la configuració de BitTorrent.",
         "mappingTtl": "Durada de la redirecció (s)",
@@ -2741,8 +2560,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Només baixades, connectors i actualitzacions de l’aplicació",
         "enable": "Activar el servidor intermediari",
-        "enableDesc": "Utilitza un servidor intermediari per a les connexions seleccionades a continuació.",
-        "hidePassword": "Amagar la contrasenya",
         "host": "Adreça del servidor",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importar del sistema",
@@ -2750,21 +2567,15 @@
         "noSystemProxy": "No hi ha cap servidor intermediari configurat al sistema.",
         "password": "Contrasenya",
         "port": "Port",
-        "protocol": "Protocol",
         "scopeChoose": "Seleccionar…",
         "scopeDownload": "Baixades de fitxers",
-        "scopeDownloadDesc": "En BT, només HTTP(S) utilitza el servidor intermediari. Els parells, DHT i els rastrejadors UDP es connecten directament.",
         "scopeHint": "Els parells de BT, DHT i els rastrejadors UDP es connecten directament.",
         "scopeNone": "Cap selecció",
         "scopeSeparator": ", ",
-        "scopeUpdateApp": "Actualitzacions de l'aplicació",
-        "scopeUpdateAppDesc": "Comprova si hi ha actualitzacions del Motrix mitjançant el servidor intermediari.",
+        "scopeUpdateApp": "Actualitzacions i instal·lació d’eines",
         "scopeUpdateTrackers": "Actualitzacions de les llistes de rastrejadors",
-        "scopeUpdateTrackersDesc": "Baixa les llistes de rastrejadors mitjançant el servidor intermediari; no afecta el trànsit BT.",
         "scopes": "Utilitzar el servidor intermediari per a",
-        "scopesDesc": "Trieu quins tipus de trànsit passen pel servidor intermediari.",
         "server": "Servidor",
-        "showPassword": "Mostrar la contrasenya",
         "title": "Servidor intermediari",
         "user": "Nom d'usuari",
         "scopePlugins": "Instal·lació i actualització de connectors",
@@ -2775,16 +2586,14 @@
         "empty": "Afegiu almenys un servei de comprovació.",
         "enable": "Comprovar els ports entrants",
         "endpoints": "Serveis de comprovació (HTTPS)",
-        "privacyHint": "Utilitza un servei de tercers per comprovar l'accés des d'Internet.",
-        "title": "Comprovació dels ports entrants"
+        "privacyHint": "Utilitza un servei de tercers per comprovar l'accés des d'Internet."
       },
       "stun": {
         "addServer": "Afegir un servidor STUN",
         "empty": "Afegiu almenys un servidor STUN.",
         "enable": "Detectar el tipus de NAT",
         "privacyHint": "Utilitza servidors STUN de tercers.",
-        "servers": "Servidors STUN",
-        "title": "Detecció del tipus de NAT"
+        "servers": "Servidors STUN"
       }
     },
     "title": "Configuració",
@@ -2802,6 +2611,7 @@
       "maximum": "Introduïu {{max}} o menys.",
       "minimum": "Introduïu {{min}} o més.",
       "number": "Introduïu un nombre vàlid.",
+      "socksUsername": "Introdueix un nom d’usuari per utilitzar una contrasenya SOCKS5.",
       "proxyHost": "Introduïu un nom de servidor o una adreça IP, sense http:// ni port.",
       "range": "Introduïu un nombre entre {{min}} i {{max}}.",
       "rangeHint": "Interval: {{min}}–{{max}}.",
@@ -2820,8 +2630,7 @@
       "integrationUnavailable": "Portable mode keeps system settings unchanged. Startup registration, file associations, and system tool installation are unavailable.",
       "browserDescription": "The local bridge remains available while Motrix is running. Portable mode does not register a browser launcher or change existing browser integration.",
       "updateDescription": "Download the Windows ZIP, exit Motrix, and move the entire data folder to the new version. Portable mode never runs the installer.",
-      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile.",
-      "enginePathDescription": "Portable mode manages engine state inside the data folder for the current application location."
+      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile."
     },
     "nas": {
       "description": "Shared by all DSM administrators. Restart Motrix in Package Center to apply changes.",
@@ -2855,8 +2664,36 @@
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Obre la configuració",
+    "enableTool": "Per baixar aquest vídeo, activa la baixada de vídeos del web a la configuració.",
+    "installTool": "Per baixar aquest vídeo, instal·la i activa el yt-dlp a la configuració.",
+    "installServerTool": "Instal·la el yt-dlp al servidor i activa la baixada de vídeos del web a la configuració.",
+    "defaultUnavailable": "El format predeterminat no està disponible",
+    "noSelection": "Sense subtítols",
+    "manual": "Manuals",
+    "noMatches": "Cap coincidència",
+    "choose": "Tria qualitat i subtítols",
+    "ask": "Tria la qualitat i els subtítols abans de baixar",
+    "timeout": "Usa els valors predeterminats al cap de 60 segons",
+    "quality": "Qualitat",
+    "subtitles": "Subtítols",
+    "default": "Segueix els ajustos",
+    "noSubs": "No hi ha subtítols",
+    "automatic": "Generats automàticament",
+    "search": "Cerca un idioma",
+    "later": "Tria més tard",
+    "remaining": "Valors predeterminats per a la resta",
+    "waiting": "Esperant selecció",
+    "failed": "No es pot preparar el vídeo. Comprova l’extractor.",
+    "subtitleFailed": "Vídeo desat. Torna a baixar els subtítols.",
+    "countdown": "Baixada predeterminada sense subtítols en {{seconds}} s."
+  },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Baixa tots els fitxers dels enllaços magnet aquesta vegada",
+      "parseAsVideo": "Interpreta com a vídeo",
+      "parseAsVideoDesc": "Utilitza el yt-dlp per extreure el contingut multimèdia de la pàgina només per a aquesta tasca.",
       "extraHeaders": "Capçaleres addicionals",
       "headerName": "Nom de la capçalera",
       "headerValue": "Valor de la capçalera",
@@ -2868,7 +2705,6 @@
       "authorization": "Authorization",
       "batchCreated": "Tasques afegides: {{count}}",
       "browse": "explorar",
-      "changeSaveDir": "Canviar la carpeta de destinació",
       "clearSelection": "Esborrar la selecció",
       "cookie": "Cookie",
       "createFailed": "No s'ha pogut crear la tasca de baixada.",
@@ -2883,7 +2719,7 @@
       "downloadAndContinue": "Baixar i continuar",
       "dropTorrent": "Deixeu anar un fitxer .torrent aquí o feu clic per seleccionar-lo",
       "duplicate": {
-        "active-info-hash": "{{name}} ja està actiu. L'aria2 no pot executar el mateix contingut torrent dues vegades alhora.",
+        "active-info-hash": "{{name}} ja està actiu. L'taiji no pot executar el mateix contingut torrent dues vegades alhora.",
         "createCopy": "Crear una còpia independent",
         "existing-files": "{{name}} ja existeix en aquesta destinació, però el registre de la tasca no està disponible. El Motrix no el sobreescriurà.",
         "filesOnDisk": "Fitxers del torrent",
@@ -2900,6 +2736,13 @@
       },
       "filename": "Nom del fitxer",
       "filenameAuto": "Automàtic",
+      "batchRename": "Canvia els noms en lot",
+      "renameHelp": "Regles dels noms de fitxer",
+      "renameGuide": "Deixeu-ho en blanc per a noms automàtics. Per a un lot, indiqueu l’extensió i un comptador. Només es numeren els enllaços HTTP i FTP vàlids, en ordre.",
+      "renameInvalid": "Feu servir un sol comptador com (01+) amb un pas diferent de zero.",
+      "renameUnavailable": "Activeu el connector de plantilles de noms o desactiveu el canvi de noms en lot.",
+      "renamePreview": "Previsualització ({{count}})",
+      "renameExample": "Pista-(01+).mp3",
       "filterBy": {
         "audio": "Àudio",
         "doc": "Document",
@@ -2915,8 +2758,6 @@
       "links": "Enllaços",
       "parseFailed": "No s'ha pogut interpretar el fitxer torrent.",
       "unsupportedTorrent": "Aquest torrent utilitza funcions que el motor de baixada actual no admet.",
-      "pickPathCustom": "Camí personalitzat",
-      "pickPathTitle": "Seleccionar la carpeta de destinació",
       "queueAdvanceFailed": "No s'ha pogut obrir el torrent següent.",
       "referer": "Referer",
       "saveDirEmpty": "Trieu una carpeta…",
@@ -2972,10 +2813,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Permeteu les finestres emergents d’aquest lloc i torneu a seleccionar la carpeta."
     },
-    "detail": {
-      "peers": "Parells: {{count}}",
-      "seeds": "Distribuïdors: {{count}}"
-    },
     "error": {
       "detail": {
         "filesMissing": "Falten fitxers després de reiniciar l'aplicació",
@@ -2991,6 +2828,7 @@
         "renameFileFailed": "No s'ha pogut canviar el nom del fitxer: {{cause}}"
       },
       "hint": {
+        "btPortBindFailed": "Canvieu el port d’escolta BT a la configuració de BitTorrent, reinicieu el motor i torneu-ho a provar",
         "btMetadataFailed": "Comproveu l'enllaç magnet o afegiu més rastrejadors i torneu-ho a provar",
         "checksumMismatch": "El fitxer baixat podria estar malmès; torneu-lo a baixar per verificar-lo",
         "diskFull": "Allibereu espai al disc o canvieu la carpeta de destinació i torneu-ho a provar",
@@ -3002,6 +2840,7 @@
         "unauthorized": "Comproveu les credencials o els permisos d'accés i torneu-ho a provar"
       },
       "reason": {
+        "btPortBindFailed": "El port d’escolta de BitTorrent no està disponible",
         "btMetadataFailed": "No s'han pogut obtenir les metadades del torrent",
         "btTrackerError": "La connexió amb el rastrejador ha fallat",
         "checksumMismatch": "La suma de verificació del fitxer no coincideix",
@@ -3019,9 +2858,6 @@
       }
     },
     "recovery": {
-      "finalizeRenameFailed": "No s'ha pogut canviar el nom del fitxer. El fitxer baixat conserva el sufix .motrix.",
-      "metaMissing": "Falten les metadades del torrent. No es pot iniciar la distribució.",
-      "reseedFailed": "La baixada s'ha completat, però no s'ha pogut iniciar la distribució.",
       "startup": {
         "dirtyMetadata": "No es pot recuperar aquesta tasca: falta la informació d'identificació de la tasca necessària per reprendre-la.",
         "mediaInterrupted": "Aquesta baixada multimèdia s'ha interromput en reiniciar l'aplicació i no es pot reprendre. Torneu-la a afegir per provar-ho de nou.",
@@ -3038,28 +2874,21 @@
       "toast": "Tasques interrompudes recuperades: {{count}}. Feu clic per revisar-les."
     },
     "remove": {
-      "cancel": "Cancel·lar",
-      "confirm": "Suprimir",
       "deleteFilesLabel": "Eliminar els fitxers baixats",
       "description": "La tasca «{{name}}» se suprimirà de la llista de baixades.",
-      "notAvailableDuringFinalize": "Espereu que finalitzi la tasca.",
       "orphanToast": "S'ha suprimit la tasca. Els fitxers es conserven a {{path}}.",
       "title": "Voleu suprimir la tasca?"
     },
     "torrent": {
-      "audio": "Àudio",
       "column": {
         "name": "Nom del fitxer",
         "size": "Mida",
         "type": "Tipus de fitxer"
       },
-      "doc": "Document",
       "fileSelected_many": "{{count}} fitxers seleccionats",
       "fileSelected_one": "{{count}} fitxer seleccionat",
       "fileSelected_other": "{{count}} fitxers seleccionats",
-      "image": "Imatge",
       "selectAll": "Seleccionar-los tots",
-      "video": "Vídeo",
       "searchFiles": "Cerca per ruta de fitxer",
       "expandAll": "Desplega-ho tot",
       "collapseAll": "Replega-ho tot",
@@ -3127,8 +2956,7 @@
       "disabled": "Desactivat; activeu-ho per veure la llista de bloqueig.",
       "empty": "La llista de bloqueig és buida.",
       "enabled": "Aplicar el filtre de la llista de bloqueig",
-      "enabledDesc": "Bloqueja les connexions als servidors de rastrejadors sospitosos i amb errors.",
-      "summary": "URL actius: {{count}}"
+      "enabledDesc": "Bloqueja les connexions als servidors de rastrejadors sospitosos i amb errors."
     },
     "combobox": {
       "addSource": "Afegir",
@@ -3144,7 +2972,6 @@
       "column": {
         "health": "Estat",
         "lastProbedAt": "Última comprovació",
-        "responseTimeMs": "Resposta (ms)",
         "source": "Origen",
         "url": "URL"
       },
@@ -3213,14 +3040,9 @@
     }
   },
   "tray": {
-    "checkUpdates": "Comprovar si hi ha actualitzacions",
     "manual": "Manual",
-    "newTask": "Tasca nova",
-    "newTorrentTask": "Tasca de torrent nova",
-    "openTorrentFile": "Obrir un fitxer torrent",
     "preferences": "Configuració",
-    "quit": "Sortir",
-    "showMotrix": "Mostrar el Motrix"
+    "quit": "Sortir"
   },
   "units": {
     "bytes": {
@@ -3252,77 +3074,23 @@
     "stoppedSplit": "Les tasques aturades s’agrupen a Completades i Errors. S’han obert totes les baixades.",
     "invalidStatus": "La categoria no és vàlida. S’han obert totes les baixades."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Pots migrar més endavant des de {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3099,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3185,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3194,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3227,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3552,7 +3284,7 @@
     "disabled": "Enable this plugin to use its operations.",
     "blocked": "This plugin is blocked or its permissions are changing.",
     "unsupported": "This host does not support the operation requirements.",
-    "ffmpeg": "Configure FFmpeg in Settings → Integration → Media Tools.",
+    "ffmpeg": "El FFmpeg no està disponible. Instal·leu-lo o seleccioneu-ne una còpia instal·lada.",
     "busy": "Another operation is using these resources. Try again after it finishes.",
     "unavailable": "This operation is unavailable.",
     "draftExpired": "This selection expired. Reopen the operation and select the files again.",
@@ -3604,7 +3336,6 @@
     "pieceLength": "Mida de les peces",
     "pieceAuto": "Automàtica",
     "hashing": "Calculant els hash…",
-    "resultName": "Nom",
     "resultSize": "Mida",
     "resultInfoHash": "Hash info",
     "saveFile": "Desa el .torrent",

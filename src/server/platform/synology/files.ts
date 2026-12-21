@@ -204,6 +204,7 @@ export class SynologyFiles extends NasFiles {
       get allowedSaveDirs() {
         return base.allowedSaveDirs
       },
+      hasExplicitAllowedRoots: base.hasExplicitAllowedRoots,
       authorizeDirectory: base.authorizeDirectory,
       prepareSaveDir: async (requested) => {
         const candidate = requested || defaultSaveDir

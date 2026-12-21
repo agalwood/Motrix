@@ -1,6 +1,7 @@
 import { toast } from '@renderer/components/ui/toast'
 import { useTaskList } from '@renderer/hooks/use-task-list'
 import { openMagnetFileSelection } from '@renderer/lib/open-magnet-file-selection'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import { TaskStatus } from '@shared/types/task'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,6 +40,7 @@ export function usePendingMagnetSelection(
   const taskId = tasks.find(
     (task) =>
       task.status === TaskStatus.MetadataReady &&
+      !mediaSelectionPhase(task) &&
       !handled.has(task.id) &&
       (attempts.current.get(task.id) ?? 0) < 3
   )?.id

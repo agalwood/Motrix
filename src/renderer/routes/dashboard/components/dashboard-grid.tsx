@@ -1347,11 +1347,11 @@ export function DashboardGrid({
       addTile: t('panel.dashboard.configure.addTile', {
         defaultValue: 'Add',
       }),
-      apply: t('panel.dashboard.configure.apply', { defaultValue: 'Apply' }),
-      cancel: t('panel.dashboard.configure.cancel', {
+      apply: t('common.apply', { defaultValue: 'Apply' }),
+      cancel: t('common.cancel', {
         defaultValue: 'Cancel',
       }),
-      reset: t('panel.dashboard.configure.reset', { defaultValue: 'Reset' }),
+      reset: t('common.reset', { defaultValue: 'Reset' }),
       presets: t('panel.dashboard.configure.presets.action', {
         defaultValue: 'Presets',
       }),

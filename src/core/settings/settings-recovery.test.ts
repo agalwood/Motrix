@@ -1,21 +1,14 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { manageTempDirs } from '@test-utils/temp-dir'
+import { describe, expect, it } from 'vitest'
 import { CURRENT_SETTINGS_VERSION } from './migrations'
 import { SettingsManager } from './settings-manager'
 
-const temporary: string[] = []
-
-afterEach(async () => {
-  await Promise.all(
-    temporary.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))
-  )
-})
+const tempDirs = manageTempDirs('motrix-settings-recovery-')
 
 async function fixture() {
-  const dir = await mkdtemp(path.join(tmpdir(), 'motrix-settings-recovery-'))
-  temporary.push(dir)
+  const dir = await tempDirs.create()
   return { dir, file: path.join(dir, 'settings.json') }
 }
 

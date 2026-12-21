@@ -19,10 +19,7 @@ const MIN_QUERY_RANGE_MS = 22 * 60 * 60 * 1000
 const MAX_QUERY_RANGE_MS = 26 * 60 * 60 * 1000
 
 export type TransferCheckpointState =
-  | 'idle'
-  | 'scheduled'
-  | 'flushing'
-  | 'retryScheduled'
+  'idle' | 'scheduled' | 'flushing' | 'retryScheduled'
 
 export interface TransferStatsServiceOptions {
   wallNow?: () => number

@@ -158,7 +158,7 @@ export function PluginsPage() {
                       size="sm"
                       onClick={() => setSearchQuery('')}
                     >
-                      {t('plugins.clearSearch')}
+                      {t('common.clearSearch')}
                     </Button>
                   </div>
                 ) : (

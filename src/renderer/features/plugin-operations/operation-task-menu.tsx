@@ -72,8 +72,14 @@ export function OperationTaskMenuItems({
         }
       >
         <OperationIcon name={item.definition.icon} />
-        {item.definition.title}
-        {item.unavailable && ` · ${t(`pluginOperations.${item.unavailable}`)}`}
+        <span className="min-w-0">
+          {item.definition.title}
+          {item.unavailable && (
+            <span className="block max-w-xs text-xs leading-5 text-muted-foreground">
+              {t(`pluginOperations.${item.unavailable}`)}
+            </span>
+          )}
+        </span>
       </DropdownMenuItem>
     ))
 }

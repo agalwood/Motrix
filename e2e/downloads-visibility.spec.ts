@@ -7,12 +7,14 @@ import {
 } from '@shared/protocol/errors'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
+import { resolveByteUnitSystem } from '@shared/schemas/byte-unit-system'
 import {
   type DownloadTask,
   TaskKind,
   TaskStatus,
   TaskType,
 } from '@shared/types/task'
+import { formatBytes } from '@shared/utils/format-bytes'
 import { makeMediaProgress } from '../src/test-utils/media-progress'
 import { makeDownloadTask } from '../src/test-utils/task'
 import {
@@ -118,13 +120,28 @@ test('media task progress follows segments, then the processing stage, until the
     kind: TaskKind.Hls,
     status: TaskStatus.Downloading,
     progress: 1,
-    totalBytes: 100,
+    totalBytes: 100_000,
     downloadedBytes: 100,
-    mediaProgress: makeMediaProgress(),
+    mediaProgress: makeMediaProgress({
+      download: {
+        progress: 0.001,
+        completedParts: 1,
+        totalParts: 1000,
+        totalBytes: 100_000,
+      },
+    }),
   })
   await publish(electronApp, [task])
   const row = mainWindow.locator('[data-task-id="media-progress"]')
-  await expect(row.getByText('Downloading 0.1%', { exact: true })).toBeVisible()
+  await expect(row.getByText('0.1%', { exact: true })).toBeVisible()
+  await expect(row.getByText('Downloading', { exact: true })).toHaveCount(1)
+  const unitSystem = resolveByteUnitSystem(
+    'system',
+    await mainWindow.evaluate(() => navigator.platform)
+  )
+  await expect(
+    row.getByText(formatBytes(100_000, { unitSystem }), { exact: true })
+  ).toBeVisible()
   await expect(row.getByRole('progressbar')).toHaveAttribute(
     'aria-valuenow',
     '0.1'
@@ -141,7 +158,7 @@ test('media task progress follows segments, then the processing stage, until the
     progress: 1,
     completedParts: 1000,
     totalParts: 1000,
-    totalBytes: null,
+    totalBytes: 100_000,
   }
   task.mediaProgress = makeMediaProgress({
     phase: 'muxing',
@@ -209,7 +226,9 @@ test('media task progress follows segments, then the processing stage, until the
   await expect(
     inspector.getByText('Completed', { exact: true }).first()
   ).toBeVisible()
-  await expect(inspector.getByText('2.00 MB', { exact: true })).toBeVisible()
+  await expect(
+    inspector.getByText(formatBytes(2_000_000, { unitSystem }), { exact: true })
+  ).toBeVisible()
 })
 
 test('media file list shows every segment through virtual scrolling and stays read-only', async ({

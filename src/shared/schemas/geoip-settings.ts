@@ -1,4 +1,3 @@
-import type { GeoIPSettings } from '@shared/types/geoip'
 import { z } from 'zod'
 import { settingsInputObject } from './settings-input'
 
@@ -14,6 +13,9 @@ export const geoIpSettingsSchema = z.object({
   lastUpdatedAt: z.number().int().min(0).catch(0),
   databaseVersion: z.string().max(128).catch(''),
 })
+
+export type GeoIPSource = z.infer<typeof geoIpSettingsSchema.shape.source>
+export type GeoIPSettings = z.infer<typeof geoIpSettingsSchema>
 
 export const DEFAULT_GEOIP_SETTINGS: GeoIPSettings = geoIpSettingsSchema.parse(
   {}

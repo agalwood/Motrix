@@ -19,11 +19,12 @@ The same core powers two ways to run Motrix:
 - **Desktop app:** Runs on macOS, Windows, and Linux
 - **Headless server:** Runs without a desktop environment, either directly on Node.js or in Docker, and includes a web UI for NAS devices and home servers
 
-## Motrix 2.4.5
+## Motrix 2.7.1
 
-Desktop supports local download handoffs with Browser Extension 0.1.25 by default. After a lost acknowledgement, the extension can reconnect and look up the original task.
-Download [v2.4.5 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.4.5)
-and read the [full release notes](./docs/release-notes/2.4.5.md).
+Adds direct filename editing and numbered batch rename previews when creating downloads, fixes the macOS login window preference, and delivers security hardening for plugin FFmpeg sandboxing, HTTP headers, filenames, and bare-Node server path defaults.
+Updates Electron to 45.8.1, `@motrix/mdxp` to 0.10.1, and compatible dependencies.
+Download [v2.7.1 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.7.1)
+and read the [full release notes](./docs/release-notes/2.7.1.md).
 
 Back up your existing Motrix profile and downloads before upgrading. The bundled
 engine upgrades its SQLite database to schema 6 and keeps a pre-upgrade backup;
@@ -128,7 +129,9 @@ Motrix Extension is available from the official browser stores for use with Motr
 - [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/motrix-extension/efcflljngohddnmfmebiamigoikmdfbf)
 - [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/motrix-extension/)
 
-For installation and pairing, see the [browser extension guide](https://motrix.app/manual/browser-extension/). Development builds remain available from the [extension repository](https://github.com/motrixapp/motrix-extension#manual-browser-workflow-development).
+For installation and pairing, see the [browser extension guide](https://motrix.app/manual/browser-extension/). Development builds and source code remain available from the [extension repository](https://github.com/motrixapp/motrix-extension#manual-browser-workflow-development).
+
+The companion browser extension ([motrixapp/motrix-extension](https://github.com/motrixapp/motrix-extension)) includes media sniffing, format listing, and an in-page grab overlay that detects videos playing on a page and sends them to Motrix in one click. Videos resolved from a pasted link or from the extension can be extracted with yt-dlp; see [yt-dlp media downloads](docs/ytdlp-media-downloads.md) for setup.
 
 ##  📦  Installation
 
@@ -177,14 +180,14 @@ You can also install it from Settings → Integration → Command-line tools in 
 ### Headless server with Docker
 
 Tagged releases publish a multi-architecture Server image to Docker Hub and
-GHCR. Stable releases also update `2.3`, `2`, `stable`, and `latest` after runtime
+GHCR. Stable releases also update `2.7`, `2`, `stable`, and `latest` after runtime
 verification; beta releases publish only their immutable version tag. The
 included `compose.yaml` keeps Server state separate from downloaded resources:
 
 ```bash
 mkdir -p motrix-data downloads
 sudo chown 1000:1000 motrix-data downloads
-export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.4.5'
+export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.7.1'
 export MOTRIX_PUBLIC_URL='http://nas.example.lan:8080'
 docker compose pull server
 docker compose up -d --wait
@@ -216,7 +219,11 @@ never enable it on the Internet or an untrusted LAN. Internet access requires a
 TLS reverse proxy and firewall rules around the origin ports. See the
 [Docker Server deployment guide](./docs/docker-server.md) for ownership setup,
 Docker Hub/GHCR image and tag selection, DSM 7 and fnOS installation, ports,
-diagnostics, and backup/upgrade instructions.
+diagnostics, and backup/upgrade instructions. When running the headless Server
+directly on Node.js (`pnpm start:server`), leaving `MOTRIX_ALLOWED_SAVE_DIRS`
+unset confines downloads and server directory access to `MOTRIX_DEFAULT_SAVE_DIR`
+(or the configured default save directory); set `MOTRIX_ALLOWED_SAVE_DIRS` to a
+path-delimiter-separated list of absolute directories to authorize additional roots.
 
 See [taiji engine and migration](./docs/taiji-engine.md) for the source build and automatic upgrade behavior.
 

@@ -95,6 +95,18 @@ describe('registerEngineFailureSubscriber', () => {
       bodyKey: 'panel.dashboard.engine.diagnostics.reason.spawn_failed',
       createdAt: payload.occurredAt,
     })
+    eventBus.emit(
+      Events.EngineFailureOccurred,
+      makePayload({
+        reason: EngineFailureReason.BinaryUnavailable,
+        probeCode: 'ENOENT',
+        technicalMessage: 'Private local binary path',
+      })
+    )
+    expect(notify.mock.lastCall?.[0]).toMatchObject({
+      bodyKey: 'notification.engineFailure.probeFailed',
+      bodyParams: { code: 'ENOENT' },
+    })
   })
 
   it('discards a transient unexpected-exit incident after automatic recovery', () => {

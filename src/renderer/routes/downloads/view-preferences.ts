@@ -77,12 +77,7 @@ function readPreferences() {
 }
 
 export type InspectorTab =
-  | 'overview'
-  | 'files'
-  | 'pieces'
-  | 'peers'
-  | 'trackers'
-  | 'activity'
+  'overview' | 'files' | 'pieces' | 'peers' | 'trackers' | 'activity'
 
 interface DownloadsViewState {
   inspectorTab: InspectorTab

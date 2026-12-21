@@ -11,7 +11,6 @@
     "logoutConfirm": "Deconectează-te",
     "logoutDescription": "Această acțiune deconectează și celelalte file care folosesc aceeași sesiune de browser. Descărcările continuă pe server. Datele nesalvate din acele file vor fi pierdute.",
     "logoutTitle": "Te deconectezi de la acest server?",
-    "retry": "Încearcă din nou",
     "serverUnavailable": "Serverul nu este disponibil. Sesiunea ta nu a fost deconectată.",
     "signOut": "Deconectează-te…"
   },
@@ -38,7 +37,6 @@
     }
   },
   "chrome": {
-    "close": "Închide",
     "maximize": "Maximizează",
     "minimize": "Minimizează",
     "newTask": "Sarcină nouă",
@@ -52,7 +50,6 @@
     "cancel": "Anulează",
     "clearSearch": "Șterge căutarea",
     "close": "Închide",
-    "collapse": "Restrânge",
     "confirm": "Confirmă",
     "download": "Descarcă",
     "error": "Eroare",
@@ -63,10 +60,7 @@
     "reset": "Resetează",
     "retry": "Încearcă din nou",
     "save": "Salvează",
-    "showPassword": "Arată parola",
-    "status": {
-      "finalizing": "Se finalizează…"
-    }
+    "showPassword": "Arată parola"
   },
   "directoryPicker": {
     "back": "Înapoi",
@@ -112,7 +106,6 @@
     },
     "refresh": "Reîmprospătează",
     "refreshAfterCreateFailed": "Dosarul a fost creat, dar lista nu a putut fi reîmprospătată.",
-    "retry": "Încearcă din nou",
     "selectFolder": "Selectează dosarul",
     "selectedPath": "Dosar selectat",
     "showHidden": "Arată dosarele ascunse",
@@ -186,15 +179,15 @@
     "recent": "Dosare recente",
     "removeFavorite": "Elimină din favorite",
     "removeRecent": "Elimină dosarul din lista de recente",
-    "retry": "Încearcă din nou",
     "sectionDescription": "Păstrează la îndemână dosarele folosite frecvent.",
     "title": "Gestionează dosarele"
   },
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Există deja prea multe fișiere cu acest nume (>9999).",
-        "torrentMetaFailed": "Metadatele torrentului nu au putut fi salvate."
+        "mediaTaskProxyUnsupported": "Sarcinile video acceptă proxy HTTP fără autentificare. Verifică adresa proxy și lista de excepții.",
+        "mediaExtractionDisabled": "Pentru a descărca acest videoclip, activează yt-dlp în Setări → Integrare, salvează modificările și trimite din nou linkul.",
+        "mediaExtractionFailed": "yt-dlp nu a putut extrage un flux descărcabil ({{reason}}). Verificați setările yt-dlp și încercați din nou."
       }
     }
   },
@@ -248,7 +241,6 @@
       "title": "Sarcină"
     },
     "window": {
-      "close": "Închide",
       "front": "Adu toate ferestrele în față",
       "minimize": "Minimizează",
       "reload": "Reîncarcă",
@@ -258,7 +250,6 @@
     }
   },
   "nav": {
-    "completed": "Finalizate",
     "dashboard": "Panou de control",
     "downloads": "Descărcări",
     "notifications": "Notificări",
@@ -295,6 +286,7 @@
       "title": "A fost detectată o versiune aria2 care nu aparține Motrix"
     },
     "engineFailure": {
+      "probeFailed": "Nu s-a putut verifica versiunea taiji ({{code}}).",
       "title": "Motorul de descărcare a eșuat"
     },
     "engineRestartRequired": {
@@ -319,13 +311,8 @@
         "responsibility": "Ești responsabil"
       },
       "language": "Limbă",
-      "languages": {
-        "chinese": "简体中文",
-        "english": "English"
-      },
       "localConsent": "Alegerea ta va fi salvată pe acest dispozitiv.",
       "quit": "Ieși",
-      "retry": "Încearcă din nou",
       "saveFailed": "Acordul tău nu a putut fi salvat. Verifică spațiul de pe disc și încearcă din nou.",
       "summary": "Citește următoarele informații înainte de a continua.",
       "title": "Notă privind utilizarea"
@@ -421,10 +408,6 @@
     "openDsm": "Open DSM to sign in"
   },
   "panel": {
-    "completed": {
-      "desc": "Sarcini de descărcare finalizate",
-      "title": "Finalizate"
-    },
     "connection": {
       "originMismatch": "Adresa de acces nu corespunde",
       "polling": "Actualizări periodice",
@@ -455,7 +438,6 @@
           "completedOnDate": "Finalizate la {{date}}: {{count}}",
           "coverage": "Înregistrarea poate fi incompletă începând cu {{time}}",
           "coverageShort": "Datele pot fi incomplete",
-          "noData": "Nu există date de activitate",
           "noDataOnDate": "Nu există date de activitate pentru {{date}}",
           "partial": "Înregistrarea a început la {{time}}",
           "partialShort": "Zi parțială",
@@ -480,13 +462,11 @@
         "action": "Configurează",
         "addTile": "Adaugă",
         "addTitle": "Adaugă un card",
-        "apply": "Aplică",
         "availabilityHints": {
           "bounds": "Mută mai întâi cardul spre interior.",
           "space": "Micșorează sau elimină alt card.",
           "unsupported": "Alege o dimensiune acceptată."
         },
-        "cancel": "Anulează",
         "currentSize": "Dimensiune curentă: {{width}} × {{height}}",
         "drag": "Trage cardul",
         "expandHint": "Mărește fereastra pentru a configura aranjamentul panoului de control.",
@@ -509,7 +489,6 @@
           "undo": "Anulează ultima configurație prestabilită"
         },
         "removeTile": "Elimină cardul",
-        "reset": "Resetează",
         "resizeTile": "Redimensionează cardul",
         "saveFailed": "Aranjamentul nu a putut fi salvat. Încearcă din nou.",
         "size": "{{width}} × {{height}}",
@@ -657,7 +636,6 @@
           },
           "versionUnknown": "Versiune indisponibilă"
         },
-        "features": "Funcționalități",
         "listenPort": "Port de ascultare",
         "name": "taiji",
         "rpcPort": "Port RPC",
@@ -670,29 +648,15 @@
           "starting": "Se pornește…",
           "stopped": "Oprit"
         },
-        "title": "Motor",
-        "version": "Versiune"
+        "title": "Motor"
       },
       "errors": {
-        "retry": "Încearcă din nou",
         "tileFailed": "{{tile}}: afișarea a eșuat"
       },
       "nat": {
         "actions": {
-          "diagnose": "Rulează diagnosticarea",
-          "disable": "Dezactivează NAT",
           "enable": "Activează NAT",
-          "group": "Comenzi NAT",
-          "remap": "Forțează refacerea redirecționării",
-          "settings": "Setări NAT",
-          "short": {
-            "diagnose": "Diagnostichează",
-            "disable": "Dezactivează",
-            "enable": "Activează",
-            "help": "Ajutor",
-            "remap": "Refă redirecționarea"
-          },
-          "troubleshoot": "Ghid de depanare NAT"
+          "group": "Comenzi NAT"
         },
         "caption": {
           "failed": "Redirecționarea automată nu este disponibilă.",
@@ -751,19 +715,14 @@
         "none": "—",
         "portMapping": "Intern {{internal}} către extern {{external}}",
         "rateLimited": "Prea frecvent — încearcă din nou peste puțin timp",
-        "retrying": "Se reîncearcă {{attempt}}/{{max}}",
         "state": {
-          "active": "Activ",
-          "failed": "Eșuat",
-          "off": "Dezactivat",
-          "settingUp": "Se inițializează"
+          "off": "Dezactivat"
         },
         "title": "NAT",
         "type": "Tip"
       },
       "speed": {
         "down": "DESCĂRCARE",
-        "offline": "offline",
         "peak": "Vârf {{value}}",
         "up": "ÎNCĂRCARE"
       },
@@ -779,7 +738,6 @@
           "videoApp": "Aplicație video"
         },
         "settings": "Setări pentru limitele de viteză",
-        "smart": "Automat",
         "title": "Limită de viteză",
         "tooltip": {
           "auto": "Ajustează automat viteza în funcție de program și lățimea de bandă",
@@ -790,8 +748,7 @@
           "auto": "Mod automat",
           "off": "Mod standard",
           "on": "Mod de viteză redusă"
-        },
-        "unlimited": "Nelimitat"
+        }
       },
       "speedUp": {
         "title": "Viteză de încărcare"
@@ -803,30 +760,13 @@
           "recent": "Încă nu s-a finalizat nimic"
         },
         "loading": "Se încarcă sarcinile",
-        "metric": {
-          "fetching": "Se preia",
-          "finalizing": "Se finalizează",
-          "paused": "Pe pauză",
-          "queued": "În coadă",
-          "ready": "Pregătit"
-        },
         "more": "Încă {{count}}",
         "newTask": "Sarcină nouă",
         "offline": "Motor offline",
         "progressLabel": "Progres pentru {{name}}",
-        "retry": "Încearcă din nou",
         "secondary": {
-          "chooseFiles": "Se așteaptă selectarea fișierelor",
-          "completed": "Finalizat {{time}}",
-          "eta": "Timp rămas {{time}}",
-          "failed": "Eșuat: {{reason}}",
-          "finalizing": "Se finalizează descărcarea",
-          "metadata": "Se preiau metadatele",
           "offline": "Offline (ultimul progres cunoscut)",
-          "ratio": "Raport {{ratio}}",
-          "saved": "{{percent}}% salvat",
-          "technicalDetail": "Detaliu tehnic: {{detail}}",
-          "waiting": "Se așteaptă pornirea"
+          "technicalDetail": "Detaliu tehnic: {{detail}}"
         },
         "title": "Sarcini",
         "unavailable": "Sarcinile nu sunt disponibile",
@@ -847,7 +787,6 @@
         "loading": "Se încarcă datele de transfer",
         "outOfDate": "Datele pot fi învechite",
         "rangeLabel": "Perioada transferului",
-        "retry": "Încearcă din nou",
         "scope": {
           "allTime": "Toată perioada",
           "today": "Astăzi"
@@ -864,7 +803,6 @@
     "downloads": {
       "action": {
         "batchPartial": "Reușite: {{ok}}, eșuate: {{failed}}",
-        "cancel": "Anulează",
         "chooseFiles": "Alege fișierele…",
         "copied": "Copiat în clipboard",
         "copyError": "Copiază informațiile erorii",
@@ -909,7 +847,6 @@
         "reseedTooltipBatch": "Distribuie din nou: {{n}} din selecția totală de {{total}}",
         "resume": "Reia",
         "resumeTooltipBatch": "Reia: {{n}} din selecția totală de {{total}}",
-        "retry": "Încearcă din nou",
         "retryTooltipBatch": "Reîncearcă: {{n}} din selecția totală de {{total}}",
         "retryWithDialog": "Încearcă din nou cu opțiuni… (Alt+clic)",
         "selectFiles": "Selectează fișierele",
@@ -931,7 +868,10 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "Deschideți Motrix de pe desktopul fnOS sau din aplicația mobilă pentru a folosi această acțiune asupra fișierului."
+        "fnosHostRequired": "Deschideți Motrix de pe desktopul fnOS sau din aplicația mobilă pentru a folosi această acțiune asupra fișierului.",
+        "checkFileStatus": "Verifică starea fișierului",
+        "checkAllFiles": "Verifică toate fișierele finalizate",
+        "cancelFileCheck": "Anulează verificarea fișierelor"
       },
       "column": {
         "connections": "Conexiuni",
@@ -950,7 +890,6 @@
         "up": "Încărcare"
       },
       "empty": {
-        "clearSearch": "Șterge căutarea",
         "motion": {
           "breathing": "Lumină pulsatorie",
           "description": "Previzualizare pentru dezvoltare",
@@ -1016,7 +955,6 @@
             "lifetime": "Întreaga durată",
             "session": "Ultimele 60 s"
           },
-          "retry": "Încearcă din nou",
           "stale": {
             "message": "Datele pot fi învechite. Ultima actualizare: {{time}}.",
             "short": "Date învechite."
@@ -1031,40 +969,9 @@
             "title": "Rezumat curent"
           },
           "timeline": {
-            "cluster_few": "+{{count}} evenimente",
-            "cluster_one": "+{{count}} eveniment",
-            "cluster_other": "+{{count}} de evenimente",
-            "current": "Acum {{status}}",
-            "destination": "{{event}} {{status}}",
-            "detailTitle": "Detalii pentru {{label}}",
-            "event": {
-              "added": "Adăugat",
-              "completed": "Finalizat",
-              "failed": "Eșuat",
-              "observed_state": "Stare recuperată",
-              "paused": "Pus pe pauză",
-              "resumed": "Reluat",
-              "stage_changed": "Etapă schimbată",
-              "started": "Pornit"
-            },
-            "next": "Arată evenimentele următoare din cronologie",
-            "previous": "Arată evenimentele anterioare din cronologie",
-            "repeated": "{{label}} ×{{count}}",
             "status": {
-              "completed": "Finalizat",
-              "downloading": "Se descarcă",
-              "error": "Eșuat",
-              "fetching_metadata": "Se preiau metadatele",
-              "finalizing": "Se finalizează",
-              "metadata_ready": "Metadate pregătite",
-              "paused": "Pe pauză",
-              "queued": "În coadă",
-              "removed": "Eliminat",
-              "seeding": "Se distribuie"
+              "paused": "Pe pauză"
             },
-            "timeRange": "{{start}}–{{end}}",
-            "title": "Istoricul sarcinii",
-            "truncatedAt": "Prima trunchiere: {{time}}",
             "truncated_few": "{{count}} evenimente omise din istoricul anterior",
             "truncated_one": "{{count}} eveniment omis din istoricul anterior",
             "truncated_other": "{{count}} de evenimente omise din istoricul anterior"
@@ -1131,19 +1038,12 @@
         "pieces": {
           "empty": "Nu există date despre fragmente",
           "legend": {
-            "active": "Se descarcă",
             "done": "Finalizat",
-            "endgame": "Fază finală",
             "pending": "În așteptare"
           },
           "mapLabel": "Harta fragmentelor descărcării",
           "pieceLength": "Dimensiunea fragmentului",
           "totalPieces": "Număr total de fragmente"
-        },
-        "placeholder": {
-          "files": "Lista fișierelor.",
-          "peers": "Lista partenerilor.",
-          "trackers": "Lista trackerelor."
         },
         "tab": {
           "activity": "Activitate",
@@ -1155,16 +1055,11 @@
         },
         "trackers": {
           "action": {
-            "cancel": "Anulează",
             "delete": "Șterge trackerul",
             "edit": "Editează",
-            "save": "Salvează",
             "sync": "Sincronizează"
           },
           "deleteFailed": "Trackerul nu a putut fi eliminat: {{reason}}",
-          "driftSuffix_few": "Lipsesc din lista globală: {{count}}",
-          "driftSuffix_one": "{{count}} lipsește din lista globală",
-          "driftSuffix_other": "Lipsesc din lista globală: {{count}}",
           "editHint": "Aceste trackere înlocuiesc lista bt-tracker folosită de sarcină. Intrările announce-list din fișierul .torrent nu sunt afectate.",
           "editPlaceholder": "Un URL de tracker pe linie. Doar http(s)/udp/ws(s).",
           "empty": "Niciun tracker",
@@ -1207,15 +1102,12 @@
         "preparing": "Se pregătește",
         "processingTasks": "Se procesează",
         "renaming": "Se salvează",
-        "stage": "Etapă"
+        "stage": "Etapă",
+        "preview": "Previzualizare"
       },
       "search": {
         "activeQuery": "Căutare: {{query}}",
         "activeTypeFilters": "Filtru de tip: {{types}}",
-        "clear": "Șterge",
-        "clearQuery": "Șterge căutarea",
-        "empty": "Nicio sarcină corespunzătoare",
-        "emptyHint": "Încearcă să elimini filtrul de tip sau folosește alt cuvânt-cheie",
         "filters": "Filtre",
         "placeholder": "Caută descărcări",
         "resetFilters": "Resetează filtrele",
@@ -1251,7 +1143,6 @@
         "natDisable": "Dezactivează redirecționarea NAT",
         "natHelp": "Ghid de rețea",
         "natMapping": "Redirecționare NAT",
-        "natRetry": "Încearcă din nou",
         "natRetrying": "Reîncercări automate ({{attempt}}/{{max}})",
         "natSettingUp": "Redirecționare NAT",
         "natSettings": "Setări de rețea",
@@ -1261,6 +1152,7 @@
       },
       "status": {
         "completed": "Finalizat",
+        "outputMissing": "Fișier lipsă",
         "downloading": "Se descarcă",
         "error": "Eroare",
         "fetchingMetadata": "Se preia",
@@ -1282,7 +1174,6 @@
         "relativeDateTime": "{{date}}, {{time}}"
       },
       "title": "Descărcări",
-      "titleCount": "Afișate: {{shown}} · Total: {{total}}",
       "type": {
         "bt": "BitTorrent",
         "ftp": "FTP",
@@ -1316,10 +1207,26 @@
         "failed": "Nu s-a putut pregăti sau solicita oprirea. Oprirea nu a fost forțată.",
         "preparing": "Se pregătește oprirea…",
         "requested": "Oprire solicitată"
+      },
+      "fileCheck": {
+        "singleExists": "Fișierul există",
+        "singleMissingTitle": "Fișier negăsit",
+        "missingDescription": "Fișierul a fost mutat sau șters.",
+        "singleUnavailable": "Nu s-a putut verifica starea fișierului",
+        "revealMissingDescription": "Fișierul a fost mutat sau șters. În schimb a fost deschis folderul.",
+        "progressTitle": "Se verifică fișierele…",
+        "progressCount": "{{checked}} / {{total}} verificate",
+        "progressWithMissing": "{{checked}} / {{total}} verificate · {{missing}} lipsă",
+        "doneTitle": "Verificarea fișierelor s-a încheiat",
+        "doneAllPresent": "{{total}} fișiere verificate. Toate fișierele sunt prezente.",
+        "doneWithMissing": "{{total}} fișiere verificate. {{missing}} lipsă.",
+        "doneWithUnavailable": "{{total}} fișiere verificate. {{unavailable}} nu au putut fi verificate.",
+        "canceledTitle": "Verificarea fișierelor a fost anulată",
+        "canceledSummary": "{{checked}} / {{total}} fișiere verificate.",
+        "canceledWithMissing": "{{checked}} / {{total}} fișiere verificate. {{missing}} lipsă."
       }
     },
     "trackers": {
-      "desc": "Gestionează starea trackerelor și abonamentele",
       "searchPlaceholder": "Filtrează după URL…",
       "syncNow": "Sincronizează acum",
       "tab": {
@@ -1351,8 +1258,6 @@
   "plugins": {
     "card": {
       "advancedDetails": "Detalii avansate",
-      "commandsInvoked": "Comenzi apelate: {{count}}",
-      "commandsServing": "Comenzi oferite: {{count}}",
       "plain": {
         "off": "Acest modul este dezactivat.",
         "optional": "Acest modul funcționează fără acces suplimentar. Poți acorda mai mult acces ulterior.",
@@ -1369,11 +1274,9 @@
         "viewIssue": "Vezi problema"
       }
     },
-    "clearSearch": "Șterge căutarea",
     "consent": {
       "broadAccess": {
         "body": "Acest modul poate citi și modifica descărcări de la orice URL. Instalează-l doar dacă ai încredere în sursă.",
-        "tag": "Extins",
         "title": "Acces extins la site-uri"
       },
       "calleeMissing": "Neinstalat",
@@ -1400,7 +1303,6 @@
       "upgradeTitle": "Actualizezi {{name}} la {{version}}?"
     },
     "detail": {
-      "about": "Despre",
       "access": "Acces",
       "accessBroad": "Poate citi orice site",
       "accessGranted": "Ce poate face deja acest modul",
@@ -1409,14 +1311,11 @@
       "accessHosts_other": "Poate citi {{count}} de site-uri",
       "accessNone": "Doar propriile setări",
       "accessOptional": "Acces opțional",
-      "advanced": "Avansat",
       "attentionGeneric": "Consultă jurnalele pentru detalii.",
       "attentionTitle": "Acest modul a raportat o problemă",
       "runtimeStartFailed": "Mediul de execuție al extensiei nu a putut porni",
       "runtimeFailed": "Mediul de execuție al extensiei s-a oprit neașteptat",
       "author": "Autor",
-      "back": "Toate modulele",
-      "disabled": "Dezactivat",
       "enabled": "Activat",
       "healthIssues_few": "{{count}} probleme raportate în ultima zi",
       "healthIssues_one": "{{count}} problemă raportată în ultima zi",
@@ -1438,8 +1337,6 @@
         "purpose": "Scop"
       },
       "overview": "Prezentare generală",
-      "removeDesc": "Eliminarea acestui modul șterge și datele sale stocate în Motrix.",
-      "removeTitle": "Elimină modulul",
       "settings": "Setări",
       "uninstall": "Dezinstalează",
       "uninstallConfirm": "Dezinstalezi acest modul? Datele sale vor fi eliminate.",
@@ -1564,7 +1461,6 @@
       "intro": "Examinează apelurile reușite între module din ultimele 24 de ore.",
       "title": "Diagnosticare"
     },
-    "empty": "Încă nu există module instalate.",
     "errors_few": "{{count}} erori",
     "errors_one": "{{count}} eroare",
     "errors_other": "{{count}} de erori",
@@ -1591,24 +1487,17 @@
         "localSupported": "Fișierele .moext locale sunt acceptate",
         "ok": "Detectat ca {{type}}"
       },
-      "dragDisabledHint": "Tragerea și plasarea nu sunt acceptate în acest mediu. Folosește o adresă GitHub sau un URL.",
       "dropHint": "Trage un fișier .moext aici pentru a verifica modulul",
-      "github": "GitHub",
-      "github.spec": "Depozit GitHub (owner/repo[@tag])",
       "install": "Instalează modulul",
       "lead": "Lipește adresa unui modul, alege un fișier .moext sau trage un fișier în câmpul de introducere.",
       "reviewLead": "Verifică permisiunile extensiei înainte de instalare.",
       "preparing": "Se pregătește…",
       "local": "Fișier local",
-      "local.pick": "Alege un fișier .moext",
       "localPrepareFailed": "Acest fișier de modul nu a putut fi pregătit: {{detail}}",
       "localUnavailable": "Instalarea din fișier local nu este disponibilă pe această gazdă.",
       "pickLocal": "Alege un fișier .moext local",
       "placeholder": "Lipește o adresă GitHub, un URL sau alege un fișier .moext local",
       "title": "Adaugă modul",
-      "url": "URL",
-      "url.spec": "URL pachet (.moext)",
-      "warning": "Înainte de instalare: continuă doar dacă ai încredere în autor și te aștepți ca modulul să folosească accesul indicat mai sus.",
       "officialVerified": "Semnătura oficială Motrix a fost verificată",
       "officialSignatureInvalid": "Semnătura oficială a extensiei nu a putut fi verificată. Reîmprospătați catalogul.",
       "officialBuiltinOnly": "Această versiune necesită privilegii de extensie integrată. Instalați o versiune mai nouă care acceptă instalarea opțională.",
@@ -1618,7 +1507,6 @@
       "optionalHint": "Dezactivate implicit; activați la nevoie",
       "optionalLater": "Puteți schimba permisiunile opționale în setările extensiei după instalare."
     },
-    "lead": "Adaugă funcții mici în Motrix. Păstrează active modulele în care ai încredere și dezactivează-le pe celelalte.",
     "logs": {
       "clear": "Șterge",
       "clearFailed": "Jurnalele nu au putut fi șterse. Încearcă din nou.",
@@ -1639,7 +1527,6 @@
         "trace": "Urmărire",
         "warn": "Avertisment"
       },
-      "output": "Ieșire în timp real",
       "verbose": "Mod detaliat",
       "verboseWarning": "Înregistrează URL-uri și antete complete timp de 1 oră. Folosește cu grijă."
     },
@@ -1722,9 +1609,7 @@
       }
     },
     "permissions": {
-      "denied": "Refuzat",
-      "empty": "Acest modul nu solicită permisiuni.",
-      "granted": "Acordat"
+      "empty": "Acest modul nu solicită permisiuni."
     },
     "registry": {
       "actionFailed": "Acțiunea nu a putut fi finalizată.",
@@ -1804,23 +1689,18 @@
     "about": {
       "appIconAlt": "Pictograma aplicației Motrix",
       "details": {
-        "author": "Autor",
         "createdBy": "Creat de",
         "license": "Licență",
         "licenseValue": "Licență {{license}}"
       },
       "resources": {
         "acknowledgments": "Mulțumiri",
-        "acknowledgmentsDescription": "Vezi contributorii proiectului pe motrix.app",
         "changelog": "Jurnal de modificări",
         "manual": "Manual",
-        "manualDescription": "Citește manualul de utilizare",
         "plugins": "Module",
         "repository": "Depozit de cod sursă",
-        "repositoryDescription": "Răsfoiește codul pe GitHub",
         "title": "Resurse",
-        "website": "Site oficial",
-        "websiteDescription": "Vizitează motrix.app"
+        "website": "Site oficial"
       },
       "tagline": "Înainte ca tot conținutul să dispară, păstrează ceea ce contează cu adevărat și fă loc frumuseții în colecția ta.",
       "update": {
@@ -1844,7 +1724,6 @@
         "checking": "Se verifică…",
         "checkingDescription": "Se contactează serviciul de actualizare Motrix…",
         "checkingTitle": "Se caută actualizări…",
-        "currentVersion": "Versiunea curentă {{version}}",
         "download": "Descarcă actualizarea",
         "downloaded": "Motrix {{version}} este pregătit pentru instalare.",
         "downloadedTitle": "Actualizare pregătită pentru instalare",
@@ -1857,7 +1736,6 @@
         "idle": "Este instalată versiunea {{version}}. Verifică acum sau lasă Motrix să verifice la deschidere.",
         "idleTitle": "Menține Motrix la zi",
         "restart": "Repornește și instalează",
-        "retry": "Încearcă din nou",
         "title": "Actualizările aplicației",
         "unsupported": "Această versiune nu se poate actualiza automat. Descarcă cea mai nouă versiune de pe site-ul oficial.",
         "managedTitle": "Actualizări din sursa de instalare",
@@ -1877,20 +1755,6 @@
     "advanced": {
       "description": "RPC, progres și recuperare",
       "persistence": {
-        "dbPath": "Fișier cu date de recuperare",
-        "dbPathDesc": "Lasă gol pentru a folosi locația implicită.",
-        "dbPathPlaceholder": "Locație implicită",
-        "enable": "Salvează datele de recuperare",
-        "enableDesc": "Păstrează datele folosite pentru reluarea descărcărilor după repornire.",
-        "historyCount": "Înregistrări de păstrat",
-        "historyCountHint": "Înregistrările de recuperare mai vechi sunt eliminate.",
-        "historyCountPositive": "Introdu un număr mai mare decât 0.",
-        "historyKeepAll": "Toate înregistrările",
-        "historyKeepRecent": "Cele mai recente înregistrări…",
-        "historyLimit": "Înregistrări de recuperare pentru sarcini finalizate",
-        "historyLimitDesc": "Lista de descărcări și fișierele descărcate nu sunt afectate.",
-        "historySessionOnly": "Nu păstra",
-        "title": "Progres și recuperare",
         "managedByTaiji": "taiji automatically saves tasks and progress in its own database. Completed task history remains in Motrix."
       },
       "rpc": {
@@ -1921,8 +1785,6 @@
       "followSystem": "Urmează sistemul",
       "language": "Limbă",
       "languageAndDisplay": "Limbă și afișare",
-      "lightweightMode": "Mod de economisire a memoriei",
-      "lightweightModeDesc": "Economisește memorie când fereastra este închisă. Descărcările continuă, dar redeschiderea durează mai mult și șterge datele nesalvate.",
       "liquidGlassEffect": "Liquid Glass",
       "liquidGlassEffectDesc": "Aplică un efect de sticlă translucidă barei de instrumente pentru descărcări.",
       "liquidGlassEffectMacDesc": "Se aplică și ferestrei pe macOS 26 sau mai nou. Fereastra se redeschide la modificare.",
@@ -1934,7 +1796,6 @@
       "hardwareAccelerationRecoveryTitle": "Accelerarea hardware a fost dezactivată",
       "hardwareAccelerationRecoveryBody": "Motrix a dezactivat accelerarea hardware după erori repetate de afișare. O poți reactiva în Setări → Aspect, apoi poți reporni Motrix.",
       "runMode": "Arată aplicația în",
-      "runModeHideTray": "Doar Dock",
       "runModeLaunch": "La deschiderea Motrix",
       "runModeLinuxDesc": "Disponibilitatea și comportamentul zonei de notificare depind de mediul desktop.",
       "runModeStandard": "Dock și bara de meniu",
@@ -1954,7 +1815,6 @@
         "pink": "Roz",
         "violet": "Violet"
       },
-      "systemTray": "Zona de notificare",
       "theme": "Temă",
       "themeAndEffects": "Temă și efecte",
       "themeAuto": "Sistem",
@@ -1994,9 +1854,6 @@
         "source.maxmind": "MaxMind (oficial)",
         "source.p3terx": "P3TERX (oglindă comunitară)",
         "sourceDesc": "Alege sursa pentru descărcarea datelor de localizare.",
-        "status.downloading": "Se descarcă…",
-        "status.error": "Actualizarea a eșuat",
-        "status.loaded": "Pregătit",
         "status.notDownloaded": "Datele de localizare nu sunt descărcate",
         "title": "Locațiile partenerilor",
         "updateFailed": "Datele de localizare nu au putut fi actualizate. Încearcă din nou.",
@@ -2006,10 +1863,7 @@
       "listen": {
         "dhtEnabled": "Activează DHT",
         "dhtEnabledDesc": "Găsește parteneri fără a depinde de un tracker.",
-        "dhtListenPort": "Port de ascultare DHT",
-        "dhtListenPortDesc": "Găsește parteneri prin DHT pe acest port.",
         "listenPort": "Port de ascultare BT",
-        "listenPortDesc": "Acceptă conexiunile de intrare ale partenerilor pe acest port.",
         "title": "Conexiuni de intrare",
         "sharedPortDesc": "taiji uses this port for peer connections and DHT."
       },
@@ -2023,7 +1877,6 @@
         "magnetFileSelectionAutoDownload": "Descarcă tot dacă nu este făcută o selecție",
         "magnetFileSelectionAutoDownloadDesc": "Pornește după timpul de mai jos, chiar dacă închizi fereastra aplicației sau browserul.",
         "magnetFileSelectionDesc": "Arată selecția fișierelor după încărcarea unui link magnet.",
-        "magnetFileSelectionTimeoutInvalid": "Introdu un număr întreg de secunde între {{min}} și {{max}}.",
         "magnetFileSelectionTimeoutSeconds": "Timp pentru alegerea fișierelor (s)",
         "magnetFileSelectionTimeoutSecondsDesc": "Începe când lista fișierelor este pregătită. Modificările se aplică și sarcinilor aflate deja în așteptare.",
         "title": "Parteneri"
@@ -2073,11 +1926,11 @@
         "title": "BitTorrent"
       },
       "downloads": {
-        "desc": "Descărcări simultane, limite de lățime de bandă, fiabilitatea rețelei",
+        "desc": "Dosar implicit, viteză și conexiuni",
         "title": "Descărcări"
       },
       "general": {
-        "desc": "Pornire, dosar de salvare implicit, integrare cu sistemul",
+        "desc": "Pornire, ieșire și notificări",
         "title": "General"
       },
       "integration": {
@@ -2094,17 +1947,12 @@
       }
     },
     "common": {
-      "add": "Adaugă",
       "browse": "Răsfoiește…",
       "changeDirectory": "Schimbă dosarul",
       "directoryEmpty": "(niciun dosar selectat)",
       "generate": "Generează",
       "hideSecret": "Ascunde secretul",
-      "noChange": "Nu există modificări de salvat",
       "openHelp": "Deschide ajutorul",
-      "preset": "Alegere rapidă:",
-      "remove": "Elimină",
-      "setAsDefault": "Setează ca implicit",
       "showSecret": "Arată secretul"
     },
     "connection": {
@@ -2113,20 +1961,11 @@
       "originMismatchBody": "Actualizările în timp real nu sunt disponibile. Folosește adresa de server configurată sau cere administratorului să o corecteze.",
       "originMismatchTitle": "Adresa de acces a serverului nu corespunde."
     },
-    "desc": "Configurează Motrix",
     "downloads": {
       "autofillFromClipboard": "Completează automat linkurile din clipboard",
       "defaultDownloadFolder": "Dosar de descărcare implicit",
       "description": "Fișiere, viteză de descărcare și conexiuni",
       "disk": {
-        "diskCache": "Cache pe disc ({{unit}})",
-        "diskCacheDesc": "Memorie folosită pentru stocarea temporară a fișierelor înainte de scrierea pe disc.",
-        "fileAllocation": "Rezervă spațiu pe disc",
-        "fileAllocationDesc": "Rezervă spațiu înainte de descărcarea unui fișier.",
-        "fileAllocationFalloc": "Alocare de către sistem",
-        "fileAllocationNone": "Nu rezerva",
-        "fileAllocationPrealloc": "Prealocă",
-        "fileAllocationTrunc": "Setează dimensiunea fișierului",
         "fileDeletionMode": "La ștergerea fișierelor unei sarcini",
         "fileDeletionPermanent": "Șterge definitiv",
         "fileDeletionPermanentDesc": "Fișierele șterse nu pot fi recuperate din coș.",
@@ -2144,8 +1983,7 @@
       "fillInLinksWhenOpeningNewTask": "Lipește linkurile copiate la deschiderea unei sarcini noi.",
       "magnet": {
         "magnetResolveTimeout": "Timp-limită pentru încărcarea magnetului (s)",
-        "magnetResolveTimeoutDesc": "Cât timp se așteaptă lista fișierelor.",
-        "title": "Magnet"
+        "magnetResolveTimeoutDesc": "Cât timp se așteaptă lista fișierelor."
       },
       "newTasks": "Sarcini noi",
       "performance": {
@@ -2156,7 +1994,6 @@
         "maxConnectionPerServer": "Limită simultană per server",
         "maxConnectionPerServerDesc": "Limită de cereri simultane per fișier și server; HTTP/2 utilizează fluxuri simultane.",
         "metrics": {
-          "cache": "Cache pe disc",
           "connections": "Conexiuni maxime",
           "minimum": "Segment minim",
           "perServer": "Limită per server"
@@ -2194,8 +2031,6 @@
       "reliability": {
         "connectTimeout": "Timp-limită de conectare (s)",
         "connectTimeoutDesc": "Cât timp se așteaptă stabilirea conexiunii.",
-        "lowestSpeedLimit": "Viteza minimă a conexiunii ({{unit}})",
-        "lowestSpeedLimitDesc": "Deconectează sub această viteză. 0 = dezactivat.",
         "maxTries": "Număr maxim de încercări",
         "maxTriesDesc": "Număr maxim de încercări per segment; 0 înseamnă nelimitat.",
         "retryWait": "Pauză înainte de reîncercare (s)",
@@ -2206,71 +2041,42 @@
         "userAgent": "User-Agent",
         "userAgentDesc": "Identifică aplicația pentru site-uri. Schimbă-l dacă un site cere altul."
       },
+      "openingView": "La deschiderea descărcărilor, afișează",
+      "rememberLastSelection": "Reține ultima selecție",
       "saveFolders": "Dosare de salvare",
       "speedLimit": {
         "adaptiveEnabled": "Rezervă lățime de bandă pentru alte aplicații",
         "adaptiveEnabledDesc": "Introdu mai jos vitezele conexiunii pentru a calcula limita.",
         "altDownload": "Descărcare",
-        "altDownloadDesc": "Viteza maximă de descărcare când este activ modul de viteză redusă.",
         "altSection": "Limite de viteză redusă",
-        "altSectionDesc": "Folosite în modul de viteză redusă sau când o regulă automată selectează acest profil.",
         "altUpload": "Încărcare",
-        "altUploadDesc": "Viteza maximă de încărcare când este activ modul de viteză redusă.",
-        "autoAdaptive": "Lasă lățime de bandă pentru alte aplicații",
-        "autoSchedule": "Reducere programată a vitezei",
         "autoSection": "Reguli automate",
-        "autoSectionDesc": "Aceste reguli se aplică doar în modul Automat.",
         "bandwidthPending": "Introdu ambele viteze ale conexiunii pentru a aplica această limită.",
         "bandwidthUsed": "Motrix poate folosi până la {{motrix}}%.",
         "baseDownload": "Descărcare",
-        "baseDownloadDesc": "Viteza maximă obișnuită de descărcare.",
         "unitFor": "Unitate pentru {{field}}",
         "baseSection": "Limite standard",
-        "baseSectionDesc": "Folosite în modul standard și când nu este activă nicio regulă de viteză redusă.",
         "baseUpload": "Încărcare",
-        "baseUploadDesc": "Viteza maximă obișnuită de încărcare.",
         "effect": {
-          "adaptiveRule": "rezerva {{reserved}}% din lățimea de bandă pentru alte aplicații",
-          "adaptiveRulePending": "rezerva {{reserved}}% din lățimea de bandă pentru alte aplicații după introducerea lățimii de bandă a conexiunii",
-          "autoRules": "Motrix va {{rules}}.",
-          "lowSpeed": "Se folosesc acum limitele de viteză redusă: descărcare {{download}}, încărcare {{upload}}.",
-          "profileSelection": "Se aplică limitele modului selectat. Limitele de viteză redusă necompletate folosesc valorile standard; modul automat poate adăuga o limită adaptivă.",
-          "nextDay": " în ziua următoare",
-          "noAutoRules": "Nu este activată nicio regulă automată. Comportamentul actual este cel al modului Standard.",
-          "ruleSeparator": " și va ",
-          "scheduleRule": "folosi limitele de viteză redusă de la {{from}} până la {{to}}{{nextDay}}",
-          "standard": "Se folosesc limitele standard: descărcare {{download}}, încărcare {{upload}}.",
-          "standardValues": "Limite standard: descărcare {{download}}, încărcare {{upload}}.",
-          "title": "Efect curent"
+          "profileSelection": "Se aplică limitele modului selectat. Limitele de viteză redusă necompletate folosesc valorile standard; modul automat poate adăuga o limită adaptivă."
         },
         "estimateEmpty": "Încă nu există istoric de viteză. Finalizează o descărcare fără limită de viteză sau introdu manual lățimea de bandă.",
         "estimateError": "Istoricul recent de viteză nu a putut fi citit. Introdu manual lățimea de bandă.",
         "estimateSuccess": "Lățimea de bandă a conexiunii a fost completată pe baza vitezelor recente.",
         "fillFromPeak": "Estimează viteza conexiunii",
-        "fillFromPeakHint": "Pe baza celor mai rapide descărcări și încărcări recente.",
         "headroomPercent": "Rezervă pentru alte aplicații",
-        "headroomPercentDesc": "În prezent se rezervă {{reserved}}%; Motrix poate folosi până la {{motrix}}%.",
         "linkDown": "Viteza de descărcare a conexiunii",
-        "linkDownDesc": "Viteza de descărcare pe care o poate atinge conexiunea ta la internet.",
         "linkUp": "Viteza de încărcare a conexiunii",
-        "linkUpDesc": "Viteza de încărcare pe care o poate atinge conexiunea ta la internet.",
-        "modeSection": "Mod de viteză",
-        "modeSectionDesc": "Alege cum ar trebui să folosească Motrix conexiunea.",
         "scheduleDays": "Zile",
         "scheduleDaysHint": "Dacă ora de sfârșit este înaintea celei de început, intervalul se încheie în ziua următoare.",
         "scheduleEnabled": "Programează viteza redusă",
-        "scheduleEnabledDesc": "Trece la limitele de viteză redusă în zilele și la orele selectate.",
         "scheduleFrom": "Început",
         "scheduleTimeFormat": "Format de 24 de ore (HH:mm)",
         "scheduleTo": "Sfârșit",
         "setUnlimited": "Setează nelimitat",
         "standardLimit": "Folosește valoarea standard",
         "title": "Limite de viteză",
-        "titleDesc": "Alege cum folosește Motrix conexiunea în modurile Standard, Viteză redusă și Automat.",
         "turtle": "Mod de viteză",
-        "turtleDesc_auto": "Ajustează automat viteza în funcție de oră și lățimea de bandă a conexiunii.",
-        "turtleDesc_off": "Folosește limitele de viteză standard.",
-        "turtleDesc_on": "Folosește acum limitele de viteză redusă pentru a lăsa bandă disponibilă altor aplicații.",
         "turtle_auto": "Automat",
         "turtle_off": "Standard",
         "turtle_on": "Viteză redusă",
@@ -2414,8 +2220,6 @@
         "addTrusted": {
           "add": "Adaugă extensie",
           "addAction": "Adaugă",
-          "browserLabel": "Browser",
-          "cancel": "Anulează",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
           "idPlaceholder": "ID extensie",
@@ -2471,7 +2275,6 @@
           "description": "Motrix nu a putut actualiza în siguranță înregistrările extensiilor asociate. Sesiunile existente ale extensiilor sunt închise, iar accesul nou este blocat pentru această rulare. Repornește Motrix pentru a reîncerca repararea; nu te baza pe lista de mai jos până când dispare acest mesaj.",
           "title": "Accesul extensiilor este închis temporar"
         },
-        "removeTrusted": "Elimină",
         "revoke": "Deconectează",
         "sourceLabel": {
           "builtin": "Integrată",
@@ -2567,86 +2370,85 @@
       },
       "description": "Browsere, aplicații implicite și instrumente",
       "media": {
-        "applyHint": "Salvează pentru a folosi această cale la descărcările media noi. Scanează din nou în extensia de browser pentru a actualiza funcțiile disponibile.",
+        "applyHint": "După salvare, scanați din nou în extensia browserului.",
         "binaryPath": "Cale FFmpeg personalizată",
-        "browse": "Răsfoiește…",
         "candidateKind": {
           "env": "MOTRIX_FFMPEG_BIN",
           "manual": "Cale personalizată",
           "path": "PATH al sistemului",
           "userData": "Dosarul de date Motrix"
         },
-        "cleanupConfirm": "Elimini toate dosarele temporare FFmpeg?",
-        "cleanupStaging": "Curăță fișierele temporare",
-        "desc": "Combină sau convertește fișiere media cu FFmpeg.",
+        "desc": "Combină sau convertește fișiere media.",
         "desktopSavedHint": "Descărcările media noi folosesc calea salvată. Repornește Motrix pentru ca modulele active să detecteze modificarea.",
         "detection": {
           "copyManagedPath": "Copiază calea FFmpeg din Motrix",
           "editCustomPath": "Editează calea FFmpeg personalizată",
           "finishEditingCustomPath": "Încheie editarea căii FFmpeg personalizate",
-          "hideDetails": "Ascunde detaliile detectării",
           "location": "Locație verificată",
           "notConfigured": "Nesetat",
-          "readyTitle": "FFmpeg {{version}}",
           "result": "Rezultat",
-          "showDetails": "Arată detaliile detectării",
           "source": "Sursă",
           "sourcesChecked_few": "{{count}} surse verificate",
           "sourcesChecked_one": "{{count}} sursă verificată",
           "sourcesChecked_other": "{{count}} de surse verificate",
           "unavailableDesc": "Setează o cale personalizată, instalează FFmpeg sau adaugă-l în PATH, apoi reîmprospătează.",
-          "unavailableTitle": "FFmpeg nu este disponibil",
           "untrustedDesc": "Fișierul există, dar nu a trecut verificarea de securitate macOS. Instalează o versiune de încredere sau aprob-o în Intimitate și securitate, apoi reîmprospătează.",
-          "untrustedTitle": "FFmpeg a fost blocat de macOS",
-          "usingSource": "Se folosește {{source}}"
+          "usingSource": "Se folosește {{source}}",
+          "status": {
+            "checking": "Se verifică…",
+            "missing": "Nu a fost găsit",
+            "failed": "Detectarea a eșuat",
+            "blocked": "Blocat de sistem",
+            "pending": "În așteptarea verificării"
+          },
+          "activePath": "Calea actuală"
         },
         "download": {
-          "action": "Descarcă FFmpeg",
-          "verifyInstall": "Descarcă și verifică",
+          "action": "Instalează {{tool}}",
+          "verifyInstall": "Instalează",
+          "manualDownload": "Descarcă manual {{tool}}",
           "manual": "Manual FFmpeg",
-          "installing": "Se verifică…",
-          "installed": "Verificat și instalat.",
-          "failed": "Descărcarea sau verificarea a eșuat. Instalarea anterioară a fost păstrată.",
-          "disclosure": "Se verifică semnătura proiectului Motrix, nu Authenticode. Windows poate afișa în continuare avertismente.",
-          "projectDisclosure": "Compilare Motrix · GPL. Verificată și instalată în directorul de date Motrix.",
-          "macDisclosure": "Se verifică Developer ID și notarizarea. Protecțiile sistemului rămân active.",
-          "progress": "Progresul descărcării FFmpeg",
+          "installed": "{{tool}} a fost instalat.",
+          "failed": "Nu s-a putut instala {{tool}}.",
+          "cancelled": "Instalarea {{tool}} a fost anulată.",
+          "cancelFailed": "Nu s-a putut anula instalarea {{tool}}.",
+          "disclosure": "Windows poate afișa un avertisment privind un editor necunoscut pentru această versiune.",
+          "projectDisclosure": "Descărcați și instalați {{tool}}?",
+          "progress": "Progresul descărcării {{tool}}",
           "bytes": "{{received}} / {{total}} octeți",
           "directory": "Director de instalare: {{path}}",
           "detectionRefreshFailed": "Detectarea FFmpeg nu a putut fi reîmprospătată. Apasă din nou Reîmprospătare.",
           "restartPluginHint": "Repornește Motrix pentru ca extensiile active să detecteze instalarea.",
           "phases": {
-            "idle": "Pregătit pentru descărcare",
-            "metadata": "Se verifică versiunea oficială…",
-            "downloading": "Se descarcă FFmpeg…",
-            "verifying": "Se verifică semnătura versiunii…",
+            "idle": "Se pregătește descărcarea…",
+            "metadata": "Se caută versiunea FFmpeg…",
+            "downloading": "Se descarcă {{tool}}…",
+            "verifying": "Se verifică fișierele…",
             "extracting": "Se verifică și se extrag fișierele…",
-            "systemTrust": "Se verifică semnarea și notarizarea macOS…",
-            "installing": "Se instalează FFmpeg…",
+            "systemTrust": "Se verifică prin macOS…",
+            "installing": "Se instalează {{tool}}…",
             "installed": "Verificat și instalat.",
             "failed": "Instalarea a eșuat."
           },
           "errors": {
-            "unavailable": "Nu este încă disponibilă o versiune oficială completă și imuabilă.",
+            "unavailable": "Nu există încă o versiune disponibilă pentru instalare. Încercați din nou mai târziu.",
             "unsupported": "Instalarea cu un clic nu este acceptată pe această platformă.",
-            "busy": "O altă instalare FFmpeg este deja în curs.",
+            "busy": "O instalare este deja în curs.",
             "download": "Descărcarea a eșuat sau a expirat. Verifică rețeaua și încearcă din nou.",
-            "verification": "Verificarea semnăturii, a structurii pachetului sau a integrității fișierelor a eșuat.",
+            "verification": "Fișierele descărcate nu au trecut verificarea. Descărcați-le din nou.",
             "install": "Fișierele nu au putut fi instalate. Verifică permisiunile și spațiul liber din directorul de date.",
-            "systemTrust": "macOS a respins identitatea de semnare sau notarizarea. Verificările de securitate ale sistemului nu au fost ocolite."
+            "systemTrust": "macOS nu a putut verifica această copie de FFmpeg. Instalarea a fost oprită."
           }
         },
         "ffmpegRequired": "Această descărcare necesită FFmpeg. Configurează-l în Setări → Integrare → Instrumente media, salvează, apoi încearcă din nou.",
-        "notDetected": "FFmpeg nu a fost detectat",
         "opTimeoutSec": "Timp-limită FFmpeg (secunde)",
-        "opTimeoutSecDesc": "Timp maxim pentru o operație media, până la 3.600 de secunde.",
+        "opTimeoutSecDesc": "Între 60 și 3.600 de secunde pe operație.",
         "pipelineUnavailable": "Suportul pentru descărcări media nu este disponibil.",
         "refresh": "Reîmprospătează",
         "restartHint": "Salvat. Repornește Motrix pentru ca modulele active să detecteze modificările.",
-        "restartNow": "Repornește acum",
         "savedTitle": "Setări FFmpeg salvate",
         "stagingMB": "Limită pentru fișiere temporare (MO)",
-        "stagingMBDesc": "Spațiu pentru fișiere intermediare, per modul și sarcină.",
+        "stagingMBDesc": "Se aplică separat fiecărui modul și fiecărei sarcini.",
         "state": {
           "active": "În uz",
           "available": "Găsit",
@@ -2657,8 +2459,35 @@
           "verificationUnavailable": "Verificare indisponibilă"
         },
         "title": "Instrumente media",
-        "validation": {
-          "fileMissing": "Fișierul nu există la această cale."
+        "advanced": "Opțiuni avansate",
+        "ytdlp": {
+          "title": "Descărcarea videoclipurilor de pe web",
+          "description": "Extrage sunet și imagine din paginile video.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Salvați pentru a verifica noua cale.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Lasă câmpul gol pentru ca Motrix să găsească automat yt-dlp.",
+          "binaryPathPlaceholder": "Detectare automată",
+          "format": "Format de descărcare",
+          "formatPresets": {
+            "auto": "Automat",
+            "max2160": "Până la 4K (2160p)",
+            "max1080": "Până la 1080p",
+            "max720": "Până la 720p",
+            "single": "Cel mai bun fișier unic",
+            "audio": "Doar audio",
+            "custom": "Expresie personalizată"
+          },
+          "customFormat": "Expresie de format yt-dlp",
+          "formatHints": {
+            "auto": "Combină pistele cu FFmpeg, dacă este disponibil.",
+            "maxHeight": "Cel mai bun material video de până la {{height}}p. Fără FFmpeg, doar fișiere individuale.",
+            "single": "Site-ul trebuie să ofere un fișier individual.",
+            "audio": "Salvează o pistă audio separată fără conversie.",
+            "custom": "Folosiți sintaxa -f din yt-dlp."
+          },
+          "manual": "Manual yt-dlp",
+          "pythonUnavailable": "Instalează CPython 3.11 sau o versiune mai nouă ori selectează un executabil yt-dlp existent în opțiunile avansate."
         }
       },
       "pairResolveFailed": "Decizia ta nu a putut fi trimisă — încearcă din nou.",
@@ -2712,21 +2541,11 @@
       "diagnostic": {
         "enable": "Verificări automate",
         "enableDesc": "Repetă verificările activate mai sus.",
-        "interval": "Interval de verificare (s)",
-        "title": "Verificări automate ale rețelei"
+        "interval": "Interval de verificare (s)"
       },
       "diagnostics": "Diagnosticarea rețelei",
-      "dns": {
-        "mode": "Rezoluție DNS",
-        "modeAuto": "Automat",
-        "modeDesc": "Cum sunt căutate adresele serverelor pentru descărcări.",
-        "modeEngine": "DNS integrat",
-        "modeSystem": "DNS-ul sistemului",
-        "title": "DNS"
-      },
       "nat": {
         "automatic": "Automat",
-        "btPortHint": "Redirecționarea se aplică porturilor BT/DHT configurate în BitTorrent.",
         "enable": "Activează redirecționarea porturilor",
         "enableDesc": "Cere routerului să deschidă porturile din setările BitTorrent.",
         "mappingTtl": "Durata redirecționării (s)",
@@ -2741,8 +2560,6 @@
         "bypassPlaceholder": "localhost\n127.0.0.1\n.local",
         "bypassScopeNote": "Doar descărcări, extensii și actualizări ale aplicației",
         "enable": "Activează proxy-ul",
-        "enableDesc": "Folosește un proxy pentru conexiunile selectate mai jos.",
-        "hidePassword": "Ascunde parola",
         "host": "Adresa serverului",
         "hostPlaceholder": "proxy.example.com",
         "importFromSystem": "Importă din sistem",
@@ -2750,21 +2567,15 @@
         "noSystemProxy": "Nu este configurat niciun proxy de sistem.",
         "password": "Parolă",
         "port": "Port",
-        "protocol": "Protocol",
         "scopeChoose": "Selectează…",
         "scopeDownload": "Descărcări de fișiere",
-        "scopeDownloadDesc": "Pentru BT, doar HTTP(S) folosește proxy-ul. Partenerii, DHT și trackerele UDP se conectează direct.",
         "scopeHint": "Partenerii BT, DHT și trackerele UDP se conectează direct.",
         "scopeNone": "Nimic selectat",
         "scopeSeparator": ", ",
-        "scopeUpdateApp": "Actualizările aplicației",
-        "scopeUpdateAppDesc": "Caută actualizări Motrix prin proxy.",
+        "scopeUpdateApp": "Actualizări și instalare de instrumente",
         "scopeUpdateTrackers": "Actualizări ale listelor de trackere",
-        "scopeUpdateTrackersDesc": "Descarcă listele de trackere prin proxy; traficul BT nu este afectat.",
         "scopes": "Folosește proxy-ul pentru",
-        "scopesDesc": "Alege ce tipuri de trafic trec prin proxy.",
         "server": "Server",
-        "showPassword": "Arată parola",
         "title": "Proxy",
         "user": "Nume de utilizator",
         "scopePlugins": "Instalarea și actualizarea extensiilor",
@@ -2775,16 +2586,14 @@
         "empty": "Adaugă cel puțin un serviciu de verificare.",
         "enable": "Verifică porturile de intrare",
         "endpoints": "Servicii de verificare (HTTPS)",
-        "privacyHint": "Folosește un serviciu terț pentru a verifica accesul din internet.",
-        "title": "Verificarea porturilor de intrare"
+        "privacyHint": "Folosește un serviciu terț pentru a verifica accesul din internet."
       },
       "stun": {
         "addServer": "Adaugă server STUN",
         "empty": "Adaugă cel puțin un server STUN.",
         "enable": "Detectează tipul NAT",
         "privacyHint": "Folosește servere STUN terțe.",
-        "servers": "Servere STUN",
-        "title": "Detectarea tipului NAT"
+        "servers": "Servere STUN"
       }
     },
     "title": "Setări",
@@ -2802,6 +2611,7 @@
       "maximum": "Introdu {{max}} sau mai puțin.",
       "minimum": "Introdu {{min}} sau mai mult.",
       "number": "Introdu un număr valid.",
+      "socksUsername": "Introdu un nume de utilizator pentru parola SOCKS5.",
       "proxyHost": "Introdu un nume de server sau o adresă IP, fără http:// sau port.",
       "range": "Introdu un număr între {{min}} și {{max}}.",
       "rangeHint": "Interval: {{min}}–{{max}}.",
@@ -2820,8 +2630,7 @@
       "integrationUnavailable": "Portable mode keeps system settings unchanged. Startup registration, file associations, and system tool installation are unavailable.",
       "browserDescription": "The local bridge remains available while Motrix is running. Portable mode does not register a browser launcher or change existing browser integration.",
       "updateDescription": "Download the Windows ZIP, exit Motrix, and move the entire data folder to the new version. Portable mode never runs the installer.",
-      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile.",
-      "enginePathDescription": "Portable mode manages engine state inside the data folder for the current application location."
+      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile."
     },
     "nas": {
       "description": "Shared by all DSM administrators. Restart Motrix in Package Center to apply changes.",
@@ -2855,8 +2664,36 @@
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Deschide setările",
+    "enableTool": "Pentru a descărca acest videoclip, activează descărcarea videoclipurilor de pe web în setări.",
+    "installTool": "Pentru a descărca acest videoclip, instalează și activează yt-dlp în setări.",
+    "installServerTool": "Instalează yt-dlp pe server, apoi activează descărcarea videoclipurilor de pe web în setări.",
+    "defaultUnavailable": "Formatul implicit nu este disponibil",
+    "noSelection": "Fără subtitrări",
+    "manual": "Manuale",
+    "noMatches": "Nicio potrivire",
+    "choose": "Alege calitatea și subtitrările",
+    "ask": "Alege calitatea și subtitrările înainte de descărcare",
+    "timeout": "Folosește valorile implicite după 60 de secunde",
+    "quality": "Calitate",
+    "subtitles": "Subtitrări",
+    "default": "Urmează setările",
+    "noSubs": "Nu există subtitrări",
+    "automatic": "Generate automat",
+    "search": "Caută o limbă",
+    "later": "Alege mai târziu",
+    "remaining": "Valori implicite pentru restul",
+    "waiting": "Se așteaptă selecția",
+    "failed": "Videoclipul nu a putut fi pregătit. Verifică extractorul.",
+    "subtitleFailed": "Videoclip salvat. Reîncearcă descărcarea subtitrărilor.",
+    "countdown": "Descărcare implicită fără subtitrări peste {{seconds}} s."
+  },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Descarcă de această dată toate fișierele din linkurile magnet",
+      "parseAsVideo": "Procesează ca videoclip",
+      "parseAsVideoDesc": "Folosește yt-dlp pentru a extrage conținutul media din pagină doar pentru această sarcină.",
       "extraHeaders": "Antete suplimentare",
       "headerName": "Numele antetului",
       "headerValue": "Valoarea antetului",
@@ -2868,7 +2705,6 @@
       "authorization": "Authorization",
       "batchCreated": "Sarcini adăugate: {{count}}",
       "browse": "răsfoiește",
-      "changeSaveDir": "Schimbă dosarul de salvare",
       "clearSelection": "Golește selecția",
       "cookie": "Cookie",
       "createFailed": "Sarcina de descărcare nu a putut fi creată.",
@@ -2883,7 +2719,7 @@
       "downloadAndContinue": "Descarcă și continuă",
       "dropTorrent": "Trage un fișier .torrent aici sau apasă pentru a-l selecta",
       "duplicate": {
-        "active-info-hash": "Torrentul {{name}} este deja activ. aria2 nu poate rula același conținut torrent de două ori simultan.",
+        "active-info-hash": "Torrentul {{name}} este deja activ. taiji nu poate rula același conținut torrent de două ori simultan.",
         "createCopy": "Creează o copie separată",
         "existing-files": "{{name}} există deja la această destinație, dar înregistrarea sarcinii nu este disponibilă. Motrix nu va suprascrie conținutul.",
         "filesOnDisk": "Fișiere torrent",
@@ -2900,6 +2736,13 @@
       },
       "filename": "Nume fișier",
       "filenameAuto": "Automat",
+      "batchRename": "Redenumire în grup",
+      "renameHelp": "Reguli de denumire",
+      "renameGuide": "Lăsați gol pentru nume automate. Pentru un grup, includeți extensia și un contor. Doar linkurile HTTP și FTP valide sunt numerotate în ordine.",
+      "renameInvalid": "Folosiți un singur contor precum (01+) cu pas diferit de zero.",
+      "renameUnavailable": "Activați extensia pentru șabloane de nume sau dezactivați redenumirea în grup.",
+      "renamePreview": "Previzualizare ({{count}})",
+      "renameExample": "Piesă-(01+).mp3",
       "filterBy": {
         "audio": "Audio",
         "doc": "Document",
@@ -2915,8 +2758,6 @@
       "links": "Linkuri",
       "parseFailed": "Fișierul torrent nu a putut fi analizat.",
       "unsupportedTorrent": "Acest torrent folosește funcții pe care motorul de descărcare actual nu le acceptă.",
-      "pickPathCustom": "Cale personalizată",
-      "pickPathTitle": "Selectează dosarul de salvare",
       "queueAdvanceFailed": "Următorul torrent nu a putut fi deschis.",
       "referer": "Referer",
       "saveDirEmpty": "Alege un dosar…",
@@ -2972,10 +2813,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Permiteți ferestrele pop-up pentru acest site, apoi selectați din nou dosarul."
     },
-    "detail": {
-      "peers": "Parteneri: {{count}}",
-      "seeds": "Surse complete: {{count}}"
-    },
     "error": {
       "detail": {
         "filesMissing": "Lipsesc fișiere după repornirea aplicației",
@@ -2991,6 +2828,7 @@
         "renameFileFailed": "Fișierul nu a putut fi redenumit: {{cause}}"
       },
       "hint": {
+        "btPortBindFailed": "Schimbați portul de ascultare BT în setările BitTorrent, reporniți motorul și încercați din nou",
         "btMetadataFailed": "Verifică linkul magnet sau adaugă mai multe trackere, apoi încearcă din nou",
         "checksumMismatch": "Fișierul descărcat poate fi corupt; descarcă-l din nou pentru verificare",
         "diskFull": "Eliberează spațiu pe disc sau schimbă dosarul de salvare, apoi încearcă din nou",
@@ -3002,6 +2840,7 @@
         "unauthorized": "Verifică datele de autentificare sau drepturile de acces, apoi încearcă din nou"
       },
       "reason": {
+        "btPortBindFailed": "Portul de ascultare BitTorrent nu este disponibil",
         "btMetadataFailed": "Metadatele torrentului nu au putut fi preluate",
         "btTrackerError": "Conectarea la tracker a eșuat",
         "checksumMismatch": "Suma de control a fișierului nu corespunde",
@@ -3019,9 +2858,6 @@
       }
     },
     "recovery": {
-      "finalizeRenameFailed": "Fișierul nu a putut fi redenumit. Fișierul descărcat păstrează sufixul .motrix.",
-      "metaMissing": "Lipsesc metadatele torrentului. Distribuirea nu poate începe.",
-      "reseedFailed": "Descărcare finalizată, dar distribuirea nu a putut fi pornită.",
       "startup": {
         "dirtyMetadata": "Această sarcină nu poate fi recuperată: lipsesc datele de identificare necesare pentru reluare.",
         "mediaInterrupted": "Această descărcare media a fost întreruptă de repornirea aplicației și nu poate fi reluată. Adaug-o din nou pentru a reîncerca.",
@@ -3038,28 +2874,21 @@
       "toast": "Sarcini întrerupte recuperate: {{count}}. Apasă pentru a le vedea."
     },
     "remove": {
-      "cancel": "Anulează",
-      "confirm": "Elimină",
       "deleteFilesLabel": "Șterge fișierele descărcate",
       "description": "Sarcina „{{name}}” va fi eliminată din lista de descărcări.",
-      "notAvailableDuringFinalize": "Așteaptă finalizarea sarcinii.",
       "orphanToast": "Sarcină eliminată. Fișierele au fost păstrate la {{path}}.",
       "title": "Elimini sarcina?"
     },
     "torrent": {
-      "audio": "Audio",
       "column": {
         "name": "Nume fișier",
         "size": "Dimensiune",
         "type": "Tip fișier"
       },
-      "doc": "Document",
       "fileSelected_few": "{{count}} fișiere selectate",
       "fileSelected_one": "{{count}} fișier selectat",
       "fileSelected_other": "{{count}} de fișiere selectate",
-      "image": "Imagine",
       "selectAll": "Selectează tot",
-      "video": "Video",
       "searchFiles": "Caută în căile fișierelor",
       "expandAll": "Extinde tot",
       "collapseAll": "Restrânge tot",
@@ -3127,8 +2956,7 @@
       "disabled": "Dezactivat — activează pentru a vedea lista de blocare.",
       "empty": "Lista de blocare este goală.",
       "enabled": "Aplică filtrul listei de blocare",
-      "enabledDesc": "Blochează conexiunile la servere tracker suspecte sau cu erori.",
-      "summary": "URL-uri aplicate: {{count}}"
+      "enabledDesc": "Blochează conexiunile la servere tracker suspecte sau cu erori."
     },
     "combobox": {
       "addSource": "Adaugă",
@@ -3144,7 +2972,6 @@
       "column": {
         "health": "Stare",
         "lastProbedAt": "Ultima verificare",
-        "responseTimeMs": "Răspuns (ms)",
         "source": "Sursă",
         "url": "URL"
       },
@@ -3213,14 +3040,9 @@
     }
   },
   "tray": {
-    "checkUpdates": "Caută actualizări",
     "manual": "Manual",
-    "newTask": "Sarcină nouă",
-    "newTorrentTask": "Sarcină torrent nouă",
-    "openTorrentFile": "Deschide fișier torrent",
     "preferences": "Setări",
-    "quit": "Ieși",
-    "showMotrix": "Arată Motrix"
+    "quit": "Ieși"
   },
   "units": {
     "bytes": {
@@ -3252,77 +3074,23 @@
     "stoppedSplit": "Sarcinile oprite sunt grupate în Finalizate și Erori. Au fost deschise toate descărcările.",
     "invalidStatus": "Categoria nu este validă. Au fost deschise toate descărcările."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Puteți migra mai târziu din {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3331,8 +3099,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3419,16 +3185,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3437,28 +3194,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3480,29 +3227,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3552,7 +3284,7 @@
     "disabled": "Enable this plugin to use its operations.",
     "blocked": "This plugin is blocked or its permissions are changing.",
     "unsupported": "This host does not support the operation requirements.",
-    "ffmpeg": "Configure FFmpeg in Settings → Integration → Media Tools.",
+    "ffmpeg": "FFmpeg nu este disponibil. Instalați-l sau selectați o copie deja instalată.",
     "busy": "Another operation is using these resources. Try again after it finishes.",
     "unavailable": "This operation is unavailable.",
     "draftExpired": "This selection expired. Reopen the operation and select the files again.",
@@ -3604,7 +3336,6 @@
     "pieceLength": "Mărimea piesei",
     "pieceAuto": "Automat",
     "hashing": "Se calculează amprentele…",
-    "resultName": "Nume",
     "resultSize": "Dimensiune",
     "resultInfoHash": "Hash info",
     "saveFile": "Salvează .torrent",

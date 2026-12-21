@@ -411,7 +411,7 @@ export class TaijiRpcClient extends Aria2RpcClient {
     return gidSchema.parse(await this.call('taiji.addMedia', [url, options]))
   }
 
-  /** The probe takes the addMedia request keys but the retry keys. */
+  /** Probes accept the media request keys except retry settings. */
   async probeMedia(
     url: string,
     options: Record<string, string | string[]> = {}

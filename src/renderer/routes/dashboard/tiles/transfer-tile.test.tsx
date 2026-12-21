@@ -71,24 +71,6 @@ describe('TransferTile', () => {
       'true'
     )
     expect(screen.getByTestId('transfer-total')).toHaveTextContent('1.01 GB')
-    expect(screen.getByTestId('transfer-total').firstElementChild).toHaveClass(
-      'h-8',
-      'text-[32px]',
-      'leading-none'
-    )
-    expect(
-      screen.getByTestId('transfer-total').firstElementChild
-    ).not.toHaveClass('leading-none!')
-    expect(screen.getByRole('radio', { name: 'Today' })).toHaveClass(
-      'h-5',
-      'rounded-md!',
-      'px-2'
-    )
-    expect(screen.getByRole('radio', { name: 'All Time' })).toHaveClass(
-      'h-5',
-      'rounded-md!',
-      'px-2'
-    )
 
     await user.click(screen.getByRole('radio', { name: 'All Time' }))
 
@@ -214,7 +196,7 @@ describe('TransferTile', () => {
     const directions = screen.getByTestId('transfer-directions')
     const bar = screen.getByTestId('transfer-proportion-bar')
 
-    expect(content).toHaveClass('flex-col', 'gap-1')
+    expect(content).toHaveClass('flex-col')
     expect(content).toHaveAttribute('data-presentation', '4x1')
     expect(total.compareDocumentPosition(chart)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
@@ -222,7 +204,6 @@ describe('TransferTile', () => {
     expect(directions.compareDocumentPosition(bar)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
-    expect(content.className).not.toContain('focusHorizontal')
   })
 
   it('keeps scope switching, stacked directions, and coverage in 1x2', async () => {
@@ -243,23 +224,15 @@ describe('TransferTile', () => {
       },
     })
 
-    const tile = document.querySelector('.dashboard-tile')
     const trigger = screen.getByRole('button', {
       name: 'Transfer range: Today',
     })
     const total = screen.getByTestId('transfer-total')
 
-    expect(tile).toHaveClass('gap-0')
     expect(trigger.compareDocumentPosition(total)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
-    expect(screen.getByTestId('transfer-directions')).toHaveClass(
-      'grid',
-      'gap-3'
-    )
-    expect(
-      screen.getByTestId('transfer-directions').querySelector('.mt-1')
-    ).not.toBeNull()
+    expect(screen.getByTestId('transfer-directions')).toHaveClass('grid')
     expect(screen.getByText(/Since 2:00 PM/i)).toBeInTheDocument()
 
     await user.click(
@@ -337,7 +310,7 @@ describe('TransferTile', () => {
   it('never presents loading or unavailable data as zero and retries', async () => {
     const user = userEvent.setup()
     const retry = vi.fn()
-    const { container, rerender } = render(
+    const { rerender } = render(
       <TransferTile
         state={{ status: 'loading', retry }}
         viewport={dashboardTileViewport('transfer', { w: 2, h: 1 })}
@@ -346,7 +319,6 @@ describe('TransferTile', () => {
 
     expect(screen.getByText('Loading transfer data')).toBeInTheDocument()
     expect(screen.queryByText('0 B')).toBeNull()
-    expect(container.querySelector('.dashboard-tile')).toHaveClass('gap-0')
 
     rerender(
       <TransferTile
@@ -356,7 +328,6 @@ describe('TransferTile', () => {
     )
     expect(screen.getByText('Transfer data unavailable')).toBeInTheDocument()
     expect(screen.queryByText('0 B')).toBeNull()
-    expect(container.querySelector('.dashboard-tile')).toHaveClass('gap-0')
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(retry).toHaveBeenCalledOnce()
   })

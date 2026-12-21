@@ -25,9 +25,10 @@ import { createSpeedometer } from './tray-speedometer'
 const MACOS_TRAY_GUID = '493f17b6-d4ac-48d3-8723-c3ac490b14cf'
 const MACOS_TRAY_POSITION_KEY = `NSStatusItem Preferred Position ${MACOS_TRAY_GUID}`
 
-// Linux requires setContextMenu for the context menu to work.
+// Windows and Linux bind the tray context menu natively so right-click and
+// keyboard activation still work when no application window is focused.
 function applyMenuToTray(tray: Tray, menu: Menu): void {
-  if (process.platform === 'linux') {
+  if (process.platform !== 'darwin') {
     tray.setContextMenu(menu)
   }
 }
@@ -136,9 +137,9 @@ export function setupTray(deps: TrayDeps): TrayHandle {
       if (currentMenu) tray?.popUpContextMenu(currentMenu)
     })
 
-    // Electron only supports right-click and popUpContextMenu on macOS and
-    // Windows. Linux delegates the context action to setContextMenu above.
-    if (process.platform !== 'linux') {
+    // Windows and Linux delegate context-menu opening to setContextMenu above;
+    // macOS opens the menu manually to coexist with custom tray interactions.
+    if (process.platform === 'darwin') {
       tray.on('right-click', () => {
         if (currentMenu) tray?.popUpContextMenu(currentMenu)
       })

@@ -67,6 +67,19 @@ function getEtaCell(container: HTMLElement): Element {
 }
 
 describe('TaskRow', () => {
+  it('keeps the missing label visible when the status column is hidden', async () => {
+    render(
+      <TaskRow
+        task={fake({ status: TaskStatus.Completed })}
+        rowProps={rowProps}
+        outputMissing
+        columns={[{ id: 'name', width: 240, visible: true }]}
+      />
+    )
+
+    expect(await screen.findByText('File missing')).toBeInTheDocument()
+  })
+
   it('advances the bar within the same rounded display percentage', () => {
     const task = fake({ progress: 0.350625 })
     const { rerender } = render(<TaskRow task={task} rowProps={rowProps} />)
@@ -83,6 +96,59 @@ describe('TaskRow', () => {
       'aria-valuenow',
       '35.14'
     )
+  })
+
+  it('shows the transfer size until the merged file is measured and leaves unknown sizes blank', () => {
+    const download = {
+      progress: 0.761,
+      completedParts: 1,
+      totalParts: 2,
+      totalBytes: 283_730_311,
+    }
+    const media = makeMediaProgress({ download })
+    const task = fake({
+      kind: TaskKind.Mux,
+      mediaProgress: media,
+      sizeWhenDone: 0,
+    })
+    const row = (overrides: Partial<DownloadTask> = {}) => (
+      <TaskRow task={{ ...task, ...overrides }} rowProps={rowProps} />
+    )
+    const { rerender } = render(row())
+    expect(screen.getByText('283.73 MB')).toBeInTheDocument()
+    expect(screen.getByText('76.1%')).toBeInTheDocument()
+    expect(screen.getAllByText('Downloading', { exact: true })).toHaveLength(1)
+    rerender(row({ status: TaskStatus.Paused }))
+    expect(screen.getByText('283.73 MB')).toBeInTheDocument()
+    rerender(
+      row({
+        mediaProgress: makeMediaProgress({
+          phase: 'muxing',
+          download,
+          muxProgress: 0.42,
+        }),
+      })
+    )
+    expect(screen.getByText('283.73 MB')).toBeInTheDocument()
+    expect(screen.getByText('42.0%')).toBeInTheDocument()
+    expect(screen.getByText('Merging', { exact: true })).toBeInTheDocument()
+    rerender(
+      row({
+        mediaProgress: makeMediaProgress({
+          download: { ...download, totalBytes: null },
+        }),
+      })
+    )
+    expect(screen.getAllByRole('gridcell')[2]).toHaveTextContent('—')
+    rerender(row({ status: TaskStatus.Completed }))
+    expect(screen.getAllByRole('gridcell')[2]).toHaveTextContent('—')
+    rerender(
+      row({
+        status: TaskStatus.Completed,
+        mediaProgress: { ...media, outputBytes: 280_000_000 },
+      })
+    )
+    expect(screen.getByText('280.00 MB')).toBeInTheDocument()
   })
 
   it('shows media stages even with the status column hidden and exposes indeterminate progress', () => {

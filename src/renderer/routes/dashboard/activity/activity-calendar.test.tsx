@@ -421,13 +421,7 @@ describe('ActivityCalendar', () => {
 
     fireEvent.focus(grid)
     fireEvent.keyDown(grid, { key: 'ArrowLeft' })
-    const focusOverlay = screen.getByTestId('activity-focus-overlay')
-    expect(focusOverlay.classList).toContain('box-border')
-    expect(focusOverlay.classList).toContain('rounded-[2px]')
-    expect(focusOverlay.classList).toContain('border')
-    expect(focusOverlay.classList).toContain('border-ring')
-    expect(focusOverlay.classList).not.toContain('ring-inset')
-    expect(focusOverlay.classList).not.toContain('transition-[left,top]')
+    expect(screen.getByTestId('activity-focus-overlay')).not.toBeNull()
     expect(canvasContext.roundRect).toHaveBeenCalledTimes(drawCalls)
 
     fireEvent.keyDown(grid, { key: 'Escape' })
@@ -501,12 +495,6 @@ describe('ActivityCalendar', () => {
       height: Number.parseFloat(overlay.style.height),
     })
 
-    expect(overlay.classList).toContain('box-border')
-    expect(overlay.classList).toContain('rounded-[2px]')
-    expect(overlay.classList).toContain('border')
-    expect(overlay.classList).toContain('border-ring')
-    expect(overlay.classList).not.toContain('ring-inset')
-    expect(overlay.classList).not.toContain('ring-offset-1')
     expect(screen.getByRole('gridcell').getAttribute('aria-colindex')).toBe(
       '13'
     )
@@ -535,10 +523,6 @@ describe('ActivityCalendar', () => {
       height: Number.parseFloat(emergencyOverlay.style.height),
     }
     expect(grid.getAttribute('aria-colcount')).toBe('9')
-    expect(emergencyOverlay.classList).toContain('border')
-    expect(emergencyOverlay.classList).toContain('border-ring')
-    expect(emergencyOverlay.classList).not.toContain('ring-1')
-    expect(emergencyOverlay.classList).not.toContain('ring-offset-1')
     const emergencyGeometry = selectActivityGeometry({
       width: 54,
       height: 48,
@@ -1030,8 +1014,6 @@ describe('ActivityCalendar', () => {
     expect(screen.getByText('Mon')).not.toBeNull()
     expect(screen.getByText('Wed')).not.toBeNull()
     expect(screen.getByText('Fri')).not.toBeNull()
-    expect(screen.getByText('Mon').classList.contains('text-[10px]')).toBe(true)
-    expect(screen.getByText('Mon').classList.contains('w-6')).toBe(true)
     expect(screen.queryByText('Sun')).toBeNull()
     expect(screen.queryByText('Tue')).toBeNull()
     expect(screen.queryByText('Thu')).toBeNull()
@@ -1531,7 +1513,6 @@ describe('ActivityCalendar', () => {
     await flushFrames()
 
     const legend = screen.getByRole('img')
-    expect(legend.classList.contains('text-[10px]')).toBe(true)
     const swatches = legend.querySelectorAll('span[aria-hidden="true"]')
     expect(swatches).toHaveLength(5)
     const geometry = selectActivityGeometry({

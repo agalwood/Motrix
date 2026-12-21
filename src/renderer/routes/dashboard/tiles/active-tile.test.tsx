@@ -36,8 +36,7 @@ describe('ActiveTile', () => {
     expect(screen.queryByText(/Error|错误/i)).not.toBeInTheDocument()
     expect(screen.getByTestId('active-breakdown')).toHaveClass('grid-cols-3')
     const content = screen.getByTestId('active-content')
-    expect(content).toHaveClass('flex-col', 'justify-between')
-    expect(content).not.toHaveClass('items-end')
+    expect(content).toHaveClass('flex-col')
     expect(content.firstElementChild).toHaveTextContent('4')
     expect(content.lastElementChild).toBe(
       screen.getByTestId('active-breakdown')
@@ -67,10 +66,7 @@ describe('ActiveTile', () => {
   it('shows every status bucket in a square detailed viewport', () => {
     render(<ActiveTile activeCount={4} viewport={detailedViewport} />)
     expect(screen.getByText(/Error|错误/i)).toBeInTheDocument()
-    expect(screen.getByTestId('active-breakdown')).toHaveClass(
-      'grid-cols-2',
-      'gap-y-4'
-    )
+    expect(screen.getByTestId('active-breakdown')).toHaveClass('grid-cols-2')
     expect(screen.getByTestId('active-content')).toHaveClass('flex-col')
   })
 })

@@ -9,14 +9,9 @@ import type { QueryChannel } from '../shared/protocol/queries'
 
 export type PluginLogEventChannel = `${typeof Events.PluginLog}:${string}`
 export type RendererInvokeChannel =
-  | CommandChannel
-  | QueryChannel
-  | BridgeCommand
-  | BridgeQuery
+  CommandChannel | QueryChannel | BridgeCommand | BridgeQuery
 export type RendererEventChannel =
-  | EventChannel
-  | BridgeEvent
-  | PluginLogEventChannel
+  EventChannel | BridgeEvent | PluginLogEventChannel
 
 export interface MotrixAPI {
   invoke(channel: RendererInvokeChannel, ...args: unknown[]): Promise<unknown>

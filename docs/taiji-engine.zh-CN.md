@@ -141,28 +141,25 @@ HTTP 设置按 taiji 的动态调度语义说明：初始并发是起始目标�
 分段。尝试次数按分段限制，重试等待采用最多 30 秒的指数退避。现有自定义值和
 性能预设保持不变。
 
-## 下载中的媒体预览
+## 下载中的 HLS 预览
 
-taiji 可以报告 HLS 任务在下载过程中已可播放的部分（`taiji.getMediaPreview`：
-一份指向已落盘字节的本地 HLS 播放列表）。仅当运行中的引擎在能力报告中列出
-`taiji.getMediaPreview` 时，适配器才以 `getMediaPreview` 暴露该接口；否则调用在
-发出请求前即被拒绝。本版本的 HLS 与 DASH 下载由 Motrix 自行规划，并作为普通
-HTTP 任务加入 taiji，因此它们不是媒体任务，也不提供预览。
+在桌面端选中正在下载的 HLS 任务。首批视频分段落盘后，点击任务详情里的**预览**，
+系统会用默认播放器打开本地播放列表。重新点击预览即可播放新下载的部分。
+任务完成或移除时，临时播放列表会随之清理。Web 界面不会在服务器上打开播放器。
+
+桌面端和 Server 都会将单一清晰度、未加密、使用分片 MP4 轨道且输出为 MP4 的 HLS 点播内容
+交给 taiji 原生下载。进度、暂停、继续和取消都对应同一个 Motrix 任务。
+其他格式、多条可选轨道、需要代理绕过规则的任务沿用现有分段流程。
+预览需要引擎声明支持 `taiji.getMediaPreview`。界面只提交任务 ID，宿主会核对
+播放列表是否属于该任务当前的临时目录。
 
 ## 媒体任务请求选项
 
-`taiji.addMedia(url, options)` 与 `taiji.probeMedia(url, options)` 接受与
-`addUri` 相同的请求键 —— `header`（`Name: value` 行的数组，上线时的序列化方式
-同 `addUri`）、`user-agent`、`referer`、`http-user`/`http-passwd`、
-`all-proxy`/`https-proxy`（`all-proxy-user`/`all-proxy-passwd` 并入代理
-URL）—— 并把它们作用于任务发出的每一个请求：manifest、每份播放列表、init
-段、媒体分段和密钥。`addMedia` 另接受以 `options.cookies` 传入的结构化
-Cookie。这些键只按任务生效。引擎只把这些值保存在内存中，从不写入会话存储，
-因此它们不会保留到重启之后：恢复重启前的任务前，应用先用
-`changeMediaOption`（即 `changeOption` 面，采用 `addMedia` 的选项形态）再次
-设置它们（`addUri` 的合并规则；运行中的任务以新值重启），失败任务的值由应用
-自己保存，与 HTTP 任务的做法一致。`max-tries`/`retry-wait` 约束分段、init
-段和密钥请求。`probeMedia` 接受除重试键外的这些键 —— 它只发一个请求、只尝试
-一次 —— 并返回 `{token, expiresIn, url, kind, formats}`；添加任务时以
-`probe-token` 带上该令牌。与预览一样，这两个入口需要支持它们的引擎；本版本
-尚未把下载路由到 `addMedia`。
+Motrix 通过 `taiji.addMedia` 传入请求头、当前生效的代理、超时和重试设置。
+taiji 会把这些设置用于播放列表、初始化段和媒体分段。原生探测返回的令牌可以作为
+`probe-token` 传给添加请求。适配器也支持在添加时传入结构化 Cookie。
+
+请求头和代理凭据只保存在内存中。通过 RPC 适配器恢复原生媒体任务时，需要先用
+`changeMediaOption` 重新设置请求参数，再继续下载。Motrix 媒体任务下的引擎传输属于
+临时任务。应用意外退出后，启动保护会阻止该传输自动重启，随后清理临时数据。
+如需重新下载，请重新提交该媒体任务。

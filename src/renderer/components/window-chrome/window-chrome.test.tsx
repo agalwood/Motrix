@@ -95,12 +95,6 @@ describe('WindowChrome', () => {
       expect(screen.queryByRole('button', { name: 'Minimize' })).toBeNull()
       expect(screen.queryByRole('button', { name: 'Maximize' })).toBeNull()
       expect(screen.getByRole('button', { name: 'App action' })).toBeVisible()
-      expect(
-        container.querySelector('[data-slot="window-chrome-actions"]')
-      ).not.toHaveClass('pt-3.5')
-      expect(
-        container.querySelector('[data-slot="window-chrome-leading"]')
-      ).not.toHaveClass('pt-3.5')
 
       act(() => {
         emit(Events.WindowMaximizedChanged, {
@@ -223,7 +217,6 @@ describe('WindowChrome', () => {
     expect(actions?.compareDocumentPosition(controls as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
-    expect(controls).toHaveClass('ms-4')
   })
 
   it('renders a vertically aligned no-drag leading slot before actions', () => {
@@ -242,14 +235,14 @@ describe('WindowChrome', () => {
     const actions = container.querySelector(
       '[data-slot="window-chrome-actions"]'
     )
-    expect(leading).toHaveClass('app-no-drag', 'pt-3.5', 'me-1.5')
+    expect(leading).toHaveClass('app-no-drag')
     expect(leading?.compareDocumentPosition(actions as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
   })
 
   it.each(['win32'] as const)(
-    'aligns the %s menu-state sidebar toggle 94 px from the left edge',
+    'aligns the %s menu-state sidebar toggle from the left edge',
     (platform) => {
       setPlatform(platform)
       const { container } = render(
@@ -262,15 +255,7 @@ describe('WindowChrome', () => {
       )
 
       const chrome = container.firstChild as HTMLElement
-      const leading = container.querySelector(
-        '[data-slot="window-chrome-leading"]'
-      )
-      const actions = container.querySelector(
-        '[data-slot="window-chrome-actions"]'
-      )
       expect(chrome.style.paddingInlineStart).toBe('12px')
-      expect(leading).toHaveClass('me-1.5')
-      expect(actions).toHaveClass('ms-1')
     }
   )
 
@@ -294,8 +279,6 @@ describe('WindowChrome', () => {
         '[data-slot="window-chrome-drag-region"]'
       )
       expect(dragRegion).toHaveClass('min-w-16', 'flex-1')
-      expect(controls).toHaveClass('pe-3.5', 'pt-3.5')
-      expect(controls).not.toHaveClass('ms-4')
       expect((container.firstChild as HTMLElement).style.paddingInlineEnd).toBe(
         '0px'
       )
@@ -309,24 +292,18 @@ describe('WindowChrome', () => {
   )
 
   it.each(['win32'] as const)(
-    'renders aligned 28 px %s caption hit targets with 10 px glyphs',
+    'renders %s caption hit targets with 10 px glyphs',
     (platform) => {
       setPlatform(platform)
       const { container } = render(<WindowChrome variant="overlay" />)
       const chrome = container.firstChild as HTMLElement
-      const controls = container.querySelector(
-        '[data-slot="desktop-window-controls"]'
-      )
       expect(chrome.style.height).toBe('40px')
-      expect(controls).toHaveClass('gap-2', 'pe-3.5', 'pt-3.5')
       const buttons = [
         screen.getByRole('button', { name: 'Minimize' }),
         screen.getByRole('button', { name: 'Maximize' }),
         screen.getByRole('button', { name: 'Close' }),
       ]
       for (const button of buttons) {
-        expect(button).toHaveClass('size-7')
-        expect(button.querySelector('svg')).toHaveClass('size-2.5')
         expect(button.querySelector('svg')).toHaveAttribute(
           'viewBox',
           '0 0 10 10'

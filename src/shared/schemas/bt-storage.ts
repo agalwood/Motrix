@@ -43,8 +43,7 @@ export type BtStorageFailureReason =
   | 'failed'
   | 'cancelled'
 export type BtStorageCommandResult =
-  | BtStorageResult
-  | { error: BtStorageFailureReason }
+  BtStorageResult | { error: BtStorageFailureReason }
 
 export interface BtStorageProgress {
   taskId: string

@@ -28,6 +28,7 @@ import {
 //     modules under @core/plugin/hooks/.
 
 import { getLogger } from '@core/logger'
+import { FILENAME_TEMPLATE_ID } from '@core/plugin/commands/batch-rename'
 import type {
   AfterCompleteContextDTO,
   BeforeCreateHttpContextDTO,
@@ -132,7 +133,7 @@ interface ChainEntry {
 function abortsChainOnFailure(hook: SeriesHook, entry: ChainEntry): boolean {
   // This builtin chooses a display name, not the file contents. Its early
   // ordering must not make a downloaded artifact depend on a healthy worker.
-  if (hook === 'beforeFinalize' && entry.id === 'motrix.filename-template') {
+  if (hook === 'beforeFinalize' && entry.id === FILENAME_TEMPLATE_ID) {
     return false
   }
   return isMostCritical(entry.role)
@@ -369,7 +370,8 @@ export class HookOrchestrator {
 
   async runBeforeFinalize(
     initial: BeforeFinalizeContextDTO,
-    taskId: string
+    taskId: string,
+    options: { explicitFilename?: boolean } = {}
   ): Promise<BeforeFinalizeResult | ChainAborted> {
     const chain = this.eligiblePlugins(
       'beforeFinalize',
@@ -389,6 +391,8 @@ export class HookOrchestrator {
     let working = cloneBeforeFinalize(initial)
 
     for (const entry of chain) {
+      if (options.explicitFilename && entry.id === FILENAME_TEMPLATE_ID)
+        continue
       if (this.breaker.isOpen(entry.id, 'beforeFinalize')) {
         await this.opts.auditLog?.log({
           type: 'chain.skip',
@@ -572,10 +576,15 @@ export class HookOrchestrator {
           context: {
             fsTaskHost:
               this.opts.capabilityHost?.fsTaskFor(
-                ctxDto.task.saveDir,
-                ctxDto.filePath
+                ctxDto.task?.saveDir ?? '',
+                ctxDto.filePath ?? ''
               ) ?? STUB_FS_TASK_HOST,
             taskId,
+            phase: hook,
+            staged: new StagedEffectStore(),
+            role: entry.role,
+            saveDir: ctxDto.task?.saveDir ?? '',
+            pluginStorageRoot: this.opts.pluginStorageRootFor(entry.id),
           },
         })
         this.breaker.success(entry.id, hook)

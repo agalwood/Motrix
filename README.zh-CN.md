@@ -19,11 +19,12 @@ Motrix 是一款界面简洁、功能丰富的桌面下载管理器，可处理 
 - **桌面应用**：可在 macOS、Windows 和 Linux 上运行；
 - **Headless server**：无需桌面环境，可直接使用 Node.js 运行或通过 Docker 部署，并提供 Web 界面，适合安装在 NAS 和家庭服务器上。
 
-## Motrix 2.4.5
+## Motrix 2.7.1
 
-桌面端默认支持扩展 0.1.25 的本机下载交接。提交后意外断线时，扩展可重连查询原任务。
-从 GitHub Releases 下载 [v2.4.5](https://github.com/agalwood/Motrix/releases/tag/v2.4.5)，
-并阅读[完整发布说明](./docs/release-notes/2.4.5.zh-CN.md)。
+新增新建下载时的文件名直接编辑与批量编号重命名预览，修复 macOS 登录启动窗口偏好，并强化插件 FFmpeg 沙箱、HTTP 请求头、文件名校验与裸 Node Server 默认目录边界。
+升级至 Electron 45.8.1、`@motrix/mdxp` 0.10.1 及兼容依赖。
+从 GitHub Releases 下载 [v2.7.1](https://github.com/agalwood/Motrix/releases/tag/v2.7.1)，
+并阅读[完整发布说明](./docs/release-notes/2.7.1.zh-CN.md)。
 
 升级前请备份现有 Motrix 配置和下载文件。捆绑引擎会将 SQLite 数据库升级至
 schema 6，并保留升级前备份；旧引擎无法打开 schema 6，如需降级必须保留该备份。
@@ -126,7 +127,9 @@ Motrix Extension 已上架官方浏览器扩展商店，配合 Motrix 2 使用�
 - [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/motrix-extension/efcflljngohddnmfmebiamigoikmdfbf)
 - [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/motrix-extension/)
 
-安装与配对步骤请参阅[浏览器扩展指南](https://motrix.app/zh/manual/browser-extension/)。开发构建方式仍可在[扩展仓库](https://github.com/motrixapp/motrix-extension#manual-browser-workflow-development)中查看。
+安装与配对步骤请参阅[浏览器扩展指南](https://motrix.app/zh/manual/browser-extension/)。开发构建方式和源码可在[扩展仓库](https://github.com/motrixapp/motrix-extension#manual-browser-workflow-development)中查看。
+
+配套浏览器扩展（[motrixapp/motrix-extension](https://github.com/motrixapp/motrix-extension)）提供媒体嗅探、格式查询和页内抓取浮层，可将页面中播放的视频发送到 Motrix。粘贴的媒体页面链接和扩展提交的链接都可使用 yt-dlp 提取；配置步骤请参阅 [yt-dlp 媒体下载](docs/ytdlp-media-downloads.zh-CN.md)。
 
 ## 📦 安装
 
@@ -168,13 +171,13 @@ npm install -g @motrix/cli
 ### Headless server（Docker）
 
 带 tag 的版本会把多架构 Server 镜像发布到 Docker Hub 和 GHCR。
-正式版通过运行验证后还会更新 `2.3`、`2`、`stable` 和 `latest`，beta 仅发布
+正式版通过运行验证后还会更新 `2.7`、`2`、`stable` 和 `latest`，beta 仅发布
 不可变的版本 tag。仓库的 `compose.yaml` 会分别持久化 Server 状态与用户下载资源：
 
 ```bash
 mkdir -p motrix-data downloads
 sudo chown 1000:1000 motrix-data downloads
-export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.4.5'
+export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.7.1'
 export MOTRIX_PUBLIC_URL='http://nas.example.lan:8080'
 docker compose pull server
 docker compose up -d --wait
@@ -202,7 +205,10 @@ operator 默认仍要求 HTTPS；可信局域网若要直接使用 HTTP，还必
 LAN 绝不能开启该选项，必须配置 TLS 反向代理，并用防火墙保护源端口。
 Docker Hub/GHCR 镜像与 tag 选择、群晖
 DSM 7 和飞牛 fnOS 安装、目录所有权、端口、诊断与备份/升级说明见
-[Docker Server 部署指南](./docs/docker-server.zh-CN.md)。
+[Docker Server 部署指南](./docs/docker-server.zh-CN.md)。在宿主机直接以 Node.js
+方式运行 headless Server（`pnpm start:server`）时，若未设置 `MOTRIX_ALLOWED_SAVE_DIRS`，
+服务端会自动将下载与目录访问收敛在 `MOTRIX_DEFAULT_SAVE_DIR`（或当前默认下载目录）之内；
+如需授权多个根目录，请将 `MOTRIX_ALLOWED_SAVE_DIRS` 设为以系统路径分隔符分隔的绝对路径列表。
 
 源码构建和自动升级行为见 [taiji 引擎与迁移](./docs/taiji-engine.zh-CN.md)。
 

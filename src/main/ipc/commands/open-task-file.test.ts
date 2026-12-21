@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { stat } from 'node:fs/promises'
 import { ErrorCode } from '@shared/errors'
-import { TaskStatus } from '@shared/types/task'
+import { TaskKind, TaskStatus } from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createOpenTaskFileHandler } from './open-task-file'
@@ -38,6 +38,43 @@ beforeEach(() => {
 })
 
 describe('openTaskFile', () => {
+  it('opens only a live coordinator preview and rechecks the task after awaiting it', async () => {
+    const { task, shell, getTask } = setup()
+    task.status = TaskStatus.Downloading
+    task.kind = TaskKind.Hls
+    task.mediaProgress = {
+      version: 1,
+      phase: 'downloading',
+      canPreview: true,
+      download: {
+        progress: 0.5,
+        completedParts: 1,
+        totalParts: 2,
+        totalBytes: null,
+      },
+      muxProgress: null,
+      outputBytes: null,
+    }
+    const playlist = '/staging/preview.m3u8'
+    const previewPlaylist = vi.fn(async () => playlist)
+    const handle = createOpenTaskFileHandler({
+      getTask,
+      shell,
+      previewPlaylist,
+    })
+    const request = { taskId: task.id, preview: true, path: '/not-owned.m3u8' }
+    await handle(request)
+    expect(shell.openPath).toHaveBeenCalledExactlyOnceWith(playlist)
+    previewPlaylist.mockImplementationOnce(async () => {
+      task.status = TaskStatus.Removed
+      return playlist
+    })
+    await expect(handle(request)).rejects.toMatchObject({
+      code: ErrorCode.InvalidSelection,
+    })
+    expect(shell.openPath).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     ['//nas/share//模型 文件.bin', '\\\\nas\\share\\模型 文件.bin'],
     ['\\\\nas\\share\\folder//file.bin', '\\\\nas\\share\\folder\\file.bin'],
@@ -165,7 +202,7 @@ describe('openTaskFile', () => {
     )
     vi.mocked(stat).mockRejectedValueOnce(cause)
     await expect(handler({ taskId: 'a' })).rejects.toMatchObject({
-      code: ErrorCode.TaskOpenFailed,
+      code: ErrorCode.TaskFileNotFound,
       message:
         'Task output could not be opened: ENOENT: no such file or directory',
       cause,

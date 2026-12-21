@@ -586,7 +586,7 @@ services:
 
 ### Choosing a folder in the Web UI
 
-The folder controls in Add links, Add torrent, and General settings open a
+The folder controls in Add links, Add torrent, and **Settings → Downloads** open a
 server folder picker. Its paths belong to the server: with the example mounts,
 `/downloads/Movies` maps to `./downloads/Movies` on the Docker host. A browser
 on another computer does not browse that computer’s local folders.
@@ -619,11 +619,12 @@ Choose a favorite or recent path there to fill the form directly. This does not
 start a download. The desktop App offers the same history menu and keeps its
 system-native Browse dialog.
 
-Open **Settings → General** to manage folders below the default save directory.
-The compact form can add or remove favorites, promote a recent folder, delete
-one recent record, or clear the displayed recent records. Save applies these
-edits together with General settings; Cancel discards them. The history menu’s
-Manage directories entry opens the same folder controls with Save and Cancel.
+Open **Settings → Downloads** and choose the **Default download folder** under
+**Save folders**. Below it, you can add or remove favorites, promote a recent
+folder, delete one recent record, or clear the displayed recent records.
+Save applies these edits with the other download settings. Cancel discards them.
+The history menu’s **Manage directories** entry opens the same folder controls
+with Save and Cancel.
 Removing records never deletes folders or downloads. Concurrently added records
 are preserved when saving your edits.
 If a save fails, the form keeps your edits. You can retry or change the values
@@ -632,10 +633,10 @@ later choice. A failed response can follow a saved update, so Cancel does not
 undo a save that the server already committed.
 Favorite folders are limited to 20; the 10 most recent folders appear newest
 first. AddTask folder confirmations and directories used by successful
-AddTask submissions update recent history. General folder choices remain drafts
-and do not themselves enter recent history. Cancelling the folder picker does
-not add a record; cancelling AddTask afterward does not undo an already
-confirmed folder choice. Adding a favorite in the manager does not itself add
+AddTask submissions update recent history. Choosing a default folder in
+**Settings → Downloads** does not add it to recent history. Cancelling the
+folder picker adds no record. Cancelling AddTask afterward leaves a confirmed
+folder choice in the history. Adding a favorite in the manager does not itself add
 a recent record. Headless/CLI downloads are not automatically imported into
 this UI history.
 
@@ -700,22 +701,28 @@ Operator-managed options are:
 - `MOTRIX_SECRETS_SEED`: optional 64-hex secret from an orchestrator secret
   store. Otherwise `/data/secrets.lockbox` is generated and persisted.
 
+To choose video quality and subtitles in the Web UI, provide yt-dlp on the service’s PATH or set `MOTRIX_YT_DLP_PATH` inside the container, then enable it in **Settings → Integration**. See [Quality and subtitles in New Task](ytdlp-media-downloads.md#quality-and-subtitles-in-new-task).
+
 The official image does not include FFmpeg. Browser Extension HLS/DASH downloads,
 separate audio/video merging, and plugins that require FFmpeg need an executable
 inside the container. In **Settings → Integration → Media Tools**, click
-**Download FFmpeg**, then **Download and verify**. The Server downloads the
-official Motrix build for its own OS and architecture, verifies its signature
-and checksums, and installs it under `/data/binaries/ffmpeg-verified`. Progress
-and errors appear in the Web UI; the installed files persist with the `/data`
-volume. Installation requires write access to that directory and outbound
-HTTPS access to GitHub releases. Failed verification leaves the previous
-verified installation intact.
+**Install FFmpeg**, then **Install**. The server downloads the Motrix build for
+its platform, verifies the files, and installs them under
+`/data/binaries/ffmpeg-verified`. The Web UI shows download progress. You can
+cancel the download or retry if it fails. A failed check leaves the previous
+installation intact.
+
+To download FFmpeg through a proxy, enable the proxy in **Settings → Network → Proxy**, select **App updates and tool installation**, and save. The proxy must be reachable from the container.
+
+Installation requires write access to the data directory and outbound HTTPS
+access to GitHub releases. The files persist with the `/data` volume. Motrix’s
+FFmpeg executables are distributed under GPL-2.0-or-later. The release archive
+includes the licenses of the bundled components. [Build and license details](https://github.com/motrixapp/ffmpeg-static#ffmpeg-disclaimer)
 
 Alternatively, use a derived image with Alpine's `ffmpeg`
 package and `MOTRIX_FFMPEG_PATH=/usr/bin/ffmpeg`. A compatible executable in
 `/data/binaries/ffmpeg` or a custom path configured in the Web UI also works.
-Confirm detection in **Settings → Integration → Media Tools**, then click
-**Rescan** in the Extension. The Server refreshes its media capabilities without
+Open **Settings → Integration → Media Tools** and check the FFmpeg version. Under **Advanced options**, you can see which source is active and how many sources Motrix checked. Then click **Rescan** in the Extension. The Server refreshes its media capabilities without
 requiring a restart; installing FFmpeg only on the browser's computer does not
 make it available inside the container.
 

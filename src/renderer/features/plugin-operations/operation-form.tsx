@@ -25,6 +25,7 @@ import {
   operationSessionKey,
   useOperationSessions,
 } from './operation-store'
+import { OperationUnavailable } from './operation-unavailable'
 import { useOperationState } from './use-operation-state'
 
 type OperationFormProps = OperationRequest & { onClose?: () => void }
@@ -88,7 +89,11 @@ export default function OperationForm(props: OperationFormProps) {
       : undefined
   if (descriptor.unavailable && !recoverableJob)
     return (
-      <p role="status">{t(`pluginOperations.${descriptor.unavailable}`)}</p>
+      <OperationUnavailable
+        definition={descriptor.definition}
+        reason={descriptor.unavailable}
+        onNavigate={props.onClose}
+      />
     )
   return (
     <OperationFormContent

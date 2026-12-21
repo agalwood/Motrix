@@ -8,8 +8,7 @@ export interface EngineSessionTask {
 }
 
 export type EngineSessionRecoveryReason =
-  | 'metadata-unavailable'
-  | 'files-missing'
+  'metadata-unavailable' | 'files-missing'
 
 export interface EngineSessionTaskFailure extends EngineSessionTask {
   reason: EngineSessionRecoveryReason

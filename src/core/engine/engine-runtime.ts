@@ -1,3 +1,4 @@
+import { AppError, ErrorCode } from '@shared/errors'
 import type { EngineConnectionSnapshot } from '@shared/schemas/engine-connection'
 import type {
   EngineFeatureReport,
@@ -85,4 +86,14 @@ export interface EngineConfiguration {
 }
 export interface EngineTrust {
   prepareEnvironment(): Promise<NodeJS.ProcessEnv | undefined>
+}
+
+export class EngineProbeError extends AppError {
+  constructor(
+    readonly probeCode: string,
+    message: string,
+    cause?: unknown
+  ) {
+    super(ErrorCode.EngineStartFailed, message, cause)
+  }
 }

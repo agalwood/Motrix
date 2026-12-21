@@ -425,7 +425,7 @@ export function TrackersTab({ task }: TrackersTabProps) {
           ) : (
             <>
               <Button size="xs" variant="ghost" onClick={cancelEdit}>
-                {t('panel.downloads.inspector.trackers.action.cancel')}
+                {t('common.cancel')}
               </Button>
               <Button
                 size="xs"
@@ -433,11 +433,7 @@ export function TrackersTab({ task }: TrackersTabProps) {
                 onClick={save}
                 disabled={isSaving}
               >
-                {isSaving ? (
-                  <Spinner />
-                ) : (
-                  t('panel.downloads.inspector.trackers.action.save')
-                )}
+                {isSaving ? <Spinner /> : t('common.save')}
               </Button>
             </>
           )}

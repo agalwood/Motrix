@@ -1,6 +1,25 @@
 import { builtinModules } from 'node:module'
-import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import {
+  assertExactKeys,
+  assertInteger,
+  assertRecord,
+  assertSortedUniqueStrings as assertSortedUniqueStringsBase,
+  normalizeRelativePath,
+  packageNameFromSpecifier,
+  sortJson,
+  stringifySortedJson,
+} from './lib/cli-and-fs.mjs'
+
+export {
+  normalizeRelativePath,
+  packageNameFromSpecifier,
+  sortJson,
+  stringifySortedJson,
+}
+
+const assertSortedUniqueStrings = (value, label) =>
+  assertSortedUniqueStringsBase(value, label, { nonEmpty: true })
 
 const CONTRACT_KEYS = [
   'buildInputs',
@@ -43,60 +62,6 @@ const BUILTIN_MODULES = new Set([
   ...builtinModules,
   ...builtinModules.map((name) => `node:${name}`),
 ])
-
-function assertRecord(value, label) {
-  if (value === null || Array.isArray(value) || typeof value !== 'object') {
-    throw new Error(`${label} must be an object`)
-  }
-  return value
-}
-
-function assertExactKeys(value, expected, label) {
-  const actual = Object.keys(value).sort()
-  if (isDeepStrictEqual(actual, [...expected].sort())) return
-  const unknown = actual.filter((key) => !expected.includes(key))
-  const missing = expected.filter((key) => !actual.includes(key))
-  if (unknown.length > 0) {
-    throw new Error(`${label} has unknown key: ${unknown.join(', ')}`)
-  }
-  throw new Error(`${label} is missing key: ${missing.join(', ')}`)
-}
-
-function assertInteger(value, label) {
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${label} must be a non-negative safe integer`)
-  }
-  return value
-}
-
-function assertSortedUniqueStrings(value, label) {
-  if (
-    !Array.isArray(value) ||
-    value.some((entry) => typeof entry !== 'string' || entry.length === 0)
-  ) {
-    throw new Error(`${label} must be an array of non-empty strings`)
-  }
-  const normalized = [...new Set(value)].sort()
-  if (!isDeepStrictEqual(value, normalized)) {
-    throw new Error(`${label} must contain unique strings in sorted order`)
-  }
-  return value
-}
-
-export function normalizeRelativePath(value, label = 'path') {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`${label} must be a non-empty string`)
-  }
-  const normalized = path.posix.normalize(value.replaceAll('\\', '/'))
-  if (
-    path.posix.isAbsolute(normalized) ||
-    normalized === '..' ||
-    normalized.startsWith('../')
-  ) {
-    throw new Error(`${label} must stay within its root: ${value}`)
-  }
-  return normalized.replace(/^\.\//, '')
-}
 
 function validateInputList(value, keys, label, withEntry) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -301,24 +266,6 @@ export function resolveServerInput(input, target) {
   }
 }
 
-export function packageNameFromSpecifier(specifier) {
-  if (
-    typeof specifier !== 'string' ||
-    specifier.length === 0 ||
-    specifier.startsWith('.') ||
-    specifier.startsWith('/') ||
-    specifier.startsWith('node:') ||
-    specifier.startsWith('#')
-  ) {
-    return undefined
-  }
-  const parts = specifier.split('/')
-  if (specifier.startsWith('@')) {
-    return parts.length >= 2 && parts[1] ? `${parts[0]}/${parts[1]}` : undefined
-  }
-  return parts[0] || undefined
-}
-
 function readStringToken(source, start) {
   const quote = source[start]
   let value = ''
@@ -489,22 +436,6 @@ export function externalPackageRoots(specifiers) {
     if (root) roots.add(root)
   }
   return [...roots].sort()
-}
-
-export function sortJson(value) {
-  if (Array.isArray(value)) return value.map((entry) => sortJson(entry))
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map((key) => [key, sortJson(value[key])])
-    )
-  }
-  return value
-}
-
-export function stringifySortedJson(value) {
-  return `${JSON.stringify(sortJson(value), null, 2)}\n`
 }
 
 export const serverPackageTargets = Object.freeze({

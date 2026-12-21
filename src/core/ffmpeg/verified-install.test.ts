@@ -25,6 +25,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   assertManagedFfmpegTrusted,
+  cancelVerifiedFfmpegInstall,
   extractVerifiedFfmpeg,
   FfmpegDownloadUnavailableError,
   getFfmpegInstallStatus,
@@ -957,6 +958,89 @@ describe('verified FFmpeg releases', () => {
       )
     }
   )
+  it.each(['archive-unavailable', 'rate-limited', 'offline'] as const)(
+    'reuses the verified current release when %s without downloading its archive again',
+    async (scenario) => {
+      const userDataDir = await temp()
+      const release = fixture()
+      const opts = { userDataDir, arch: 'x64' as const }
+      await installVerifiedFfmpeg({ ...opts, fetcher: release.fetcher })
+      const previous = getFfmpegInstallStatus(userDataDir)
+      const pointer = path.join(
+        userDataDir,
+        'binaries',
+        'ffmpeg-verified',
+        'current.json'
+      )
+      const inode = (await lstat(pointer)).ino
+      const fetcher = vi.fn<typeof fetch>(async (url, init) => {
+        if (scenario === 'offline') throw new Error('offline')
+        if (scenario === 'rate-limited')
+          return new Response(null, { status: 403 })
+        if (String(url).endsWith(release.target.archive))
+          return new Response(null, { status: 503 })
+        return release.fetcher(url, init)
+      })
+      await expect(
+        installVerifiedFfmpeg({ ...opts, fetcher })
+      ).resolves.toEqual({
+        ok: true,
+        releaseVersion: previous.releaseVersion,
+      })
+      expect(getFfmpegInstallStatus(userDataDir)).toMatchObject({
+        phase: 'installed',
+        releaseVersion: previous.releaseVersion,
+        directory: previous.directory,
+        error: null,
+      })
+      expect(
+        fetcher.mock.calls.some(([url]) =>
+          String(url).endsWith(release.target.archive)
+        )
+      ).toBe(false)
+      expect((await lstat(pointer)).ino).toBe(inode)
+    }
+  )
+
+  it('keeps a failed check of a newer release distinct from offline reuse', async () => {
+    const userDataDir = await temp()
+    const opts = { userDataDir, arch: 'x64' as const }
+    await installVerifiedFfmpeg({ ...opts, fetcher: fixture().fetcher })
+    const next = fixture('9.0.2-motrix.9')
+    await expect(
+      installVerifiedFfmpeg({
+        ...opts,
+        fetcher: (url, init) =>
+          String(url).endsWith('ffmpeg-manifest.json')
+            ? Promise.resolve(new Response(null, { status: 503 }))
+            : next.fetcher(url, init),
+      })
+    ).rejects.toThrow()
+    expect(getFfmpegInstallStatus(userDataDir)).toMatchObject({
+      phase: 'failed',
+      error: 'download',
+    })
+  })
+
+  it('requires both local tools and the requested architecture before reporting offline success', async () => {
+    const userDataDir = await temp()
+    const offline: typeof fetch = async () => {
+      throw new Error('offline')
+    }
+    const opts = { userDataDir, arch: 'x64' as const, fetcher: offline }
+    await expect(installVerifiedFfmpeg(opts)).rejects.toThrow()
+    await installVerifiedFfmpeg({ ...opts, fetcher: fixture().fetcher })
+    const directory = getFfmpegInstallStatus(userDataDir).directory!
+    await expect(
+      installVerifiedFfmpeg({ ...opts, arch: 'arm64' })
+    ).rejects.toThrow()
+    await rm(path.join(directory, 'ffprobe.exe'))
+    await expect(installVerifiedFfmpeg(opts)).rejects.toThrow()
+    expect(getFfmpegInstallStatus(userDataDir)).toMatchObject({
+      phase: 'failed',
+      error: 'verification',
+    })
+  })
   it('rejects a signed same-version replacement and tampered reused files without changing the pointer', async () => {
     const userDataDir = await temp()
     const release = fixture()
@@ -1100,9 +1184,8 @@ describe('verified FFmpeg releases', () => {
         systemTrust: reusedTrust,
       })
     ).rejects.toThrow()
-    expect(reusedTrust).toHaveBeenCalledTimes(2)
-    expect(reusedTrust.mock.calls[0][0]).not.toBe(installedDirectory)
-    expect(reusedTrust.mock.calls[1][0]).toBe(installedDirectory)
+    expect(reusedTrust).toHaveBeenCalledTimes(1)
+    expect(reusedTrust.mock.calls[0][0]).toBe(installedDirectory)
     expect(getFfmpegInstallStatus(userDataDir).error).toBe('systemTrust')
     expect(await readFile(pointer)).toEqual(before)
   })
@@ -1159,6 +1242,60 @@ describe('verified FFmpeg releases', () => {
     ).rejects.toThrow()
     expect(getFfmpegInstallStatus(userDataDir).phase).toBe('failed')
   })
+  it.each(['metadata', 'downloading'] as const)(
+    'can cancel %s without replacing the current release, then retry',
+    async (phase) => {
+      const userDataDir = await temp()
+      const root = path.join(userDataDir, 'binaries', 'ffmpeg-verified')
+      const release = fixture()
+      await installVerifiedFfmpeg({
+        userDataDir,
+        arch: 'x64',
+        fetcher: release.fetcher,
+      })
+      const pointer = await readFile(path.join(root, 'current.json'), 'utf8')
+      const next = fixture('9.0.2-motrix.9')
+      const started = Promise.withResolvers<AbortSignal>()
+      const fetcher: typeof fetch = async (url, init) => {
+        const match = phase === 'metadata' ? '/latest' : next.target.archive
+        if (!String(url).endsWith(match)) return next.fetcher(url, init)
+        const signal = init?.signal
+        if (!signal) throw new Error('Missing release download signal')
+        started.resolve(signal)
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')), {
+            once: true,
+          })
+        })
+      }
+      const onStatus = vi.fn()
+      const pending = installVerifiedFfmpeg({
+        userDataDir,
+        arch: 'x64',
+        fetcher,
+        onStatus,
+      })
+      const signal = await started.promise
+      expect(getFfmpegInstallStatus(userDataDir).phase).toBe(phase)
+      cancelVerifiedFfmpegInstall(userDataDir)
+      expect(signal.aborted).toBe(true)
+      expect(await pending).toEqual({ ok: false, error: 'cancelled' })
+      const cancelled = getFfmpegInstallStatus(userDataDir)
+      expect(cancelled).toMatchObject({ phase: 'cancelled', error: null })
+      expect(onStatus).toHaveBeenLastCalledWith(cancelled)
+      expect(await readFile(path.join(root, 'current.json'), 'utf8')).toBe(
+        pointer
+      )
+      expect(
+        await installVerifiedFfmpeg({
+          userDataDir,
+          arch: 'x64',
+          fetcher: next.fetcher,
+        })
+      ).toEqual({ ok: true, releaseVersion: '9.0.2-motrix.9' })
+    }
+  )
+
   it('rejects missing formal Releases, concurrent installs, and oversized streaming responses', async () => {
     const userDataDir = await temp()
     await expect(
@@ -1326,8 +1463,11 @@ describe('verified FFmpeg releases', () => {
     ).rejects.toThrow('installation failed')
     expect((await readFile(pointer)).equals(before)).toBe(true)
     const broken = fixture('9.0.4-motrix.2')
-    broken.fetcher.mockImplementation(
-      async () => new Response('oops', { status: 503 })
+    const download = broken.fetcher.getMockImplementation()!
+    broken.fetcher.mockImplementation((url, init) =>
+      String(url).endsWith(broken.target.archive)
+        ? Promise.resolve(new Response('oops', { status: 503 }))
+        : download(url, init)
     )
     await expect(
       installVerifiedFfmpeg({

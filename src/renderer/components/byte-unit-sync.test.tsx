@@ -13,15 +13,10 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ByteUnitSync } from './byte-unit-sync'
 
-vi.mock('@renderer/lib/transport', () => ({
-  transport: {
-    invoke: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
-    onConnectionChange: vi.fn(),
-    platform: 'darwin',
-  },
-}))
+vi.mock('@renderer/lib/transport', async () => {
+  const { createTransportMock } = await import('@test-utils/renderer-mocks')
+  return { transport: createTransportMock({ platform: 'darwin' }).transport }
+})
 
 let onChange: EventListener
 let onConnectionChange: TransportConnectionListener

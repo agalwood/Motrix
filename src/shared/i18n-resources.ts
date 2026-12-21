@@ -33,6 +33,7 @@ export const I18N_RESOURCE_LOADERS = {
   'pt-BR': () => import('@shared/locales/pt-BR.json'),
   ro: () => import('@shared/locales/ro.json'),
   ru: () => import('@shared/locales/ru.json'),
+  sv: () => import('@shared/locales/sv.json'),
   th: () => import('@shared/locales/th.json'),
   tr: () => import('@shared/locales/tr.json'),
   uk: () => import('@shared/locales/uk.json'),

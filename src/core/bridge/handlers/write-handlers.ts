@@ -1,3 +1,4 @@
+import { isDownloadFilename } from '@core/fs/finalize-path'
 import { scopedCreateRequestId } from '@core/task/create-request-id'
 import {
   DownloadAddParamsSchema,
@@ -11,6 +12,10 @@ import {
   TaskResumeParamsSchema,
   TaskRevealParamsSchema,
 } from '@motrix/mdxp'
+import {
+  isValidHttpHeaderName,
+  isValidHttpHeaderValue,
+} from '@shared/lib/http-header-validation'
 import { clientKey } from '@shared/protocol/bridge'
 import type { TaskCreateRequest } from '@shared/schemas/add-task'
 import type { DownloadTask } from '@shared/types/task'
@@ -36,7 +41,10 @@ export interface WriteHandlerDeps {
   resumeTask: (taskId: string) => Promise<void>
   removeTask: (taskId: string, opts: { deleteFiles: boolean }) => Promise<void>
   /** Create a native task (handleCreateTask, bound to the shell's deps). */
-  createTask: (req: TaskCreateRequest) => Promise<{ taskId: string }>
+  createTask: (
+    req: TaskCreateRequest,
+    credential: 'local' | 'paired-cli'
+  ) => Promise<{ taskId: string }>
   /** File count of a base64 torrent — for the torrent select-all default. */
   parseTorrentFileCount: (base64: string) => Promise<number>
   /** Reveal a task-owned output in the platform file manager. */
@@ -139,6 +147,26 @@ export function registerWriteHandlers(
     DownloadAddParamsSchema,
     (params, ctx): Promise<MdxpTask> =>
       run(async () => {
+        const name =
+          params.kind === 'url'
+            ? params.filename
+            : params.kind === 'torrent'
+              ? params.displayName
+              : undefined
+        if (name && !isDownloadFilename(name)) {
+          throw makeMdxpError(ErrorCodes.InvalidParams, 'Invalid download name')
+        }
+        // 在宿主边缘同步拦截非法 HTTP 请求头，避免依赖客户端/旧版 @motrix/mdxp 校验
+        if (
+          params.kind === 'url' &&
+          params.headers?.some(
+            ({ name: headerName, value }) =>
+              !isValidHttpHeaderName(headerName) ||
+              !isValidHttpHeaderValue(value)
+          )
+        ) {
+          throw makeMdxpError(ErrorCodes.InvalidParams, 'Invalid HTTP header')
+        }
         const createAndSnapshot = async (): Promise<MdxpTask> => {
           const req = await buildCreateRequest(
             params,
@@ -150,7 +178,10 @@ export function registerWriteHandlers(
               params.idempotencyKey
             )
           }
-          const { taskId } = await deps.createTask(req)
+          const { taskId } = await deps.createTask(
+            req,
+            ctx.credentialKind === 'local' ? 'local' : 'paired-cli'
+          )
           // handleCreateTask registers the task synchronously, so getById should
           // resolve immediately; a miss means the create path is broken.
           const task = deps.taskManager.getById(taskId)

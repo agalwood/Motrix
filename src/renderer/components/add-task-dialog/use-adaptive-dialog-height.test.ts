@@ -31,7 +31,7 @@ it('holds the expanded height during exit and resets for the next opening', () =
   const ref = { current: dialog }
   const { result, rerender } = renderHook(
     ({ open }) =>
-      useAdaptiveDialogHeight(ref, {
+      useAdaptiveDialogHeight(ref.current, {
         collapsedHeight: 374,
         maxHeight: 760,
         open,

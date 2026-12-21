@@ -15,7 +15,7 @@ import {
 } from '@motrix/mdxp'
 import { type Browser, makeSessionKey } from '@shared/protocol/bridge'
 import type { BridgeSourceMeta, SourceMeta } from '@shared/types/task'
-import { stripHopByHopHeaders } from './header-replay'
+import { hasUnsafeReplayHeaders, stripHopByHopHeaders } from './header-replay'
 import { ensureMediaExtension } from './pipelines/media-final-name'
 
 export interface AdapterDeps {
@@ -67,6 +67,8 @@ export interface AdaptedDash extends Omit<AdaptedHls, 'kind' | 'container'> {
 }
 
 export interface AdaptedMux {
+  createdAt?: number
+  taskProxy?: string
   receipt?: CreateRequestReceipt
   kind: 'mux'
   taskId: string
@@ -164,6 +166,9 @@ export class SubmitDownloadAdapter {
           selection.container
         )
       )
+      if (hasUnsafeReplayHeaders(selection.primary.headers)) {
+        throw makeMdxpError(ErrorCodes.InvalidParams, 'Invalid HTTP header')
+      }
       const sanitizedHeaders = stripHopByHopHeaders(selection.primary.headers)
       const base = {
         taskId,
@@ -198,6 +203,12 @@ export class SubmitDownloadAdapter {
           selection.container
         )
       )
+      if (
+        hasUnsafeReplayHeaders(selection.video.headers) ||
+        hasUnsafeReplayHeaders(selection.audio.headers)
+      ) {
+        throw makeMdxpError(ErrorCodes.InvalidParams, 'Invalid HTTP header')
+      }
       return {
         kind: 'mux',
         taskId,

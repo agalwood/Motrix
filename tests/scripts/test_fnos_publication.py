@@ -52,6 +52,71 @@ def assets(root):
              'digest': 'sha256:' + hashlib.sha256(p.read_bytes()).hexdigest()} for p in root.iterdir()]
 
 
+class SourceRecoveryTests(unittest.TestCase):
+    def dispatch(self, inputs, *, release_run=RUN, indexed=False, env_patch=None):
+        env = {'GITHUB_REPOSITORY': pub.REPOSITORY, 'GITHUB_REF': 'refs/heads/main',
+               'GITHUB_REF_PROTECTED': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+               'GITHUB_EVENT_PATH': 'event.json', **(env_patch or {})}
+
+        def git(*args):
+            if args == ('git', 'rev-parse', 'refs/remotes/origin/nas-source-tag^{commit}'):
+                return SHA
+            if args == ('git', 'show', f'{SHA}:package.json'):
+                return json.dumps({'version': VERSION})
+            raise AssertionError(f'Unexpected command: {args}')
+
+        def api(endpoint):
+            if endpoint == 'actions/workflows/release.yml':
+                return {'id': 456}
+            if endpoint == 'actions/runs/123':
+                return release_run
+            if endpoint == f'releases/tags/{TAG}':
+                return {'tag_name': TAG, 'draft': False, 'prerelease': False}
+            if indexed and endpoint.startswith('actions/workflows/release.yml/runs?'):
+                return {'workflow_runs': [release_run]}
+            raise AssertionError(f'Unexpected API lookup: {endpoint}')
+
+        with patch.dict(nas_release.os.environ, env, clear=True), \
+                patch.object(Path, 'read_text', return_value=json.dumps({'inputs': inputs})), \
+                patch.object(nas_release, 'run', side_effect=git), \
+                patch.object(nas_release, 'api', side_effect=api), \
+                patch.object(nas_release.subprocess, 'run') as git_commands:
+            result = nas_release.preflight()
+            git_commands.assert_any_call(
+                ['git', 'merge-base', '--is-ancestor', SHA, 'origin/main'], check=True)
+            return result
+
+    def test_explicit_run_recovers_without_run_list(self):
+        self.assertEqual(self.dispatch({'release_tag': TAG, 'release_run_id': '123'}),
+                         {'publish': 'true', **SOURCE})
+
+    def test_optional_run_retains_indexed_discovery(self):
+        for inputs in [{'release_tag': TAG}, {'release_tag': TAG, 'release_run_id': ''}]:
+            with self.subTest(inputs=inputs):
+                self.assertEqual(self.dispatch(inputs, indexed=True), {'publish': 'true', **SOURCE})
+
+    def test_explicit_run_retains_all_provenance_checks(self):
+        for field, value in [('event', 'workflow_dispatch'), ('status', 'in_progress'),
+                             ('conclusion', 'failure'), ('head_branch', 'v2.2.1'),
+                             ('head_sha', 'b' * 40), ('workflow_id', 999),
+                             ('path', '.github/workflows/fnos.yml'),
+                             ('head_repository', {'full_name': 'fork/Motrix'})]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'provenance'):
+                self.dispatch({'release_tag': TAG, 'release_run_id': '123'},
+                              release_run={**RUN, field: value})
+
+    def test_explicit_run_id_rejects_invalid_api_paths(self):
+        for value in ['0', '-1', '01', '123/jobs', '１２３', '123?x=y', '123\n']:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'run ID'):
+                self.dispatch({'release_tag': TAG, 'release_run_id': value})
+
+    def test_explicit_run_still_requires_official_protected_main(self):
+        for env in [{'GITHUB_REPOSITORY': 'fork/Motrix'},
+                    {'GITHUB_REF': 'refs/heads/feature'}, {'GITHUB_REF_PROTECTED': 'false'}]:
+            with self.subTest(env=env), self.assertRaises(ValueError):
+                self.dispatch({'release_tag': TAG, 'release_run_id': '123'}, env_patch=env)
+
+
 class PublicationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

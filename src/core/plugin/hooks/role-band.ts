@@ -1,9 +1,5 @@
 export type RoleBand =
-  | 'pre-resolve'
-  | 'resolve'
-  | 'enrich'
-  | 'post-process'
-  | 'audit'
+  'pre-resolve' | 'resolve' | 'enrich' | 'post-process' | 'audit'
 const ORDER: RoleBand[] = [
   'pre-resolve',
   'resolve',

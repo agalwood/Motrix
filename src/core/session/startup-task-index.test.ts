@@ -111,3 +111,18 @@ it('holds ambiguous owners instead of granting a write or discarding a result', 
   expect(index.owners.get(a.instances[0].gid!)).toBeNull()
   expect(index.held.has(a.instances[0].gid!)).toBe(true)
 })
+
+it('holds ephemeral HLS children without making them independent tasks', () => {
+  const gid = 'b'.repeat(16)
+  const task = makeTaskRow('hls', TaskKind.Hls)
+  const segment = makeInstanceRow(
+    'segment',
+    'hls',
+    null,
+    TaskInstancePhase.HlsSegment
+  )
+  segment.payload = { nativeMediaGid: gid }
+  const index = indexStartupTasks([{ task, instances: [segment] }])
+  expect(index.held.has(gid)).toBe(true)
+  expect(index.owners.has(gid)).toBe(false)
+})

@@ -87,6 +87,10 @@ const loaders = {
     import('@shared/locales/ru.json').then(
       ({ operatorAdmin }) => operatorAdmin
     ),
+  sv: () =>
+    import('@shared/locales/sv.json').then(
+      ({ operatorAdmin }) => operatorAdmin
+    ),
   th: () =>
     import('@shared/locales/th.json').then(
       ({ operatorAdmin }) => operatorAdmin

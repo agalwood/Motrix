@@ -642,8 +642,13 @@ export class WindowManager {
   private setupCloseHandler(id: WindowId, win: BrowserWindow): void {
     const config = WINDOW_CONFIGS[id]
 
+    // A native close can finish on a later turn. Only release the picker
+    // queue once the outgoing form can no longer occupy the add-task window.
+    // Programmatic close() notifies separately and removes these listeners.
+    if (id === 'add-task') win.once('closed', () => this.notifyDismissed(id))
+
     win.on('close', (event) => {
-      if (!this.willQuit) this.notifyDismissed(id)
+      if (id !== 'add-task') this.notifyDismissed(id)
       if (config.closeBehavior === 'hide' && !this.willQuit) {
         this.saveBounds(id)
         if (this.shouldReleaseOnDismiss(id)) {

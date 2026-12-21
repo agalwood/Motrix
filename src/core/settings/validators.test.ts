@@ -1,4 +1,8 @@
-import type { EngineSettings, MotrixAppSettings } from '@shared/types/settings'
+import type {
+  EngineSettings,
+  MediaSettings,
+  MotrixAppSettings,
+} from '@shared/types/settings'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_APP_SETTINGS,
@@ -450,8 +454,10 @@ describe('validateAppSettings', () => {
 })
 
 describe('engineSettingsSchema — dhtListenPort', () => {
-  it('defaults dhtListenPort to 6881', () => {
-    expect(DEFAULT_ENGINE_SETTINGS.dhtListenPort).toBe(6881)
+  it('uses the default peer port for DHT', () => {
+    expect(DEFAULT_ENGINE_SETTINGS.dhtListenPort).toBe(
+      DEFAULT_ENGINE_SETTINGS.listenPort
+    )
   })
 
   it('uses the shared listen port even for a different legacy DHT port', () => {
@@ -468,7 +474,7 @@ describe('engineSettingsSchema — dhtListenPort', () => {
       ...DEFAULT_ENGINE_SETTINGS,
       dhtListenPort: 999,
     })
-    expect(parsed.dhtListenPort).toBe(6881)
+    expect(parsed.dhtListenPort).toBe(DEFAULT_ENGINE_SETTINGS.dhtListenPort)
   })
 
   it('rejects dhtListenPort above 65535 and uses default', () => {
@@ -476,7 +482,7 @@ describe('engineSettingsSchema — dhtListenPort', () => {
       ...DEFAULT_ENGINE_SETTINGS,
       dhtListenPort: 70000,
     })
-    expect(parsed.dhtListenPort).toBe(6881)
+    expect(parsed.dhtListenPort).toBe(DEFAULT_ENGINE_SETTINGS.dhtListenPort)
   })
 })
 
@@ -607,10 +613,52 @@ describe('natSettingsSchema', () => {
 describe('mediaSettingsSchema', () => {
   it('parses defaults from empty object', () => {
     expect(DEFAULT_MEDIA_SETTINGS).toEqual({
+      selectBeforeDownload: false,
+      autoDownloadAfterSelectionTimeout: false,
       ffmpegBinaryPath: '',
       ffmpegStagingMB: 4096,
       ffmpegOpTimeoutSec: 1800,
+      ytdlpEnabled: false,
+      ytdlpBinaryPath: '',
+      ytdlpFormat: '',
+      ytdlpMaxHeight: null,
     })
+  })
+
+  it('keeps yt-dlp disabled for settings that predate the field', () => {
+    // Fresh installs (empty object) and upgraded settings (a persisted media
+    // blob written before ytdlpEnabled existed) both resolve to disabled.
+    const upgraded = mediaSettingsSchema.parse({
+      ffmpegBinaryPath: '/u/bin/ffmpeg',
+      ffmpegStagingMB: 2048,
+      ffmpegOpTimeoutSec: 600,
+    } as MediaSettings)
+    expect(upgraded.ytdlpEnabled).toBe(false)
+  })
+
+  it('keeps legacy custom selectors when the video cap is absent or invalid', () => {
+    const custom = 'bestvideo[height<=540]+bestaudio'
+    for (const cap of [undefined, '720', -1, 4320]) {
+      expect(
+        mediaSettingsSchema.parse({ ytdlpFormat: custom, ytdlpMaxHeight: cap })
+      ).toMatchObject({
+        ytdlpFormat: custom,
+        ytdlpMaxHeight: null,
+      })
+    }
+  })
+
+  it.each([2160, 1080, 720])('loads a saved %ip video cap', (cap) => {
+    expect(
+      mediaSettingsSchema.parse({ ytdlpMaxHeight: cap }).ytdlpMaxHeight
+    ).toBe(cap)
+  })
+
+  it('preserves an explicit yt-dlp opt-in', () => {
+    const out = mediaSettingsSchema.parse({
+      ytdlpEnabled: true,
+    } as MediaSettings)
+    expect(out.ytdlpEnabled).toBe(true)
   })
 
   it('catches invalid values and falls back to defaults', () => {
@@ -621,17 +669,28 @@ describe('mediaSettingsSchema', () => {
     expect(out).toEqual(DEFAULT_MEDIA_SETTINGS)
   })
 
-  it('accepts valid values', () => {
+  it('drops the retired global extraction flag while preserving saved media settings', () => {
     expect(
       mediaSettingsSchema.parse({
         ffmpegBinaryPath: '/u/bin/ffmpeg',
         ffmpegStagingMB: 2048,
         ffmpegOpTimeoutSec: 600,
+        ytdlpEnabled: true,
+        ytdlpBinaryPath: '/u/bin/yt-dlp',
+        ytdlpFormat: 'bv*+ba/b',
+        ytdlpMaxHeight: 1080,
+        ytdlpAllUrls: true,
       })
     ).toEqual({
+      selectBeforeDownload: false,
+      autoDownloadAfterSelectionTimeout: false,
       ffmpegBinaryPath: '/u/bin/ffmpeg',
       ffmpegStagingMB: 2048,
       ffmpegOpTimeoutSec: 600,
+      ytdlpEnabled: true,
+      ytdlpBinaryPath: '/u/bin/yt-dlp',
+      ytdlpFormat: 'bv*+ba/b',
+      ytdlpMaxHeight: 1080,
     })
   })
 })

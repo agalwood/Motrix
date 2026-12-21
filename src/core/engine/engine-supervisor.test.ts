@@ -26,6 +26,7 @@ import type {
   EngineConfiguration,
   EngineRuntimeControl,
 } from './engine-runtime'
+import { EngineProbeError } from './engine-runtime'
 import { EngineSupervisor } from './engine-supervisor'
 import { checkPort } from './port-check'
 
@@ -640,12 +641,13 @@ describe('EngineSupervisor', () => {
   describe('start — probe failure', () => {
     it('transitions to Failed when probe rejects', async () => {
       vi.mocked(processManager.probe).mockRejectedValue(
-        new Error('Binary not found')
+        new EngineProbeError('ENOENT', 'Binary not found')
       )
 
       await supervisor.start('/bad/path')
 
       expect(supervisor.getState()).toBe(EngineState.Failed)
+      expect(supervisor.getStatus().failure?.probeCode).toBe('ENOENT')
     })
   })
 

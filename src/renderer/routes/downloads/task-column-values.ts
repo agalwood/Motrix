@@ -1,14 +1,26 @@
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import { type DownloadTask, TaskStatus, TaskType } from '@shared/types/task'
 import {
+  getOutputSize,
   getTransferMetrics,
   isMediaProcessing,
   isMediaTask,
 } from '@shared/utils/media-progress'
 
+/** Until the media file is finalized, the Size column shows the known transfer total. */
+export function getTaskSize(task: DownloadTask): number | null {
+  if (mediaSelectionPhase(task)) return null
+  const outputBytes = getOutputSize(task)
+  if (outputBytes !== null || task.status === TaskStatus.Completed)
+    return outputBytes
+  return task.mediaProgress?.download.totalBytes ?? null
+}
+
 export function isTaskSpeedApplicable(
   task: DownloadTask,
   field: 'downloadSpeed' | 'uploadSpeed'
 ): boolean {
+  if (mediaSelectionPhase(task)) return false
   if (isMediaTask(task)) {
     return (
       field === 'downloadSpeed' &&

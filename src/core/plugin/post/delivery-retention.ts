@@ -35,8 +35,7 @@ export interface PostDeliveryQuotaUsage {
 }
 
 export type PostDeliveryAdmissionDecision =
-  | { admitted: true }
-  | { admitted: false; reason: PostDeliveryAdmissionReason }
+  { admitted: true } | { admitted: false; reason: PostDeliveryAdmissionReason }
 
 export type AtomicPostDeliveryAdmissionResult =
   | { kind: 'admitted'; deliveryId: string }

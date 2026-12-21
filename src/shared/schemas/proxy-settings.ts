@@ -1,4 +1,3 @@
-import type { ProxySettings } from '@shared/types/settings'
 import { z } from 'zod'
 import { settingsInputObject } from './settings-input'
 
@@ -48,6 +47,8 @@ export const proxySettingsSchema = z.object({
   }),
 })
 
+export type ProxySettings = z.infer<typeof proxySettingsSchema>
+
 export const DEFAULT_PROXY_SETTINGS: ProxySettings = proxySettingsSchema.parse(
   {}
 )
@@ -74,6 +75,18 @@ export const proxySettingsInputSchema = settingsInputObject(proxySettingsSchema)
     scopes: settingsInputObject(proxyScopesSchema),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.enabled &&
+      value.protocol === 'socks5' &&
+      value.password &&
+      !value.user
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['user'],
+        params: { settingIssue: 'socksUsername' },
+      })
+    }
     if (value.enabled && !isProxyHost(value.host)) {
       ctx.addIssue({
         code: 'custom',

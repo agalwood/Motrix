@@ -70,7 +70,7 @@ dynamic imports are excluded. For the server, this is the combined server and
 CLI entry closure, not a measurement of one running process. Gzip bytes sum the
 independently compressed chunks and do not represent an installer size.
 
-CI checks startup and total JavaScript budgets, includes all 26 languages,
+CI checks startup and total JavaScript budgets, includes every registered language,
 excludes deferred languages and ELK from initial chunks, and rejects emitted
 source maps or public assets copied into host builds. The server fixture test
 also checks that source documentation is removed while legal attribution,

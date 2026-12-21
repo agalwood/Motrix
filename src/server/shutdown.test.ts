@@ -337,16 +337,29 @@ describe('server lifecycle production wiring', () => {
   })
 
   it('anchors an authoritative reconnect poll before recording its samples', () => {
-    const source = readFileSync(
+    const serverSource = readFileSync(
       path.resolve(process.cwd(), 'src/server/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    expect(serverSource).toContain(
+      'const handlePolledTasks = createPolledTasksHandler('
+    )
+    expect(serverSource).toContain('recordAuthoritativeReconnectAnchors(tasks)')
+    expect(serverSource).toContain('recordSamples(tasks)')
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     const reconnectAnchor = source.indexOf(
-      'recordAuthoritativeReconnectAnchors(',
+      'recordAuthoritativeReconnectAnchors?.(tasks)',
       handler
     )
-    const samples = source.indexOf('recordSamples(tasks)', reconnectAnchor)
+    const samples = source.indexOf('recordSamples?.(tasks)', reconnectAnchor)
 
     expect(handler).toBeGreaterThan(-1)
     expect(reconnectAnchor).toBeGreaterThan(handler)
@@ -354,11 +367,22 @@ describe('server lifecycle production wiring', () => {
   })
 
   it('rejects retired engine ownership before orphan adoption', () => {
-    const source = readFileSync(
+    const serverSource = readFileSync(
       path.resolve(process.cwd(), 'src/server/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    expect(serverSource).toContain(
+      'const handlePolledTasks = createPolledTasksHandler('
+    )
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     const retiredGate = source.indexOf(
       'taskManager.isEngineTaskIdRetired(raw.gid)',
       handler
@@ -371,23 +395,34 @@ describe('server lifecycle production wiring', () => {
   })
 
   it('persists an engine-discovered parent before Activity samples and publication', () => {
-    const source = readFileSync(
+    const serverSource = readFileSync(
       path.resolve(process.cwd(), 'src/server/index.ts'),
       'utf8'
     )
-    const handler = source.indexOf('async function handlePolledTasks(')
+    const createParent = serverSource.indexOf('const createParent =')
+    const activityBarrier = serverSource.indexOf(
+      'taskInspectorActivityRuntime.parentTaskCreated(',
+      createParent
+    )
+    const serverHandler = serverSource.indexOf(
+      'const handlePolledTasks = createPolledTasksHandler('
+    )
+    expect(createParent).toBeGreaterThan(-1)
+    expect(activityBarrier).toBeGreaterThan(createParent)
+    expect(activityBarrier).toBeLessThan(serverHandler)
+
+    const source = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/core/host/runtime/polled-tasks-reconciler.ts'
+      ),
+      'utf8'
+    )
+    const handler = source.indexOf('export function createPolledTasksHandler(')
     const discoveredTask = source.indexOf(
       'const discoveredTask: DownloadTask =',
       handler
     )
-    const createParent = source.indexOf('const createParent =')
-    const activityBarrier = source.indexOf(
-      'taskInspectorActivityRuntime.parentTaskCreated(',
-      createParent
-    )
-    expect(createParent).toBeGreaterThan(-1)
-    expect(activityBarrier).toBeGreaterThan(createParent)
-    expect(activityBarrier).toBeLessThan(handler)
     const parentBarrier = source.indexOf(
       'await createParent(discoveredTask',
       discoveredTask
@@ -400,7 +435,7 @@ describe('server lifecycle production wiring', () => {
       'taskManager.set(id, discoveredTask)',
       persistParent
     )
-    const samples = source.indexOf('recordSamples(tasks)', publish)
+    const samples = source.indexOf('recordSamples?.(tasks)', publish)
 
     expect(discoveredTask).toBeGreaterThan(handler)
     expect(parentBarrier).toBeGreaterThan(discoveredTask)

@@ -62,9 +62,11 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
               deferFilePublication: true,
             })
           const first = await add('first.bin')
-          const second = await add('second.bin')
+          const second = await add('second.motrix')
           const firstOutput = await output(engine, first, 'ready')
-          await output(engine, second, 'ready')
+          expect((await output(engine, second, 'ready')).sourcePath).toBe(
+            path.join(directory, 'second.motrix.motrix')
+          )
           expect(ready).toEqual(expect.arrayContaining([first, second]))
           expect((await engine.adapter.getTaskStatus(first))?.status).toBe(
             TaskStatus.Finalizing

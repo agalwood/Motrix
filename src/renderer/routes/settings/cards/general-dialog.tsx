@@ -1,32 +1,16 @@
 import { ArrowUpRightIcon } from '@renderer/components/icons'
+import { SettingsDialogShell } from '@renderer/components/settings-kit/settings-dialog-shell'
+import {
+  SettingsSelectField,
+  SettingsSwitchField,
+} from '@renderer/components/settings-kit/settings-fields'
 import { SettingsFormRow } from '@renderer/components/settings-kit/settings-form-row'
 import { SettingsSelectTrigger } from '@renderer/components/settings-kit/settings-select-trigger'
 import {
   useSettingsForm,
   useSettingsSubmit,
 } from '@renderer/components/settings-kit/use-settings-form'
-import { Button } from '@renderer/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@renderer/components/ui/dialog'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormLabel,
-} from '@renderer/components/ui/form'
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaViewport,
-  ScrollBar,
-} from '@renderer/components/ui/scroll-area'
+import { FormControl, FormField, FormLabel } from '@renderer/components/ui/form'
 import {
   Select,
   SelectContent,
@@ -35,7 +19,6 @@ import {
   SelectValue,
 } from '@renderer/components/ui/select'
 import { Separator } from '@renderer/components/ui/separator'
-import { Switch } from '@renderer/components/ui/switch'
 import { DirectoryPreferencesStatus } from '@renderer/features/directory-preferences/directory-preferences-section'
 import { useDirectoryPreferencesDraft } from '@renderer/features/directory-preferences/use-directory-preferences-draft'
 import { usePortableMode } from '@renderer/hooks/use-portable-mode'
@@ -49,6 +32,8 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { SettingsCardDialogProps } from './card-types'
 import { generalFormSchema } from './settings-form-schemas'
+
+const POPPER_END = { position: 'popper', align: 'end' } as const
 
 export function GeneralDialog({
   open,
@@ -94,9 +79,7 @@ export function GeneralDialog({
     if (!directories.ready || directories.loading) return
     if (await directories.save()) onClose()
   })
-  const close = () => {
-    if (!busy) onClose()
-  }
+
   const boolRow = (
     name:
       | 'launchAtStartup'
@@ -108,37 +91,22 @@ export function GeneralDialog({
     description?: string,
     dependsOn = true
   ) => (
-    <FormField
+    <SettingsSwitchField
       control={form.control}
       name={name}
-      render={({ field }) => (
-        <SettingsFormRow>
-          <div className="space-y-1">
-            <FormLabel>{t(`settings.general.${name}`)}</FormLabel>
-            {description && (
-              <FormDescription className="text-xs">
-                {t(description)}
-              </FormDescription>
-            )}
-          </div>
-          <FormControl>
-            <Switch
-              disabled={disabled || !dependsOn}
-              checked={field.value}
-              onCheckedChange={field.onChange}
-            />
-          </FormControl>
-        </SettingsFormRow>
-      )}
+      label={t(`settings.general.${name}`)}
+      description={description ? t(description) : undefined}
+      disabled={disabled || !dependsOn}
     />
   )
+
   const notificationRow = (
     system: 'notifyOnComplete' | 'notifyOnError',
     inside: 'notifyInAppOnComplete' | 'notifyInAppOnError',
     label: string
   ) => {
-    const os = form.watch(system),
-      app = form.watch(inside)
+    const os = form.watch(system)
+    const app = form.watch(inside)
     const value = os ? (app ? 'both' : 'system') : app ? 'app' : 'none'
     const options = [
       { value: 'none', label: t('settings.general.notificationOff') },
@@ -171,7 +139,7 @@ export function GeneralDialog({
                 <SettingsSelectTrigger>
                   <SelectValue />
                 </SettingsSelectTrigger>
-                <SelectContent position="popper" align="end">
+                <SelectContent {...POPPER_END}>
                   <SelectGroup>
                     {options.map((o) => (
                       <SelectItem key={o.value} value={o.value}>
@@ -187,6 +155,7 @@ export function GeneralDialog({
       />
     )
   }
+
   const runModeOptions = isMac
     ? [
         {
@@ -215,248 +184,123 @@ export function GeneralDialog({
       `settings.general.notificationBadge${value[0].toUpperCase()}${value.slice(1)}`
     ),
   }))
+
   return (
-    <Dialog
+    <SettingsDialogShell
       open={open}
-      onOpenChange={(v, details) => {
-        if (!v) {
-          if (busy) details.cancel()
-          else close()
-        }
-      }}
+      onClose={onClose}
+      title={t(labelKey)}
+      description={t(
+        isWeb
+          ? 'settings.general.inAppNotificationsDesc'
+          : 'settings.general.description'
+      )}
+      form={form}
+      onSubmit={onSubmit}
+      busy={busy}
+      disabled={disabled}
+      beforeForm={
+        <DirectoryPreferencesStatus
+          loading={directories.loading}
+          error={directories.error}
+          disabled={busy}
+          onRetry={() => void directories.refresh()}
+        />
+      }
     >
-      <DialogContent
-        className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-[700px]"
-        initialFocus={false}
-      >
-        <DialogHeader className="shrink-0 px-6 pt-6">
-          <DialogTitle>{t(labelKey)}</DialogTitle>
-          <DialogDescription>
-            {t(
-              isWeb
-                ? 'settings.general.inAppNotificationsDesc'
-                : 'settings.general.description'
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <ScrollAreaViewport
-            tabIndex={-1}
-            className="min-h-0 flex-1 overscroll-contain"
-          >
-            <ScrollAreaContent
-              className="px-6 py-4"
-              style={{ minWidth: '100%' }}
-            >
-              <DirectoryPreferencesStatus
-                loading={directories.loading}
-                error={directories.error}
-                disabled={busy}
-                onRetry={() => void directories.refresh()}
-              />
-              <Form {...form}>
-                <form noValidate onSubmit={onSubmit}>
-                  <fieldset
-                    inert={disabled}
-                    disabled={disabled}
-                    className="min-w-0 space-y-4"
-                  >
-                    {!isWeb && (
-                      <>
-                        <h3 className="text-sm font-semibold">
-                          {t('settings.general.startupAndQuitting')}
-                        </h3>
-                        {isLinux ? (
-                          <div className="space-y-1">
-                            <p className="text-sm font-medium">
-                              {t('settings.general.launchAtStartup')}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {t('settings.general.linuxAutostartDesc')}
-                            </p>
-                            <a
-                              href={getLinuxAutostartUrl(
-                                i18n.resolvedLanguage ?? i18n.language
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 rounded-sm py-0.5 text-xs text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {t('settings.general.linuxAutostartGuide')}
-                              <ArrowUpRightIcon
-                                aria-hidden="true"
-                                className="size-3"
-                              />
-                            </a>
-                          </div>
-                        ) : (
-                          <>
-                            {boolRow(
-                              'launchAtStartup',
-                              portable
-                                ? 'settings.portable.integrationUnavailable'
-                                : undefined,
-                              !portable
-                            )}
-                            {boolRow(
-                              'showMainWindowAtLogin',
-                              undefined,
-                              !portable && form.watch('launchAtStartup')
-                            )}
-                          </>
-                        )}
-                        <FormField
-                          control={form.control}
-                          name="runMode"
-                          render={({ field }) => (
-                            <SettingsFormRow>
-                              <div className="space-y-1">
-                                <FormLabel>
-                                  {t(
-                                    isMac
-                                      ? 'settings.general.runMode'
-                                      : 'settings.appearance.runModeLaunch'
-                                  )}
-                                </FormLabel>
-                                {isLinux && (
-                                  <FormDescription className="text-xs">
-                                    {t('settings.appearance.runModeLinuxDesc')}
-                                  </FormDescription>
-                                )}
-                              </div>
-                              <FormControl>
-                                <Select
-                                  items={runModeOptions}
-                                  value={field.value}
-                                  disabled={disabled}
-                                  onValueChange={(v) =>
-                                    v !== null && field.onChange(v)
-                                  }
-                                >
-                                  <SettingsSelectTrigger className="min-w-48">
-                                    <SelectValue />
-                                  </SettingsSelectTrigger>
-                                  <SelectContent position="popper" align="end">
-                                    <SelectGroup>
-                                      {runModeOptions.map((o) => (
-                                        <SelectItem
-                                          key={o.value}
-                                          value={o.value}
-                                        >
-                                          {o.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectGroup>
-                                  </SelectContent>
-                                </Select>
-                              </FormControl>
-                            </SettingsFormRow>
-                          )}
-                        />
-                        {boolRow(
-                          'lightweightMode',
-                          'settings.general.lightweightModeDesc'
-                        )}
-                        {boolRow(
-                          'warnBeforeQuit',
-                          'settings.general.warnBeforeQuitDesc'
-                        )}
-                        <Separator className="my-4" />
-                      </>
-                    )}
-                    <h3 className="text-sm font-semibold">
-                      {t('settings.general.notifications')}
-                    </h3>
-                    {!isWeb && (
-                      <p className="text-xs text-muted-foreground">
-                        {t('settings.general.notificationsDesc')}
-                      </p>
-                    )}
-                    {isWeb
-                      ? boolRow('notifyInAppOnComplete')
-                      : notificationRow(
-                          'notifyOnComplete',
-                          'notifyInAppOnComplete',
-                          'settings.general.downloadCompleted'
-                        )}
-                    {isWeb
-                      ? boolRow('notifyInAppOnError')
-                      : notificationRow(
-                          'notifyOnError',
-                          'notifyInAppOnError',
-                          'settings.general.downloadFailed'
-                        )}
-                    <FormField
-                      control={form.control}
-                      name="notificationBadgeStyle"
-                      render={({ field }) => (
-                        <SettingsFormRow>
-                          <div className="space-y-1">
-                            <FormLabel>
-                              {t('settings.general.notificationBadgeStyle')}
-                            </FormLabel>
-                            <FormDescription className="text-xs">
-                              {t('settings.general.notificationBadgeDesc')}
-                            </FormDescription>
-                          </div>
-                          <FormControl>
-                            <Select
-                              items={badgeOptions}
-                              value={field.value}
-                              disabled={disabled}
-                              onValueChange={(v) =>
-                                v !== null && field.onChange(v)
-                              }
-                            >
-                              <SettingsSelectTrigger>
-                                <SelectValue />
-                              </SettingsSelectTrigger>
-                              <SelectContent position="popper" align="end">
-                                <SelectGroup>
-                                  {badgeOptions.map((o) => (
-                                    <SelectItem key={o.value} value={o.value}>
-                                      {o.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                        </SettingsFormRow>
-                      )}
-                    />
-                  </fieldset>
-                </form>
-              </Form>
-            </ScrollAreaContent>
-          </ScrollAreaViewport>
-          <ScrollBar />
-        </ScrollArea>
-        <DialogFooter className="shrink-0 border-t border-border px-6 py-4">
-          {form.formState.errors.root?.save && (
-            <p role="alert" className="me-auto text-xs text-destructive">
-              {form.formState.errors.root.save.message}
-            </p>
+      {!isWeb && (
+        <>
+          <h3 className="text-sm font-semibold">
+            {t('settings.general.startupAndQuitting')}
+          </h3>
+          {isLinux ? (
+            <div className="space-y-1">
+              <p className="text-sm font-medium">
+                {t('settings.general.launchAtStartup')}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t('settings.general.linuxAutostartDesc')}
+              </p>
+              <a
+                href={getLinuxAutostartUrl(
+                  i18n.resolvedLanguage ?? i18n.language
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 rounded-sm py-0.5 text-xs text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t('settings.general.linuxAutostartGuide')}
+                <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+              </a>
+            </div>
+          ) : (
+            <>
+              {boolRow(
+                'launchAtStartup',
+                portable
+                  ? 'settings.portable.integrationUnavailable'
+                  : undefined,
+                !portable
+              )}
+              {boolRow(
+                'showMainWindowAtLogin',
+                undefined,
+                !portable && form.watch('launchAtStartup')
+              )}
+            </>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={close}
-          >
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={onSubmit}
+          <SettingsSelectField
+            control={form.control}
+            name="runMode"
+            label={t(
+              isMac
+                ? 'settings.general.runMode'
+                : 'settings.appearance.runModeLaunch'
+            )}
+            description={
+              isLinux ? t('settings.appearance.runModeLinuxDesc') : undefined
+            }
+            items={runModeOptions}
             disabled={disabled}
-          >
-            {t('common.save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            triggerClassName="min-w-48"
+            contentProps={POPPER_END}
+          />
+          {boolRow('lightweightMode', 'settings.general.lightweightModeDesc')}
+          {boolRow('warnBeforeQuit', 'settings.general.warnBeforeQuitDesc')}
+          <Separator className="my-4" />
+        </>
+      )}
+      <h3 className="text-sm font-semibold">
+        {t('settings.general.notifications')}
+      </h3>
+      {!isWeb && (
+        <p className="text-xs text-muted-foreground">
+          {t('settings.general.notificationsDesc')}
+        </p>
+      )}
+      {isWeb
+        ? boolRow('notifyInAppOnComplete')
+        : notificationRow(
+            'notifyOnComplete',
+            'notifyInAppOnComplete',
+            'settings.general.downloadCompleted'
+          )}
+      {isWeb
+        ? boolRow('notifyInAppOnError')
+        : notificationRow(
+            'notifyOnError',
+            'notifyInAppOnError',
+            'settings.general.downloadFailed'
+          )}
+      <SettingsSelectField
+        control={form.control}
+        name="notificationBadgeStyle"
+        label={t('settings.general.notificationBadgeStyle')}
+        description={t('settings.general.notificationBadgeDesc')}
+        items={badgeOptions}
+        disabled={disabled}
+        contentProps={POPPER_END}
+      />
+    </SettingsDialogShell>
   )
 }

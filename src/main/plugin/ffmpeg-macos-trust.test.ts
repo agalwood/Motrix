@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
-import type { FfmpegTarget } from '@shared/schemas/ffmpeg-release'
-import { describe, expect, it, vi } from 'vitest'
-import type { RunCommand } from '../cli/command-runner'
 import {
   verifyMacFfmpegBinaryTrust,
   verifyMacFfmpegTrust,
-} from './ffmpeg-macos-trust'
+} from '@core/ffmpeg/ffmpeg-macos-trust'
+import type { FfmpegTarget } from '@shared/schemas/ffmpeg-release'
+import { describe, expect, it, vi } from 'vitest'
+import type { RunCommand } from '../cli/command-runner'
 
 const identity = vi.hoisted(() => {
   const bytes = Buffer.from('ephemeral certificate fixture')

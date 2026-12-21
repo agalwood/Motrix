@@ -8,7 +8,7 @@ import { transport } from '@renderer/lib/transport'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
 import type { EngineStatusSnapshot } from '@shared/types/engine'
-import { EngineState, engineFailureReasonKey } from '@shared/types/engine'
+import { EngineState, engineFailureMessage } from '@shared/types/engine'
 import type { AppNotification } from '@shared/types/notification'
 import { NotificationKinds } from '@shared/types/notification'
 import { useEffect, useRef } from 'react'
@@ -63,8 +63,7 @@ const FOCUSED_COMPLETE_TOAST_ID = 'notification-complete'
  * verbatim from that former hook's mount-time check — to cover a renderer
  * reload after a cold-start failure, where the engine
  * is already `EngineState.Failed` before any fresh `NotificationAdded`
- * fires: if the query reports `Failed`, it shows the same sticky toast from
- * `engineFailureReasonKey(status.failure?.reason)`.
+ * fires. A Failed snapshot uses the notification center’s localized description.
  * `lastEngineFailureReasonKeyRef` close-then-adds only when the reason
  * CHANGES (re-animating and re-surfacing it); a repeated identical failure
  * upserts in place via `add()` alone, without replaying the animation. A
@@ -133,7 +132,8 @@ export function useNotificationToasts(): void {
           Queries.GetEngineStatus
         )) as EngineStatusSnapshot
         if (cancelled || status.state !== EngineState.Failed) return
-        const reasonKey = engineFailureReasonKey(status.failure?.reason)
+        const body = engineFailureMessage(status.failure)
+        const reasonKey = body.params?.code ?? body.key
         if (lastEngineFailureReasonKeyRef.current !== reasonKey) {
           toast.close(ENGINE_FAILURE_TOAST_ID)
         }
@@ -141,7 +141,7 @@ export function useNotificationToasts(): void {
         toast.add({
           id: ENGINE_FAILURE_TOAST_ID,
           title: tRef.current('panel.dashboard.engine.startFailed'),
-          description: tRef.current(reasonKey),
+          description: resolve(body.key, body.params ?? null),
           type: 'error',
           timeout: 0,
           actionProps: {

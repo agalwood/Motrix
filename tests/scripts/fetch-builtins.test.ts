@@ -343,6 +343,35 @@ describe('downloadBytes', () => {
     expect(failure.body.cancel).toHaveBeenCalledTimes(5)
   })
 
+  it('refreshes a GitHub release redirect after an expired asset token', async () => {
+    const failure = httpFailure(618)
+    const { response } = fakeStreamResponse([new Uint8Array([1, 2])])
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(failure)
+      .mockResolvedValue(response)
+    vi.stubGlobal('fetch', fetchMock)
+    const url =
+      'https://github.com/motrixapp/builtin-plugins/releases/download/v1/test.moext'
+    const pending = downloadBytes(url, 10)
+    await vi.runAllTimersAsync()
+    expect(await pending).toEqual(Buffer.from([1, 2]))
+    expect(fetchMock.mock.calls[0][0]).toBe(url)
+    const retry = new URL(fetchMock.mock.calls[1][0])
+    expect(retry.origin + retry.pathname).toBe(url)
+    expect(retry.searchParams.get('motrix-retry')).toMatch(/^[a-f0-9]{24}$/)
+    expect(failure.body.cancel).toHaveBeenCalledOnce()
+  })
+
+  it('does not treat non-GitHub 618 responses as an expired release redirect', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(httpFailure(618))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      downloadBytes('https://example.test/f.moext', 10)
+    ).rejects.toThrow('-> 618')
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
   it.each([401, 403, 404])(
     'does not retry a permanent HTTP %i failure',
     async (status) => {

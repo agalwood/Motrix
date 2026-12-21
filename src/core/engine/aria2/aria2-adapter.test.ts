@@ -1,5 +1,6 @@
 import { ErrorCode } from '@shared/errors'
 import type { EngineFeatureReport } from '@shared/types/engine'
+import { createMockAria2Rpc } from '@test-utils/core-mocks'
 import type { Mock } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
 import type { CreateDownloadParams } from '../engine-adapter'
@@ -13,46 +14,7 @@ import type { Aria2RawFile, Aria2RawGlobalStat, Aria2RawStatus } from './types'
 
 // ─── Mock RpcClient ─────────────────────────────────────────
 
-function createMockRpc(): Aria2RpcClient {
-  return {
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    isConnected: vi.fn(() => true),
-    addUri: vi.fn(),
-    addUriWithCookies: vi.fn(),
-    addTorrent: vi.fn(),
-    addMetalink: vi.fn(),
-    remove: vi.fn(),
-    forceRemove: vi.fn(),
-    removeDownloadResult: vi.fn(),
-    multicallSettled: vi.fn(),
-    pause: vi.fn(),
-    unpause: vi.fn(),
-    pauseAll: vi.fn(),
-    unpauseAll: vi.fn(),
-    changePosition: vi.fn(),
-    tellStatus: vi.fn(),
-    tellActive: vi.fn(),
-    tellWaiting: vi.fn(),
-    tellStopped: vi.fn(),
-    getFiles: vi.fn(),
-    getGlobalStat: vi.fn(),
-    getGlobalOption: vi.fn(),
-    getVersion: vi.fn(),
-    listMethods: vi.fn().mockResolvedValue([]),
-    getHttpRetryStatusV1: vi.fn(),
-    retryHttpDownloadV1: vi.fn(),
-    onBtDownloadComplete: vi.fn(),
-    onDownloadComplete: vi.fn(),
-    onDownloadError: vi.fn(),
-    getOption: vi.fn(),
-    getDownloadResultCount: vi.fn(),
-    getCheckpointStatus: vi.fn(),
-    searchDownloadResult: vi.fn(),
-    exportSession: vi.fn(),
-    requeueDownloadResult: vi.fn(),
-  } as unknown as Aria2RpcClient
-}
+const createMockRpc = (): Aria2RpcClient => createMockAria2Rpc()
 
 function featureReport(
   overrides: Partial<EngineFeatureReport> = {}
@@ -391,7 +353,7 @@ describe('Aria2Adapter', () => {
   describe('direct resource metadata profile', () => {
     const safeOptions = {
       'content-disposition-default-utf8': 'false',
-      'http-accept-gzip': 'true',
+      'http-accept-gzip': 'false',
       'no-want-digest-header': 'false',
       'no-netrc': 'true',
     }
@@ -427,6 +389,7 @@ describe('Aria2Adapter', () => {
       ['http-auth-challenge', 'true'],
       ['http-no-cache', 'true'],
       ['use-head', 'true'],
+      ['http-accept-gzip', 'true'],
     ])('rejects ambient %s request semantics', async (name, value) => {
       await expect(
         directResourceMetadataProfileFromGlobalOptions({
@@ -1399,7 +1362,7 @@ describe('Aria2Adapter', () => {
           saveDir: '/d',
           wireOptions: { 'http-proxy': 'http://other:8080' },
         })
-      ).rejects.toThrow('Reserved aria2 proxy option')
+      ).rejects.toThrow('Reserved engine proxy option')
       expect(rpc.addUri).not.toHaveBeenCalled()
     })
 
@@ -2020,7 +1983,7 @@ describe('Aria2Adapter', () => {
           saveDir: '/d',
           wireOptions: { 'no-proxy': 'attacker.example' },
         })
-      ).rejects.toThrow('Reserved aria2 proxy option')
+      ).rejects.toThrow('Reserved engine proxy option')
       expect(rpc.addTorrent).not.toHaveBeenCalled()
     })
 
@@ -2883,5 +2846,44 @@ describe('getEngineTaskOptions', () => {
     await expect(adapter.getEngineTaskOptions('gid-1')).rejects.toThrow(
       'connection refused'
     )
+  })
+
+  it('blocks header CRLF injection, path traversal filenames, and reserved security options', async () => {
+    const rpc = createMockRpc()
+    const adapter = new Aria2Adapter(rpc)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        headers: { 'X-Tenant': 'acme\r\nX-Injected: pwned' },
+      })
+    ).rejects.toThrow(TypeError)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        filename: '../escaped.txt',
+      })
+    ).rejects.toThrow(TypeError)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        wireOptions: { out: '../escaped.txt' },
+      })
+    ).rejects.toThrow(TypeError)
+
+    await expect(
+      adapter.createDownload({
+        uris: ['https://example.com/file'],
+        saveDir: '/downloads',
+        wireOptions: { referer: 'https://example.com\r\nX-Bad: 1' },
+      })
+    ).rejects.toThrow(TypeError)
+
+    expect(rpc.addUri).not.toHaveBeenCalled()
   })
 })

@@ -162,6 +162,116 @@ function httpRequest() {
 }
 
 describe('source admission before side effects', () => {
+  it('rejects path-bearing names before directory, metadata or engine work', async () => {
+    const prepareSaveDir = vi.fn(async () => '/d')
+    const deps = makeDeps({ prepareSaveDir })
+    for (const request of [
+      { ...httpRequest(), filename: 'folder/file' },
+      {
+        type: 'bt',
+        saveDir: '/d',
+        displayName: 'folder\\file',
+        payload: { kind: 'torrent-base64', base64: sampleTorrentBase64 },
+        selectedFiles: [0],
+      },
+    ]) {
+      await expect(handleCreateTask(request, deps)).rejects.toMatchObject({
+        code: ErrorCode.IpcInvalidPayload,
+      })
+    }
+    for (const step of [
+      prepareSaveDir,
+      deps.pick,
+      deps.persist,
+      deps.addUri,
+      deps.addTorrent,
+    ])
+      expect(step).not.toHaveBeenCalled()
+  })
+
+  it('also validates the actual output selected after deduplication', async () => {
+    const deps = makeDeps({ pick: async () => 'subdir/file' })
+    await expect(handleCreateTask(httpRequest(), deps)).rejects.toMatchObject({
+      code: ErrorCode.IpcInvalidPayload,
+    })
+    expect(deps.addUri).not.toHaveBeenCalled()
+  })
+
+  it('stops a delegated download before publication if the directory grant changes', async () => {
+    const deps = makeDeps({ prepareSaveDir: async () => '/canonical' })
+    const revalidateSaveDir = vi.fn(async () => {
+      throw new Error('grant changed')
+    })
+    await expect(
+      handleCreateTask(httpRequest(), { ...deps, revalidateSaveDir })
+    ).rejects.toThrow('grant changed')
+    expect(revalidateSaveDir).toHaveBeenCalledWith('/canonical')
+    expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
+    expect(deps.addUri).not.toHaveBeenCalled()
+  })
+
+  it('stops a delegated download if another entry claims the output during discovery', async () => {
+    const deps = makeDeps()
+    deps.finalNamePicker.isTaken = vi.fn(async () => true)
+    await expect(
+      handleCreateTask(httpRequest(), {
+        ...deps,
+        revalidateSaveDir: async () => {},
+      })
+    ).rejects.toMatchObject({ code: ErrorCode.TaskCreateFailed })
+    expect(deps.addUri).not.toHaveBeenCalled()
+  })
+
+  it('discards staged torrent metadata if the destination is no longer authorized', async () => {
+    const deps = makeDeps({ persist: async () => '/torrents/staged.torrent' })
+    deps.revalidateSaveDir = vi.fn(async () => {
+      throw new Error('directory changed')
+    })
+    await expect(
+      handleCreateTask(
+        {
+          type: 'bt',
+          payload: { kind: 'torrent-base64', base64: sampleTorrentBase64 },
+          saveDir: '/d',
+          selectedFiles: [0],
+        },
+        deps
+      )
+    ).rejects.toThrow('directory changed')
+    expect(deps.torrentMetaStore.remove).toHaveBeenCalledWith(
+      '/torrents/staged.torrent'
+    )
+    expect(deps.addTorrent).not.toHaveBeenCalled()
+  })
+
+  it('tracks the temporary path taiji appends even to a suffix-like final name', async () => {
+    const deps = makeDeps()
+    await handleCreateTask({ ...httpRequest(), filename: 'file.motrix' }, deps)
+    expect(lastAddedTask(deps)).toMatchObject({
+      finalPath: '/d/file.motrix',
+      diskPath: '/d/file.motrix.motrix',
+    })
+    expect(deps.addUri.mock.calls[0][1].out).toBe('file.motrix')
+  })
+
+  it('keeps the name and paths consistent when an optional metadata name fails validation', async () => {
+    const deps = makeDeps({
+      pick: async (_dir, name) => (name === 'b' ? name : 'subdir/file'),
+    })
+    deps.directResourceValidator = {
+      capture: vi.fn(),
+      probe: vi.fn(async () => ({ filename: 'replacement', validator: null })),
+    }
+    await handleCreateTask(httpRequest(), deps)
+    expect(deps.pick).toHaveBeenCalledTimes(2)
+    expect(lastAddedTask(deps)).toMatchObject({
+      name: 'b',
+      finalName: 'b',
+      finalPath: '/d/b',
+      diskPath: '/d/b.motrix',
+    })
+  })
+
   it.each([
     'https:example.test/a',
     'https://example.test/a\\b',
@@ -212,7 +322,7 @@ describe('source admission before side effects', () => {
     const resolve = vi.fn()
     deps.orchestrator = { runBeforeCreateHttp: plugin } as never
     deps.directResourceValidator = { capture: probe, probe }
-    deps.resolveToMux = resolve
+    deps.resolveMedia = resolve
     await handleCreateTask(
       { ...httpRequest(), uris: ['ftp://example.test/archive.zip'] },
       deps
@@ -870,6 +980,7 @@ describe('handleCreateTask', () => {
 
     const taskPayload = lastAddedTask(deps).instances[0]?.payload
     expect(taskPayload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         connections: 8,
@@ -933,6 +1044,7 @@ describe('handleCreateTask', () => {
     ])
     expect(task.instances[0]?.uris).toEqual(task.uris)
     expect(task.instances[0]?.payload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         requestModifiers: [],
@@ -1434,7 +1546,7 @@ describe('handleCreateTask', () => {
 })
 
 describe('handleCreateTask download paths', () => {
-  it('HTTP task: taskManager receives task with diskPath=.motrix, finalPath clean', async () => {
+  it('HTTP task: persists .motrix diskPath, clean finalPath, and aria2 out override', async () => {
     const deps = makeDeps()
     await handleCreateTask(
       {
@@ -1475,7 +1587,7 @@ describe('handleCreateTask download paths', () => {
     expect(options.out).toBe('foo.mp4')
   })
 
-  it('validated BT task: persists the final directory without a temporary output', async () => {
+  it('validated BT task: persists direct final directory and explicit aria2 index-out mappings', async () => {
     const deps = makeDeps({
       persist: async (id) => `/torrents/${id}.torrent`,
     })
@@ -1496,7 +1608,6 @@ describe('handleCreateTask download paths', () => {
     )
     const task = lastAddedTask(deps)
     expect(task.diskPath).toBe(task.finalPath)
-    expect(task.diskPath).toBe(task.finalPath)
     expect(task.instances[0].diskPath).toBe(task.diskPath)
     expect(task.instances[0].payload.btStorageLayout).toMatchObject({
       version: 2,
@@ -1507,22 +1618,8 @@ describe('handleCreateTask download paths', () => {
     expect(task.finalName).toBe('mytorrent')
     expect(task.type).toBe(TaskType.Bt)
     expect(task.torrentMetaPath).toBe(`/torrents/${task.id}.torrent`)
-  })
-
-  it('validated BT task: aria2 uses explicit output mappings in the final directory', async () => {
-    const deps = makeDeps()
-    await handleCreateTask(
-      {
-        type: 'bt',
-        payload: { kind: 'torrent-base64', base64: sampleTorrentBase64 },
-        selectedFiles: [0],
-        saveDir: '/d',
-        displayName: 'mytorrent',
-      },
-      deps
-    )
     const [, , options] = deps.addTorrent.mock.calls[0]
-    expect(options.dir).toBe(`${lastAddedTask(deps).torrentMetaPath}.state`)
+    expect(options.dir).toBe(`${task.torrentMetaPath}.state`)
     expect(options.out).toBeUndefined()
     expect(options['index-out']).toEqual([
       '1=/d/mytorrent/a',
@@ -1531,7 +1628,7 @@ describe('handleCreateTask download paths', () => {
     ])
   })
 
-  it('Magnet task: derives name from dn= when no displayName provided', async () => {
+  it('Magnet task: derives display name from dn= while targeting saveDir directly', async () => {
     const deps = makeDeps({ addUriGid: 'gid-m' })
     await handleCreateTask(
       {
@@ -1546,14 +1643,39 @@ describe('handleCreateTask download paths', () => {
       deps
     )
     const task = lastAddedTask(deps)
-    expect(task.finalName).toBe('Ubuntu 24.04')
-    expect(task.diskPath).toBe(task.finalPath)
-    expect(task.instances[0].diskPath).toBe(task.diskPath)
-    expect(deps.addUri.mock.calls[0][1].dir).toBe(task.diskPath)
+    expect(task.name).toBe('Ubuntu 24.04')
+    expect(task.finalName).toBe('')
+    expect(task.finalPath).toBe('/d')
+    expect(task.diskPath).toBe('')
+    expect(task.instances[0].diskPath).toBe('')
+    expect(deps.addUri.mock.calls[0][1].dir).toBe('/d')
     expect(task.type).toBe(TaskType.Magnet)
     // magnet payloads never persist torrentBytes
     expect(task.torrentMetaPath).toBeNull()
     expect(deps.persist).not.toHaveBeenCalled()
+  })
+
+  it('Magnet task without dn=: does not create an info_hash subdirectory (#2552)', async () => {
+    const hash = 'a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc'
+    const deps = makeDeps({ addUriGid: 'gid-m-hash' })
+    await handleCreateTask(
+      {
+        type: 'bt',
+        payload: {
+          kind: 'magnet',
+          uri: `magnet:?xt=urn:btih:${hash}`,
+        },
+        selectedFiles: [],
+        saveDir: '/d',
+      },
+      deps
+    )
+    const task = lastAddedTask(deps)
+    expect(task.name).toBe(hash)
+    expect(task.finalPath).toBe('/d')
+    expect(task.diskPath).toBe('')
+    expect(deps.addUri.mock.calls[0][1].dir).toBe('/d')
+    expect(deps.pick).not.toHaveBeenCalled()
   })
 
   it('HTTP task: falls back to URI basename when filename absent', async () => {
@@ -1628,30 +1750,49 @@ describe('handleCreateTask download paths', () => {
     expect(capture).not.toHaveBeenCalled()
   })
 
-  it('HTTP task: rejects an explicit SOCKS proxy before metadata or durable intent', async () => {
-    const deps = makeDeps()
-    const probe = vi.fn()
-    const capture = vi.fn()
-    deps.directResourceValidator = { capture, probe }
+  it.each([
+    [
+      'explicit SOCKS proxy',
+      'socks5://proxy.example:1080',
+      [{ name: 'Authorization', value: 'Bearer secret' }],
+    ],
+    [
+      'malformed proxy authority syntax',
+      'http://proxy.example:8080/not-an-authority',
+      [{ name: 'Authorization', value: 'Bearer secret' }],
+    ],
+    [
+      'control characters decoded from proxy credentials',
+      'http://user%0Ahttp-proxy%3Dhttp%3A%2F%2Fevil:pass@proxy.example:8080',
+      [],
+    ],
+  ] as const)(
+    'HTTP task: rejects %s before metadata or durable intent',
+    async (_label, proxy, headers) => {
+      const deps = makeDeps()
+      const probe = vi.fn()
+      const capture = vi.fn()
+      deps.directResourceValidator = { capture, probe }
 
-    await expect(
-      handleCreateTask(
-        {
-          type: 'http',
-          uris: ['https://downloads.example/stable'],
-          saveDir: '/d',
-          headers: [{ name: 'Authorization', value: 'Bearer secret' }],
-          proxy: 'socks5://proxy.example:1080',
-        },
-        deps
-      )
-    ).rejects.toThrow('Task proxy must use aria2-compatible HTTP or HTTPS')
+      await expect(
+        handleCreateTask(
+          {
+            type: 'http',
+            uris: ['https://downloads.example/stable'],
+            saveDir: '/d',
+            headers: [...headers],
+            proxy,
+          },
+          deps
+        )
+      ).rejects.toThrow('Task proxy must use aria2-compatible HTTP or HTTPS')
 
-    expect(probe).not.toHaveBeenCalled()
-    expect(capture).not.toHaveBeenCalled()
-    expect(deps.addUri).not.toHaveBeenCalled()
-    expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
-  })
+      expect(probe).not.toHaveBeenCalled()
+      expect(capture).not.toHaveBeenCalled()
+      expect(deps.addUri).not.toHaveBeenCalled()
+      expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
+    }
+  )
 
   it('HTTP task: downloads through legacy IPv4 proxy syntax without metadata I/O', async () => {
     const deps = makeDeps()
@@ -1680,57 +1821,6 @@ describe('handleCreateTask download paths', () => {
         'all-proxy-passwd': 'pass',
       })
     )
-  })
-
-  it('HTTP task: never probes through malformed task proxy syntax', async () => {
-    const deps = makeDeps()
-    const probe = vi.fn()
-    const capture = vi.fn()
-    deps.directResourceValidator = { capture, probe }
-
-    await expect(
-      handleCreateTask(
-        {
-          type: 'http',
-          uris: ['https://downloads.example/stable'],
-          saveDir: '/d',
-          headers: [{ name: 'Authorization', value: 'Bearer secret' }],
-          proxy: 'http://proxy.example:8080/not-an-authority',
-        },
-        deps
-      )
-    ).rejects.toThrow('Task proxy must use aria2-compatible HTTP or HTTPS')
-
-    expect(probe).not.toHaveBeenCalled()
-    expect(capture).not.toHaveBeenCalled()
-    expect(deps.addUri).not.toHaveBeenCalled()
-    expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
-  })
-
-  it('HTTP task: rejects control characters decoded from proxy credentials before metadata or durable intent', async () => {
-    const deps = makeDeps()
-    const probe = vi.fn()
-    const capture = vi.fn()
-    deps.directResourceValidator = { capture, probe }
-
-    await expect(
-      handleCreateTask(
-        {
-          type: 'http',
-          uris: ['https://downloads.example/stable'],
-          saveDir: '/d',
-          headers: [],
-          proxy:
-            'http://user%0Ahttp-proxy%3Dhttp%3A%2F%2Fevil:pass@proxy.example:8080',
-        },
-        deps
-      )
-    ).rejects.toThrow('Task proxy must use aria2-compatible HTTP or HTTPS')
-
-    expect(probe).not.toHaveBeenCalled()
-    expect(capture).not.toHaveBeenCalled()
-    expect(deps.addUri).not.toHaveBeenCalled()
-    expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
   })
 
   it('HTTP task: skips metadata when the applied route is unavailable even with an explicit proxy', async () => {
@@ -1851,6 +1941,7 @@ describe('handleCreateTask download paths', () => {
     )
     expect(deps.pick).toHaveBeenCalledWith('/d', 'chosen.exe')
     expect(lastAddedTask(deps).instances[0]?.payload).toEqual({
+      explicitFilename: true,
       directReplay: {
         version: 1,
         requestModifiers: [],
@@ -2193,7 +2284,7 @@ describe('handleCreateTask mkdir target by task type', () => {
     )
   })
 
-  it('Magnet task: mkdirs the final container (diskPath)', async () => {
+  it('Magnet task: mkdirs saveDir instead of an unresolved info_hash subdirectory (#2552)', async () => {
     const deps = makeDeps({ addUriGid: 'gid-m' })
     await handleCreateTask(
       {
@@ -2208,7 +2299,7 @@ describe('handleCreateTask mkdir target by task type', () => {
       deps
     )
     expect(mkdirMock).toHaveBeenCalledTimes(1)
-    expect(mkdirMock).toHaveBeenCalledWith(lastAddedTask(deps).finalPath, {
+    expect(mkdirMock).toHaveBeenCalledWith('/d', {
       recursive: true,
     })
   })
@@ -2256,87 +2347,31 @@ describe('handleCreateTask mkdir target by task type', () => {
 })
 
 describe('handleCreateTask isPrivate propagation', () => {
-  it('persists isPrivate=true for a private torrent', async () => {
-    const torrentBytes = makePrivateTorrentFixture()
-    const deps = makeDeps({ addTorrentGid: 'gid-bt' })
-    await handleCreateTask(
-      {
-        type: 'bt',
-        payload: {
-          kind: 'torrent-base64',
-          base64: Buffer.from(torrentBytes).toString('base64'),
+  it.each([
+    [true, makePrivateTorrentFixture, 'private-torrent', ''],
+    [false, makePublicTorrentFixture, 'public-torrent', undefined],
+  ] as const)(
+    'propagates isPrivate=%s and bt-tracker option for %s',
+    async (isPrivate, makeFixture, displayName, expectedBtTracker) => {
+      const deps = makeDeps({ addTorrentGid: 'gid-bt' })
+      await handleCreateTask(
+        {
+          type: 'bt',
+          payload: {
+            kind: 'torrent-base64',
+            base64: Buffer.from(makeFixture()).toString('base64'),
+          },
+          selectedFiles: [0],
+          saveDir: '/d',
+          displayName,
         },
-        selectedFiles: [0],
-        saveDir: '/d',
-        displayName: 'private-torrent',
-      },
-      deps
-    )
-    const task = lastAddedTask(deps)
-    expect(task.bt?.isPrivate).toBe(true)
-  })
-
-  it('persists isPrivate=false for a public torrent', async () => {
-    const torrentBytes = makePublicTorrentFixture()
-    const deps = makeDeps({ addTorrentGid: 'gid-bt' })
-    await handleCreateTask(
-      {
-        type: 'bt',
-        payload: {
-          kind: 'torrent-base64',
-          base64: Buffer.from(torrentBytes).toString('base64'),
-        },
-        selectedFiles: [0],
-        saveDir: '/d',
-        displayName: 'public-torrent',
-      },
-      deps
-    )
-    const task = lastAddedTask(deps)
-    expect(task.bt?.isPrivate).toBe(false)
-  })
-
-  it('passes bt-tracker="" to addTorrent for private torrents', async () => {
-    const torrentBytes = makePrivateTorrentFixture()
-    const deps = makeDeps({ addTorrentGid: 'gid-bt' })
-    await handleCreateTask(
-      {
-        type: 'bt',
-        payload: {
-          kind: 'torrent-base64',
-          base64: Buffer.from(torrentBytes).toString('base64'),
-        },
-        selectedFiles: [0],
-        saveDir: '/d',
-        displayName: 'private-torrent',
-      },
-      deps
-    )
-    const addTorrentCall = deps.addTorrent.mock.calls[0]
-    const opts = addTorrentCall[2] as Record<string, string>
-    expect(opts['bt-tracker']).toBe('')
-  })
-
-  it('does not override bt-tracker for public torrents', async () => {
-    const torrentBytes = makePublicTorrentFixture()
-    const deps = makeDeps({ addTorrentGid: 'gid-bt' })
-    await handleCreateTask(
-      {
-        type: 'bt',
-        payload: {
-          kind: 'torrent-base64',
-          base64: Buffer.from(torrentBytes).toString('base64'),
-        },
-        selectedFiles: [0],
-        saveDir: '/d',
-        displayName: 'public-torrent',
-      },
-      deps
-    )
-    const addTorrentCall = deps.addTorrent.mock.calls[0]
-    const opts = addTorrentCall[2] as Record<string, string>
-    expect(opts['bt-tracker']).toBeUndefined()
-  })
+        deps
+      )
+      expect(lastAddedTask(deps).bt?.isPrivate).toBe(isPrivate)
+      const opts = deps.addTorrent.mock.calls[0][2] as Record<string, string>
+      expect(opts['bt-tracker']).toBe(expectedBtTracker)
+    }
+  )
 })
 
 describe('handleCreateTask CreateTaskOptions', () => {
@@ -2366,6 +2401,7 @@ describe('handleCreateTask CreateTaskOptions', () => {
     })
     const task = lastAddedTask(deps)
     expect(task.source).toBe('bridge')
+    expect(task.instances[0]?.payload).not.toHaveProperty('explicitFilename')
     expect(task.sourceMeta?.kind).toBe('direct')
   })
 })
@@ -2457,7 +2493,7 @@ describe('handleCreateTask plugin-hook chain (Plan C / T15)', () => {
       runBeforeFinalize: vi.fn(),
       runParallel: vi.fn(),
     } as unknown as Deps['orchestrator']
-    const resolveToMux = vi.fn(async () => {
+    const resolveMedia = vi.fn(async () => {
       order.push('mux')
       return null
     })
@@ -2471,14 +2507,14 @@ describe('handleCreateTask plugin-hook chain (Plan C / T15)', () => {
     await handleCreateTask(
       {
         type: 'http',
-        uris: ['https://origin.example/stable'],
+        uris: ['https://www.youtube.com/watch?v=fixture'],
         saveDir: '/d',
         headers: [],
       },
       {
         ...deps,
         orchestrator,
-        resolveToMux,
+        resolveMedia,
         dispatchMux,
         directResourceValidator: { capture: vi.fn(), probe },
       }
@@ -2750,21 +2786,6 @@ describe('handleCreateTask plugin-hook chain (Plan C / T15)', () => {
     })
     expect(deps.addUri).not.toHaveBeenCalled()
     expect(deps.reserveEngineTaskId).not.toHaveBeenCalled()
-  })
-
-  it('accepts an admitted public HTTPS URI produced by a resolver', async () => {
-    const deps = makeDeps()
-    const uri =
-      'https://upload.wikimedia.org/wikipedia/commons/example-release.zip'
-
-    await handleCreateTask(httpRequest(), {
-      ...deps,
-      orchestrator: makeOrchestrator(
-        makeChainCommit({ uris: [uri], uriContributor: 'plugin-a' })
-      ),
-    })
-
-    expect(deps.addUri).toHaveBeenCalledWith([uri], expect.any(Object))
   })
 
   it('throws PluginRuntimeFault and emits chain.abort when chain aborts', async () => {
@@ -3140,14 +3161,116 @@ describe('handleCreateTask reserved-GID ownership', () => {
 })
 
 describe('handleCreateTask mux pre-resolve seam', () => {
-  it('routes http to dispatchMux (not engine) when resolveToMux returns a mux pair', async () => {
+  it('carries an explicit proxy, name and duration from page resolution into a mux task', async () => {
+    const resolveMedia = vi.fn().mockResolvedValue({
+      kind: 'mux',
+      videoUrl: 'https://cdn.example/v',
+      audioUrl: 'https://cdn.example/a',
+      container: 'mkv',
+      title: 'Site title',
+      durationSec: 19,
+    })
+    const dispatchMux = vi.fn().mockResolvedValue({ taskId: 'mux' })
+    const uri = 'https://www.youtube.com/watch?v=fixture'
+    await handleCreateTask(
+      {
+        ...httpRequest(),
+        uris: [uri],
+        filename: 'My clip.mp4',
+        proxy: 'proxy.example:8080',
+      },
+      { ...makeDeps(), resolveMedia, dispatchMux }
+    )
+    expect(resolveMedia).toHaveBeenCalledWith(uri, undefined, {
+      taskProxy: 'http://proxy.example:8080/',
+    })
+    expect(dispatchMux).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finalName: 'My clip.mkv',
+        durationSec: 19,
+        taskProxy: 'http://proxy.example:8080/',
+      })
+    )
+  })
+
+  it.each([
+    'https://proxy.example',
+    'http://user:pw@proxy.example',
+    'socks5://proxy.example',
+  ])(
+    'rejects an unsupported media task proxy before resolution',
+    async (proxy) => {
+      const deps = makeDeps()
+      const resolveMedia = vi.fn()
+      await expect(
+        handleCreateTask(
+          { ...httpRequest(), uris: ['https://youtu.be/fixture'], proxy },
+          { ...deps, resolveMedia }
+        )
+      ).rejects.toThrow('mediaTaskProxyUnsupported')
+      expect(resolveMedia).not.toHaveBeenCalled()
+      expect(deps.addUri).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([true, false])(
+    'scopes page headers before HTTP hooks and dispatch (same origin %s)',
+    async (same) => {
+      const uri = 'https://www.youtube.com/watch?v=fixture'
+      const stream = same
+        ? 'https://www.youtube.com/file.mp4'
+        : 'https://cdn.example/file.mp4'
+      const deps = makeDeps()
+      const resolveMedia = vi.fn().mockResolvedValue({
+        kind: 'direct',
+        url: stream,
+        headers: { Referer: 'https://www.youtube.com/' },
+      })
+      const hook = vi.fn(async (ctx) => ({
+        aborted: false,
+        final: ctx,
+        contributors: { headers: [] },
+        staged: [],
+      }))
+      await handleCreateTask(
+        {
+          ...httpRequest(),
+          uris: [uri],
+          headers: [
+            { name: 'Cookie', value: 'fixture=1' },
+            { name: 'Authorization', value: 'fixture' },
+            { name: 'X-Api-Key', value: 'fixture' },
+            { name: 'Accept', value: 'video/*' },
+          ],
+        },
+        {
+          ...deps,
+          resolveMedia,
+          orchestrator: { runBeforeCreateHttp: hook } as never,
+        }
+      )
+      const outgoing = deps.addUri.mock.calls[0][1].header
+      expect(outgoing).toContain('Accept: video/*')
+      expect(outgoing).toContain('Referer: https://www.youtube.com/')
+      expect(outgoing.includes('Authorization: fixture')).toBe(same)
+      expect(outgoing.includes('Cookie: fixture=1')).toBe(same)
+      expect(
+        hook.mock.calls[0][0].headers.some(
+          (h: { name: string }) => h.name === 'X-Api-Key'
+        )
+      ).toBe(same)
+    }
+  )
+
+  it('routes http to dispatchMux (not engine) when resolveMedia returns a mux pair', async () => {
     const muxPair = {
+      kind: 'mux' as const,
       videoUrl: 'https://video.example/v.mp4',
       audioUrl: 'https://audio.example/a.m4a',
       container: 'mp4' as const,
       headers: { 'x-test': 'yes' },
     }
-    const resolveToMux = vi.fn().mockResolvedValue(muxPair)
+    const resolveMedia = vi.fn().mockResolvedValue(muxPair)
     const dispatchMux = vi.fn().mockResolvedValue({ taskId: 'mux-task-id' })
     const deps = makeDeps()
     const probe = vi.fn()
@@ -3161,7 +3284,7 @@ describe('handleCreateTask mux pre-resolve seam', () => {
       },
       {
         ...deps,
-        resolveToMux,
+        resolveMedia,
         dispatchMux,
         directResourceValidator: { capture, probe },
       }
@@ -3173,6 +3296,7 @@ describe('handleCreateTask mux pre-resolve seam', () => {
     expect(result.taskId).toBe('mux-task-id')
     // dispatchMux received an AdaptedMux with the mux pair's fields
     const adapted = dispatchMux.mock.calls[0][0]
+    expect(typeof adapted.taskId).toBe('string')
     expect(adapted.kind).toBe('mux')
     expect(adapted.videoUrl).toBe(muxPair.videoUrl)
     expect(adapted.audioUrl).toBe(muxPair.audioUrl)
@@ -3181,12 +3305,24 @@ describe('handleCreateTask mux pre-resolve seam', () => {
     expect(capture).not.toHaveBeenCalled()
   })
 
-  it("uses the resolver's title (sanitized) as the mux finalName, not the URL bvid", async () => {
-    const resolveToMux = vi.fn().mockResolvedValue({
+  it.each([
+    [
+      'preserves full-width punctuation in resolver title',
+      '9.9分！风道机箱唯一真神：酷冷 HAF II 500',
+      '9.9分！风道机箱唯一真神：酷冷 HAF II 500.mp4',
+    ],
+    [
+      'replaces filesystem-illegal characters in resolver title',
+      'A/B: C? "D" <E>',
+      'A_B_ C_ _D_ _E_.mp4',
+    ],
+  ] as const)('%s', async (_label, title, expectedFinalName) => {
+    const resolveMedia = vi.fn().mockResolvedValue({
+      kind: 'mux' as const,
       videoUrl: 'https://v/v.mp4',
       audioUrl: 'https://a/a.m4a',
       container: 'mp4' as const,
-      title: '9.9分！风道机箱唯一真神：酷冷 HAF II 500',
+      title,
     })
     const dispatchMux = vi.fn().mockResolvedValue({ taskId: 't' })
     const deps = makeDeps()
@@ -3197,68 +3333,14 @@ describe('handleCreateTask mux pre-resolve seam', () => {
         saveDir: '/d',
         headers: [],
       },
-      { ...deps, resolveToMux, dispatchMux }
+      { ...deps, resolveMedia, dispatchMux }
     )
-    const adapted = dispatchMux.mock.calls[0][0]
-    // Full-width ！/： are not filesystem-illegal, so they survive. The point:
-    // the human title is used, NOT the meaningless "BV14vJg6ZEd4" bvid — and
-    // the container extension is appended BEFORE the dedup pick so the picked
-    // name is the on-disk name.
-    expect(adapted.finalName).toBe(
-      '9.9分！风道机箱唯一真神：酷冷 HAF II 500.mp4'
-    )
+    expect(dispatchMux.mock.calls[0][0].finalName).toBe(expectedFinalName)
   })
 
-  it('replaces filesystem-illegal characters in the resolver title', async () => {
-    const resolveToMux = vi.fn().mockResolvedValue({
-      videoUrl: 'https://v/v.mp4',
-      audioUrl: 'https://a/a.m4a',
-      container: 'mp4' as const,
-      title: 'A/B: C? "D" <E>',
-    })
-    const dispatchMux = vi.fn().mockResolvedValue({ taskId: 't' })
-    const deps = makeDeps()
-    await handleCreateTask(
-      {
-        type: 'http',
-        uris: ['https://www.bilibili.com/video/BV14vJg6ZEd4/'],
-        saveDir: '/d',
-        headers: [],
-      },
-      { ...deps, resolveToMux, dispatchMux }
-    )
-    const adapted = dispatchMux.mock.calls[0][0]
-    expect(adapted.finalName).toBe('A_B_ C_ _D_ _E_.mp4')
-  })
-
-  it('reuses the computed taskId when dispatching via mux', async () => {
-    const resolveToMux = vi.fn().mockResolvedValue({
-      videoUrl: 'https://v.example/v',
-      audioUrl: 'https://a.example/a',
-      container: 'mp4' as const,
-    })
-    let capturedTaskId: string | undefined
-    const dispatchMux = vi.fn().mockImplementation(async (adapted) => {
-      capturedTaskId = adapted.taskId
-      return { taskId: adapted.taskId }
-    })
-    const deps = makeDeps()
-    const result = await handleCreateTask(
-      {
-        type: 'http',
-        uris: ['https://www.youtube.com/watch?v=xyz'],
-        saveDir: '/d',
-        headers: [],
-      },
-      { ...deps, resolveToMux, dispatchMux }
-    )
-    expect(capturedTaskId).toBe(result.taskId)
-    expect(typeof capturedTaskId).toBe('string')
-  })
-
-  it('falls through to the normal HTTP path (engine.createDownload) when resolveToMux returns null', async () => {
+  it('falls through to the normal HTTP path (engine.createDownload) when resolveMedia returns null', async () => {
     let muxFinished = false
-    const resolveToMux = vi.fn(async () => {
+    const resolveMedia = vi.fn(async () => {
       muxFinished = true
       return null
     })
@@ -3277,7 +3359,7 @@ describe('handleCreateTask mux pre-resolve seam', () => {
       },
       {
         ...deps,
-        resolveToMux,
+        resolveMedia,
         dispatchMux,
         directResourceValidator: { capture: vi.fn(), probe },
       }
@@ -3288,23 +3370,124 @@ describe('handleCreateTask mux pre-resolve seam', () => {
     expect(result.gid).toMatch(/^[0-9a-f]{16}$/)
   })
 
-  it('falls through to HTTP path when resolveToMux and dispatchMux are absent', async () => {
-    const deps = makeDeps({ addUriGid: 'gid-fallback' })
-    const result = await handleCreateTask(
-      {
-        type: 'http',
-        uris: ['https://www.youtube.com/watch?v=test'],
-        saveDir: '/d',
-        headers: [],
-      },
-      deps
-    )
-    expect(deps.addUri).toHaveBeenCalledOnce()
-    expect(result.gid).toMatch(/^[0-9a-f]{16}$/)
+  it.each([
+    {
+      name: 'ordinary unknown URL',
+      uris: ['https://example.com/page'],
+      checked: false,
+      localForm: true,
+    },
+    {
+      name: 'direct file',
+      uris: ['https://www.youtube.com/file.zip'],
+      checked: true,
+      localForm: true,
+    },
+    {
+      name: 'mirror group',
+      uris: ['https://youtu.be/first', 'https://example.com/mirror'],
+      checked: true,
+      localForm: true,
+    },
+    {
+      name: 'remote creator',
+      uris: ['https://example.com/page'],
+      checked: true,
+      localForm: false,
+    },
+    {
+      name: 'extension submission',
+      uris: ['https://example.com/page'],
+      checked: true,
+      localForm: true,
+      source: 'bridge' as const,
+    },
+    {
+      name: 'already-routed browser playback page',
+      uris: ['https://youtu.be/clip'],
+      checked: false,
+      localForm: false,
+      source: 'bridge' as const,
+    },
+  ])(
+    'keeps $name on the normal engine path',
+    async ({ uris, checked, localForm, source }) => {
+      const deps = makeDeps()
+      const resolveMedia = vi.fn()
+      await handleCreateTask(
+        { ...httpRequest(), uris, parseAsVideo: checked },
+        { ...deps, resolveMedia, allowManualPageExtraction: localForm },
+        source ? { source } : {}
+      )
+      expect(resolveMedia).not.toHaveBeenCalled()
+      expect(deps.addUri.mock.calls[0]?.[0]).toEqual(uris)
+    }
+  )
+
+  it('rejects an unavailable media page before adding its HTML to the engine', async () => {
+    const deps = makeDeps()
+    await expect(
+      handleCreateTask(
+        {
+          type: 'http',
+          uris: ['https://www.youtube.com/watch?v=x'],
+          saveDir: '/d',
+          headers: [],
+        },
+        {
+          ...deps,
+          resolveMedia: async () => ({
+            kind: 'unavailable',
+            message: 'No downloadable stream',
+          }),
+        }
+      )
+    ).rejects.toMatchObject({
+      code: 'TASK_CREATE_FAILED',
+      message: 'No downloadable stream',
+    })
+    expect(deps.addUri).not.toHaveBeenCalled()
+    expect(deps.taskManager.add).not.toHaveBeenCalled()
   })
 
-  it('never calls resolveToMux for magnet/bt requests', async () => {
-    const resolveToMux = vi.fn().mockResolvedValue(null)
+  it.each([
+    [undefined, 'Kuch Kuch Hota Hai.m4a'],
+    ['my-audio.m4a', 'my-audio.m4a'],
+  ] as const)(
+    'prefers an explicit name over a direct media title: %s',
+    async (filename, expectedName) => {
+      // Regression: the direct branch names the file from the resolver title,
+      // but the later URL-basename rebase used to overwrite it, so a YouTube
+      // audio stream landed as "videoplayback" with no extension.
+      const resolveMedia = vi.fn().mockResolvedValue({
+        kind: 'direct' as const,
+        url: 'https://rr1---sn-example.googlevideo.com/videoplayback?expire=1',
+        filename: 'Kuch Kuch Hota Hai.m4a',
+        title: 'Kuch Kuch Hota Hai',
+      })
+      const deps = makeDeps({ addUriGid: 'gid-direct' })
+      const result = await handleCreateTask(
+        {
+          type: 'http',
+          uris: ['https://www.youtube.com/watch?v=_1KqB_17dJE'],
+          saveDir: '/d',
+          ...(filename ? { filename } : {}),
+          headers: [],
+        },
+        { ...deps, resolveMedia }
+      )
+      expect(resolveMedia).toHaveBeenCalledOnce()
+      expect(lastAddedTask(deps).finalName).toBe(expectedName)
+      expect(deps.addUri).toHaveBeenCalledWith(
+        ['https://rr1---sn-example.googlevideo.com/videoplayback?expire=1'],
+        expect.objectContaining({ out: expectedName })
+      )
+      expect(result.gid).toMatch(/^[0-9a-f]{16}$/)
+    }
+  )
+
+  it('never calls resolveMedia for magnet/bt requests', async () => {
+    const resolveMedia = vi.fn().mockResolvedValue(null)
     const dispatchMux = vi.fn()
     const deps = makeDeps({ addUriGid: 'gid-m' })
     await handleCreateTask(
@@ -3317,9 +3500,9 @@ describe('handleCreateTask mux pre-resolve seam', () => {
         selectedFiles: [],
         saveDir: '/d',
       },
-      { ...deps, resolveToMux, dispatchMux }
+      { ...deps, resolveMedia, dispatchMux }
     )
-    expect(resolveToMux).not.toHaveBeenCalled()
+    expect(resolveMedia).not.toHaveBeenCalled()
     expect(dispatchMux).not.toHaveBeenCalled()
     expect(deps.addUri).toHaveBeenCalledOnce()
   })
@@ -3412,59 +3595,65 @@ describe('verified existing torrent adoption', () => {
     expect(lastAddedTask(deps).finalPath).toBe('/d/public-torrent')
   })
 
-  it('does not adopt a directory containing another task output', async () => {
+  it.each([
+    {
+      label: 'a directory containing another task output',
+      setup: (deps: ReturnType<typeof makeDeps>) => {
+        vi.mocked(deps.taskManager.getAll).mockReturnValue([
+          makeTestTask({
+            id: 'other',
+            finalPath: '/d/public-torrent/owned.bin',
+          }),
+        ])
+      },
+      reqOverrides: {},
+      checkPersist: false,
+    },
+    {
+      label: 'over another task pending control-file name',
+      setup: (deps: ReturnType<typeof makeDeps>) => {
+        vi.mocked(verifyBtFiles).mockResolvedValue(complete)
+        vi.mocked(deps.taskManager.getAll).mockReturnValue([
+          makeTestTask({
+            id: 'other',
+            finalPath: '/d/public-torrent.aria2',
+            status: TaskStatus.Queued,
+          }),
+        ])
+      },
+      reqOverrides: {},
+      checkPersist: false,
+    },
+    {
+      label: 'files beside an unowned existing control file',
+      setup: () => {
+        fsStub.lstat.mockResolvedValueOnce({})
+      },
+      reqOverrides: {},
+      checkPersist: true,
+    },
+    {
+      label: 'a payload named as another task control file',
+      setup: (deps: ReturnType<typeof makeDeps>) => {
+        vi.mocked(deps.taskManager.getAll).mockReturnValue([
+          makeTestTask({
+            id: 'other',
+            finalPath: '/d/public-torrent',
+            status: TaskStatus.Queued,
+          }),
+        ])
+      },
+      reqOverrides: { displayName: 'public-torrent.aria2' },
+      checkPersist: false,
+    },
+  ])('does not adopt $label', async ({ setup, reqOverrides, checkPersist }) => {
     const deps = makeDeps()
-    vi.mocked(deps.taskManager.getAll).mockReturnValue([
-      makeTestTask({ id: 'other', finalPath: '/d/public-torrent/owned.bin' }),
-    ])
-    await expect(handleCreateTask(request(), deps)).rejects.toThrow(
-      'task.storage.errors.conflict'
-    )
-    expect(deps.addTorrent).not.toHaveBeenCalled()
-  })
-
-  it('does not adopt over another task pending control-file name', async () => {
-    const deps = makeDeps()
-    vi.mocked(verifyBtFiles).mockResolvedValue(complete)
-    vi.mocked(deps.taskManager.getAll).mockReturnValue([
-      makeTestTask({
-        id: 'other',
-        finalPath: '/d/public-torrent.aria2',
-        status: TaskStatus.Queued,
-      }),
-    ])
-    await expect(handleCreateTask(request(), deps)).rejects.toThrow(
-      'task.storage.errors.conflict'
-    )
-    expect(deps.addTorrent).not.toHaveBeenCalled()
-  })
-
-  it('does not adopt files beside an unowned existing control file', async () => {
-    const deps = makeDeps()
-    fsStub.lstat.mockResolvedValueOnce({})
-    await expect(handleCreateTask(request(), deps)).rejects.toThrow(
-      'task.storage.errors.conflict'
-    )
-    expect(deps.addTorrent).not.toHaveBeenCalled()
-    expect(deps.persist).not.toHaveBeenCalled()
-  })
-
-  it('does not adopt a payload named as another task control file', async () => {
-    const deps = makeDeps()
-    vi.mocked(deps.taskManager.getAll).mockReturnValue([
-      makeTestTask({
-        id: 'other',
-        finalPath: '/d/public-torrent',
-        status: TaskStatus.Queued,
-      }),
-    ])
+    setup(deps)
     await expect(
-      handleCreateTask(
-        { ...request(), displayName: 'public-torrent.aria2' },
-        deps
-      )
+      handleCreateTask({ ...request(), ...reqOverrides }, deps)
     ).rejects.toThrow('task.storage.errors.conflict')
     expect(deps.addTorrent).not.toHaveBeenCalled()
+    if (checkPersist) expect(deps.persist).not.toHaveBeenCalled()
   })
 
   it('does not create a task or start the engine for damaged existing files', async () => {

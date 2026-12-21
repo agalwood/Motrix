@@ -73,6 +73,7 @@ export const Commands = {
   DisablePlugin: 'command:disablePlugin',
   UpdatePluginOrder: 'command:updatePluginOrder',
   UpdatePluginConfig: 'command:updatePluginConfig',
+  PreviewBatchRename: 'command:previewBatchRename',
   InstallPlugin: 'command:installPlugin',
   ConfirmPluginInstall: 'command:confirmPluginInstall',
   CancelPluginInstall: 'command:cancelPluginInstall',
@@ -149,6 +150,8 @@ export const Commands = {
   ExecuteApplicationMenuItem: 'command:executeApplicationMenuItem',
   // Task creation (engine-neutral)
   CreateTask: 'command:createTask',
+  MediaPreview: 'command:mediaPreview',
+  MediaSelection: 'command:mediaSelection',
   // GeoIP
   UpdateGeoIPDatabase: 'command:updateGeoIPDatabase',
   // Notifications
@@ -159,7 +162,10 @@ export const Commands = {
   DeleteNotification: 'command:deleteNotification',
   ClearNotifications: 'command:clearNotifications',
   InstallCliTool: 'command:installCliTool',
+  InstallYtdlp: 'command:installYtdlp',
+  CancelYtdlpInstall: 'command:cancelYtdlpInstall',
   InstallFfmpeg: 'command:installFfmpeg',
+  CancelFfmpegInstall: 'command:cancelFfmpegInstall',
 } as const
 
 export type CommandChannel = (typeof Commands)[keyof typeof Commands]

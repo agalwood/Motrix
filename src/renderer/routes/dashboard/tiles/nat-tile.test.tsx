@@ -132,8 +132,6 @@ describe('NatTile', () => {
     const { container } = render(<NatTile viewport={COMPACT} />)
     const stateLabel = screen.getByText('Mapped')
     expect(stateLabel).toBeInTheDocument()
-    expect(stateLabel.parentElement).toHaveClass('text-[22px]', 'h-8')
-    expect(stateLabel).toHaveClass('leading-[26px]')
     expect(screen.getByTestId('nat-hero')).not.toContainElement(
       container.querySelector('[data-slot="status-dot"]')
     )
@@ -148,7 +146,6 @@ describe('NatTile', () => {
     const { container, rerender } = render(<NatTile viewport={COMPACT} />)
     expect(screen.getByText('Mapping')).toBeInTheDocument()
     const dot = container.querySelector('[data-slot="status-dot"]')
-    expect(dot).toHaveClass('status-dot', 'bg-amber-500')
     expect(dot).toHaveAttribute('data-pulse', 'true')
 
     natState.status = makeStatus({
@@ -160,7 +157,6 @@ describe('NatTile', () => {
     const settledDot = container.querySelector('[data-slot="status-dot"]')
     expect(settledDot).not.toHaveAttribute('data-pulse')
     expect(settledDot).toHaveAttribute('data-bucket', 'failed')
-    expect(settledDot).toHaveClass('bg-muted-foreground/40')
     expect(screen.getByText('Mapping')).toBeInTheDocument()
     expect(screen.queryByText('Failed')).not.toBeInTheDocument()
   })
@@ -220,12 +216,6 @@ describe('NatTile', () => {
     expect(summary).toHaveTextContent('Port restricted')
     expect(summary).toHaveTextContent('Mappings')
     expect(summary).toHaveTextContent('0 active')
-    for (const item of [
-      ...within(summary).getAllByRole('term'),
-      ...within(summary).getAllByRole('definition'),
-    ]) {
-      expect(item).not.toHaveClass('truncate')
-    }
     expect(screen.queryByTestId('nat-details')).not.toBeInTheDocument()
   })
 

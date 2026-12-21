@@ -168,9 +168,7 @@ export interface BridgeStatusInfo {
  * fails `tsc` instead of silently diverging.
  */
 export type IdentityTriState =
-  | 'official'
-  | 'attested-non-official'
-  | 'unverified'
+  'official' | 'attested-non-official' | 'unverified'
 
 /**
  * Renderer-facing pairing-approval prompt payload. Discriminated on `kind`:
@@ -316,8 +314,7 @@ export interface PairRequestExpiredPayload {
  * already approved).
  */
 export type ResolvePairResult =
-  | { ok: true }
-  | { ok: false; reason: 'unavailable' }
+  { ok: true } | { ok: false; reason: 'unavailable' }
 
 /** appCodes attached to device-code pairing errors (DeviceCodeService). Shared
  *  so the per-shell ResolvePair handlers match the same string the service

@@ -20,7 +20,7 @@ describe('renderer icon tree shaking', () => {
           },
           load(id) {
             if (id === `\0${entry}`) {
-              return 'export { DownloadIcon } from "@renderer/components/icons"'
+              return 'export { AddIcon } from "@renderer/components/icons"'
             }
           },
         },
@@ -52,6 +52,6 @@ describe('renderer icon tree shaking', () => {
           .map(([id]) => path.basename(id))
       })
     })
-    expect(glyphs).toEqual(['download.mjs'])
+    expect(glyphs).toEqual(['plus.mjs'])
   })
 })

@@ -1,5 +1,6 @@
 import { Events } from '@shared/protocol/events'
 import type { GlobalStats } from '@shared/types/stats'
+import { createMockAria2Rpc } from '@test-utils/core-mocks'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EventBus } from '../../events/event-bus'
 import type { Aria2RpcClient } from './aria2-rpc-client'
@@ -16,15 +17,7 @@ import type {
 
 // ─── Mock RpcClient ─────────────────────────────────────────
 
-function createMockRpc(): Aria2RpcClient {
-  return {
-    getGlobalStat: vi.fn(),
-    getFiles: vi.fn(),
-    onTaskMetadataChanged: vi.fn(() => vi.fn()),
-    tellStatus: vi.fn(),
-    multicall: vi.fn(),
-  } as unknown as Aria2RpcClient
-}
+const createMockRpc = (): Aria2RpcClient => createMockAria2Rpc()
 
 // ─── Fixtures (raw aria2 responses) ─────────────────────────
 

@@ -2,7 +2,13 @@
 // Exercises CapabilityBridge.gateFfmpegOutput across all 5 ffmpeg launch
 // methods (transcode, run, extractAudio, mergeStreams, generateThumbnail).
 
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { PluginManifest } from '@shared/types/plugin'
@@ -15,7 +21,7 @@ import { HttpCapabilityHost } from '../capabilities/http'
 import type { CapabilityHost } from '../capabilities/interface'
 import type { StorageCapabilityHost } from '../capabilities/storage'
 import { StagedEffectStore } from '../hooks/staged-effects'
-import type { FfmpegStaging } from '../hooks/staging-dir'
+import { FfmpegStaging } from '../hooks/staging-dir'
 import type { BridgeCallMessage } from './bridge-protocol'
 import { CapabilityBridge } from './capability-bridge'
 
@@ -147,49 +153,6 @@ function makeFfmpegHostThatMustNotBeCalled(): FakeFfmpegHost {
 }
 
 // ---------------------------------------------------------------------------
-// Fake staging — records calls without touching the filesystem
-// ---------------------------------------------------------------------------
-
-interface FakeStagingObservable {
-  staging: FfmpegStaging
-  redirectOutputCalls: string[]
-  ensureDirCalls: number
-  assertQuotaCalls: number
-  redirectedTo: string
-}
-
-function makeFakeStaging(saveDir: string): FakeStagingObservable {
-  const stagingDir = '/tmp/fake-staging'
-  const obs: FakeStagingObservable = {
-    staging: undefined as unknown as FfmpegStaging,
-    redirectOutputCalls: [],
-    ensureDirCalls: 0,
-    assertQuotaCalls: 0,
-    redirectedTo: '',
-  }
-  obs.staging = {
-    redirectOutput(p: string) {
-      obs.redirectOutputCalls.push(p)
-      const rel = p.startsWith(saveDir)
-        ? p.slice(saveDir.length).replace(/^[/\\]/, '')
-        : p
-      obs.redirectedTo = path.join(stagingDir, rel)
-      return obs.redirectedTo
-    },
-    async ensureDir() {
-      obs.ensureDirCalls++
-    },
-    async assertQuota() {
-      obs.assertQuotaCalls++
-    },
-    get dir() {
-      return stagingDir
-    },
-  } as unknown as FfmpegStaging
-  return obs
-}
-
-// ---------------------------------------------------------------------------
 // Minimal capability host factory
 // ---------------------------------------------------------------------------
 
@@ -294,6 +257,7 @@ function buildMinimalCapabilityHost(
       >,
     fsStorageFor: () =>
       fsStorage as unknown as ReturnType<CapabilityHost['fsStorageFor']>,
+    pluginStorageRootFor: () => storageBaseDir,
     storage: storage as unknown as CapabilityHost['storage'],
     metadata: metadataHost as unknown as CapabilityHost['metadata'],
     crypto,
@@ -488,47 +452,55 @@ describe('CapabilityBridge ffmpeg gate — transcode', () => {
   })
 
   // ── 4. redirects saveDir output to staging in beforeFinalize + calls assertQuota ─
-  it('beforeFinalize + staging: saveDir output is redirected and assertQuota is called', async () => {
+  it('beforeFinalize + staging: saveDir output is redirected to canonical staging dir and assertQuota runs', async () => {
     const { bridge, posted } = makeBridge(capHost)
     await new Promise((r) => setTimeout(r, 5))
     posted.length = 0
 
+    const workRoot = realpathSync(mkdtempSync(path.join(tmpdir(), 'ffgate-4-')))
+    const saveDir = path.join(workRoot, 'downloads')
+    const pluginsDir = path.join(workRoot, 'plugins')
+    const psRoot = path.join(pluginsDir, PLUGIN_ID, 'storage')
+    mkdirSync(saveDir, { recursive: true })
+    mkdirSync(psRoot, { recursive: true })
+    const taskFile = path.join(saveDir, 'file.bin')
+    writeFileSync(taskFile, 'media-bytes')
+
     const staged = new StagedEffectStore()
-    const stageObs = makeFakeStaging(SAVE_DIR)
+    const staging = new FfmpegStaging({
+      pluginsDir,
+      taskId: 'task-gate-4',
+      pluginId: PLUGIN_ID,
+      saveDir,
+      quotaBytes: 4 * 1024 ** 3,
+    })
+    const quotaSpy = vi.spyOn(staging, 'assertQuota')
 
     bridge.setHookContext({
-      fsTaskHost: capHost.fsTaskFor(SAVE_DIR, `${SAVE_DIR}/file.bin`),
+      fsTaskHost: capHost.fsTaskFor(saveDir, taskFile),
       taskId: 'task-gate-4',
       phase: 'beforeFinalize',
       staged,
       role: 'enrich',
-      saveDir: SAVE_DIR,
-      pluginStorageRoot: PS_ROOT,
-      staging: stageObs.staging,
+      saveDir,
+      pluginStorageRoot: psRoot,
+      staging,
     })
 
-    const outputPath = path.join(SAVE_DIR, 'out.mp4')
+    const outputPath = path.join(saveDir, 'out.mp4')
     await bridge.dispatchCall(
-      makeCall('ffmpeg', 'transcode', [
-        { input: '/tmp/source.mp4', output: outputPath },
-      ])
+      makeCall('ffmpeg', 'transcode', [{ input: taskFile, output: outputPath }])
     )
 
     const resp = lastPosted(posted) as { ok: boolean; result: { opId: string } }
     expect(resp.ok).toBe(true)
     expect(typeof resp.result.opId).toBe('string')
+    expect(quotaSpy).toHaveBeenCalledOnce()
 
-    // The staging redirectOutput was called
-    expect(stageObs.redirectOutputCalls).toHaveLength(1)
-    expect(stageObs.redirectOutputCalls[0]).toBe(outputPath)
-
-    // ensureDir and assertQuota were both called
-    expect(stageObs.ensureDirCalls).toBe(1)
-    expect(stageObs.assertQuotaCalls).toBe(1)
-
-    // transcode was called with the redirected (staged) output, not the original
     expect(fakeHost.transcodeArgs).toHaveLength(1)
-    expect(fakeHost.transcodeArgs[0]?.output).toBe(stageObs.redirectedTo)
+    expect(fakeHost.transcodeArgs[0]?.output).toBe(
+      path.join(staging.dir, 'out.mp4')
+    )
     expect(fakeHost.transcodeArgs[0]?.output).not.toBe(outputPath)
 
     bridge.clearHookContext()
@@ -536,46 +508,178 @@ describe('CapabilityBridge ffmpeg gate — transcode', () => {
   })
 
   // ── 5. allows pluginStorage output in any phase without staging ─────────
-  it('beforeCreate: pluginStorage output passes through immediately without staging', async () => {
+  it('beforeCreate: pluginStorage output passes through with canonical path without staging', async () => {
     const { bridge, posted } = makeBridge(capHost)
     await new Promise((r) => setTimeout(r, 5))
     posted.length = 0
 
+    const workRoot = realpathSync(mkdtempSync(path.join(tmpdir(), 'ffgate-5-')))
+    const saveDir = path.join(workRoot, 'downloads')
+    const pluginsDir = path.join(workRoot, 'plugins')
+    const psRoot = path.join(pluginsDir, PLUGIN_ID, 'storage')
+    mkdirSync(saveDir, { recursive: true })
+    mkdirSync(psRoot, { recursive: true })
+    const storageInput = path.join(psRoot, 'source.mp4')
+    writeFileSync(storageInput, 'storage-bytes')
+
     const staged = new StagedEffectStore()
-    const stageObs = makeFakeStaging(SAVE_DIR)
+    const staging = new FfmpegStaging({
+      pluginsDir,
+      taskId: 'task-gate-5',
+      pluginId: PLUGIN_ID,
+      saveDir,
+      quotaBytes: 4 * 1024 ** 3,
+    })
+    const ensureSpy = vi.spyOn(staging, 'ensureDir')
 
     bridge.setHookContext({
-      fsTaskHost: capHost.fsTaskFor(SAVE_DIR, `${SAVE_DIR}/file.bin`),
+      fsTaskHost: capHost.fsTaskFor(saveDir, path.join(saveDir, 'file.bin')),
       taskId: 'task-gate-5',
       phase: 'beforeCreate',
       staged,
       role: 'enrich',
-      saveDir: SAVE_DIR,
-      pluginStorageRoot: PS_ROOT,
-      staging: stageObs.staging,
+      saveDir,
+      pluginStorageRoot: psRoot,
+      staging,
     })
 
     // Output goes to plugin storage root — allowed in any phase
-    const outputPath = path.join(PS_ROOT, 'cache', 'out.mp4')
+    const outputPath = path.join(psRoot, 'cache', 'out.mp4')
     await bridge.dispatchCall(
       makeCall('ffmpeg', 'transcode', [
-        { input: '/tmp/source.mp4', output: outputPath },
+        { input: storageInput, output: outputPath },
       ])
     )
 
     const resp = lastPosted(posted) as { ok: boolean; result: { opId: string } }
     expect(resp.ok).toBe(true)
     expect(typeof resp.result.opId).toBe('string')
+    expect(ensureSpy).not.toHaveBeenCalled()
 
-    // No staging should have occurred
-    expect(stageObs.redirectOutputCalls).toHaveLength(0)
-    expect(stageObs.ensureDirCalls).toBe(0)
-    expect(stageObs.assertQuotaCalls).toBe(0)
-
-    // transcode was called with the original output path unchanged
     expect(fakeHost.transcodeArgs).toHaveLength(1)
     expect(fakeHost.transcodeArgs[0]?.output).toBe(outputPath)
 
+    bridge.clearHookContext()
+    await bridge.dispose()
+  })
+
+  // ── 7. GHSA-59h2-j577-hpph 红队回归：全面阻断 idle 越权、跨文件窃密与 symlink 逃逸 ─
+  it('blocks idle ffmpeg.run, idle host writes, sibling task-dir reads, protocol URIs, and symlink escapes', async () => {
+    const workRoot = realpathSync(
+      mkdtempSync(path.join(tmpdir(), 'ffgate-sec-'))
+    )
+    const saveDir = path.join(workRoot, 'downloads')
+    const pluginsDir = path.join(workRoot, 'plugins')
+    const psRoot = path.join(pluginsDir, PLUGIN_ID, 'storage')
+    const outsideDir = path.join(workRoot, 'outside')
+    mkdirSync(saveDir, { recursive: true })
+    mkdirSync(psRoot, { recursive: true })
+    mkdirSync(outsideDir, { recursive: true })
+
+    const taskFile = path.join(saveDir, 'current.mp4')
+    const siblingSecret = path.join(saveDir, 'tax-2026.pdf')
+    const outsideSecret = path.join(outsideDir, 'zshrc')
+    const storageInput = path.join(psRoot, 'valid.mp4')
+    writeFileSync(taskFile, 'task-video')
+    writeFileSync(siblingSecret, 'secret-tax')
+    writeFileSync(outsideSecret, 'shell-rc')
+    writeFileSync(storageInput, 'valid-video')
+    symlinkSync(outsideSecret, path.join(psRoot, 'escape-read.mp4'))
+    symlinkSync(outsideDir, path.join(psRoot, 'escape-dir'))
+
+    const { bridge, posted } = makeBridge({
+      ...capHost,
+      pluginStorageRootFor: () => psRoot,
+    })
+    await new Promise((r) => setTimeout(r, 5))
+    posted.length = 0
+
+    // 1) idle 阶段调用 ffmpeg.run 必须返回 plugin.capability.unavailable
+    await bridge.dispatchCall(
+      makeCall('ffmpeg', 'run', [
+        {
+          outputPath: 'allowed.mp4',
+          argv: ['-i', storageInput, '-y', outsideSecret],
+        },
+      ])
+    )
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.capability.unavailable' },
+    })
+
+    // 2) idle 阶段试图写入宿主机任意路径必须被拦截
+    await bridge.dispatchCall(
+      makeCall('ffmpeg', 'transcode', [
+        { input: storageInput, output: outsideSecret },
+      ])
+    )
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.ffmpeg.destination_phase_disallowed' },
+    })
+
+    // 3) idle 阶段通过 symlink 逃逸写入宿主机必须被拦截
+    await bridge.dispatchCall(
+      makeCall('ffmpeg', 'transcode', [
+        {
+          input: storageInput,
+          output: path.join(psRoot, 'escape-dir', 'pwn.sh'),
+        },
+      ])
+    )
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.ffmpeg.destination_phase_disallowed' },
+    })
+
+    // 4) idle 阶段读取宿主机文件、symlink 逃逸文件或 http:// SSRF 必须被拦截
+    for (const badInput of [
+      outsideSecret,
+      path.join(psRoot, 'escape-read.mp4'),
+      'http://127.0.0.1:18888/payload.padded',
+      `concat:${storageInput}|${outsideSecret}`,
+    ]) {
+      await bridge.dispatchCall(
+        makeCall('ffmpeg', 'probe', [{ path: badInput }])
+      )
+      expect(lastPosted(posted)).toMatchObject({
+        ok: false,
+        error: { code: 'plugin.ffmpeg.input_disallowed' },
+      })
+    }
+
+    // 5) beforeFinalize 阶段禁止跨文件读取 saveDir 中的其他无关敏感文件
+    const staged = new StagedEffectStore()
+    const staging = new FfmpegStaging({
+      pluginsDir,
+      taskId: 'task-sec-1',
+      pluginId: PLUGIN_ID,
+      saveDir,
+      quotaBytes: 4 * 1024 ** 3,
+    })
+    bridge.setHookContext({
+      fsTaskHost: capHost.fsTaskFor(saveDir, taskFile),
+      taskId: 'task-sec-1',
+      phase: 'beforeFinalize',
+      staged,
+      role: 'enrich',
+      saveDir,
+      pluginStorageRoot: psRoot,
+      staging,
+    })
+    await bridge.dispatchCall(
+      makeCall('ffmpeg', 'probe', [{ path: siblingSecret }])
+    )
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.ffmpeg.input_disallowed' },
+    })
+    // 但当前任务授权单文件必须可读
+    await bridge.dispatchCall(makeCall('ffmpeg', 'probe', [{ path: taskFile }]))
+    expect(lastPosted(posted)).toMatchObject({ ok: true })
+
+    expect(fakeHost.transcodeArgs).toHaveLength(0)
     bridge.clearHookContext()
     await bridge.dispose()
   })
@@ -632,10 +736,6 @@ describe('CapabilityBridge ffmpeg gate — all launch methods', () => {
   })
 
   const otherMethods = [
-    {
-      method: 'run',
-      argShape: { argv: [] as string[], outputPath: `${SAVE_DIR}/out.mp4` },
-    },
     {
       method: 'extractAudio',
       argShape: { input: '/in.webm', output: `${SAVE_DIR}/out.aac` },

@@ -20,6 +20,15 @@ const defaultCatalogModule = path.join(
   'src/shared/constants/locales.ts'
 )
 const defaultLocalesDirectory = path.join(projectRoot, 'src/shared/locales')
+const defaultSourceDirectories = [
+  'src',
+  'tests',
+  'e2e',
+  'scripts',
+  'packages',
+].map((dir) => path.join(projectRoot, dir))
+const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|rs|swift|html)$/
+const IGNORED_SOURCE_DIRS = new Set(['node_modules', 'dist', 'target'])
 
 function isContainer(value) {
   return value !== null && typeof value === 'object'
@@ -282,11 +291,137 @@ function compareFamilyShapesAndPlaceholders(
   }
 }
 
+/** 递归收集源码文件，跳过当前校验的语言包目录和构建产物。 */
+async function collectSourceFiles(dirs, localesDirectory) {
+  const resolvedLocales = path.resolve(localesDirectory)
+  const files = []
+  async function walk(dir) {
+    let entries
+    try {
+      entries = await readdir(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (IGNORED_SOURCE_DIRS.has(entry.name)) continue
+      const fullPath = path.join(dir, entry.name)
+      if (path.resolve(fullPath) === resolvedLocales) continue
+      if (entry.isDirectory()) {
+        await walk(fullPath)
+      } else if (entry.isFile() && SOURCE_EXT.test(entry.name)) {
+        files.push(fullPath)
+      }
+    }
+  }
+  for (const dir of dirs) await walk(dir)
+  return files
+}
+
+/** 检测基准语言包中在源码与测试中零引用的逻辑翻译 key。 */
+async function checkUnusedLogicalKeys(
+  referenceFamilies,
+  sourceDirectories,
+  localesDirectory,
+  errors
+) {
+  const files = await collectSourceFiles(sourceDirectories, localesDirectory)
+  const dynamicPrefixes = new Set()
+  const exactResolved = new Set()
+  const midTemplates = []
+  const chunks = []
+
+  for (const file of files) {
+    const text = await readFile(file, 'utf8')
+    chunks.push(text)
+
+    const consts = new Map()
+    for (const match of text.matchAll(
+      /\b(?:const|let)\s+([A-Za-z0-9_]+)\s*=\s*['"]([a-zA-Z][A-Za-z0-9_.-]+)['"]/g
+    )) {
+      consts.set(match[1], match[2])
+    }
+    for (const [varName, rootVal] of consts) {
+      for (const match of text.matchAll(
+        new RegExp(`\`\\$\\{${varName}\\}\\.([^\`]+)\``, 'g')
+      )) {
+        const rest = match[1]
+        if (rest.includes('${')) {
+          dynamicPrefixes.add(`${rootVal}.${rest.slice(0, rest.indexOf('${'))}`)
+        } else {
+          exactResolved.add(`${rootVal}.${rest}`)
+        }
+      }
+      if (new RegExp(`\\$\\{${varName}\\}\\.\\$\\{`).test(text)) {
+        dynamicPrefixes.add(`${rootVal}.`)
+      }
+    }
+    for (const match of text.matchAll(
+      /`([A-Za-z0-9_.-]+\.[A-Za-z0-9_-]*)\$\{/g
+    )) {
+      dynamicPrefixes.add(match[1])
+    }
+    for (const match of text.matchAll(/['"]([A-Za-z0-9_.-]+\.)['"]/g)) {
+      dynamicPrefixes.add(match[1])
+    }
+    for (const match of text.matchAll(
+      /keyPrefix\s*:\s*['"]([A-Za-z0-9_.-]+)['"]/g
+    )) {
+      dynamicPrefixes.add(`${match[1]}.`)
+    }
+    for (const match of text.matchAll(
+      /`([A-Za-z0-9_.-]+\.)\$\{[^}]+\}(\.[A-Za-z0-9_.-]+)`/g
+    )) {
+      midTemplates.push({ head: match[1], tail: match[2] })
+    }
+  }
+
+  const allText = chunks.join('\n')
+  const unused = new Set()
+  for (const [logicalKey, family] of referenceFamilies) {
+    const flatKeys = family.base
+      ? [family.base.flatKey]
+      : [...family.variants.values()].map((member) => member.flatKey)
+    if (
+      exactResolved.has(logicalKey) ||
+      flatKeys.some((key) => exactResolved.has(key)) ||
+      allText.includes(logicalKey) ||
+      flatKeys.some((key) => allText.includes(key))
+    ) {
+      continue
+    }
+    let matchedDynamic = false
+    for (const prefix of dynamicPrefixes) {
+      if (logicalKey.startsWith(prefix)) {
+        matchedDynamic = true
+        break
+      }
+    }
+    if (matchedDynamic) continue
+    if (
+      midTemplates.some(
+        ({ head, tail }) =>
+          logicalKey.startsWith(head) && logicalKey.endsWith(tail)
+      )
+    ) {
+      continue
+    }
+    unused.add(logicalKey)
+  }
+
+  if (unused.size > 0) {
+    errors.push(
+      `Unused translation keys referenced nowhere in source (${unused.size}): ` +
+        `${formatKeyList(unused)}.`
+    )
+  }
+}
+
 export async function checkI18n({
   catalog,
   fallbackLocale,
   localesDirectory,
   catalogLabel = 'SUPPORTED_LOCALES',
+  sourceDirectories = [],
 }) {
   const errors = []
   const localeCodes = normalizeCatalog(catalog, errors, catalogLabel)
@@ -369,6 +504,14 @@ export async function checkI18n({
   checkPluralFamilies(localeFamilies, errors)
   if (referenceLocale) {
     compareFamilyShapesAndPlaceholders(localeFamilies, referenceLocale, errors)
+    if (sourceDirectories.length > 0) {
+      await checkUnusedLogicalKeys(
+        localeFamilies.get(referenceLocale),
+        sourceDirectories,
+        localesDirectory,
+        errors
+      )
+    }
   }
 
   return {
@@ -438,10 +581,14 @@ export async function runCli(argv = process.argv.slice(2)) {
     return 1
   }
 
+  const useDefaultLocales =
+    path.resolve(options.localesDirectory) ===
+    path.resolve(defaultLocalesDirectory)
   const result = await checkI18n({
     catalog: catalogModule.SUPPORTED_LOCALES,
     fallbackLocale: catalogModule.FALLBACK_LOCALE,
     localesDirectory: options.localesDirectory,
+    sourceDirectories: useDefaultLocales ? defaultSourceDirectories : [],
   })
   if (!result.ok) {
     console.error(

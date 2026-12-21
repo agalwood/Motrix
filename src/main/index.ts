@@ -2,21 +2,18 @@ import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { TaskActivityService, TaskActivityStore } from '@core/activity'
+import { createPairedDownloadPolicy } from '@core/bridge/agent-download'
 import { createDownloadDirectories } from '@core/bridge-receiver/download-directories'
 import { Aria2SegmentClient } from '@core/download/aria2-segment-client'
 import { Aria2TrustStore } from '@core/engine/aria2/aria2-trust-store'
 import { isNotFoundError } from '@core/engine/aria2/error-utils'
 import { JsonRpcProtocol } from '@core/engine/aria2/json-rpc-protocol'
-import {
-  PollingScheduler,
-  type PollingTaskUpdateSource,
-} from '@core/engine/aria2/polling-scheduler'
-import { translateRawToTask } from '@core/engine/aria2/translate'
-import type { Aria2TaskStatus } from '@core/engine/aria2/types'
+import { PollingScheduler } from '@core/engine/aria2/polling-scheduler'
 import { WebSocketTransport } from '@core/engine/aria2/web-socket-transport'
 import { EngineSupervisor } from '@core/engine/engine-supervisor'
 import { TaijiAdapter } from '@core/engine/taiji/taiji-adapter'
 import { TaijiConfigBuilder } from '@core/engine/taiji/taiji-config-builder'
+import { createTaijiHlsTransfer } from '@core/engine/taiji/taiji-hls-transfer'
 import { TaijiNatBridge } from '@core/engine/taiji/taiji-nat-bridge'
 import { TaijiNetworkBridge } from '@core/engine/taiji/taiji-network-bridge'
 import { TaijiProcessManager } from '@core/engine/taiji/taiji-process-manager'
@@ -24,8 +21,20 @@ import { TaijiRpcClient } from '@core/engine/taiji/taiji-rpc-client'
 import { TaijiStartupGuard } from '@core/engine/taiji/taiji-startup-guard'
 import { EventBus } from '@core/events/event-bus'
 import { locateFfmpeg } from '@core/ffmpeg/ffmpeg-locator'
+import {
+  canonicalizeFinalizeCommitRequest,
+  canonicalizeSaveDir,
+} from '@core/fs/canonicalize-save-dir'
 import { pathExists } from '@core/fs/path-exists'
 import { GeoIPManager } from '@core/geoip/geo-ip-manager'
+import {
+  bindEngineCompletionAndPolling,
+  createCoreRecoveryService,
+  createFinalizeDepsFactory,
+  registerCoreRuntimeSubscribers,
+} from '@core/host/runtime/engine-wiring'
+import { createPolledTasksHandler } from '@core/host/runtime/polled-tasks-reconciler'
+import { dispatchSettingsChangedEvents } from '@core/host/runtime/settings-change-dispatcher'
 import { LocaleCoordinator } from '@core/i18n/locale-coordinator'
 import {
   createTaskInspectorActivityQuery,
@@ -40,10 +49,14 @@ import { LegacyImportService } from '@core/legacy-import/import-service'
 import { hasLegacyImport } from '@core/legacy-import/legacy-task-policy'
 import { newTaskId } from '@core/lib/ids'
 import { getLogger } from '@core/logger'
-import { registerEngineCompatibilitySubscriber } from '@core/notifications/engine-compatibility-subscriber'
-import { registerEngineFailureSubscriber } from '@core/notifications/engine-failure-subscriber'
+import { MediaSelectionQueue } from '@core/media/media-selection-queue'
+import { MediaSelectionRecords } from '@core/media/media-selection-records'
+import {
+  createPageTransfers,
+  type PageTransfers,
+} from '@core/media/page-transfers'
+import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
 import { NotificationCenter } from '@core/notifications/notification-center'
-import { createNotificationOccurrenceConsumer } from '@core/notifications/occurrence-consumer'
 import { projectActiveToLegacy } from '@core/plugin/capabilities/ffmpeg-detect'
 import { wireCommandSystem } from '@core/plugin/commands/wire'
 import type { NativeFinalizeFilesystemAdapter } from '@core/plugin/finalize/filesystem-adapter'
@@ -90,12 +103,8 @@ import {
   reAddTask as reAddTaskAction,
   resumeTask as resumeTaskAction,
 } from '@core/task/actions'
-import {
-  type FinalizeArtifactCommitRequest,
-  finalizeTask,
-} from '@core/task/actions/finalize-task'
+import { finalizeTask } from '@core/task/actions/finalize-task'
 import { removeTask } from '@core/task/actions/remove-task'
-import { commitPolledTerminalTransition } from '@core/task/actions/shared'
 import { countActiveDownloads } from '@core/task/active-downloads'
 import { CompletedEngineTaskCleanup } from '@core/task/completed-engine-task-cleanup'
 import { handleCreateTask } from '@core/task/create-task-handler'
@@ -103,23 +112,14 @@ import { DirectResourceValidatorService } from '@core/task/direct-resource-valid
 import { FileCleanupServiceImpl } from '@core/task/file-cleanup-service'
 import { FinalNamePickerImpl } from '@core/task/final-name-picker'
 import { MediaMetaStoreImpl } from '@core/task/media-meta-store'
-import {
-  hasEngineTaskDelta,
-  mergeEngineTask,
-} from '@core/task/merge-engine-task'
 import { createNativeArtifactMutation } from '@core/task/native-artifact-mutation'
-import { createFailureLogConsumer } from '@core/task/occurrences/log-consumer'
 import { OccurrenceDispatcher } from '@core/task/occurrences/occurrence-dispatcher'
 import { reconcileHttpOutputs } from '@core/task/reconcile-http-outputs'
 import { shouldEvictFromEngine } from '@core/task/should-evict-from-engine'
-import { shouldSkipEngineCompletionFinalize } from '@core/task/should-skip-engine-completion-finalize'
 import { shouldTriggerTransitionSave } from '@core/task/should-trigger-transition-save'
 import { slimTasksForBroadcast } from '@core/task/slim-task-for-broadcast'
 import { TaskManager } from '@core/task/task-manager'
-import {
-  defaultRecoveryFs,
-  TaskRecoveryServiceImpl,
-} from '@core/task/task-recovery-service'
+import type { TaskRecoveryServiceImpl } from '@core/task/task-recovery-service'
 import { TaskUpdatePublisher } from '@core/task/task-update-publisher'
 import { TorrentMetaStoreImpl } from '@core/task/torrent-meta-store'
 import { MagnetTracker } from '@core/torrent/magnet-tracker'
@@ -204,6 +204,8 @@ import { LegacyImportNavigation } from './legacy-import/navigation-state'
 import { applyMainLocale, i18n } from './lib/i18n'
 import { setupLogger } from './logger'
 import { MainProcessWorkCoordinator } from './main-process-work-coordinator'
+import { createYtdlpInstallation } from './media/ytdlp-installation'
+import { createShellYtdlpResolver } from './media/ytdlp-media-resolver'
 import { installAllMenubarContributions } from './menu/contributions'
 import { suppressMacOSAutomaticFullscreenMenuItem } from './menu/macos-fullscreen-menu'
 import { MenuManager } from './menu/menu-manager'
@@ -256,6 +258,7 @@ import {
   LiquidGlassController,
   shouldEnableLiquidGlassByDefault,
 } from './window/liquid-glass'
+import { MagnetSelectionQueue } from './window/magnet-selection-queue'
 import { createRendererRecoveryRuntime } from './window/renderer-recovery-runtime'
 import { initializeRendererUrlPolicy } from './window/renderer-url-policy'
 import { WindowManager } from './window/window-manager'
@@ -427,59 +430,11 @@ const settingsManager = new SettingsManager(settingsPath, {
         updated.app.hardwareAcceleration
       )
     }
-    eventBus.emit(Events.SettingsChanged, { old, updated })
-    if (
-      old.app.notifyInAppOnComplete !== updated.app.notifyInAppOnComplete ||
-      old.app.notifyInAppOnError !== updated.app.notifyInAppOnError ||
-      old.app.notificationBadgeStyle !== updated.app.notificationBadgeStyle
-    ) {
-      eventBus.emit(Events.NotificationsChanged)
-    }
-    if (old.app.keepStatsBarVisible !== updated.app.keepStatsBarVisible) {
-      eventBus.emit(Events.StatsBarVisibilityChanged, {
-        keepStatsBarVisible: updated.app.keepStatsBarVisible,
-      })
-    }
-    if (old.app.sidebarColor !== updated.app.sidebarColor) {
-      eventBus.emit(Events.SidebarColorChanged, {
-        sidebarColor: updated.app.sidebarColor,
-      })
-    }
-    if (old.app.liquidGlassEffect !== updated.app.liquidGlassEffect) {
-      eventBus.emit(Events.LiquidGlassChanged, {
-        liquidGlassEffect: updated.app.liquidGlassEffect,
-      })
-    }
-    if (old.app.byteUnitSystem !== updated.app.byteUnitSystem) {
-      eventBus.emit(Events.ByteUnitSystemChanged, {
-        byteUnitSystem: updated.app.byteUnitSystem,
-      })
-    }
-    if (
-      JSON.stringify(old.app.directoryPreferences) !==
-      JSON.stringify(updated.app.directoryPreferences)
-    ) {
-      eventBus.emit(
-        Events.DirectoryPreferencesChanged,
-        structuredClone(updated.app.directoryPreferences)
-      )
-    }
-    if (old.app.reduceMotion !== updated.app.reduceMotion) {
-      eventBus.emit(Events.ReducedMotionChanged, {
-        reduceMotion: updated.app.reduceMotion,
-      })
-    }
-    // Forward GeoIP changes to the manager so it can swap the in-memory
-    // reader when `enabled` flips. The manager guards itself against
-    // reentrancy (own update() calls don't loop because they only mutate
-    // lastUpdatedAt/databaseVersion, which the change listener ignores).
-    if (
-      geoipManager &&
-      (old.geoip.enabled !== updated.geoip.enabled ||
-        old.geoip.source !== updated.geoip.source)
-    ) {
-      void geoipManager.onSettingsChanged(old.geoip, updated.geoip)
-    }
+    dispatchSettingsChangedEvents(old, updated, {
+      eventBus,
+      geoipManager,
+      speedLimitController,
+    })
     if (
       windowManager &&
       process.platform === 'darwin' &&
@@ -495,12 +450,6 @@ const settingsManager = new SettingsManager(settingsPath, {
       // Let the settings IPC response reach its renderer before a newly
       // enabled policy is allowed to release any hidden window.
       setTimeout(() => windowManager?.reconcileWindowRetention(), 100)
-    }
-    if (
-      speedLimitController &&
-      JSON.stringify(old.speedLimit) !== JSON.stringify(updated.speedLimit)
-    ) {
-      void speedLimitController.recompute()
     }
   },
 })
@@ -545,9 +494,7 @@ const occurrenceDispatcher = new OccurrenceDispatcher({
 
 // ─── Task lifecycle helpers ─────────────────────────────
 
-const finalNamePicker = new FinalNamePickerImpl({
-  exists: pathExists,
-})
+const finalNamePicker = new FinalNamePickerImpl()
 const torrentMetaStore = new TorrentMetaStoreImpl(
   path.join(platform.userDataDir, 'torrents')
 )
@@ -597,6 +544,8 @@ let postDeliveryLoop: Promise<void> | null = null
 let devWatcherHandle: { close(): Promise<void> } | null = null
 let bridgeManager: BridgeManager | null = null
 let magnetTracker: MagnetTracker | null = null
+let pageTransfers: PageTransfers | undefined
+let mediaSelections: MediaSelectionQueue | undefined
 let segmentClient: Aria2SegmentClient | null = null
 let disposeIpcIngress: (() => void) | null = null
 let legacyImportService: LegacyImportService | null = null
@@ -694,6 +643,10 @@ function performCleanup(): Promise<void> {
           await host?.shutdown()
         }
       }),
+      safely('media-selections', () => mediaSelections?.stopAndDrain()),
+      safely('media-transfers', () =>
+        pageTransfers?.coordinator.stopAndDrain()
+      ),
       safely('magnet', () => magnetTracker?.stopAndDrain()),
       safely('speed-limit', () => speedLimitController?.stop()),
       safely('geoip', () => geoipManager?.stop()),
@@ -923,229 +876,106 @@ function runShellAsyncWork(
 
 // ─── Polling Callback ───────────────────────────────────
 
-async function handlePolledTasks(
-  rawTasks: Aria2TaskStatus[],
-  source: PollingTaskUpdateSource
-): Promise<void> {
-  if (supervisor.getState() !== EngineState.Ready) return
-  let dirty = false
-  for (const raw of rawTasks) {
-    const translated = translateRawToTask(raw)
-    if (shouldSkipForPendingMagnetMetadata(translated, magnetTracker)) {
-      continue
-    }
-    // Segment downloads run on the shared aria2 daemon. Skip phantom
-    // DownloadTask minting for gids that belong to active segment downloads.
-    // The SegmentDownloader's own completion handling is independent — it
-    // subscribes via Aria2SegmentClient's fan-out callbacks, so this skip
-    // does NOT affect segment download progress or completion.
-    if (segmentClient?.isSegmentGid(raw.gid)) {
-      continue
-    }
-    // Backstop for the segment-gid add/remove timing races: a segment can be
-    // live in aria2 but momentarily absent from segmentClient.active (between
-    // addUri's RPC reply and active.add, or between active.delete and aria2
-    // actually dropping the group on forceRemove). Segment downloads ALWAYS
-    // write under mediaTmpRoot, so suppress minting for any such row — this is
-    // independent of skip-set timing and kills the phantom "seg" task leak.
-    if (mediaTmpRoot && raw.dir.startsWith(mediaTmpRoot)) {
-      continue
-    }
-    // A remove/GID swap can complete after this poll's RPC captured the old
-    // row but before reconciliation runs. Do not reinterpret that explicitly
-    // retired ownership as a brand-new aria2 orphan.
-    if (taskManager.isEngineTaskIdRetired(raw.gid)) {
-      continue
-    }
-
-    if (await completedEngineTaskCleanup?.observe(translated)) {
-      dirty = true
-      continue
-    }
-    const existing = taskManager.getByEngineTaskId(raw.gid)
-    if (existing) {
-      const merged = mergeEngineTask(existing, translated)
-      if (hasEngineTaskDelta(existing, merged)) {
-        let publishedTerminal = false
-        if (existing.status !== merged.status) {
-          log.info(
-            {
-              gid: raw.gid,
-              taskId: existing.id,
-              from: existing.status,
-              to: merged.status,
-            },
-            'task status changed'
-          )
-          // A poll-detected transition into Completed/Error is committed
-          // through the occurrence-aware durable path INSTEAD OF the
-          // batch requestSave() below — this task gets its own single-task
-          // write (task row + occurrence row, one transaction) rather than
-          // waiting on (or duplicating) the batch flush. Awaited inline
-          // and published only on success: a terminal status that reached
-          // the renderer without its row on disk would revert on the next
-          // restart with no occurrence ever recorded. Terminal-vs-not is
-          // owned by commitPolledTerminalTransition itself — a non-terminal
-          // destination comes back as 'not-terminal' with nothing written.
-          const outcome = await commitPolledTerminalTransition(
-            existing.status,
-            merged,
-            {
-              isCurrent: () => taskManager.getById(existing.id) === existing,
-              persistTaskWithOccurrence,
-              occurrenceDispatcher,
-              publish: (task) => taskManager.set(task.id, task),
-              runTaskMutation: <T>(
-                taskIds: readonly string[],
-                operation: () => Promise<T>
-              ) =>
-                taskInspectorActivityRuntime
-                  ? taskInspectorActivityRuntime.runTaskMutation(
-                      taskIds,
-                      operation
-                    )
-                  : operation(),
-              log,
-            }
-          )
-          // Nothing was published and nothing is durable: leave the prior
-          // in-memory state (and its aria2 row) alone so the next poll
-          // observes the same delta and retries.
-          if (outcome === 'persist-failed' || outcome === 'stale') continue
-          publishedTerminal = outcome === 'published'
-          if (
-            outcome === 'not-terminal' &&
-            shouldTriggerTransitionSave(existing.status, merged.status)
-          ) {
-            // Capture mirror snapshot before aria2_motrix may zero fields.
-            // requestSave coalesces with neighboring transitions in the
-            // same poll tick (e.g. several tasks flipping Queued →
-            // Downloading on the first active poll) so this stays cheap.
-            void sessionManager
-              .requestSave()
-              .catch((err) =>
-                log.warn({ err, taskId: existing.id }, 'transition save failed')
-              )
-          }
-          if (
-            !hasLegacyImport(existing) &&
-            shouldEvictFromEngine(
-              existing.status,
-              merged.status,
-              existing.type,
-              existing
-            )
-          ) {
-            // Either BT/Magnet seeding just satisfied its ratio/time target,
-            // or the task just landed in Error (see shouldEvictFromEngine).
-            // For Error this is in-session hygiene — the task row is already
-            // durable via commitPolledTerminalTransition, and the restore
-            // shield in SessionManager is what stops the per-boot duplicate
-            // notification. Order matters:
-            //   1. requestSave so announceList / isPrivate / file
-            //      structure are durable — adoptByMetadata reads these
-            //      to rebuild task.bt for the Trackers/Files tabs after
-            //      the aria2 row is gone. Coalescing matters here: a burst
-            //      of same-tick Error transitions (host down → 50 tasks
-            //      fail at once) folds into one save instead of N full
-            //      flushes.
-            //   2. removeDownloadResult to purge aria2.db's
-            //      `download_history` + session row so the next launch
-            //      doesn't reload it.
-            // Promise chained so save→remove run sequentially without
-            // blocking the polling loop. See SessionManager.restore Pass 2.
-            runShellAsyncWork('terminal engine eviction', async () => {
-              try {
-                await sessionManager.requestSave()
-                if (!mainProcessWork.isAccepting()) return
-                await aria2Adapter.removeDownloadResult(merged.engineTaskId)
-              } catch (err) {
-                log.warn(
-                  {
-                    err,
-                    taskId: existing.id,
-                    gid: merged.engineTaskId,
-                  },
-                  'terminal engine eviction failed'
-                )
-              }
-            })
-          }
-        }
-        // Sync task_files whenever the engine reports a non-empty file
-        // list — covers BT/magnet metadata arrival, fresh tasks, AND
-        // legacy tasks restored from a prior session where the auto-sync
-        // trigger never ran, plus placeholder rows written by older magnet
-        // swaps. The helper validates structural completeness before its
-        // early-exit, so the steady-state cost remains ~one prepared query.
-        if (!publishedTerminal && taskManager.getById(existing.id) !== existing)
-          continue
-        if (merged.fileCount > 0) {
-          runShellAsyncWork('task-files sync', () =>
-            syncTaskFilesIfIncomplete(existing.id, merged.engineTaskId)
+function createMainPolledTasksHandler() {
+  return createPolledTasksHandler({
+    supervisor,
+    rpcClient,
+    taskManager,
+    sessionManager,
+    occurrenceDispatcher,
+    persistTask,
+    persistTaskWithOccurrence,
+    publishTaskUpdate,
+    log,
+    retireMetadataGid: (gid) => {
+      runShellAsyncWork('followed magnet metadata eviction', async () => {
+        try {
+          if (!mainProcessWork.isAccepting()) return
+          await aria2Adapter.removeDownloadResult(gid)
+        } catch (err) {
+          log.warn(
+            { err, gid },
+            'failed to remove followed magnet metadata result'
           )
         }
-        if (!publishedTerminal) taskManager.set(existing.id, merged)
-        dirty = true
-      }
-    } else {
-      const id = newTaskId()
-      const discoveredTask: DownloadTask = { ...translated, id }
-      const persistParent = (): Promise<void> => persistTask(discoveredTask)
-      try {
-        if (taskInspectorActivityRuntime) {
-          await taskInspectorActivityRuntime.parentTaskCreated(
-            discoveredTask,
-            persistParent
-          )
-        } else {
-          await persistParent()
-        }
-      } catch (err) {
-        // Nothing has been published yet. Leave the engine row ownerless so
-        // the next poll retries the complete parent write with no Activity FK
-        // race and no in-memory task that would disappear after restart.
-        log.warn(
-          { err, gid: raw.gid, taskId: id },
-          'engine task adoption failed'
+      })
+    },
+    observeMetadata: (task) =>
+      shouldSkipForPendingMagnetMetadata(task, magnetTracker),
+    reconcileOutputs: (tasks) =>
+      reconcileHttpOutputs(
+        tasks.filter((task) => task.status === TaskStatus.Finalizing),
+        aria2Adapter,
+        (id) => finalizeTask(id, buildFinalizeDeps(aria2Adapter)),
+        log
+      ),
+    shouldSkipRawTask: (raw) =>
+      Boolean(segmentClient?.isSegmentGid(raw.gid)) ||
+      Boolean(mediaTmpRoot && raw.dir.startsWith(mediaTmpRoot)),
+    observeCompletedCleanup: async (translated) =>
+      Boolean(await completedEngineTaskCleanup?.observe(translated)),
+    runTaskMutation: (taskIds, operation) =>
+      taskInspectorActivityRuntime
+        ? taskInspectorActivityRuntime.runTaskMutation(taskIds, operation)
+        : operation(),
+    createParent: async (discoveredTask, persistParent) => {
+      if (taskInspectorActivityRuntime) {
+        await taskInspectorActivityRuntime.parentTaskCreated(
+          discoveredTask,
+          persistParent
         )
-        continue
+      } else {
+        await persistParent()
       }
-      taskManager.set(id, discoveredTask)
-      log.info(
-        { gid: raw.gid, taskId: id, name: translated.name },
-        'new task discovered from engine'
+    },
+    recordAuthoritativeReconnectAnchors: async (tasks) => {
+      await taskInspectorActivityRuntime?.recordAuthoritativeReconnectAnchors(
+        tasks
       )
-      // The complete parent is durable now, so FK-backed sidecars can be
-      // written immediately instead of waiting for a later batch save.
-      if (translated.fileCount > 0) {
-        runShellAsyncWork('task-files orphan sync', () =>
-          syncTaskFilesIfIncomplete(id, raw.gid)
-        )
+    },
+    recordSamples: (tasks) => {
+      taskInspectorActivityRuntime?.recordSamples(tasks)
+    },
+    onExistingStatusChanged: (existing, merged, outcome) => {
+      if (
+        outcome === 'not-terminal' &&
+        shouldTriggerTransitionSave(existing.status, merged.status)
+      ) {
+        void sessionManager
+          .requestSave()
+          .catch((err) =>
+            log.warn({ err, taskId: existing.id }, 'transition save failed')
+          )
       }
-      dirty = true
-    }
-  }
-  // Publish the full task snapshot (the publisher snapshots getAll() at
-  // flush time — the same array this tick just reconciled) so the renderer
-  // applies it directly without an IPC round-trip back for ListTasks.
-  // Skip publication when nothing changed.
-  const tasks = taskManager.getAll()
-  if (source === 'authoritative-poll') {
-    await taskInspectorActivityRuntime?.recordAuthoritativeReconnectAnchors(
-      tasks
-    )
-  }
-  taskInspectorActivityRuntime?.recordSamples(tasks)
-  if (source === 'authoritative-poll') {
-    await reconcileHttpOutputs(
-      tasks.filter((task) => task.status === TaskStatus.Finalizing),
-      aria2Adapter,
-      (id) => finalizeTask(id, buildFinalizeDeps(aria2Adapter)),
-      log
-    )
-  }
-  if (dirty) publishTaskUpdate()
+      if (
+        !hasLegacyImport(existing) &&
+        shouldEvictFromEngine(
+          existing.status,
+          merged.status,
+          existing.type,
+          existing
+        )
+      ) {
+        runShellAsyncWork('terminal engine eviction', async () => {
+          try {
+            await sessionManager.requestSave()
+            if (!mainProcessWork.isAccepting()) return
+            await aria2Adapter.removeDownloadResult(merged.engineTaskId)
+          } catch (err) {
+            log.warn(
+              { err, taskId: existing.id, gid: merged.engineTaskId },
+              'terminal engine eviction failed'
+            )
+          }
+        })
+      }
+    },
+    onTaskFilesAvailable: (taskId, engineTaskId) => {
+      runShellAsyncWork('task-files sync', () =>
+        syncTaskFilesIfIncomplete(taskId, engineTaskId)
+      )
+    },
+  })
 }
 
 async function syncTaskFilesIfIncomplete(
@@ -1248,47 +1078,12 @@ function persistTaskWithOccurrence(
   return sessionManager.persistTaskWithOccurrence(task, occurrence)
 }
 
-/**
- * Settings shim exposing the `{ bt: { seedTime, seedRatio } }` shape
- * `finalizeTask` expects. Reads the live `EngineSettings` so user
- * changes via the Settings UI are honored on every reseed (the
- * function is invoked per-finalize, not memoized).
- *
- * Units match aria2's RPC contract: `seedTime` is minutes, `seedRatio`
- * is a unit-less share ratio.
- */
-function getFinalizeSettings(): {
-  bt: { seedTime: number; seedRatio: number }
-} {
-  const engine = settingsManager.getEngine()
-  return {
-    bt: { seedTime: engine.seedTime, seedRatio: engine.seedRatio },
-  }
-}
-
 function buildFinalizeDeps(adapter: TaijiAdapter) {
-  const activityRecorder = requireTaskActivityService()
-  if (!hookAuditLog || !hookOrchestrator) {
-    throw new Error('plugin hook orchestrator is unavailable')
-  }
-  return {
-    taskManager: {
-      getById: (id: string) => taskManager.getById(id),
-      getAll: () => taskManager.getAll(),
-      set: (id: string, task: DownloadTask) => taskManager.set(id, task),
-      setReservedEngineTaskOwner: (
-        id: string,
-        task: DownloadTask,
-        engineTaskId: string
-      ) => taskManager.setReservedEngineTaskOwner(id, task, engineTaskId),
-      reserveEngineTaskId: (engineTaskId: string) =>
-        taskManager.reserveEngineTaskId(engineTaskId),
-      releaseEngineTaskIdReservation: (engineTaskId: string) =>
-        taskManager.releaseEngineTaskIdReservation(engineTaskId),
-      retireEngineTaskIdReservation: (engineTaskId: string) =>
-        taskManager.retireEngineTaskIdReservation(engineTaskId),
-      persist: persistTask,
-    },
+  return createFinalizeDepsFactory({
+    taskManager,
+    persistTask,
+    persistTerminalHookBoundary:
+      sessionManager.persistTerminalHookBoundary.bind(sessionManager),
     persistTaskWithOccurrence,
     occurrenceDispatcher,
     publishTaskUpdate,
@@ -1297,65 +1092,34 @@ function buildFinalizeDeps(adapter: TaijiAdapter) {
     fs: { renameAtomic, removePathRecursive },
     torrentMetaStore,
     rebaseTaskFilePaths,
-    settings: { get: getFinalizeSettings },
+    settingsManager,
     eventBus,
-    activityRecorder,
-    orchestrator: hookOrchestrator,
-    auditLog: hookAuditLog,
+    getActivityRecorder: requireTaskActivityService,
+    getHookRuntime: () => {
+      if (!hookAuditLog || !hookOrchestrator) {
+        throw new Error('plugin hook orchestrator is unavailable')
+      }
+      if (!durableFinalizeRuntime) {
+        throw new Error('durable finalize runtime is unavailable')
+      }
+      return {
+        orchestrator: hookOrchestrator,
+        auditLog: hookAuditLog,
+        pluginHookRuntime,
+        durableFinalizeRuntime,
+      }
+    },
     recordTransition: (input: RuntimeTransitionInput) =>
       taskInspectorActivityRuntime?.recordTransition(input),
-    runTaskMutation: <T>(
-      taskIds: readonly string[],
-      operation: () => Promise<T>
-    ) =>
+    runTaskMutation: (taskIds, operation) =>
       taskInspectorActivityRuntime
         ? taskInspectorActivityRuntime.runTaskMutation(taskIds, operation)
         : operation(),
     log,
     finalNamePicker,
-    commitFinalizedArtifact: async (input: FinalizeArtifactCommitRequest) => {
-      if (!durableFinalizeRuntime) {
-        throw new Error('durable finalize runtime is unavailable')
-      }
-      const post =
-        input.occurrence?.type === 'terminal' && pluginHookRuntime
-          ? await pluginHookRuntime.prepareTerminal(
-              input.task,
-              input.occurrence
-            )
-          : { postDeliveries: [], beforeCommit: () => undefined }
-      if (input.enginePublished && input.occurrence) {
-        input.beforeCommit?.()
-        post.beforeCommit()
-        await sessionManager.persistTerminalHookBoundary(
-          input.task,
-          input.occurrence,
-          {
-            metadataOps: input.metadataOps,
-            postDeliveries: post.postDeliveries,
-            files: [
-              {
-                fileIndex: 0,
-                path: input.targetPath,
-                size: input.task.totalBytes,
-                selected: true,
-              },
-            ],
-            fileRebase: input.fileRebase,
-          }
-        )
-        return
-      }
-      await durableFinalizeRuntime.commit({
-        ...input,
-        postDeliveries: post.postDeliveries,
-        beforeCommit: () => {
-          input.beforeCommit?.()
-          post.beforeCommit()
-        },
-      })
-    },
-  }
+    // 兼容符号链接保存目录（如 macOS 将 ~/Downloads 软链至外置盘）的存量任务落盘
+    normalizeCommitRequest: canonicalizeFinalizeCommitRequest,
+  })()
 }
 
 // ─── Engine Start & Session Restore ─────────────────────
@@ -1382,39 +1146,16 @@ async function startEngineAndRestore(
   // stale engine-scoped ledger rows FIRST (no replay source for an
   // EngineFailurePayload survives a boot — its incidentId is only unique
   // within the boot that produced it), THEN subscribe.
-  registerEngineFailureSubscriber({
+  registerCoreRuntimeSubscribers({
     motrixDb,
     eventBus,
     notificationCenter,
+    occurrenceDispatcher,
+    taskManager,
     log,
+    recordInspectorOccurrence: (occ) =>
+      taskInspectorActivityRuntime?.recordOccurrence(occ),
   })
-  registerEngineCompatibilitySubscriber({
-    eventBus,
-    notificationCenter,
-    log,
-  })
-
-  // ─── occurrence consumer registration ─────────────────
-  // F5: registered here, BEFORE supervisor.start() and its two early
-  // returns below. See the notificationCenter construction comment in
-  // initializeMainProcess (Phase 2) for the full must-reach ordering
-  // rationale.
-  occurrenceDispatcher.register('task-inspector-activity-timeline', (occ) =>
-    taskInspectorActivityRuntime?.recordOccurrence(occ)
-  )
-  const failureLogConsumer = createFailureLogConsumer(log)
-  occurrenceDispatcher.register(
-    failureLogConsumer.name,
-    failureLogConsumer.consume
-  )
-  const notificationConsumer = createNotificationOccurrenceConsumer({
-    center: notificationCenter,
-    getTaskName: (id) => taskManager.getById(id)?.name ?? null,
-  })
-  occurrenceDispatcher.register(
-    notificationConsumer.name,
-    notificationConsumer.consume
-  )
 
   const pluginStartup = new PluginRuntimeStartupCoordinator()
   await pluginStartup.recoverFinalize(async () => {
@@ -1504,34 +1245,23 @@ async function startEngineAndRestore(
     // renderer observes a self-healed state as soon as updates start
     // flowing. See design spec §6.6.
     const finalizeDepsFactory = () => buildFinalizeDeps(adapter)
-    recoveryService = new TaskRecoveryServiceImpl({
+    recoveryService = createCoreRecoveryService({
       canRecoverAutomatically: (task) =>
         !portableProfile ||
         task.errorDetailKey !== 'task.recovery.startup.portableExternalPath',
       hasPendingFinalization: async (taskId) =>
         (await durableFinalizeRuntime?.hasPendingFinalization(taskId)) ?? false,
-      taskManager: {
-        getAll: () => taskManager.getAll(),
-        set: (id: string, task: DownloadTask) => taskManager.set(id, task),
-        persist: persistTask,
-      },
+      taskManager,
+      persistTask,
       persistTaskWithOccurrence,
       occurrenceDispatcher,
       db: motrixDb,
-      adapter: {
-        listActiveAndWaiting: () => adapter.listActiveAndWaiting(),
-        getHttpOutput: (gid) => adapter.getHttpOutput(gid),
-      },
-      fs: defaultRecoveryFs,
-      finalizeTask: (taskId, recoverySha256) =>
-        finalizeTask(taskId, { ...finalizeDepsFactory(), recoverySha256 }),
+      adapter,
+      buildFinalizeDeps: finalizeDepsFactory,
       activityRecorder: requireTaskActivityService(),
       recordTransition: (input: RuntimeTransitionInput) =>
         taskInspectorActivityRuntime?.recordTransition(input),
-      runTaskMutation: <T>(
-        taskIds: readonly string[],
-        operation: () => Promise<T>
-      ) =>
+      runTaskMutation: (taskIds, operation) =>
         taskInspectorActivityRuntime
           ? taskInspectorActivityRuntime.runTaskMutation(taskIds, operation)
           : operation(),
@@ -1601,76 +1331,25 @@ async function startEngineAndRestore(
     // in-flight finalizes from a previous run are settled first and
     // we don't race a second finalize on the same task.
     pluginStartup.openProducers(() => {
-      adapter.onBtDownloadComplete((engineTaskId) => {
-        runShellAsyncWork('BT finalize', async () => {
-          const task = taskManager.getByEngineTaskId(engineTaskId)
-          if (!task) return
-          // Re-entry guard. After finalizeBt re-adds the seeding gid with
-          // `bt-seed-unverified=true`, aria2 marks every piece complete at
-          // add time and immediately re-fires onBtDownloadComplete for the
-          // brand-new gid. Without this guard, the handler runs finalizeBt
-          // again on the SAME motrix task — forceRemove(newGid),
-          // addTorrent → newer gid, which itself re-fires the event,
-          // ad infinitum. The chain only breaks when something throws
-          // (rename-to-self, FK violation in task_progress, etc.), and the
-          // last gid that survives the storm is the one that ends up
-          // seeding from upload_length=0 — explaining the user-reported
-          // "Completed → Seeding → Completed restart loop": each restart
-          // resumes the freshly-added survivor whose progress row has
-          // never accumulated any uploaded bytes.
-          //
-          // Sentinel "this task is past finalize":
-          //   • Renamed already (diskPath stripped of .motrix), AND
-          //   • Not currently in the middle of a finalize cycle
-          //     (status !== Finalizing && transitionPhase === Idle).
-          if (shouldSkipEngineCompletionFinalize(task)) {
-            log.debug(
-              {
-                taskId: task.id,
-                engineTaskId,
-                status: task.status,
-                transitionPhase: task.transitionPhase,
-              },
-              'skip finalize for already-finalized or in-flight BT task'
-            )
-            return
-          }
-          try {
-            await finalizeTask(task.id, finalizeDepsFactory())
-          } catch (err) {
-            log.error({ err, taskId: task.id }, 'finalizeTask failed (BT)')
-          }
-        })
+      const unsubs = bindEngineCompletionAndPolling({
+        adapter,
+        rpcClient,
+        pollingScheduler,
+        taskManager,
+        buildFinalizeDeps: finalizeDepsFactory,
+        runShellAsyncWork,
+        log,
+        handleLegacyHttpComplete: async (task) => {
+          if (!hasLegacyImport(task) || task.type !== TaskType.Http)
+            return false
+          await completedEngineTaskCleanup.observe({
+            ...task,
+            status: TaskStatus.Completed,
+          })
+          return true
+        },
       })
-
-      adapter.onDownloadComplete((engineTaskId) => {
-        runShellAsyncWork('HTTP finalize', async () => {
-          const task = taskManager.getByEngineTaskId(engineTaskId)
-          if (!task) return
-          // BT tasks emit `onDownloadComplete` again after seeding finishes;
-          // route only HTTP/FTP here. BT finalize runs via onBtDownloadComplete.
-          if (
-            task.type !== TaskType.Http &&
-            task.type !== TaskType.Ftp &&
-            !hasLegacyImport(task)
-          ) {
-            return
-          }
-          if (hasLegacyImport(task) && task.type === TaskType.Http) {
-            await completedEngineTaskCleanup.observe({
-              ...task,
-              status: TaskStatus.Completed,
-            })
-            return
-          }
-          if (shouldSkipEngineCompletionFinalize(task)) return
-          try {
-            await finalizeTask(task.id, finalizeDepsFactory())
-          } catch (err) {
-            log.error({ err, taskId: task.id }, 'finalizeTask failed (HTTP)')
-          }
-        })
-      })
+      pollingNotificationUnsubscribers.push(...unsubs)
 
       runShellAsyncWork('HTTP output recovery', () =>
         reconcileHttpOutputs(
@@ -1681,37 +1360,9 @@ async function startEngineAndRestore(
         )
       )
       sessionManager.startAutoSave(sessionSaveInterval * 1000)
-      // Gate the periodic save on engine activity. The scheduler derives
-      // active/idle from aria2 getGlobalStat.numActive and broadcasts it here;
-      // the save only flushes in-progress byte counts (which change only while
-      // active), so idle ⇒ stop rewriting the whole task history every interval.
       eventBus.on(Events.EngineActiveChanged, (active) => {
         sessionManager.setEngineActive(Boolean(active))
       })
-
-      pollingNotificationUnsubscribers.push(
-        rpcClient.onDownloadStart((event) => {
-          pollingScheduler.handleNotification('aria2.onDownloadStart', event)
-        }),
-        rpcClient.onDownloadPause((event) => {
-          pollingScheduler.handleNotification('aria2.onDownloadPause', event)
-        }),
-        rpcClient.onDownloadComplete((event) => {
-          pollingScheduler.handleNotification('aria2.onDownloadComplete', event)
-        }),
-        rpcClient.onDownloadStop((event) => {
-          pollingScheduler.handleNotification('aria2.onDownloadStop', event)
-        }),
-        rpcClient.onDownloadError((event) => {
-          pollingScheduler.handleNotification('aria2.onDownloadError', event)
-        }),
-        rpcClient.onBtDownloadComplete((event) => {
-          pollingScheduler.handleNotification(
-            'aria2.onBtDownloadComplete',
-            event
-          )
-        })
-      )
 
       pollingScheduler.start()
     })
@@ -1851,6 +1502,26 @@ async function initializeMainProcess(): Promise<void> {
     isMagnetSelectionPending: (taskId) =>
       taskManager.getById(taskId)?.status === TaskStatus.MetadataReady,
   })
+  const magnetSelections = new MagnetSelectionQueue({
+    canOpen: () =>
+      mainProcessWork.isAccepting() &&
+      gate.isAccepted() &&
+      !rendererRecovery?.supervisor.isWindowOpen('add-task'),
+    isPending: (id) =>
+      taskManager.getById(id)?.status === TaskStatus.MetadataReady,
+    read: async (id) => magnetTracker?.getFileSelection(id),
+    show: (selection) => {
+      windowManager.show('add-task')
+      rendererRecovery?.intents.deliver(
+        'add-task',
+        Events.MagnetFileSelection,
+        selection,
+        () => selection
+      )
+    },
+    onReadError: (taskId, error) =>
+      log.warn({ taskId, error }, 'Could not reopen queued magnet selection'),
+  })
   windowManager = new WindowManager({
     lifecycle: rendererRecovery.supervisor,
     canPrewarm: () => rendererRecovery?.supervisor.canPrewarm ?? true,
@@ -1864,7 +1535,16 @@ async function initializeMainProcess(): Promise<void> {
     onUserDismiss: (id) => {
       rendererRecovery?.intents.clear(id)
       rendererRecovery?.submissions.dismiss(id)
-      if (id === 'add-task') protocolManager.resetDialogState()
+      if (id === 'add-task') {
+        protocolManager.resetDialogState()
+        magnetSelections.dismiss()
+        // Let closeAndRecycle finish prewarming and handing focus back to main.
+        setImmediate(() =>
+          runShellAsyncWork('queued magnet selection', () =>
+            magnetSelections.openNext()
+          )
+        )
+      }
       if (id === 'onboarding' && !gate.isAccepted())
         requestForcedQuit('onboarding-window-closed')
     },
@@ -1909,6 +1589,7 @@ async function initializeMainProcess(): Promise<void> {
   setupEventForwarding(
     eventBus,
     windowManager,
+    (selection) => magnetSelections.offer(selection),
     () => getHiddenNotificationKinds(settingsManager.getApp()),
     rendererRecovery.intents
   )
@@ -1935,7 +1616,9 @@ async function initializeMainProcess(): Promise<void> {
       if (!win || win.isDestroyed()) return
       dispatchWhenReady(win, Events.NavigateTo, ALL_DOWNLOADS_ROUTE)
     },
-    revealTaskInFolder: (taskId) => revealNotificationTask({ taskId }),
+    revealTaskInFolder: async (taskId) => {
+      await revealNotificationTask({ taskId })
+    },
     log,
   })
 
@@ -2506,7 +2189,7 @@ async function initializeMainProcess(): Promise<void> {
       transferStats?.record(stats)
       eventBus.emit(Events.StatsUpdated, stats)
     },
-    handlePolledTasks
+    createMainPolledTasksHandler()
   )
 
   const natStack = createNatManager({
@@ -2807,6 +2490,71 @@ async function initializeMainProcess(): Promise<void> {
   menuManager.install()
 
   const nativeMessagingInstaller = createNativeMessagingInstaller()
+  // yt-dlp backed media resolver, shared by the bridge (extension submit
+  // path) and the desktop Add-Task path so both reuse one cached binary
+  // probe. `isMuxAvailable` reads the bridge lazily: a two-stream resolution
+  // is only offered when the mux pipeline can run it, otherwise yt-dlp is
+  // asked for a single progressive stream that needs no FFmpeg mux.
+  const ytdlpInstallation = createYtdlpInstallation(
+    platform.userDataDir,
+    (status) => {
+      eventBus.emit(Events.YtdlpInstallStatusChanged, status)
+      if (status.phase === 'installed') eventBus.emit(Events.MediaToolsChanged)
+    }
+  )
+  const ffmpegBinariesDir = path.join(platform.userDataDir, 'binaries')
+  // Resolve the configured/user-provided FFmpeg path without executing it.
+  // Running `ffmpeg -version` here would trigger Gatekeeper for quarantined
+  // user binaries during app startup, before any media task needs FFmpeg.
+  const resolveFfmpegLocation = () =>
+    locateFfmpeg(
+      {
+        manualPath: settingsManager.getMedia().ffmpegBinaryPath,
+        userDataBinariesDir: ffmpegBinariesDir,
+        platform: process.platform,
+        envPath: resolveElectronFfmpegEnvPath(),
+      },
+      (candidate) => resolveVerifiedFfmpeg(platform.userDataDir, candidate)
+    )
+  const segmentAria2Client = new Aria2SegmentClient(rpcClient, adapter)
+  segmentClient = segmentAria2Client
+  const transfers = createPageTransfers({
+    makeHlsTransfer: createTaijiHlsTransfer(
+      rpcClient,
+      appliedDownloadProxyPolicy,
+      () => settingsManager.getEngine(),
+      () => adapter.supportsMediaPreview()
+    ),
+    taskManager,
+    activityRecorder: activeTaskActivityService,
+    mediaMetaStore,
+    eventBus,
+    publishTaskUpdate,
+    publishTaskUpdateNow,
+    segmentAria2: segmentAria2Client,
+    tmpRoot: mediaTmpDir,
+    resolveFfmpegBinaryPath: async () =>
+      (await resolveFfmpegLocation()).binaryPath,
+    pickName: (dir, name) => finalNamePicker.pick(dir, name),
+    persist: persistTask,
+    persistTaskWithOccurrence,
+    occurrenceDispatcher,
+    parentTaskCreated: (task, persist) =>
+      activeTaskInspectorActivityRuntime.parentTaskCreated(task, persist),
+    recordTransition: (input) =>
+      activeTaskInspectorActivityRuntime.recordTransition(input),
+    runTaskMutation: (ids, fn) =>
+      activeTaskInspectorActivityRuntime.runTaskMutation(ids, fn),
+  })
+  pageTransfers = transfers
+  const shellYtdlpResolver = createShellYtdlpResolver({
+    installation: ytdlpInstallation,
+    getMediaSettings: () => settingsManager.getMedia(),
+    getProxySettings: () => settingsManager.getProxy(),
+    isMuxAvailable: () => transfers.mux.isAvailable(),
+  })
+  const ytdlpResolveMedia: MediaResolver = (url, cookieHeader, options) =>
+    shellYtdlpResolver.resolve(url, cookieHeader, options)
   const createBridgeRuntime = async () => {
     const bridgeReAddDeps = {
       taskManager,
@@ -2845,6 +2593,7 @@ async function initializeMainProcess(): Promise<void> {
       eventBus,
       publishTaskUpdate,
       activityRecorder: activeTaskActivityService,
+      prepareSaveDir: canonicalizeSaveDir,
       persistTask,
       persistTaskWithPluginMetadata:
         pluginRuntime.persistTaskWithPluginMetadata,
@@ -2882,6 +2631,7 @@ async function initializeMainProcess(): Promise<void> {
     // from the extension download/cancel closure below (which is always
     // deleteWithFiles:false). Shares the full RemoveTaskDeps bundle.
     const removeTaskDeps = {
+      discardMediaSelection: (id: string) => selections.discardTask(id),
       taskManager,
       adapter,
       log,
@@ -2897,8 +2647,7 @@ async function initializeMainProcess(): Promise<void> {
       // Media task removal must tear down the coordinator run (segment
       // downloaders + ffmpeg), or removing the row orphans them. Lazy over
       // bridgeManager.current — the coordinator lives in the bridge runtime.
-      cancelMedia: (taskId: string) =>
-        bridgeManager?.current?.cancelMedia(taskId) ?? Promise.resolve(),
+      cancelMedia: (taskId: string) => transfers.coordinator.cancel(taskId),
       deleteParentTasks: (
         taskIds: readonly string[],
         deleteParents: () => void | Promise<void>
@@ -2936,26 +2685,10 @@ async function initializeMainProcess(): Promise<void> {
       ) =>
         activeTaskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
       getMediaSegmentGids: (id: string) =>
-        bridgeManager?.current?.getMediaSegmentGids(id) ?? [],
+        transfers.coordinator.getActiveSegmentGids(id),
       publishTaskUpdate,
       publishTaskUpdateNow,
     }
-    const ffmpegBinariesDir = path.join(platform.userDataDir, 'binaries')
-    // Resolve the configured/user-provided FFmpeg path without executing it.
-    // Running `ffmpeg -version` here would trigger Gatekeeper for quarantined
-    // user binaries during app startup, before any media task needs FFmpeg.
-    const resolveFfmpegLocation = () =>
-      locateFfmpeg(
-        {
-          manualPath: settingsManager.getMedia().ffmpegBinaryPath,
-          userDataBinariesDir: ffmpegBinariesDir,
-          platform: process.platform,
-          envPath: resolveElectronFfmpegEnvPath(),
-        },
-        (candidate) => resolveVerifiedFfmpeg(platform.userDataDir, candidate)
-      )
-    const segmentAria2Client = new Aria2SegmentClient(rpcClient, adapter)
-    segmentClient = segmentAria2Client
     const revealInFolder = createRevealInFolderHandler({
       shell,
       getTask: (taskId) => taskManager.getById(taskId),
@@ -2970,6 +2703,12 @@ async function initializeMainProcess(): Promise<void> {
     const downloadDirectories = createDownloadDirectories({
       getSettings: () => settingsManager.getApp(),
     })
+    const pairedTaskDeps = {
+      ...createTaskDeps,
+      ...createPairedDownloadPolicy(
+        () => settingsManager.getApp().defaultSaveDir
+      ),
+    }
     return bootstrapBridge({
       ...(handoffJournal
         ? {
@@ -2982,6 +2721,8 @@ async function initializeMainProcess(): Promise<void> {
           }
         : {}),
       mediaMetaStore,
+      ytdlpResolveMedia,
+      ytdlpListFormats: shellYtdlpResolver.listFormats,
       getMainWindow: () => windowManager?.get('main') ?? null,
       motrixVersion: app.getVersion(),
       ffmpegAvailable: async () => (await resolveFfmpegLocation()).available,
@@ -3033,10 +2774,16 @@ async function initializeMainProcess(): Promise<void> {
           resumeTaskAction(taskId, mediaActionDeps),
         removeTask: (taskId: string, { deleteFiles }) =>
           removeTask(taskId, { deleteWithFiles: deleteFiles }, removeTaskDeps),
-        createTask: (req) => handleCreateTask(req, createTaskDeps),
+        createTask: (req, credential) =>
+          handleCreateTask(
+            req,
+            credential === 'local' ? createTaskDeps : pairedTaskDeps
+          ),
         parseTorrentFileCount: async (base64: string) =>
           (await torrentParser.parse(base64)).files.length,
-        revealTask: (taskId) => revealInFolder({ taskId }),
+        revealTask: async (taskId) => {
+          await revealInFolder({ taskId })
+        },
       },
       ffmpegBinaryPath: null,
       resolveFfmpegBinaryPath: async () =>
@@ -3046,6 +2793,7 @@ async function initializeMainProcess(): Promise<void> {
       taskManager,
       segmentAria2: segmentAria2Client,
       tmpRoot: mediaTmpDir,
+      sharedMedia: transfers,
       // Media completion durable-save (the coordinator's persist hook) —
       // media tasks bypass the poll loop's transition saves entirely.
       persistTask,
@@ -3152,6 +2900,35 @@ async function initializeMainProcess(): Promise<void> {
     trackAsyncWork: (operation) => mainProcessWork.run(operation),
   })
 
+  let createSelectedTask!: (
+    req: import('@shared/schemas/add-task').TaskCreateRequest
+  ) => Promise<import('@shared/schemas/add-task').TaskCreateCommandResult>
+  const selections = new MediaSelectionQueue({
+    records: new MediaSelectionRecords(
+      motrixDb,
+      taskManager,
+      publishTaskUpdate,
+      pluginCapHost.secrets
+    ),
+    events: eventBus,
+    userDataDir: platform.userDataDir,
+    tool: shellYtdlpResolver,
+    validateRoute: (proxy) => {
+      if (
+        proxy?.trim() &&
+        appliedDownloadProxyPolicy.snapshot()?.noProxy !== ''
+      )
+        throw new Error('proxy')
+    },
+    settings: () => settingsManager.getMedia(),
+    task: (id) => taskManager.getById(id),
+    directory: canonicalizeSaveDir,
+    create: (req) => createSelectedTask(req),
+    runTaskMutation: (ids, operation) =>
+      activeTaskInspectorActivityRuntime.runTaskMutation(ids, operation),
+    changed: () => eventBus.emit(Events.MediaSelectionChanged),
+  })
+  mediaSelections = selections
   const disposeCommandHandlers = registerCommandHandlers({
     nativeFileMutation: createNativeArtifactMutation({
       acquireTaskMutationLease: (taskId) =>
@@ -3159,6 +2936,12 @@ async function initializeMainProcess(): Promise<void> {
       quiesceArtifactWriters: (taskId) =>
         activePluginHost.quiesceArtifactWriters(taskId),
     }),
+    pageTransfers: transfers,
+    mediaSelections: selections,
+    bindMediaCreate: (fn) => {
+      createSelectedTask = fn
+    },
+    ytdlpInstaller: ytdlpInstallation.installer,
     btStorageRuntime: pluginRuntime.finalize,
     persistTaskFiles: (task, files) =>
       sessionManager.persistTaskFiles(task, files),
@@ -3216,6 +2999,7 @@ async function initializeMainProcess(): Promise<void> {
     hookOrchestrator,
     // biome-ignore lint/style/noNonNullAssertion: assigned just above in this block
     bridgeManager: bridgeManager!,
+    ytdlpResolveMedia,
     magnetTracker: activeMagnetTracker,
     activityRecorder: activeTaskActivityService,
     persistTask,
@@ -3242,6 +3026,11 @@ async function initializeMainProcess(): Promise<void> {
     overlayDir,
   })
   const disposeQueryHandlers = registerQueryHandlers({
+    ytdlpInstaller: ytdlpInstallation.installer,
+    detectYtdlp: () => {
+      shellYtdlpResolver.invalidate()
+      return shellYtdlpResolver.location()
+    },
     getResolvedLanguage: () => resolvedApplicationLocale,
     mediaMetaStore,
     cliToolService,
@@ -3323,6 +3112,7 @@ async function initializeMainProcess(): Promise<void> {
     disposeLegacyImportIpc()
     disposeDownloadProgress()
     disposeCompletionShutdown()
+    ytdlpInstallation.installer.cancel()
     disposeCommandHandlers()
     disposeQueryHandlers()
     disposeNotificationIpc()

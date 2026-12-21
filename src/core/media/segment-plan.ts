@@ -33,9 +33,7 @@ export interface SegmentPlan {
 }
 
 export type MediaErrorCode =
-  | 'unsupported-live'
-  | 'unsupported-master'
-  | 'unsupported-encryption'
+  'unsupported-live' | 'unsupported-master' | 'unsupported-encryption'
 
 export class MediaParseError extends Error {
   constructor(

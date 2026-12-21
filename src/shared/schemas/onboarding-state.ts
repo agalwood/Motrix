@@ -1,4 +1,3 @@
-import type { OnboardingState } from '@shared/types/settings'
 import { z } from 'zod'
 
 export const onboardingStateSchema = z
@@ -6,6 +5,8 @@ export const onboardingStateSchema = z
     disclaimerAccepted: z.boolean().catch(false),
   })
   .catch({ disclaimerAccepted: false })
+
+export type OnboardingState = z.infer<typeof onboardingStateSchema>
 
 export const DEFAULT_ONBOARDING_STATE: OnboardingState =
   onboardingStateSchema.parse({})

@@ -1,6 +1,7 @@
 import type { MdxpConnection } from '@motrix/mdxp'
 import type { ClientIdentity } from '@shared/protocol/bridge'
 import type { BridgeConnection } from './bridge-connection'
+import type { BridgeClientCredential } from './client-authorization'
 import type { PairRequestArgs } from './web-socket-bridge-server'
 
 /**
@@ -12,11 +13,16 @@ import type { PairRequestArgs } from './web-socket-bridge-server'
  * context with those omitted and `pendingPair: null`.
  */
 export interface MdxpSessionContext {
-  /** Who the peer is. Spec 1 only ever produces the `extension` kind. */
+  /** Who the peer is. Client IDs never establish machine-owner authority. */
   readonly identity: ClientIdentity
+  readonly credentialKind?: BridgeClientCredential['kind']
   /** Authenticated installation routing key; absent for unary CLI contexts. */
   readonly sessionKey?: string
   readonly startedAt: number
+  /** Lifetime of this exact connection; never reused after reconnect. */
+  readonly sessionSignal?: AbortSignal
+  /** Per-request cancellation, combined with the connection lifetime. */
+  readonly requestSignal?: AbortSignal
   isReady(): boolean
   markReady(): void
   /**
@@ -61,6 +67,7 @@ export function contextFromConnection(
     },
     sessionKey: conn.sessionKey,
     startedAt: conn.session.startedAt,
+    sessionSignal: conn.signal,
     isReady: () => conn.isReady(),
     markReady: () => conn.markReady(),
     isAuthorized: () => conn.isAuthorized(),

@@ -1,4 +1,9 @@
-import type { ChildProcess, SpawnOptions } from 'node:child_process'
+import type {
+  ChildProcess,
+  ExecFileException,
+  ExecFileOptions,
+  SpawnOptions,
+} from 'node:child_process'
 import { execFile, spawn } from 'node:child_process'
 import { readFile, unlink } from 'node:fs/promises'
 import path from 'node:path'
@@ -11,6 +16,7 @@ import {
 } from '@shared/types/engine'
 import writeFileAtomic from 'write-file-atomic'
 import { z } from 'zod'
+import { EngineProbeError } from '../engine-runtime'
 import {
   Aria2ProcessInspector,
   type InspectedProcess,
@@ -22,6 +28,26 @@ const log = getLogger('engine-process')
 
 const OWNER_RECORD_VERSION = 1
 const STDERR_TAIL_LIMIT = 32 * 1024
+// Windows 上杀软实时扫描或更新覆盖可能短暂锁住 aria2c.exe，设置单次探针超时与短退避重试
+const DEFAULT_PROBE_TIMEOUT_MS = 10_000
+const DEFAULT_PROBE_RETRY_DELAYS_MS = [200, 500, 1000] as const
+const WINDOWS_PROBE_RETRY_DELAYS_MS = [200, 1500, 5000] as const
+const TRANSIENT_WINDOWS_PROBE_CODES = new Set([
+  'UNKNOWN', // Unmapped spawn error from libuv
+  '0xC0000022', // STATUS_ACCESS_DENIED
+  '0xC0000043', // STATUS_SHARING_VIOLATION
+  '0xC0000142', // STATUS_DLL_INIT_FAILED
+])
+const TRANSIENT_PROBE_ERROR_CODES = new Set([
+  'EBUSY',
+  'EACCES',
+  'EPERM',
+  'ETXTBSY',
+  'EAGAIN',
+  'EMFILE',
+  'ENFILE',
+  'ETIMEDOUT',
+])
 const OWNER_MARKER_PREFIXES = [
   '--conf-path=',
   '--save-session=',
@@ -55,6 +81,27 @@ export interface Aria2ProcessManagerOptions {
   parentPipe?: boolean
   ownershipFilePath?: string
   inspector?: Aria2ProcessInspector
+  probeTimeoutMs?: number
+  probeRetryDelaysMs?: readonly number[]
+}
+
+function probeErrorCode(error: unknown): string {
+  const details = error as ExecFileException | null
+  if (typeof details?.code === 'string' && details.code) return details.code
+  if (details?.killed) return 'ETIMEDOUT'
+  if (typeof details?.code === 'number') {
+    const status = details.code >>> 0
+    if (process.platform === 'win32' && status >= 0x80000000) {
+      return `0x${status.toString(16).toUpperCase()}`
+    }
+    return `EXIT_${details.code}`
+  }
+  return details?.signal || 'NO_EXIT_STATUS'
+}
+
+function delay(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve()
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export interface ExpectedAria2Process {
@@ -125,6 +172,8 @@ export class Aria2ProcessManager {
   private running = false
   private readonly ownershipFilePath: string | null
   private readonly inspector: Aria2ProcessInspector
+  private readonly probeTimeoutMs: number
+  private readonly probeRetryDelaysMs: readonly number[]
   private recentStderr = ''
   private outputGeneration = 0
   private outputClosed = Promise.resolve()
@@ -153,14 +202,57 @@ export class Aria2ProcessManager {
     this.parentPipe = options.parentPipe ?? false
     this.ownershipFilePath = options.ownershipFilePath ?? null
     this.inspector = options.inspector ?? new Aria2ProcessInspector()
+    this.probeTimeoutMs = options.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+    this.probeRetryDelaysMs =
+      options.probeRetryDelaysMs ??
+      (process.platform === 'win32'
+        ? WINDOWS_PROBE_RETRY_DELAYS_MS
+        : DEFAULT_PROBE_RETRY_DELAYS_MS)
   }
 
   async probe(binaryPath: string): Promise<EngineFeatureReport> {
-    const versionOutput = await this.execForOutput(binaryPath, ['--version'])
-    const report = this.parseVersionOutput(versionOutput)
+    const maxAttempts = 1 + this.probeRetryDelaysMs.length
+    let versionOutput: string | null = null
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        versionOutput = await this.execForOutput(binaryPath, ['--version'])
+        break
+      } catch (err) {
+        const retryDelayMs = this.probeRetryDelaysMs[attempt - 1]
+        const code = probeErrorCode(err)
+        const retryable =
+          TRANSIENT_PROBE_ERROR_CODES.has(code) ||
+          (process.platform === 'win32' &&
+            TRANSIENT_WINDOWS_PROBE_CODES.has(code))
+        if (retryDelayMs !== undefined && retryable) {
+          log.warn(
+            {
+              binaryPath,
+              attempt,
+              maxAttempts,
+              code,
+              retryDelayMs,
+            },
+            `${this.engineName} binary probe failed transiently; retrying`
+          )
+          await delay(retryDelayMs)
+          continue
+        }
+
+        const message = err instanceof Error ? err.message : String(err)
+        throw new EngineProbeError(
+          code,
+          `Failed to probe ${this.engineName} binary at ${binaryPath} (${code}): ${message}`,
+          err
+        )
+      }
+    }
+
+    const report = this.parseVersionOutput(versionOutput ?? '')
     if (!report) {
-      throw new AppError(
-        ErrorCode.EngineStartFailed,
+      throw new EngineProbeError(
+        'INVALID_VERSION_OUTPUT',
         `Unrecognized ${this.engineName} version output from ${binaryPath}`
       )
     }
@@ -168,19 +260,20 @@ export class Aria2ProcessManager {
   }
 
   private execForOutput(binaryPath: string, args: string[]): Promise<string> {
+    const options: ExecFileOptions = {
+      timeout: this.probeTimeoutMs,
+      windowsHide: true,
+      // Version and feature labels are machine-parsed. Localize only the
+      // interactive engine process, never this short-lived probe.
+      env: { ...process.env, LC_ALL: 'C', LANGUAGE: 'C' },
+    }
     return new Promise((resolve, reject) => {
-      execFile(binaryPath, args, (err, stdout) => {
+      execFile(binaryPath, args, options, (err, stdout) => {
         if (err) {
-          reject(
-            new AppError(
-              ErrorCode.EngineStartFailed,
-              `Failed to probe ${this.engineName} binary at ${binaryPath}: ${err.message}`,
-              err
-            )
-          )
+          reject(err)
           return
         }
-        resolve(stdout)
+        resolve(String(stdout))
       })
     })
   }
@@ -194,6 +287,7 @@ export class Aria2ProcessManager {
     const outputGeneration = ++this.outputGeneration
     const options: SpawnOptions = {
       stdio: [this.parentPipe ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+      windowsHide: true,
     }
     if (env) options.env = env
     const child = spawn(binaryPath, args, options)

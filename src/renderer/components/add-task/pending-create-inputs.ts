@@ -1,4 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
+import type { TaskCreateRequest } from '@shared/schemas/add-task'
+import { v7 as uuidv7 } from 'uuid'
 import { z } from 'zod'
 
 const storageKey = 'motrix.pending-create-inputs.v1'
@@ -25,6 +27,25 @@ export function readPendingCreates(): PendingCreateInput[] {
   } catch {
     return []
   }
+}
+
+export function identifyCreateInputs(
+  requests: TaskCreateRequest[],
+  previous: PendingCreateInput[],
+  scope?: string
+): PendingCreateInput[] {
+  const unused = [
+    ...new Map(
+      [...readPendingCreates(), ...previous].map((input) => [input.id, input])
+    ).values(),
+  ]
+  return requests.map((request) => {
+    const identity = createInputIdentity(
+      scope === undefined ? request : { scope, request }
+    )
+    const index = unused.findIndex((input) => input.identity === identity)
+    return index < 0 ? { id: uuidv7(), identity } : unused.splice(index, 1)[0]
+  })
 }
 
 export function rememberPendingCreate(input: PendingCreateInput): void {

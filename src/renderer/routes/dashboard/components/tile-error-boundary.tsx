@@ -18,7 +18,7 @@ function ErrorFallback({ tile, onRetry }: ErrorFallbackProps) {
         ⚠️ {t('panel.dashboard.errors.tileFailed', { tile })}
       </span>
       <Button variant="outline" size="sm" onClick={onRetry}>
-        {t('panel.dashboard.errors.retry')}
+        {t('common.retry')}
       </Button>
     </Card>
   )

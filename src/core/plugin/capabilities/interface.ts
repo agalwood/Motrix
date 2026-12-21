@@ -76,6 +76,8 @@ export interface CapabilityHost {
   fsTaskFor(saveDir: string, filePath: string): FsTaskCapabilityHost
   /** Factory: returns a per-plugin fs.storage host rooted at pluginsDir/<pluginId>/storage/. */
   fsStorageFor(pluginId: string): FsStorageCapabilityHost
+  /** 返回指定插件的存储根目录路径，供 FFmpeg 等能力在非 Hook 阶段始终执行 fail-closed 约束。 */
+  pluginStorageRootFor?(pluginId: string): string
   /** Shared SQLite-backed key-value store (dispatched per-plugin by bridge). */
   storage: StorageCapabilityHost
   /** Shared SQLite-backed per-task metadata store (dispatched per-plugin by bridge). */

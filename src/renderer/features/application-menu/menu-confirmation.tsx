@@ -77,7 +77,7 @@ export function MenuConfirmation({
         )}
         <DialogFooter>
           <Button ref={cancel} variant="ghost" disabled={busy} onClick={close}>
-            {t('panel.downloads.action.cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             variant="destructive"

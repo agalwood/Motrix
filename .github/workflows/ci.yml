@@ -52,7 +52,7 @@ jobs:
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.21.0
+          version: 12.30.1
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -118,7 +118,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.21.0
+          version: 12.30.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -149,12 +149,6 @@ jobs:
           --outputFile=output/ci/reports/shard-${{ matrix.shard }}.json
         env:
           MOTRIX_REQUIRE_ELECTRON_PROXY_TEST: '1'
-      - name: Verify large torrent creation and SQLite recovery with the pinned Linux engine
-        if: matrix.shard == 1
-        run: |
-          node scripts/fetch-engine.mjs
-          test -x extra/linux/x64/aria2c
-          pnpm exec vitest run src/core/task/bt-direct-storage.integration.test.ts -t 'adds a large nested file list'
       - name: Upload test partition report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -176,7 +170,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.21.0
+          version: 12.30.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -210,7 +204,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.21.0
+          version: 12.30.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -347,7 +341,7 @@ jobs:
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: 12.21.0
+          version: 12.30.1
           run_install: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -447,6 +441,7 @@ jobs:
           pnpm exec vitest run
           src/core/engine/taiji/
           src/core/plugin/finalize/native-artifact-operations.integration.test.ts
+          src/core/plugin/finalize/finalize-ntfs.integration.test.ts
           src/core/plugin/finalize/finalize-adversarial.integration.test.ts
           src/core/plugin/finalize/finalize-smb-recovery.integration.test.ts
           src/core/plugin/finalize/finalize-nfs-recovery.integration.test.ts

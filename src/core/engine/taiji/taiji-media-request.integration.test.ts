@@ -84,6 +84,10 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(binary))(
         })
         expect(status.status).toBe('complete')
         expect(status.completedLength).not.toBe('0')
+        expect(origin.seen()[0]).toMatchObject({
+          kind: 'master',
+          identity: true,
+        })
         const seen = origin.seen().slice(1)
         expect(seen.length).toBeGreaterThan(10)
         expect(seen.every((request) => request.identity)).toBe(true)

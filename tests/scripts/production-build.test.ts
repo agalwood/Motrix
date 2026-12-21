@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import { SUPPORTED_LOCALE_CODES } from '@shared/constants/locales'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 const MIB = 1024 * 1024
@@ -78,7 +79,9 @@ describe('production bundle loading and size contracts', () => {
         ['main', 'server', 'renderer', 'renderer.web'].includes(target.name)
       ) {
         expect(result.initialLocales).toEqual(['en-US', 'zh-CN'])
-        expect(result.bundledLocales).toHaveLength(26)
+        expect(result.bundledLocales).toEqual(
+          [...SUPPORTED_LOCALE_CODES].sort()
+        )
       }
       if (target.name.startsWith('renderer')) {
         expect(result.initialElk).toBe(false)

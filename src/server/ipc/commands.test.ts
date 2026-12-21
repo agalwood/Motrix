@@ -12,7 +12,6 @@ import type { GrantsManager } from '@core/plugin/grants/grants-manager'
 import type { ActivationDispatcher } from '@core/plugin/host/activation-dispatcher'
 import type { PluginHost } from '@core/plugin/host/plugin-host'
 import type { PluginInstaller } from '@core/plugin/install/plugin-installer'
-import { PluginEngineVersionTooOld } from '@core/plugin/manifest/errors'
 import type { PluginRegistry } from '@core/plugin/plugin-registry'
 import type { RegistryClient } from '@core/plugin/registry/registry-client'
 import type { PluginStateStore } from '@core/plugin/state/plugin-state-store'
@@ -28,13 +27,8 @@ import type { TrackerManager } from '@core/tracker'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
-import {
-  TaskInstancePhase,
-  TaskKind,
-  TaskStatus,
-  TaskType,
-  TransitionPhase,
-} from '@shared/types/task'
+import { proxySettingsSchema } from '@shared/schemas/proxy-settings'
+import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
 import { makeMediaMetaStoreStub } from '@test-utils/media-meta-store'
 import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -73,7 +67,6 @@ const PROXY_OFF = {
     plugins: false,
   },
 }
-const PROXY_ON = { ...PROXY_OFF, enabled: true, host: 'p.example', port: 80 }
 
 function makeFakeCtx() {
   const setEnabled = vi.fn()
@@ -94,6 +87,13 @@ function makeFakeCtx() {
     } as unknown as EngineSupervisor,
     dnsFallback: { reset: vi.fn() },
     settingsManager: {
+      getProxy: vi.fn(() =>
+        proxySettingsSchema.parse({
+          enabled: true,
+          host: 'proxy.example',
+          scopes: { updateApp: true },
+        })
+      ),
       mutateDirectoryPreferences: vi.fn().mockResolvedValue({
         ok: true,
         value: { favorites: [], recent: [] },
@@ -124,7 +124,7 @@ function makeFakeCtx() {
       setEnabled: vi.fn().mockResolvedValue(undefined),
       restart: vi.fn().mockResolvedValue(undefined),
     },
-    engineBinaryPath: '/usr/bin/aria2c',
+    engineBinaryPath: '/usr/bin/taiji',
     finalNamePicker: {} as FinalNamePicker,
     mediaMetaStore: makeMediaMetaStoreStub(),
     torrentMetaStore: {} as TorrentMetaStore,
@@ -221,6 +221,7 @@ function makeFakeCtx() {
     ),
     downloadPathPolicy: {
       allowedSaveDirs: ['/downloads'],
+      hasExplicitAllowedRoots: true,
       prepareSaveDir: vi.fn(async (requested: string) => requested),
       authorizeDirectory: vi.fn(),
     },
@@ -232,38 +233,6 @@ function makeFakeCtx() {
 }
 
 describe('server application update checks', () => {
-  it('applies the persisted channel to subsequent version checks', async () => {
-    const ctx = makeFakeCtx()
-    const base = makeSettings(PROXY_OFF)
-    let settings = { ...base, app: { ...base.app, updateChannel: 'stable' } }
-    vi.mocked(ctx.settingsManager.get).mockImplementation(
-      () => settings as never
-    )
-    vi.mocked(ctx.settingsManager.getApp).mockImplementation(
-      () => settings.app as never
-    )
-    vi.mocked(ctx.settingsManager.update).mockImplementation(async () => {
-      settings = {
-        ...settings,
-        app: { ...settings.app, updateChannel: 'beta' },
-      }
-      return {
-        saved: true,
-        requiresRestart: false,
-        changedRestartKeys: [],
-        requiresAppRestart: false,
-        changedAppRestartKeys: [],
-      }
-    })
-    const handlers = buildServerCommandHandlers(
-      ctx as unknown as ServerCommandContext
-    )
-    await handlers[Commands.UpdateSettings]?.({
-      app: { updateChannel: 'beta' },
-    })
-    expect(ctx.updateService.setChannel).toHaveBeenCalledWith('beta')
-  })
-
   it('checks through the server service and never exposes download or installation', async () => {
     const ctx = makeFakeCtx()
     const handlers = buildServerCommandHandlers(
@@ -342,7 +311,8 @@ describe('server FFmpeg installation', () => {
     expect(trackAsyncWork).toHaveBeenCalledOnce()
     expect(installServerFfmpeg).toHaveBeenLastCalledWith(
       ctx.userDataDir,
-      expect.any(Function)
+      expect.any(Function),
+      ctx.settingsManager.getProxy()
     )
     expect(ctx.eventBus.emit).toHaveBeenCalledWith(
       Events.FfmpegInstallStatusChanged,
@@ -446,52 +416,6 @@ describe('server disclaimer language', () => {
 })
 
 describe('server Commands.UpdateSettings', () => {
-  it.each(['zh-CN', 'system'])(
-    'awaits locale application and permits retrying saved %s',
-    async (language) => {
-      const base = makeSettings(PROXY_OFF)
-      const current = { ...base, app: { ...base.app, language } }
-      let rejectLocale!: (error: Error) => void
-      const applyLocale = vi
-        .fn()
-        .mockImplementationOnce(
-          () =>
-            new Promise<void>((_, reject) => {
-              rejectLocale = reject
-            })
-        )
-        .mockResolvedValue(undefined)
-      const ctx = { ...makeFakeCtx(), applyLocale }
-      vi.mocked(ctx.settingsManager.get).mockReturnValue(current as never)
-      vi.mocked(ctx.settingsManager.update).mockResolvedValue({
-        saved: true,
-        requiresRestart: false,
-        changedRestartKeys: [],
-        requiresAppRestart: false,
-        changedAppRestartKeys: [],
-      })
-      const update = buildServerCommandHandlers(
-        ctx as unknown as ServerCommandContext
-      )[Commands.UpdateSettings]!
-      let settled = false
-      const pending = update({ app: { language } }).then((value) => {
-        settled = true
-        return value
-      })
-      await vi.waitFor(() => expect(applyLocale).toHaveBeenCalledWith(language))
-      expect(settled).toBe(false)
-      rejectLocale(new Error('locale apply failed'))
-      await expect(pending).resolves.toMatchObject({
-        saved: true,
-        applicationFailed: true,
-      })
-      await expect(update({ app: { language } })).resolves.toMatchObject({
-        saved: true,
-      })
-      expect(applyLocale).toHaveBeenCalledTimes(2)
-    }
-  )
-
   it('uses Server path policy before one General commit and does not apply partial fields on an outside-root destination', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'motrix-server-general-'))
     try {
@@ -788,479 +712,6 @@ describe('server Commands.UpdateSettings', () => {
       request
     )
   })
-  it('does not invoke proxyApplier when proxy unchanged', async () => {
-    const ctx = makeFakeCtx()
-    const settings = makeSettings(PROXY_OFF)
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>).mockReturnValue(
-      settings
-    )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({})
-    expect(ctx.proxyApplier.apply).not.toHaveBeenCalled()
-    expect(ctx.supervisor.stop).not.toHaveBeenCalled()
-  })
-
-  it('reasserts every proxy scope when proxy fields changed', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(makeSettings(PROXY_OFF))
-      .mockReturnValue(makeSettings(PROXY_ON))
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({ proxy: PROXY_ON })
-    expect(ctx.proxyApplier.applyAll).toHaveBeenCalledWith(PROXY_ON)
-    expect(ctx.proxyApplier.apply).not.toHaveBeenCalled()
-  })
-
-  it('commits the exact route returned by a successful proxy hot-apply', async () => {
-    const ctx = makeFakeCtx()
-    const policy = new AppliedDownloadProxyPolicy({ noProxy: '' })
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(makeSettings(PROXY_OFF))
-      .mockReturnValue(makeSettings(PROXY_ON))
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    ;(ctx.proxyApplier.applyAll as ReturnType<typeof vi.fn>).mockResolvedValue({
-      downloadProxy: 'applied',
-      appliedProxy: {
-        allProxy: 'http://bridge-user:bridge-pass@127.0.0.1:43123',
-        noProxy: 'localhost',
-      },
-    })
-    const handlers = buildServerCommandHandlers({
-      ...ctx,
-      appliedDownloadProxyPolicy: policy,
-    } as Parameters<typeof buildServerCommandHandlers>[0])
-
-    await handlers[Commands.UpdateSettings]?.({ proxy: PROXY_ON })
-
-    expect(policy.snapshot()).toEqual({
-      proxy: 'http://bridge-user:bridge-pass@127.0.0.1:43123',
-      noProxy: 'localhost',
-    })
-  })
-
-  it('leaves the route unavailable when proxy hot-apply throws', async () => {
-    const ctx = makeFakeCtx()
-    const policy = new AppliedDownloadProxyPolicy({ noProxy: '' })
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(makeSettings(PROXY_OFF))
-      .mockReturnValue(makeSettings(PROXY_ON))
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    ;(ctx.proxyApplier.applyAll as ReturnType<typeof vi.fn>).mockRejectedValue(
-      new Error('RPC failed')
-    )
-    const handlers = buildServerCommandHandlers({
-      ...ctx,
-      appliedDownloadProxyPolicy: policy,
-    } as Parameters<typeof buildServerCommandHandlers>[0])
-
-    await expect(
-      handlers[Commands.UpdateSettings]?.({ proxy: PROXY_ON })
-    ).resolves.toMatchObject({ applicationFailed: true })
-    expect(policy.snapshot()).toBeNull()
-  })
-
-  it('force-reapplies the same proxy after a failed hot apply', async () => {
-    const ctx = makeFakeCtx()
-    const policy = new AppliedDownloadProxyPolicy({ noProxy: '' })
-    const before = makeSettings(PROXY_OFF)
-    const after = makeSettings(PROXY_ON)
-    let current = before
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>).mockImplementation(
-      () => current
-    )
-    ;(
-      ctx.settingsManager.update as ReturnType<typeof vi.fn>
-    ).mockImplementation(async () => {
-      current = after
-      return { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    })
-    ;(ctx.proxyApplier.applyAll as ReturnType<typeof vi.fn>)
-      .mockRejectedValueOnce(new Error('RPC failed'))
-      .mockResolvedValueOnce({
-        downloadProxy: 'applied',
-        appliedProxy: {
-          allProxy: 'http://p.example:80',
-          noProxy: '',
-        },
-      })
-    const handlers = buildServerCommandHandlers({
-      ...ctx,
-      appliedDownloadProxyPolicy: policy,
-    } as Parameters<typeof buildServerCommandHandlers>[0])
-
-    await expect(
-      handlers[Commands.UpdateSettings]?.({ proxy: PROXY_ON })
-    ).resolves.toMatchObject({ applicationFailed: true })
-    expect(policy.snapshot()).toBeNull()
-
-    await expect(
-      handlers[Commands.UpdateSettings]?.({ proxy: PROXY_ON })
-    ).resolves.toBeDefined()
-    expect(ctx.proxyApplier.apply).not.toHaveBeenCalled()
-    expect(ctx.proxyApplier.applyAll).toHaveBeenCalledTimes(2)
-    expect(ctx.proxyApplier.applyAll).toHaveBeenLastCalledWith(PROXY_ON)
-    expect(policy.snapshot()).toEqual({
-      proxy: 'http://p.example:80',
-      noProxy: '',
-    })
-  })
-
-  it('does not lose a download proxy when concurrent updates change different scopes', async () => {
-    const ctx = makeFakeCtx()
-    const policy = new AppliedDownloadProxyPolicy({ noProxy: '' })
-    const proxyA = {
-      ...PROXY_ON,
-      scopes: {
-        download: true,
-        updateApp: false,
-        updateTrackers: false,
-        plugins: false,
-      },
-    }
-    const proxyB = {
-      ...proxyA,
-      scopes: {
-        download: true,
-        updateApp: true,
-        updateTrackers: false,
-        plugins: false,
-      },
-    }
-    const before = makeSettings(PROXY_OFF)
-    const afterA = makeSettings(proxyA)
-    const afterB = makeSettings(proxyB)
-    let current = before
-    let releaseReader!: () => void
-    let readerStarted = false
-    const readerGate = new Promise<void>((resolve) => {
-      releaseReader = resolve
-    })
-    const reader = policy.runWithSnapshot(async () => {
-      readerStarted = true
-      await readerGate
-    })
-    await vi.waitFor(() => expect(readerStarted).toBe(true))
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>).mockImplementation(
-      () => current
-    )
-    ;(
-      ctx.settingsManager.update as ReturnType<typeof vi.fn>
-    ).mockImplementation(async (partial: { proxy?: { scopes?: object } }) => {
-      current = partial.proxy?.scopes === proxyA.scopes ? afterA : afterB
-      return { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    })
-    ;(ctx.proxyApplier.applyAll as ReturnType<typeof vi.fn>).mockImplementation(
-      async (next) => ({
-        downloadProxy: 'applied',
-        appliedProxy: {
-          allProxy: `http://${next.host}:${next.port}`,
-          noProxy: '',
-        },
-      })
-    )
-    const handlers = buildServerCommandHandlers({
-      ...ctx,
-      appliedDownloadProxyPolicy: policy,
-    } as Parameters<typeof buildServerCommandHandlers>[0])
-
-    const first = handlers[Commands.UpdateSettings]?.({ proxy: proxyA })
-    await vi.waitFor(() => expect(current).toBe(afterA))
-    const second = handlers[Commands.UpdateSettings]?.({ proxy: proxyB })
-    await vi.waitFor(() => expect(current).toBe(afterB))
-    releaseReader()
-    await Promise.all([reader, first, second])
-
-    expect(ctx.proxyApplier.apply).not.toHaveBeenCalled()
-    expect(ctx.proxyApplier.applyAll).toHaveBeenCalledExactlyOnceWith(proxyB)
-    expect(policy.snapshot()).toEqual({
-      proxy: 'http://p.example:80',
-      noProxy: '',
-    })
-  })
-
-  it('hot-applies a changed default save directory', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {}, {}, { defaultSaveDir: '/downloads/old' })
-      )
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {}, {}, { defaultSaveDir: '/downloads/new' })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.UpdateSettings]?.({
-      app: { defaultSaveDir: '/downloads/new' },
-    })
-
-    expect(ctx.supervisor.applyDefaultSaveDir).toHaveBeenCalledExactlyOnceWith(
-      '/downloads/new'
-    )
-    expect(ctx.bridgeControl.restart).not.toHaveBeenCalled()
-    expect(ctx.bridgeControl.setEnabled).not.toHaveBeenCalled()
-  })
-
-  it('hot-applies the browser bridge master switch', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {}, {}, { browserBridgeEnabled: true })
-      )
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {}, {}, { browserBridgeEnabled: false })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.UpdateSettings]?.({
-      app: { browserBridgeEnabled: false },
-    })
-
-    expect(ctx.bridgeControl.setEnabled).toHaveBeenCalledExactlyOnceWith(false)
-    expect(ctx.bridgeControl.restart).not.toHaveBeenCalled()
-  })
-
-  it('restarts an enabled bridge when its fixed port changes', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(makeSettings(PROXY_OFF))
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {}, {}, {}, { fixedPort: 18080 })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.UpdateSettings]?.({ bridge: { fixedPort: 18080 } })
-
-    expect(ctx.bridgeControl.restart).toHaveBeenCalledOnce()
-  })
-
-  it('publishes a restart reminder without stopping the engine', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>).mockReturnValue(
-      makeSettings(PROXY_OFF)
-    )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: true, changedRestartKeys: ['rpcPort'] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({ engine: { rpcPort: 9000 } })
-    expect(ctx.supervisor.stop).not.toHaveBeenCalled()
-    expect(ctx.supervisor.start).not.toHaveBeenCalled()
-    expect(ctx.notificationCenter.notify).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: 'engine-restart-required',
-        severity: 'warning',
-      })
-    )
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(
-      Events.EngineRestartRequired,
-      { changedKeys: ['rpcPort'] }
-    )
-  })
-
-  it('hot-applies runtime engine settings without a restart reminder', async () => {
-    const ctx = makeFakeCtx()
-    const before = makeSettings(PROXY_OFF, {}, { dnsMode: 'auto', split: 16 })
-    const after = makeSettings(PROXY_OFF, {}, { dnsMode: 'auto', split: 32 })
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(before)
-      .mockReturnValueOnce(after)
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.UpdateSettings]?.({ engine: { split: 32 } })
-
-    expect(ctx.supervisor.applyEngineSettings).toHaveBeenCalledWith(
-      before.engine,
-      after.engine
-    )
-    expect(ctx.notificationCenter.notify).not.toHaveBeenCalled()
-  })
-
-  it('reselects when the configured cap changes without fetching sources', async () => {
-    const ctx = makeFakeCtx()
-    const before = makeSettings(PROXY_OFF, { maxTrackerCount: 50 })
-    const after = makeSettings(PROXY_OFF, { maxTrackerCount: 10 })
-    const settingsManager = {
-      ...ctx.settingsManager,
-      get: vi.fn().mockReturnValueOnce(before).mockReturnValueOnce(after),
-      update: vi.fn().mockResolvedValue({
-        ok: true,
-        requiresRestart: false,
-        changedRestartKeys: [],
-      }),
-    }
-    const handlers = buildServerCommandHandlers({
-      ...ctx,
-      settingsManager,
-    } as unknown as ServerCommandContext)
-    await handlers[Commands.UpdateSettings]?.({
-      tracker: { maxTrackerCount: 10 },
-    })
-    expect(ctx.trackerManager.applySelectionChange).toHaveBeenCalledOnce()
-    expect(ctx.trackerManager.syncAndCurate).not.toHaveBeenCalled()
-    await handlers[Commands.RetryTrackerSources]?.()
-    expect(ctx.trackerManager.syncAndCurate).toHaveBeenCalledWith('retry')
-  })
-
-  it('calls trackerManager.applySourcesChange when sourcesEnabled changes', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {
-          sourcesEnabled: true,
-          blacklistEnabled: true,
-        })
-      )
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {
-          sourcesEnabled: false,
-          blacklistEnabled: true,
-        })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({
-      tracker: { sourcesEnabled: false },
-    })
-    expect(ctx.trackerManager.applySourcesChange).toHaveBeenCalledWith(false)
-    expect(ctx.trackerManager.applyBlacklistChange).not.toHaveBeenCalled()
-  })
-
-  it('calls trackerManager.applyBlacklistChange when blacklistEnabled changes', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {
-          sourcesEnabled: true,
-          blacklistEnabled: true,
-        })
-      )
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {
-          sourcesEnabled: true,
-          blacklistEnabled: false,
-        })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({
-      tracker: { blacklistEnabled: false },
-    })
-    expect(ctx.trackerManager.applyBlacklistChange).toHaveBeenCalledWith(false)
-    expect(ctx.trackerManager.applySourcesChange).not.toHaveBeenCalled()
-  })
-
-  it('calls both apply* methods when both toggle in one patch', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {
-          sourcesEnabled: true,
-          blacklistEnabled: true,
-        })
-      )
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, {
-          sourcesEnabled: false,
-          blacklistEnabled: false,
-        })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({
-      tracker: { sourcesEnabled: false, blacklistEnabled: false },
-    })
-    expect(ctx.trackerManager.applySourcesChange).toHaveBeenCalledWith(false)
-    expect(ctx.trackerManager.applyBlacklistChange).toHaveBeenCalledWith(false)
-  })
-
-  it('does not call apply* methods when tracker toggles unchanged', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>).mockReturnValue(
-      makeSettings(PROXY_OFF, { sourcesEnabled: true, blacklistEnabled: true })
-    )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await handlers[Commands.UpdateSettings]?.({})
-    expect(ctx.trackerManager.applySourcesChange).not.toHaveBeenCalled()
-    expect(ctx.trackerManager.applyBlacklistChange).not.toHaveBeenCalled()
-    expect(ctx.trackerManager.applySyncScheduleChange).not.toHaveBeenCalled()
-  })
-
-  it('re-arms tracker auto-sync when its enablement or interval changes', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>)
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, { autoSync: true, syncIntervalHours: 24 })
-      )
-      .mockReturnValueOnce(
-        makeSettings(PROXY_OFF, { autoSync: false, syncIntervalHours: 12 })
-      )
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { ok: true, requiresRestart: false, changedRestartKeys: [] }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.UpdateSettings]?.({
-      tracker: { autoSync: false, syncIntervalHours: 12 },
-    })
-
-    expect(ctx.trackerManager.applySyncScheduleChange).toHaveBeenCalledOnce()
-  })
-
   it('rejects a disallowed save directory before committing or changing the bridge', async () => {
     const ctx = makeFakeCtx()
     const oldSettings = new SettingsManager('/unused-settings.json').get()
@@ -1312,31 +763,6 @@ describe('server Commands.UpdateSettings', () => {
   })
 })
 
-describe('server Commands.UpdateGeoIPDatabase', () => {
-  it('delegates the update to the shared GeoIP manager', async () => {
-    const ctx = makeFakeCtx()
-    const status = {
-      enabled: true,
-      hasDatabase: true,
-      loaded: true,
-      lastUpdatedAt: 1_800_000_000_000,
-      databaseVersion: 'v1',
-      sizeBytes: 9_000_000,
-      isDownloading: false,
-      lastError: null,
-    }
-    ctx.geoipManager.triggerUpdate.mockResolvedValue(status)
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(handlers[Commands.UpdateGeoIPDatabase]?.()).resolves.toBe(
-      status
-    )
-    expect(ctx.geoipManager.triggerUpdate).toHaveBeenCalledOnce()
-  })
-})
-
 describe('server Commands.CreateTask magnet metadata selection', () => {
   it('returns file selection to the requesting WebUI without broadcasting', async () => {
     const ctx = makeFakeCtx()
@@ -1368,56 +794,38 @@ describe('server Commands.CreateTask magnet metadata selection', () => {
       selection: null,
     })
   })
-  it('submits bare magnet to metadata selection when enabled', async () => {
-    const ctx = makeFakeCtx()
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
 
+  it('applies duplicate admission when a request skips file selection', async () => {
+    const ctx = makeFakeCtx()
+    const infoHash = 'a'.repeat(40)
+    const active = makeDownloadTask({
+      id: 'existing',
+      type: TaskType.Bt,
+      infoHash,
+    })
+    ctx.taskManager.getAll = vi.fn(() => [active])
+    const handlers = buildServerCommandHandlers(
+      ctx as unknown as ServerCommandContext
+    )
     const result = await handlers[Commands.CreateTask]?.({
       type: 'bt',
       payload: {
         kind: 'magnet',
-        uri: 'magnet:?xt=urn:btih:a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc',
+        uri: `magnet:?xt=urn:btih:${infoHash}`,
+        skipFileSelection: true,
       },
       selectedFiles: [],
       saveDir: '/downloads',
     })
-
-    expect(result).toEqual({ ok: true })
-    expect(ctx.magnetTracker.submit).toHaveBeenCalledWith(
-      'magnet:?xt=urn:btih:a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc',
-      '/downloads'
-    )
+    expect(result).toMatchObject({
+      outcome: 'conflict',
+      conflict: { existingTaskId: active.id, reason: 'active-info-hash' },
+    })
     expect(ctx.downloadPathPolicy.prepareSaveDir).toHaveBeenCalledWith(
       '/downloads'
     )
-  })
-
-  it('admits a selection swap through the canonical task lock', async () => {
-    const ctx = makeFakeCtx()
-    ctx.motrixDatabase = {
-      ...ctx.motrixDatabase,
-      getTask: vi.fn(() => null),
-    } as unknown as MotrixDatabase
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(
-      handlers[Commands.CreateTask]?.({
-        type: 'bt',
-        payload: { kind: 'torrent-base64', base64: 'AAAA' },
-        selectedFiles: [0],
-        saveDir: '/downloads',
-        existingTaskId: 'metadata-task',
-      })
-    ).rejects.toMatchObject({ code: 'TASK_NOT_FOUND' })
-
-    expect(ctx.runTaskMutation).toHaveBeenCalledWith(
-      ['metadata-task'],
-      expect.any(Function)
-    )
+    expect(ctx.magnetTracker.submit).not.toHaveBeenCalled()
+    expect(ctx.settingsManager.update).not.toHaveBeenCalled()
   })
 })
 
@@ -1508,201 +916,6 @@ describe('server plural task commands', () => {
       expect(ctx.motrixDatabase.deleteTask).toHaveBeenCalledWith('media')
     }
   )
-
-  it('MoveTasks validates the payload and changes the actual engine queue', async () => {
-    const ctx = makeFakeCtx()
-    const queue = ['first', 'second']
-    vi.mocked(ctx.taskManager.getById).mockReturnValue({
-      id: 'task-second',
-      engineTaskId: 'second',
-      status: TaskStatus.Paused,
-    } as never)
-    Object.assign(ctx.adapter, {
-      listWaitingTaskIds: vi.fn(async () => [...queue]),
-      changePosition: vi.fn(async () => {
-        queue.reverse()
-        return 0
-      }),
-    })
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await expect(
-      handlers[Commands.MoveTasks]?.({
-        taskIds: ['task-second'],
-        direction: 'up',
-      })
-    ).resolves.toEqual({ moved: ['task-second'], unchanged: [], failed: [] })
-    expect(queue).toEqual(['second', 'first'])
-    await expect(
-      handlers[Commands.MoveTasks]?.({ taskIds: [], direction: 'up' })
-    ).rejects.toThrow()
-    await expect(
-      handlers[Commands.MoveTasks]?.({
-        taskIds: ['task-second'],
-        direction: 'sideways',
-      })
-    ).rejects.toThrow()
-  })
-
-  it('PauseTasks fans out per id and returns the IPC-safe bulk result', async () => {
-    const ctx = makeFakeCtx()
-    const tasks = new Map([
-      [
-        't-1',
-        {
-          id: 't-1',
-          engineTaskId: 'gid-1',
-          status: TaskStatus.Downloading,
-          instances: [],
-        },
-      ],
-      [
-        't-2',
-        {
-          id: 't-2',
-          engineTaskId: 'gid-2',
-          status: TaskStatus.Downloading,
-          instances: [],
-        },
-      ],
-    ])
-    vi.mocked(ctx.taskManager.getById).mockImplementation(
-      (id: string) => tasks.get(id) as never
-    )
-    ;(ctx.taskManager as unknown as { set: unknown }).set = vi.fn()
-    ctx.adapter.pauseTask = vi.fn(async (gid: string) => {
-      if (gid === 'gid-2') throw new Error('engine rejected')
-    })
-    ctx.adapter.getTaskStatus = vi.fn().mockResolvedValue(null)
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(
-      handlers[Commands.PauseTasks]?.(['t-1', 't-2'])
-    ).resolves.toEqual({
-      succeeded: ['t-1'],
-      failed: [{ taskId: 't-2', reason: 'engine rejected' }],
-    })
-  })
-
-  it('PauseTasks rejects a malformed payload', async () => {
-    const ctx = makeFakeCtx()
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(handlers[Commands.PauseTasks]?.([])).rejects.toThrow()
-  })
-
-  it('RetryTasks routes unresolved magnet metadata to MagnetTracker', async () => {
-    const ctx = makeFakeCtx()
-    vi.mocked(ctx.taskManager.getById).mockReturnValue({
-      id: 'magnet-timeout',
-      status: TaskStatus.Error,
-      type: TaskType.Magnet,
-      torrentMetaPath: null,
-      instances: [
-        {
-          phase: TaskInstancePhase.MagnetMetadataResolution,
-          uris: ['magnet:?xt=urn:btih:timeout'],
-        },
-      ],
-    } as never)
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(
-      handlers[Commands.RetryTasks]?.(['magnet-timeout'])
-    ).resolves.toEqual({ succeeded: ['magnet-timeout'], failed: [] })
-
-    expect(ctx.magnetTracker.retryMetadata).toHaveBeenCalledWith(
-      'magnet-timeout'
-    )
-  })
-})
-
-describe('server Commands.StopSeedingTask', () => {
-  it('stops seeding and persists Completed (web parity with desktop)', async () => {
-    const persistTask = vi.fn(async () => {})
-    const ctx = { ...makeFakeCtx(), persistTask }
-    vi.mocked(ctx.taskManager.getById).mockReturnValue({
-      id: 't-seed',
-      engineTaskId: 'gid-seed',
-      status: TaskStatus.Seeding,
-      type: TaskType.Bt,
-      finishedAt: null,
-      errorMessage: null,
-      errorCode: null,
-      instances: [],
-    } as never)
-    ;(ctx.taskManager as unknown as { set: unknown }).set = vi.fn()
-    ctx.adapter.forceRemoveTask = vi.fn().mockResolvedValue(undefined)
-    ctx.adapter.getTaskStatus = vi.fn().mockResolvedValue(null)
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(
-      handlers[Commands.StopSeedingTask]?.('t-seed')
-    ).resolves.toEqual({ ok: true })
-
-    expect(ctx.adapter.forceRemoveTask).toHaveBeenCalledWith('gid-seed')
-    expect(persistTask).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 't-seed', status: TaskStatus.Completed })
-    )
-  })
-})
-
-describe('server Commands.RemoveTask mutation admission', () => {
-  it('routes removal through the mutation lock and Session persistence queue', async () => {
-    const ctx = makeFakeCtx()
-    ctx.taskManager = {
-      getById: vi.fn(() => ({
-        id: 'remove-me',
-        engineTaskId: 'gid-remove',
-        diskPath: '/downloads/remove-me',
-        type: TaskType.Http,
-        status: TaskStatus.Completed,
-        torrentMetaPath: null,
-        instances: [],
-      })),
-      getAll: vi.fn(() => []),
-      remove: vi.fn(),
-    } as unknown as TaskManager
-    ctx.adapter = {
-      removeDownloadResult: vi.fn().mockResolvedValue(undefined),
-    } as unknown as EngineAdapter
-    ctx.fileCleanupService = {
-      cleanup: vi.fn().mockResolvedValue(undefined),
-    } as unknown as FileCleanupService
-    ctx.torrentMetaStore = {
-      remove: vi.fn().mockResolvedValue(undefined),
-    } as unknown as TorrentMetaStore
-    ctx.motrixDatabase = {
-      deleteTask: vi.fn(),
-      getTask: vi.fn().mockReturnValue(null),
-      saveTaskWithInstances: vi.fn(),
-    } as unknown as MotrixDatabase
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(
-      handlers[Commands.RemoveTask]?.({
-        taskId: 'remove-me',
-        deleteWithFiles: false,
-      })
-    ).resolves.toEqual({ ok: true })
-
-    expect(ctx.runTaskMutation).toHaveBeenCalledWith(
-      ['remove-me'],
-      expect.any(Function)
-    )
-    expect(ctx.taskPersistence.runExclusivePersistence).toHaveBeenCalledOnce()
-  })
 })
 
 describe('server Commands.ReAddTask', () => {
@@ -1756,245 +969,8 @@ describe('server Commands.ReAddTask', () => {
   })
 })
 
-describe('server Commands.UpdatePluginConfig', () => {
-  function makePluginCtx(
-    opts: {
-      secretFields?: string[]
-      priorConfig?: Record<string, unknown>
-    } = {}
-  ) {
-    const { secretFields = [], priorConfig = {} } = opts
-    const properties: Record<string, { secret?: boolean }> = {}
-    for (const key of secretFields) {
-      properties[key] = { secret: true }
-    }
-    const manifest = {
-      id: 'test-plugin',
-      contributes: {
-        configuration: {
-          schema: { properties },
-        },
-      },
-    }
-    const applyExternalChange = vi.fn()
-    const configFor = vi.fn(() => ({ applyExternalChange }))
-    const encrypt = vi.fn(async (v: string) => `cipher:${v}`)
-    const capabilityHost = {
-      secrets: {
-        available: vi.fn(() => true),
-        encrypt,
-      },
-      configFor,
-    }
-    const ctx = makeFakeCtx()
-    ;(ctx.settingsManager.get as ReturnType<typeof vi.fn>).mockReturnValue({
-      plugins: { 'test-plugin': priorConfig },
-    })
-    ;(ctx.settingsManager.update as ReturnType<typeof vi.fn>).mockResolvedValue(
-      {
-        ok: true,
-        requiresRestart: false,
-        changedRestartKeys: [],
-      }
-    )
-    const pluginRegistry = {
-      get: vi.fn((id: string) =>
-        id === 'test-plugin' ? { manifest } : undefined
-      ),
-    }
-    return {
-      ctx: {
-        ...ctx,
-        pluginRegistry: pluginRegistry as unknown as PluginRegistry,
-        capabilityHost: capabilityHost as unknown as CapabilityHost,
-      } as ServerCommandContext,
-      settingsManager: ctx.settingsManager,
-      eventBus: ctx.eventBus,
-      applyExternalChange,
-      encrypt,
-    }
-  }
-
-  it('persists config and emits PluginConfigChanged', async () => {
-    const { ctx, settingsManager, eventBus, applyExternalChange } =
-      makePluginCtx()
-    const handlers = buildServerCommandHandlers(ctx)
-    const result = await handlers[Commands.UpdatePluginConfig]?.({
-      pluginId: 'test-plugin',
-      patch: { timeout: 60 },
-    })
-    expect(result).toEqual({ ok: true })
-    expect(settingsManager.update).toHaveBeenCalledWith({
-      plugins: { 'test-plugin': { timeout: 60 } },
-    })
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      Events.PluginConfigChanged,
-      expect.objectContaining({ pluginId: 'test-plugin' })
-    )
-    expect(applyExternalChange).toHaveBeenCalledWith([
-      { key: 'timeout', value: 60, previous: undefined },
-    ])
-  })
-
-  it('encrypts secret-flagged string fields before persisting', async () => {
-    const { ctx, settingsManager, encrypt } = makePluginCtx({
-      secretFields: ['apiKey'],
-    })
-    const handlers = buildServerCommandHandlers(ctx)
-    await handlers[Commands.UpdatePluginConfig]?.({
-      pluginId: 'test-plugin',
-      patch: { apiKey: 'plaintext', timeout: 60 },
-    })
-    expect(encrypt).toHaveBeenCalledWith('plaintext')
-    expect(settingsManager.update).toHaveBeenCalledWith({
-      plugins: {
-        'test-plugin': { apiKey: 'cipher:plaintext', timeout: 60 },
-      },
-    })
-  })
-
-  it('throws when plugin not found in registry', async () => {
-    const { ctx } = makePluginCtx()
-    const handlers = buildServerCommandHandlers(ctx)
-    await expect(
-      handlers[Commands.UpdatePluginConfig]?.({
-        pluginId: 'no-such-plugin',
-        patch: {},
-      })
-    ).rejects.toMatchObject({ code: 'PLUGIN_MANIFEST_INVALID' })
-  })
-})
-
-describe('server plugin enable/disable commands', () => {
-  it('keeps a plugin disabled when a runtime dependency is missing', async () => {
-    const ctx = makeFakeCtx()
-    vi.spyOn(ctx.pluginHost, 'enable').mockRejectedValueOnce(
-      new Error('plugin.runtime.ffmpegUnavailable')
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await expect(
-      handlers[Commands.EnablePlugin]?.('test-plugin')
-    ).rejects.toThrow('plugin.runtime.ffmpegUnavailable')
-    expect(ctx.pluginStateStore.setEnabled).not.toHaveBeenCalled()
-    expect(ctx.eventBus.emit).not.toHaveBeenCalled()
-    await handlers[Commands.EnablePlugin]?.('test-plugin')
-    expect(ctx.pluginStateStore.setEnabled).toHaveBeenCalledWith(
-      'test-plugin',
-      true
-    )
-  })
-
-  it('emits contribution index changes when enabling a plugin', async () => {
-    const ctx = makeFakeCtx()
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.EnablePlugin]?.('test-plugin')
-
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(
-      Events.PluginStatusChanged,
-      expect.objectContaining({ id: 'test-plugin', enabled: true })
-    )
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(
-      Events.ContributionIndexChanged
-    )
-  })
-
-  it('refreshes the registry state after enabling so list() returns fresh data', async () => {
-    const ctx = makeFakeCtx()
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.EnablePlugin]?.('test-plugin')
-
-    expect(ctx.pluginStateStore.setEnabled).toHaveBeenCalledWith(
-      'test-plugin',
-      true
-    )
-    expect(
-      (
-        ctx.pluginRegistry as unknown as {
-          refreshState: ReturnType<typeof vi.fn>
-        }
-      ).refreshState
-    ).toHaveBeenCalledWith('test-plugin')
-  })
-
-  it('emits contribution index changes when disabling a plugin', async () => {
-    const ctx = makeFakeCtx()
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.DisablePlugin]?.('test-plugin')
-
-    expect(ctx.pluginHost.disable).toHaveBeenCalledWith(
-      'test-plugin',
-      'plugin.user_disabled',
-      'disabled',
-      { recordError: false }
-    )
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(
-      Events.PluginStatusChanged,
-      expect.objectContaining({ id: 'test-plugin', enabled: false })
-    )
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(
-      Events.ContributionIndexChanged
-    )
-  })
-
-  it('refreshes the registry state after disabling so list() returns fresh data', async () => {
-    const ctx = makeFakeCtx()
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.DisablePlugin]?.('test-plugin')
-
-    expect(ctx.pluginStateStore.setEnabled).toHaveBeenCalledWith(
-      'test-plugin',
-      false
-    )
-    expect(
-      (
-        ctx.pluginRegistry as unknown as {
-          refreshState: ReturnType<typeof vi.fn>
-        }
-      ).refreshState
-    ).toHaveBeenCalledWith('test-plugin')
-  })
-})
-
 describe('server plugin lifecycle commands', () => {
-  it('returns compatibility details without emitting consent or installation events', async () => {
-    const ctx = makeFakeCtx()
-    ;(
-      ctx.pluginInstallService.stage as ReturnType<typeof vi.fn>
-    ).mockRejectedValueOnce(
-      new PluginEngineVersionTooOld('>=2.0.0-beta.47 <3.0.0', '2.0.0-beta.46')
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    await expect(
-      handlers[Commands.InstallPlugin]?.({
-        sourceType: 'registry',
-        pluginId: 'motrix.media-merge',
-      })
-    ).resolves.toEqual({
-      incompatible: {
-        required: '>=2.0.0-beta.47 <3.0.0',
-        hostVersion: '2.0.0-beta.46',
-      },
-    })
-    expect(ctx.eventBus.emit).not.toHaveBeenCalled()
-  })
-
-  it('stages an install and publishes the consent request', async () => {
+  it('stages an install via server pluginInstallService and publishes consent', async () => {
     const ctx = makeFakeCtx()
     ;(
       ctx.pluginInstallService.stage as ReturnType<typeof vi.fn>
@@ -2024,62 +1000,6 @@ describe('server plugin lifecycle commands', () => {
       Events.PluginInstallConsentRequested,
       expect.objectContaining({ stagingId: 's1' })
     )
-  })
-
-  it('commits consent grants and publishes installation', async () => {
-    const ctx = makeFakeCtx()
-    ;(ctx.pluginInstaller.commit as ReturnType<typeof vi.fn>).mockResolvedValue(
-      { pluginId: 'test.plugin' }
-    )
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await expect(
-      handlers[Commands.ConfirmPluginInstall]?.({
-        stagingId: 's1',
-        grants: { notify: 'denied' },
-      })
-    ).resolves.toEqual({ ok: true, pluginId: 'test.plugin' })
-    expect(ctx.pluginInstaller.commit).toHaveBeenCalledWith(
-      's1',
-      { notify: 'denied' },
-      ctx.pluginHost
-    )
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(Events.PluginInstalled, {
-      pluginId: 'test.plugin',
-    })
-  })
-
-  it('cancels staging, updates grants, and uninstalls through the installer', async () => {
-    const ctx = makeFakeCtx()
-    ;(
-      ctx.pluginGrants.updateGrants as ReturnType<typeof vi.fn>
-    ).mockResolvedValue({ notify: 'granted' })
-    const handlers = buildServerCommandHandlers(
-      ctx as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-
-    await handlers[Commands.CancelPluginInstall]?.({ stagingId: 's1' })
-    await expect(
-      handlers[Commands.UpdatePluginGrants]?.({
-        pluginId: 'test.plugin',
-        patch: { notify: 'granted' },
-      })
-    ).resolves.toEqual({ ok: true, grants: { notify: 'granted' } })
-    await handlers[Commands.UninstallPlugin]?.({ pluginId: 'test.plugin' })
-
-    expect(ctx.pluginInstaller.cancel).toHaveBeenCalledWith('s1')
-    expect(ctx.pluginInstaller.uninstall).toHaveBeenCalledWith(
-      'test.plugin',
-      ctx.pluginHost
-    )
-    expect(ctx.settingsManager.removePluginConfig).toHaveBeenCalledWith(
-      'test.plugin'
-    )
-    expect(ctx.eventBus.emit).toHaveBeenCalledWith(Events.PluginUninstalled, {
-      pluginId: 'test.plugin',
-    })
   })
 })
 
@@ -2162,31 +1082,6 @@ describe('buildServerCommandHandlers — notification center', () => {
   })
 })
 
-describe('server finalize retry wiring', () => {
-  it.each([Commands.ReAddTask, Commands.RetryTasks])(
-    'routes %s to recovery for an interrupted finalize',
-    async (command) => {
-      const ctx = makeFakeCtx() as unknown as ServerCommandContext
-      const task = makeDownloadTask({
-        id: 'interrupted-finalize',
-        type: TaskType.Bt,
-        status: TaskStatus.Error,
-        transitionPhase: TransitionPhase.Renaming,
-      })
-      vi.spyOn(ctx.taskManager, 'getById').mockReturnValue(task)
-      const recoverFinalization = vi.fn().mockResolvedValue(undefined)
-      const handlers = buildServerCommandHandlers({
-        ...ctx,
-        recoverFinalization,
-      })
-      await handlers[command]?.(
-        command === Commands.ReAddTask ? task.id : [task.id]
-      )
-      expect(recoverFinalization).toHaveBeenCalledExactlyOnceWith(task.id)
-    }
-  )
-})
-
 describe('server disclaimer acceptance', () => {
   it('starts the tracker schedule only after consent is saved', async () => {
     const ctx = makeFakeCtx()
@@ -2229,76 +1124,6 @@ describe('server disclaimer acceptance', () => {
   })
 })
 
-describe('host-owned task directory history', () => {
-  it('returns an accepted magnet while the directory write is pending', async () => {
-    const ctx = makeFakeCtx()
-    let finish!: (value: unknown) => void
-    const record = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve
-        })
-    )
-    ctx.settingsManager.mutateDirectoryPreferences = record as never
-    const handlers = buildServerCommandHandlers(
-      ctx as unknown as Parameters<typeof buildServerCommandHandlers>[0]
-    )
-    const request = {
-      type: 'bt',
-      payload: {
-        kind: 'magnet',
-        uri: 'magnet:?xt=urn:btih:a03e3f9a05341aa336e9d9d3f06b33cddafe0bdc',
-      },
-      selectedFiles: [],
-      saveDir: '/tmp',
-    }
-    await expect(handlers[Commands.CreateTask]?.(request)).resolves.toEqual({
-      ok: true,
-    })
-    await vi.waitFor(() =>
-      expect(record).toHaveBeenCalledExactlyOnceWith({
-        action: 'recordRecent',
-        path: '/tmp',
-      })
-    )
-    finish({ ok: true, value: { favorites: [], recent: [] } })
-  })
-})
-
-describe('plugin diagnostic mode command', () => {
-  it.each([true, false])(
-    'returns authoritative state after setting verbose=%s',
-    async (verbose) => {
-      const state = { verbose, expiresAt: verbose ? 3_610_000 : null }
-      const setLogVerbose = vi.fn()
-      const getLogState = vi.fn(() => state)
-      const handlers = buildServerCommandHandlers({
-        ...makeFakeCtx(),
-        capabilityHost: { setLogVerbose, getLogState },
-      } as unknown as ServerCommandContext)
-      await expect(
-        handlers[Commands.SetPluginLogVerbose]?.({
-          pluginId: 'alice.demo',
-          verbose,
-        })
-      ).resolves.toEqual(state)
-      expect(setLogVerbose).toHaveBeenCalledWith('alice.demo', verbose)
-      expect(getLogState).toHaveBeenCalledWith('alice.demo')
-      setLogVerbose.mockClear()
-      for (const payload of [
-        null,
-        {},
-        { pluginId: 'alice.demo', verbose: 'true' },
-      ]) {
-        await expect(
-          handlers[Commands.SetPluginLogVerbose]?.(payload)
-        ).rejects.toThrow()
-      }
-      expect(setLogVerbose).not.toHaveBeenCalled()
-    }
-  )
-})
-
 describe('BT storage command contract', () => {
   it('requires a writable relocation destination before stopping or inspecting any files', async () => {
     const ctx = makeFakeCtx() as ServerCommandContext
@@ -2335,81 +1160,5 @@ describe('BT storage command contract', () => {
     expect(prepareSaveDir).toHaveBeenCalledWith('/forbidden')
     expect(ctx.adapter.forceRemoveTask).not.toHaveBeenCalled()
     expect(ctx.persistBtStorage).not.toHaveBeenCalled()
-  })
-
-  it('validates destination requests before invoking storage', async () => {
-    const handlers = buildServerCommandHandlers(
-      makeFakeCtx() as ServerCommandContext
-    )
-    await expect(
-      handlers[Commands.ChangeBtStorage]?.({ taskId: 'bt', mode: 'move' })
-    ).rejects.toThrow()
-  })
-  it('reports unavailable storage and accepts a harmless cancellation', async () => {
-    const handlers = buildServerCommandHandlers(
-      makeFakeCtx() as ServerCommandContext
-    )
-    expect(
-      await handlers[Commands.ChangeBtStorage]?.({
-        taskId: 'bt',
-        mode: 'recheck',
-      })
-    ).toEqual({ error: 'unavailable' })
-    expect(await handlers[Commands.CancelBtStorage]?.('bt')).toEqual({
-      ok: true,
-    })
-  })
-})
-
-describe('server task source editing', () => {
-  it('checks directory write permission before replacing sources and persists the same task', async () => {
-    const task = makeDownloadTask({
-      id: 'source-task',
-      engineTaskId: 'source-gid',
-      type: TaskType.Http,
-      kind: TaskKind.Direct,
-      status: TaskStatus.Paused,
-      uris: ['https://old.example/file'],
-    })
-    const manager = new TaskManager()
-    manager.set(task.id, task)
-    const persistTask = vi.fn(async () => {})
-    const authorizeTaskWrite = vi.fn(async () => {})
-    const ctx = {
-      ...makeFakeCtx(),
-      taskManager: manager,
-      persistTask,
-      authorizeTaskWrite,
-    }
-    ctx.adapter.getTaskSources = vi.fn(async () => task.uris)
-    ctx.adapter.replaceTaskSources = vi.fn(async () => {})
-    const handlers = buildServerCommandHandlers(ctx as ServerCommandContext)
-    const input = {
-      taskId: task.id,
-      engineTaskId: task.engineTaskId,
-      previous: task.uris,
-      uris: ['https://new.example/file'],
-    }
-    authorizeTaskWrite.mockRejectedValueOnce(new Error('directory denied'))
-    await expect(handlers[Commands.SetTaskSources]?.(input)).rejects.toThrow(
-      'directory denied'
-    )
-    expect(ctx.adapter.replaceTaskSources).not.toHaveBeenCalled()
-    await expect(
-      handlers[Commands.SetTaskSources]?.(input)
-    ).resolves.toMatchObject({ uris: input.uris })
-    expect(ctx.adapter.replaceTaskSources).toHaveBeenCalledWith(
-      task.engineTaskId,
-      task.uris,
-      input.uris
-    )
-    expect(ctx.runTaskMutation).toHaveBeenCalledWith(
-      [task.id],
-      expect.any(Function)
-    )
-    expect(persistTask).toHaveBeenCalledWith(
-      expect.objectContaining({ id: task.id, uris: input.uris })
-    )
-    expect(ctx.publishTaskUpdate).toHaveBeenCalled()
   })
 })

@@ -179,33 +179,31 @@ and segment size is a reference that small-file scheduling may bypass. Attempts
 are limited per segment, with exponential retry delays capped at 30 seconds.
 Existing custom values and performance presets are preserved.
 
-## Media preview while downloading
+## Preview an HLS download
 
-taiji can report what is playable of an HLS task while it still downloads
-(`taiji.getMediaPreview`: a local HLS playlist over the bytes already on
-disk). The adapter exposes this as `getMediaPreview` only while the running
-engine lists `taiji.getMediaPreview` in its capabilities; otherwise the call
-is refused before any request is sent. HLS and DASH downloads in this version
-are planned by Motrix itself and added to taiji as ordinary HTTP tasks, so
-they are not media tasks and no preview is offered for them.
+On desktop, select an active HLS download and choose **Preview** in the task
+inspector. The system opens a local playlist in the default player once video
+segments are available. Reopen it to play more of the recording. Completing or
+removing the task clears the temporary playlist. The Web UI does not open
+files on the server.
+
+Desktop and Server use one native taiji transfer for an unencrypted, single
+variant HLS recording with fragmented MP4 tracks and MP4 output. Motrix
+keeps one task for progress, pause, resume and cancellation. Other formats,
+multiple renditions and proxy bypass rules use the existing segment pipeline.
+Opening a preview requires an engine that advertises `taiji.getMediaPreview`.
+The desktop passes only the task ID. The host checks that the returned playlist
+belongs to that active transfer.
 
 ## Media task request options
 
-`taiji.addMedia(url, options)` and `taiji.probeMedia(url, options)` take the
-same request keys as `addUri` — `header` (an array of `Name: value` lines,
-serialized on the wire the way `addUri`'s is), `user-agent`, `referer`,
-`http-user`/`http-passwd`, `all-proxy`/`https-proxy` (with
-`all-proxy-user`/`all-proxy-passwd` folded into the proxy URL) — and apply
-them to every request the task makes: the manifest, each playlist, the init
-sections, the segments and the keys. `addMedia` also accepts the structured
-cookie pass as `options.cookies`. The keys are per task. The engine keeps
-their values in memory only, never in its session store, so they do not
-survive a restart: an app that resumes a restored task sets them again with
-`changeMediaOption` first (the `changeOption` face in the `addMedia` shapes;
-the `addUri` merge rule, a running task restarts with the new values), and
-keeps the values of a failed task itself, as it does for an HTTP task. `max-tries`/`retry-wait` bound the segment, init-section and
-key fetches. `probeMedia` takes these keys but the retry pair — its one
-request is a single attempt — and answers `{token, expiresIn, url, kind,
-formats}`; the task add presents the token as `probe-token`. Like the
-preview, these entry points need an engine that supports them; this version
-does not route downloads through `addMedia` yet.
+Motrix passes the request headers, effective proxy, timeouts and retry
+settings to `taiji.addMedia`. The engine applies them to the playlists, init
+sections and segments. A native probe can pass its token to the add request
+as `probe-token`. The adapter also supports structured cookies on submission.
+
+Request headers and proxy credentials stay in memory. When restoring a
+native task through the RPC adapter, reapply its request settings with
+`changeMediaOption` before resuming it. Motrix treats the transfer under a
+coordinator-managed media task as temporary. After an interrupted app session,
+that transfer is held for cleanup and the media task can be submitted again.

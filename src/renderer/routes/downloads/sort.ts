@@ -1,12 +1,10 @@
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
-import {
-  getOutputSize,
-  getProgressSortValue,
-} from '@shared/utils/media-progress'
+import { getProgressSortValue } from '@shared/utils/media-progress'
 import { z } from 'zod'
 import {
   getTaskConnections,
   getTaskEta,
+  getTaskSize,
   getTaskSpeed,
   getTaskTimestamp,
 } from './task-column-values'
@@ -81,7 +79,7 @@ function numericValue(
 ): number | null {
   switch (column) {
     case 'size':
-      return getOutputSize(task)
+      return getTaskSize(task)
     case 'progress':
       return getProgressSortValue(task)
     case 'status':

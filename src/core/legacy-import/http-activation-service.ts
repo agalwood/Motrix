@@ -748,7 +748,8 @@ export class LegacyHttpActivationService {
   private async persist(
     pair: TaskWithInstances,
     intent: LegacyHttpActivation,
-    bound: boolean
+    bound: boolean,
+    status?: TaskStatus
   ): Promise<TaskWithInstances> {
     const next = structuredClone(pair)
     const instance = next.instances[0]
@@ -774,6 +775,10 @@ export class LegacyHttpActivationService {
       next.task.sizeWhenDone = intent.expected.totalBytes
       next.task.pieceLength = intent.expected.pieceBytes
       instance.progress = (instance.downloadedBytes / instance.totalBytes) * 100
+    }
+    if (status !== undefined) {
+      next.task.aggStatus = status
+      next.instances[0].status = status
     }
     next.task.updatedAt = instance.updatedAt = Date.now()
     await this.deps.runExclusivePersistence(() =>
@@ -910,7 +915,8 @@ export class LegacyHttpActivationService {
           await this.deps.adapter.resumeTask(intent.engineTaskId)
           this.checkCancelled(signal)
           intent.stage = 'active'
-          await this.persist(pair, intent, true)
+          // Match ordinary resume: immediate actions must see the accepted transition.
+          await this.persist(pair, intent, true, TaskStatus.Downloading)
         } catch (error) {
           await this.checkCancelledAfterResume(intent.engineTaskId, signal)
           throw error

@@ -3,7 +3,7 @@ import type { PluginManifest } from '@shared/types/plugin'
 export function pluginSecretFields(
   manifest: Pick<PluginManifest, 'contributes'> | undefined
 ): ReadonlySet<string> {
-  const schema = manifest?.contributes.configuration?.schema
+  const schema = manifest?.contributes?.configuration?.schema
   const properties =
     schema &&
     typeof schema === 'object' &&

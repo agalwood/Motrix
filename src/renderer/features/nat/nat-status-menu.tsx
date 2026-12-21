@@ -112,7 +112,7 @@ export function NatStatusMenu({
             >
               {t(
                 bucket === 'failed'
-                  ? 'panel.downloads.stats.natRetry'
+                  ? 'common.retry'
                   : 'panel.dashboard.nat.actions.enable'
               )}
             </DropdownMenuItem>

@@ -1,7 +1,3 @@
-import type {
-  SpeedLimitSettings,
-  SpeedTestProvider,
-} from '@shared/types/settings'
 import { z } from 'zod'
 import type { ByteUnitSystem } from './byte-unit-system'
 import { settingsInputObject } from './settings-input'
@@ -39,6 +35,8 @@ const providerSchema = z.object({
     .nullable(),
   upload: z.object({ url: z.string() }).nullable(),
 })
+
+export type SpeedTestProvider = z.infer<typeof providerSchema>
 
 const SPEED_TEST_PRESETS: SpeedTestProvider[] = [
   {
@@ -100,6 +98,15 @@ export const speedLimitSettingsInputSchema = settingsInputObject(
     }),
   }),
 })
+
+export type SpeedLimitProfile = z.infer<typeof profileSchema>
+export type SpeedLimitSchedule = z.infer<typeof scheduleSchema>
+export type SpeedLimitVideoApp = z.infer<typeof videoAppSchema>
+export type SpeedTestSettings = z.infer<typeof speedTestSchema>
+export type SpeedLimitAdaptive = z.infer<typeof adaptiveSchema>
+export type SpeedLimitAutoSettings = z.infer<typeof autoSchema>
+export type TurtleState = z.infer<typeof speedLimitSettingsSchema.shape.turtle>
+export type SpeedLimitSettings = z.infer<typeof speedLimitSettingsSchema>
 
 export const DEFAULT_SPEED_LIMIT_SETTINGS: SpeedLimitSettings =
   speedLimitSettingsSchema.parse({})

@@ -245,9 +245,9 @@ export function PluginDiagnosticsPage() {
       down: t(`${KEY_ROOT}.aria.directions.down`),
     }
     const ariaLabelConfig: AriaLabelConfig = {
-      'node.a11yDescription.default': t(`${KEY_ROOT}.aria.nodeDescription`),
+      'node.a11yDescription.default': `${t(`${KEY_ROOT}.aria.nodeDescription`)} ${t(`${KEY_ROOT}.aria.nodeKeyboardInstruction`)}`,
       'node.a11yDescription.keyboardDisabled': t(
-        `${KEY_ROOT}.aria.nodeKeyboardInstruction`
+        `${KEY_ROOT}.aria.nodeDescription`
       ),
       'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) =>
         t(`${KEY_ROOT}.aria.nodeMoved`, {

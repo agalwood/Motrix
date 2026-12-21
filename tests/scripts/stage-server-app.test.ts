@@ -1,7 +1,5 @@
 import {
   lstat,
-  mkdir,
-  mkdtemp,
   readdir,
   readFile,
   rm,
@@ -9,51 +7,13 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { nativeHeader, writeFixtureFile } from '@test-utils/package-fixtures'
+import { manageTempDirs } from '@test-utils/temp-dir'
+import { describe, expect, it } from 'vitest'
 import { stageServerApp } from '../../scripts/stage-server-app.mjs'
 
-const temporaryRoots: string[] = []
-
-afterEach(async () => {
-  await Promise.all(
-    temporaryRoots.splice(0).map((root) => rm(root, { recursive: true }))
-  )
-})
-
-async function writeFixtureFile(
-  root: string,
-  relativePath: string,
-  content: string | Buffer = relativePath
-): Promise<void> {
-  const target = path.join(root, relativePath)
-  await mkdir(path.dirname(target), { recursive: true })
-  await writeFile(target, content)
-}
-
-function nativeHeader(platform: string, arch: string): Buffer {
-  if (platform === 'win32') {
-    const header = Buffer.alloc(72)
-    header.write('MZ')
-    header.writeUInt32LE(64, 0x3c)
-    header.set([0x50, 0x45, 0, 0], 64)
-    header.writeUInt16LE(arch === 'arm64' ? 0xaa64 : 0x8664, 68)
-    return header
-  }
-  if (platform === 'linux') {
-    const header = Buffer.alloc(20)
-    header.set([0x7f, 0x45, 0x4c, 0x46])
-    header[4] = 2
-    header[5] = 1
-    header.writeUInt16LE(arch === 'arm64' ? 183 : 62, 18)
-    return header
-  }
-  const header = Buffer.alloc(8)
-  header.set([0xcf, 0xfa, 0xed, 0xfe])
-  header.writeUInt32LE(arch === 'arm64' ? 0x0100000c : 0x01000007, 4)
-  return header
-}
+const tempDirs = manageTempDirs('motrix-server-stage-')
 
 const nativeTargets = [
   {
@@ -192,8 +152,7 @@ function fixtureBudgets() {
 }
 
 async function createFixture(): Promise<string> {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'motrix-server-stage-'))
-  temporaryRoots.push(root)
+  const root = await tempDirs.create()
   await writeFixtureFile(
     root,
     'package.json',
@@ -534,8 +493,7 @@ describe('stageServerApp', () => {
 
   it('rejects a top-level symlink input and an output escape', async () => {
     const root = await createFixture()
-    const external = await mkdtemp(path.join(os.tmpdir(), 'motrix-external-'))
-    temporaryRoots.push(external)
+    const external = await tempDirs.create('motrix-external-')
     await writeFixtureFile(external, 'notice.txt', 'outside')
     await rm(path.join(root, 'legal/notice.txt'))
     await symlink(

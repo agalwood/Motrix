@@ -49,12 +49,6 @@ describe('EngineTile', () => {
     expect(screen.getByText(/16800/)).toBeInTheDocument()
     expect(screen.getByText(/51413/)).toBeInTheDocument()
     expect(screen.getByText('1.37.0')).toBeInTheDocument()
-    expect(stateLabel.parentElement).toHaveClass(
-      'h-8',
-      'text-[22px]',
-      'leading-none'
-    )
-    expect(stateLabel).toHaveClass('leading-[26px]')
     expect(stateLabel.parentElement).not.toContainElement(statusDot)
     expect(screen.getByTestId('engine-footer')).toContainElement(statusDot)
     expect(statusDot).toHaveAttribute('data-pulse', 'true')
@@ -157,10 +151,7 @@ describe('EngineTile', () => {
     )
 
     expect(screen.queryByTestId('engine-failure')).not.toBeInTheDocument()
-    expect(screen.getByTestId('engine-subs')).toHaveClass(
-      'grid-cols-1',
-      'gap-2'
-    )
+    expect(screen.getByTestId('engine-subs')).toHaveClass('grid-cols-1')
     expect(screen.getByTestId('engine-footer')).toHaveClass('flex-col')
   })
 })

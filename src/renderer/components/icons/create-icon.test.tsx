@@ -4,8 +4,7 @@ import { LucideProvider } from 'lucide-react'
 import { createRef, forwardRef } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createIcon, type MotrixIconProps } from './create-icon'
-import { DownloadIcon } from './download'
-import { SpeedAutoIcon } from './speed-auto'
+import { AddIcon, SpeedAutoIcon } from './index'
 
 afterEach(cleanup)
 
@@ -26,7 +25,7 @@ describe('Motrix Lucide icons', () => {
   it('preserves Lucide provider defaults and caller overrides', () => {
     const { container, rerender } = render(
       <LucideProvider size={20} color="red" strokeWidth={1.5}>
-        <DownloadIcon />
+        <AddIcon />
       </LucideProvider>
     )
     const svg = container.querySelector('svg')!
@@ -36,7 +35,7 @@ describe('Motrix Lucide icons', () => {
 
     rerender(
       <LucideProvider size={20} color="red" strokeWidth={1.5}>
-        <DownloadIcon
+        <AddIcon
           size={16}
           color="currentColor"
           strokeWidth={1.75}
@@ -87,7 +86,7 @@ describe('Motrix Lucide icons', () => {
   it('exposes translated titles and forwards refs and SVG attributes', () => {
     const ref = createRef<SVGSVGElement>()
     render(
-      <DownloadIcon
+      <AddIcon
         ref={ref}
         title="Download"
         size={20}
@@ -103,16 +102,16 @@ describe('Motrix Lucide icons', () => {
   })
 
   it('hides decorative symbols and accepts explicit accessible labels', () => {
-    const { rerender } = render(<DownloadIcon data-testid="icon" />)
+    const { rerender } = render(<AddIcon data-testid="icon" />)
     expect(screen.getByTestId('icon')).toHaveAttribute('aria-hidden', 'true')
-    rerender(<DownloadIcon aria-label="Download" />)
+    rerender(<AddIcon aria-label="Download" />)
     expect(screen.getByRole('img', { name: 'Download' })).not.toHaveAttribute(
       'aria-hidden'
     )
     rerender(
       <>
         <span id="download-label">Download file</span>
-        <DownloadIcon aria-labelledby="download-label" />
+        <AddIcon aria-labelledby="download-label" />
       </>
     )
     expect(

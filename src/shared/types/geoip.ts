@@ -1,25 +1,4 @@
-export type GeoIPSource = 'loyalsoldier' | 'p3terx' | 'maxmind' | 'custom'
-
-export interface GeoIPSettings {
-  /** Master switch. Default false — opt-in to avoid any network call on
-   *  upgrade. When false, peers tab country column stays empty. */
-  enabled: boolean
-  /** Selected preset; 'custom' uses customUrl verbatim. */
-  source: GeoIPSource
-  /** Used when source === 'custom'. Phase 2 supports direct .mmdb URLs only. */
-  customUrl: string
-  /** Reserved for Phase 2.1 MaxMind official source; stored masked in UI. */
-  maxmindLicenseKey: string
-  /** Periodic auto-update toggle. */
-  autoUpdate: boolean
-  /** Days between auto-update checks (Surge default = 7). */
-  autoUpdateIntervalDays: number
-  /** unix ms of the last successful download. 0 = never. */
-  lastUpdatedAt: number
-  /** Free-form version tag carried over from the source (release tag,
-   *  ETag, or Content-Disposition filename). Empty when never downloaded. */
-  databaseVersion: string
-}
+export type { GeoIPSettings, GeoIPSource } from '@shared/schemas/geoip-settings'
 
 export interface CountryRef {
   /** ISO-3166-1 alpha-2 (e.g. 'US', 'CN'). */

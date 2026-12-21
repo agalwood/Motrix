@@ -11,6 +11,7 @@ import {
 } from '@core/proxy/aria2-proxy-routing'
 import { admitDownloadSources } from '@core/task/source-admission'
 import { AppError, ErrorCode } from '@shared/errors'
+import { assertValidHttpHeader } from '@shared/lib/http-header-validation'
 import type {
   LegacyCheckpointImport,
   LegacyCheckpointReconcile,
@@ -43,6 +44,10 @@ import type {
   LegacyHttpBindingProof,
 } from '../engine-adapter'
 import { DIRECT_RESOURCE_METADATA_PROFILE } from '../engine-adapter'
+import {
+  assertSafeExtraEngineOption,
+  assertSafeOutputFilename,
+} from '../request-validation'
 import { Aria2LegacyCheckpoint } from './aria2-legacy-checkpoint'
 import {
   pinLegacyHttpOptions,
@@ -70,23 +75,6 @@ import {
  * defaults to unlimited) and merges them into tellStopped.
  */
 const REMOVE_RESULT_CHUNK_SIZE = 100
-const RESERVED_TASK_PROXY_OPTIONS = new Set([
-  'all-proxy',
-  'all-proxy-user',
-  'all-proxy-passwd',
-  'http-proxy',
-  'http-proxy-user',
-  'http-proxy-passwd',
-  'https-proxy',
-  'https-proxy-user',
-  'https-proxy-passwd',
-  'ftp-proxy',
-  'ftp-proxy-user',
-  'ftp-proxy-passwd',
-  'no-proxy',
-  'proxy-method',
-])
-
 type FileAccess = (filePath: string) => Promise<void>
 
 const AMBIENT_HTTP_TEXT_OPTIONS = [
@@ -118,7 +106,7 @@ export async function directResourceMetadataProfileFromGlobalOptions(
     hasEffectiveCumulativeValue(options.header) ||
     AMBIENT_HTTP_TEXT_OPTIONS.some((name) => options[name]?.length > 0) ||
     AMBIENT_HTTP_TRUE_OPTIONS.some((name) => isAria2True(options[name])) ||
-    options['http-accept-gzip'] !== 'true' ||
+    options['http-accept-gzip'] !== 'false' ||
     options['no-want-digest-header'] !== 'false'
   ) {
     return null
@@ -538,7 +526,10 @@ export class Aria2Adapter implements EngineAdapter {
         : {}),
       dir: params.saveDir,
     }
-    if (params.filename) options.out = params.filename
+    if (params.filename) {
+      assertSafeOutputFilename(params.saveDir, params.filename)
+      options.out = params.filename
+    }
     if (params.dlLimit) {
       options['max-download-limit'] = String(params.dlLimit)
     }
@@ -571,7 +562,10 @@ export class Aria2Adapter implements EngineAdapter {
       requestHeaders.push(['Accept', '*/*'])
     }
     if (requestHeaders.length > 0) {
-      options.header = requestHeaders.map(([key, value]) => `${key}: ${value}`)
+      options.header = requestHeaders.map(([key, value]) => {
+        assertValidHttpHeader(key, value)
+        return `${key}: ${value}`
+      })
     }
     if (params.userAgent !== undefined) {
       if (hasC0OrDel(params.userAgent)) {
@@ -598,7 +592,7 @@ export class Aria2Adapter implements EngineAdapter {
       options['http-user'] = ''
       options['http-passwd'] = ''
       options['http-auth-challenge'] = 'false'
-      options['http-accept-gzip'] = 'true'
+      options['http-accept-gzip'] = 'false'
       options['no-want-digest-header'] = 'false'
     }
     if (params.selectedFiles?.length)
@@ -610,9 +604,7 @@ export class Aria2Adapter implements EngineAdapter {
       options['piece-length'] = String(params.pieceLength)
     if (params.wireOptions) {
       for (const [k, v] of Object.entries(params.wireOptions)) {
-        if (RESERVED_TASK_PROXY_OPTIONS.has(k.toLowerCase())) {
-          throw new TypeError(`Reserved aria2 proxy option: ${k}`)
-        }
+        assertSafeExtraEngineOption(k, v)
         options[k] = v
       }
     }
@@ -1026,9 +1018,7 @@ export class Aria2Adapter implements EngineAdapter {
     if (params.trackers) opts['bt-tracker'] = params.trackers.join(',')
     if (params.wireOptions) {
       for (const [k, v] of Object.entries(params.wireOptions)) {
-        if (RESERVED_TASK_PROXY_OPTIONS.has(k.toLowerCase())) {
-          throw new TypeError(`Reserved aria2 proxy option: ${k}`)
-        }
+        assertSafeExtraEngineOption(k, v)
         opts[k] = v
       }
     }

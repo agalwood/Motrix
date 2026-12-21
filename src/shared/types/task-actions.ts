@@ -5,6 +5,7 @@ import {
 import { legacyBtActivationSchema } from '@shared/schemas/legacy-bt-activation'
 import { legacyHttpActivationSchema } from '@shared/schemas/legacy-http-activation'
 import { legacyTaskMetadataSchema } from '@shared/schemas/legacy-import'
+import { mediaSelectionPhase } from './media-selection-task'
 import {
   type DownloadTask,
   TaskInstancePhase,
@@ -56,6 +57,7 @@ export function isStoppedTaskStatus(status: TaskStatus): boolean {
 }
 
 export function canPause(t: DownloadTask): boolean {
+  if (mediaSelectionPhase(t)) return false
   // A media task keeps status=Downloading through the ffmpeg mux phase, but
   // there are no segment gids to pause once muxing has started — so gate on the
   // mux instance instead of status alone (status alone would leave the Pause
@@ -167,11 +169,12 @@ export function canRetry(t: DownloadTask): boolean {
 
 export function canRemove(t: DownloadTask): boolean {
   return (
-    t.status !== TaskStatus.Finalizing ||
-    (!hasLegacyImport(t) &&
-      !isMediaKind(t.kind) &&
-      Boolean(t.engineTaskId) &&
-      (t.type === TaskType.Http || t.type === TaskType.Ftp))
+    mediaSelectionPhase(t) !== 'starting' &&
+    (t.status !== TaskStatus.Finalizing ||
+      (!hasLegacyImport(t) &&
+        !isMediaKind(t.kind) &&
+        Boolean(t.engineTaskId) &&
+        (t.type === TaskType.Http || t.type === TaskType.Ftp)))
   )
 }
 
@@ -239,10 +242,7 @@ export function canRetryMagnetMetadata(t: DownloadTask): boolean {
 }
 
 export type TaskRetryKind =
-  | 'torrent-readd'
-  | 'direct-readd'
-  | 'magnet-metadata'
-  | 'finalize-recovery'
+  'torrent-readd' | 'direct-readd' | 'magnet-metadata' | 'finalize-recovery'
 
 const NON_RETRYABLE_DIRECT_RECOVERY_ERRORS = new Set([
   'task.recovery.startup.resumeCheckpointMissing',

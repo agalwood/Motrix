@@ -41,7 +41,7 @@ import {
 import { applyTerminalTransition } from './apply-terminal-transition'
 import type { CreateRequestReceipt } from './create-request-id'
 import type { MediaManifest, MediaMetaStore } from './media-meta-store'
-import { setMediaProgress } from './media-task-progress'
+import { MediaDownloadSpeed, setMediaProgress } from './media-task-progress'
 import type { OccurrenceDispatcher } from './occurrences/occurrence-dispatcher'
 import { toTempPath } from './paths'
 import { admitHttpSource } from './source-admission'
@@ -59,6 +59,8 @@ const log = getLogger('media-coordinator')
 // ---------------------------------------------------------------------------
 
 export interface MediaJob {
+  createdAt?: number
+  taskProxy?: string
   receipt?: CreateRequestReceipt
   taskId?: string
   video: SegmentPlan
@@ -71,9 +73,35 @@ export interface MediaJob {
   durationSec?: number
   /** Pipeline kind — used to set the correct TaskKind on the DownloadTask. */
   kind?: 'hls' | 'dash' | 'mux'
+  /**
+   * MP3 extraction instead of a copy-remux: `video` carries the downloaded
+   * best-audio stream, there is no `audio` leg, and the mux phase re-encodes
+   * with FFmpeg to `finalName` (an .mp3).
+   */
+  extractAudio?: boolean
+}
+
+export interface HlsTransfer {
+  readonly gid: string
+  run(
+    publish: (progress: {
+      video: number
+      audio: number
+      bytes: number
+      speed: number
+      completed: boolean
+    }) => void
+  ): Promise<string>
+  activeGids(): string[]
+  cancel(): Promise<void>
+  preview(): Promise<string | null>
 }
 
 export interface MediaCoordinatorDeps {
+  makeHlsTransfer?: (
+    job: MediaJob,
+    directory: string
+  ) => HlsTransfer | undefined
   mediaMetaStore: MediaMetaStore
   taskManager: TaskManager
   activityRecorder: TaskActivityRecorder
@@ -99,7 +127,7 @@ export interface MediaCoordinatorDeps {
   makeFfmpeg: () => FfmpegService
   mkdtemp?: () => Promise<string>
   mintTaskId?: () => string
-  /** Injectable clock (ms) for the download-speed sampler; tests drive it. */
+  /** Wall clock for task timestamps and update throttling. */
   now?: () => number
   /**
    * Collision-safe name picker (same FinalNamePicker the HTTP path uses).
@@ -149,6 +177,7 @@ export interface MediaCoordinatorDeps {
 interface RunState {
   mediaMetaPath: string
   downloaders: SegmentDownloader[]
+  hls?: HlsTransfer
   ffmpeg: FfmpegService | null
   tmpDir: string
   cancelled: boolean
@@ -403,8 +432,11 @@ export class MediaTaskCoordinator {
     // not leave a durable queued task or metadata without a runnable pipeline.
     const mkdtemp = this.deps.mkdtemp ?? defaultMkdtemp
     let tmpDir: string | undefined
+    let hls: HlsTransfer | undefined
     try {
       tmpDir = await mkdtemp()
+      hls = this.deps.makeHlsTransfer?.(job, tmpDir)
+      if (hls) instances[0].payload.nativeMediaGid = hls.gid
       await fs.promises.mkdir(path.join(tmpDir, 'video'), { recursive: true })
       if (job.audio) {
         await fs.promises.mkdir(path.join(tmpDir, 'audio'), { recursive: true })
@@ -427,6 +459,7 @@ export class MediaTaskCoordinator {
     const state: RunState = {
       mediaMetaPath,
       downloaders: [],
+      hls,
       ffmpeg: null,
       tmpDir,
       cancelled: false,
@@ -477,6 +510,61 @@ export class MediaTaskCoordinator {
       assertActive()
     }
 
+    const publishProduct = async () => {
+      // -----------------------------------------------------------------------
+      // Phase: finalizing → Completed
+      // -----------------------------------------------------------------------
+      await this.transition(
+        taskId,
+        (t) => {
+          if (t.mediaProgress)
+            setMediaProgress(t, {
+              ...t.mediaProgress,
+              phase: 'renaming',
+              muxProgress: 1,
+            })
+          assertActive()
+          Object.assign(t, applyTerminalTransition(t, TaskStatus.Finalizing))
+          setTaskTransitionPhase(t, TransitionPhase.Renaming)
+        },
+        {},
+        () => this.persistFinalizationIntent(taskId)
+      )
+
+      // Same-dir rename `.motrix` → final (atomic; mirrors finalizeHttp). Must
+      // land BEFORE the Completed flip: the bridge emits $/task/completed with
+      // finalPath off that status change and the extension may open it at once.
+      assertActive()
+      await fs.promises.rename(diskPath, finalPath)
+      assertActive()
+      const outputBytes = await fs.promises
+        .stat(finalPath)
+        .then((stat) => stat.size)
+        .catch((err) => {
+          log.warn({ err, taskId }, 'Final media size unavailable')
+          return null
+        })
+      assertActive()
+      const completedAt = this.now()
+
+      await this.transition(
+        taskId,
+        (t) => {
+          if (t.mediaProgress)
+            setMediaProgress(t, { ...t.mediaProgress, outputBytes })
+          t.progress = 1
+          completeTaskAfterRename(
+            t,
+            finalPath,
+            completedAt,
+            this.deps.activityRecorder
+          )
+        },
+        { bestEffort: true, context: 'completion', occurredAt: completedAt },
+        () => this.persistBestEffort(taskId, 'completion')
+      )
+    }
+
     try {
       assertActive()
       // -----------------------------------------------------------------------
@@ -505,30 +593,136 @@ export class MediaTaskCoordinator {
       }
       assertActive()
 
+      if (hls) {
+        let video = 0
+        let audio = 0
+        const clock = this.deps.monotonicNow ?? (() => performance.now())
+        const speed = new MediaDownloadSpeed(clock())
+        const advance = (
+          stream: 'video' | 'audio',
+          previous: number,
+          parts: number
+        ) => {
+          const plan = job[stream]
+          if (!plan) return 0
+          const end = Math.min(
+            countParts(plan),
+            parts > 0 && plan.init ? parts + 1 : parts
+          )
+          for (let index = previous; index < end; index++) {
+            const part =
+              plan.init && index === 0
+                ? plan.init
+                : plan.segments[index - (plan.init ? 1 : 0)]
+            const bytes = part.byteRange?.length ?? 0
+            this.deps.mediaMetaStore.update(mediaMetaPath, stream, {
+              index,
+              completed: true,
+              totalBytes: bytes,
+              downloadedBytes: bytes,
+            })
+          }
+          return Math.max(previous, end)
+        }
+        const product = await hls.run((progress) => {
+          assertActive()
+          video = advance(
+            'video',
+            video,
+            progress.completed ? videoTotal : progress.video
+          )
+          audio = advance(
+            'audio',
+            audio,
+            progress.completed ? audioTotal : progress.audio
+          )
+          this.updateTask(taskId, (current) => {
+            if (!current.mediaProgress) return
+            const received = Math.max(
+              0,
+              progress.bytes - current.downloadedBytes
+            )
+            current.downloadSpeed =
+              progress.completed || current.status === TaskStatus.Paused
+                ? 0
+                : speed.sample(clock(), received, progress.speed)
+            current.downloadedBytes = progress.bytes
+            current.connections = progress.completed ? 0 : 1
+            setInstanceProgress(
+              current.instances,
+              TaskInstancePhase.HlsSegment,
+              video / videoTotal
+            )
+            if (audioTotal)
+              setInstanceProgress(
+                current.instances,
+                TaskInstancePhase.HlsAudio,
+                audio / audioTotal
+              )
+            setMediaProgress(current, {
+              ...current.mediaProgress,
+              canPreview: !progress.completed && progress.video > 0,
+              download: {
+                ...current.mediaProgress.download,
+                completedParts: video + audio,
+                progress: (video + audio) / grandTotal,
+              },
+            })
+          })
+        })
+        assertActive()
+        await this.releaseMetadata(mediaMetaPath)
+        await changePhase('muxing')
+        // The native product is private to this run. Publish it through the
+        // same reserved path, durable rename and terminal hooks as other media.
+        await fs.promises
+          .rename(product, diskPath)
+          .catch(async (error: NodeJS.ErrnoException) => {
+            if (error.code !== 'EXDEV') throw error
+            // Copy into a new sibling first so cancellation or a failed copy
+            // cannot truncate the reservation or follow a replaced symlink.
+            const staging = await fs.promises.mkdtemp(
+              path.join(job.saveDir, '.motrix-hls-')
+            )
+            try {
+              const local = path.join(staging, 'output.mp4')
+              await fs.promises.copyFile(
+                product,
+                local,
+                fs.constants.COPYFILE_EXCL
+              )
+              assertActive()
+              await fs.promises.rename(local, diskPath)
+            } finally {
+              await cleanDir(staging).catch(() => {})
+            }
+          })
+        assertActive()
+        await publishProduct()
+        return { taskId }
+      }
       // The plan denominator is fixed, including streams not yet polled.
       const videoBytes = {
         downloaded: 0,
+        speed: 0,
         total: initialVideoBytes,
         completed: 0,
         fraction: 0,
       }
       const audioBytes = {
         downloaded: 0,
+        speed: 0,
         total: initialAudioBytes,
         completed: 0,
         fraction: 0,
       }
 
-      // Download-speed sampler: bytes/s from the downloaded delta over a ≥0.5s
-      // window (the two stream callbacks interleave, so a coarse window avoids
-      // noise). Uses the constructor-resolved clock so tests are deterministic.
-      const clock = this.now
-      let speedSampleTime = clock()
-      let speedSampleBytes = 0
+      const rateClock = this.deps.monotonicNow ?? (() => performance.now())
+      const speed = new MediaDownloadSpeed(rateClock())
 
       // Bytes describe transfer volume; only the complete plan can supply a
       // byte denominator. Main progress always uses all planned segments.
-      const applyBytes = (t: DownloadTask) => {
+      const applyBytes = (t: DownloadTask, received: number) => {
         const downloadedBytes = videoBytes.downloaded + audioBytes.downloaded
         const totalBytes =
           videoBytes.total > 0 && (!job.audio || audioBytes.total > 0)
@@ -557,21 +751,21 @@ export class MediaTaskCoordinator {
           })
         t.connections = connections
 
-        if (connections === 0) {
-          // Nothing in flight (mux/finalize phase, or between phases): not
-          // actively downloading, so speed/eta are 0 (a completed task too).
+        const nowMs = rateClock()
+        if (
+          t.status !== TaskStatus.Downloading ||
+          videoBytes.completed + audioBytes.completed === grandTotal
+        ) {
+          speed.reset(nowMs)
           t.downloadSpeed = 0
           t.etaSeconds = 0
           return
         }
-        const nowMs = clock()
-        const dt = (nowMs - speedSampleTime) / 1000
-        if (dt >= 0.5) {
-          const delta = downloadedBytes - speedSampleBytes
-          t.downloadSpeed = delta > 0 ? Math.round(delta / dt) : 0
-          speedSampleTime = nowMs
-          speedSampleBytes = downloadedBytes
-        }
+        t.downloadSpeed = speed.sample(
+          nowMs,
+          received,
+          videoBytes.speed + audioBytes.speed
+        )
         t.etaSeconds =
           totalBytes > 0 && t.downloadSpeed > 0
             ? Math.max(
@@ -587,6 +781,7 @@ export class MediaTaskCoordinator {
         (
           streamBytes: {
             downloaded: number
+            speed: number
             total: number
             completed: number
             fraction: number
@@ -595,14 +790,20 @@ export class MediaTaskCoordinator {
         ) =>
         (p: SegmentProgress) => {
           if (state.cancelled || !this.running.has(taskId)) return
+          // A retried segment may discard its previous partial file. Count only new bytes.
+          const received = Math.max(
+            0,
+            p.downloadedBytes - streamBytes.downloaded
+          )
           streamBytes.downloaded = p.downloadedBytes
+          streamBytes.speed = p.downloadSpeed ?? 0
           streamBytes.total = p.totalBytes
           streamBytes.completed = p.completedParts
           streamBytes.fraction = p.fraction
           this.updateTask(taskId, (t) => {
             if (t.mediaProgress?.phase !== 'downloading') return
             setInstanceProgress(t.instances, phase, p.fraction)
-            applyBytes(t)
+            applyBytes(t, received)
           })
         }
 
@@ -641,7 +842,8 @@ export class MediaTaskCoordinator {
         job.video,
         job.headers,
         onStreamProgress(videoBytes, TaskInstancePhase.HlsSegment),
-        onFileProgress('video')
+        onFileProgress('video'),
+        job.taskProxy
       )
 
       const runAudio: Promise<{
@@ -653,7 +855,8 @@ export class MediaTaskCoordinator {
               audioPlan,
               job.headers,
               onStreamProgress(audioBytes, TaskInstancePhase.HlsAudio),
-              onFileProgress('audio')
+              onFileProgress('audio'),
+              job.taskProxy
             )
           : Promise.resolve(null)
 
@@ -757,6 +960,7 @@ export class MediaTaskCoordinator {
           format: muxerForOutputName(finalName),
           fromMpegts: job.video.container === 'mpegts',
           durationSec: job.durationSec,
+          ...(job.extractAudio ? { extractAudio: true } : {}),
         },
         (p) => {
           if (state.cancelled) return
@@ -782,59 +986,7 @@ export class MediaTaskCoordinator {
 
       state.ffmpeg = null
       assertActive()
-
-      // -----------------------------------------------------------------------
-      // Phase: finalizing → Completed
-      // -----------------------------------------------------------------------
-      await this.transition(
-        taskId,
-        (t) => {
-          if (t.mediaProgress)
-            setMediaProgress(t, {
-              ...t.mediaProgress,
-              phase: 'renaming',
-              muxProgress: 1,
-            })
-          assertActive()
-          Object.assign(t, applyTerminalTransition(t, TaskStatus.Finalizing))
-          setTaskTransitionPhase(t, TransitionPhase.Renaming)
-        },
-        {},
-        () => this.persistFinalizationIntent(taskId)
-      )
-
-      // Same-dir rename `.motrix` → final (atomic; mirrors finalizeHttp). Must
-      // land BEFORE the Completed flip: the bridge emits $/task/completed with
-      // finalPath off that status change and the extension may open it at once.
-      assertActive()
-      await fs.promises.rename(diskPath, finalPath)
-      assertActive()
-      const outputBytes = await fs.promises
-        .stat(finalPath)
-        .then((stat) => stat.size)
-        .catch((err) => {
-          log.warn({ err, taskId }, 'Final media size unavailable')
-          return null
-        })
-      assertActive()
-      const completedAt = this.now()
-
-      await this.transition(
-        taskId,
-        (t) => {
-          if (t.mediaProgress)
-            setMediaProgress(t, { ...t.mediaProgress, outputBytes })
-          t.progress = 1
-          completeTaskAfterRename(
-            t,
-            finalPath,
-            completedAt,
-            this.deps.activityRecorder
-          )
-        },
-        { bestEffort: true, context: 'completion', occurredAt: completedAt },
-        () => this.persistBestEffort(taskId, 'completion')
-      )
+      await publishProduct()
     } catch (err) {
       // Promise.all rejects as soon as either stream fails. Explicitly drain
       // every coordinator-owned downloader before recording the failure or
@@ -865,16 +1017,17 @@ export class MediaTaskCoordinator {
           () => this.persistBestEffort(taskId, 'failure')
         )
       }
-      // DIAGNOSTIC: on a genuine failure (not a user cancel) log the RAW error
-      // — for a mux failure this carries the ffmpeg stderr tail (which input
-      // was invalid) — and preserve tmpDir so the bad inputs can be inspected
-      // (ffprobe video.* / audio.*). The next *successful* run still cleans up.
+      // 默认在失败后立即清理临时目录，避免数 GB 分片与中间产物长期滞留在系统临时盘 (#2532)；
+      // 仅当开发者显式设置 MOTRIX_KEEP_FAILED_MEDIA_TMP=1 时保留目录用于离线排查。
       if (!state.cancelled) {
+        const keepFailedTmp = process.env.MOTRIX_KEEP_FAILED_MEDIA_TMP === '1'
         log.warn(
-          { taskId, tmpDir, err: (err as Error).message },
-          'media task failed; preserving tmpDir for inspection'
+          { taskId, tmpDir, keepFailedTmp, err: (err as Error).message },
+          keepFailedTmp
+            ? 'media task failed; preserving tmpDir for inspection'
+            : 'media task failed; cleaning up tmpDir'
         )
-        keepTmp = true
+        keepTmp = keepFailedTmp
       }
       throw err
     } finally {
@@ -919,6 +1072,7 @@ export class MediaTaskCoordinator {
     if (!state) return
     state.cancelled = true
 
+    await state.hls?.cancel()
     // Cancel all active downloaders
     await Promise.allSettled(state.downloaders.map((d) => d.cancel()))
 
@@ -953,7 +1107,19 @@ export class MediaTaskCoordinator {
   getActiveSegmentGids(taskId: string): string[] {
     const state = this.running.get(taskId)
     if (!state) return []
-    return state.downloaders.flatMap((d) => d.getActiveGids())
+    return (
+      state.hls?.activeGids() ??
+      state.downloaders.flatMap((d) => d.getActiveGids())
+    )
+  }
+
+  async previewPlaylist(taskId: string): Promise<string | null> {
+    const state = this.running.get(taskId)
+    if (!state?.hls || state.cancelled) return null
+    const playlist = await state.hls.preview()
+    return !state.cancelled && this.running.get(taskId) === state
+      ? playlist
+      : null
   }
 
   // ---------------------------------------------------------------------------
@@ -965,6 +1131,7 @@ export class MediaTaskCoordinator {
     if (!task) return
     const prevStatus = task.status
     const prevPhase = task.mediaProgress?.phase
+    const previousMuxProgress = task.mediaProgress?.muxProgress
     mut(task)
     task.updatedAt = Date.now()
     this.deps.taskManager.set(taskId, task)
@@ -973,7 +1140,11 @@ export class MediaTaskCoordinator {
     // consumers derive terminal notifications from the status in the payload).
     // Pure byte-progress updates are throttled.
     this.emitUpdate(
-      task.status !== prevStatus || task.mediaProgress?.phase !== prevPhase
+      task.status !== prevStatus ||
+        task.mediaProgress?.phase !== prevPhase ||
+        (prevPhase === 'muxing' &&
+          previousMuxProgress == null &&
+          task.mediaProgress?.muxProgress != null)
     )
   }
 
@@ -1155,7 +1326,7 @@ export class MediaTaskCoordinator {
       kind: job.kind === 'mux' ? TaskKind.Mux : TaskKind.Hls,
       type: TaskType.Http,
       saveDir: job.saveDir,
-      createdAt: now,
+      createdAt: job.createdAt ?? now,
       updatedAt: now,
       uris: instances.flatMap((i) => i.uris),
       // A media task produces exactly one muxed output file.

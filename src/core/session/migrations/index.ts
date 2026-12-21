@@ -13,6 +13,8 @@ import { V6_SCHEMA_OBJECTS, v6 } from './v6'
 import { V7_SCHEMA_OBJECTS, v7 } from './v7'
 import { V8_SCHEMA_OBJECTS, v8 } from './v8'
 import { v9 } from './v9'
+import { MEDIA_SELECTION_TABLE, v10 } from './v10'
+import { SUBTITLE_FILE_TABLE, v11 } from './v11'
 
 interface Migration {
   version: number
@@ -32,7 +34,7 @@ interface Migration {
 // task tracker state, v8 adds the legacy-import ledger, and v9 clears the
 // empty-string `task_instances.gid` rows that previously poisoned the global
 // UNIQUE(gid) index.
-const MIGRATIONS: Migration[] = [v1, v2, v3, v4, v5, v6, v7, v8, v9]
+const MIGRATIONS: Migration[] = [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11]
 
 const HIGHEST_KNOWN_VERSION = MIGRATIONS.reduce(
   (max, m) => (m.version > max ? m.version : max),
@@ -73,6 +75,7 @@ export class StaleSchemaError extends Error {
       | 'inspector_activity_schema_missing'
       | 'plugin_hook_schema_missing'
       | 'task_tracker_schema_missing'
+      | 'media_selection_schema_missing'
       | 'foreign_key_violation',
     public readonly dbPath: string
   ) {
@@ -102,7 +105,9 @@ export class StaleSchemaError extends Error {
                       ? 'expected plugin finalize, post-delivery, or quota tables, constraints, and indexes are invalid'
                       : reason === 'task_tracker_schema_missing'
                         ? 'expected task Tracker ownership journal schema is invalid'
-                        : 'the canonical schema contains foreign-key violations'
+                        : reason === 'media_selection_schema_missing'
+                          ? 'expected the media selection task journal'
+                          : 'the canonical schema contains foreign-key violations'
     super(
       `The versioned database schema is incompatible with this build: ` +
         `${detail}. ` +
@@ -529,4 +534,6 @@ export function migrate(db: Database.Database): void {
   }
 
   validateCanonicalSchema(db)
+  if (!hasExactSchemaObjects(db, [MEDIA_SELECTION_TABLE, SUBTITLE_FILE_TABLE]))
+    throw new StaleSchemaError('media_selection_schema_missing', db.name)
 }

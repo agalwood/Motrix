@@ -244,6 +244,44 @@ test.describe('motrix-cli ↔ Electron MDXP bridge', () => {
       'bridge:listPendingPairRequests'
     )
     expect(after.find((r) => r.requestId === requestId)).toBeUndefined()
+
+    // Reuse only this fixture's paired credential, never the owner token.
+    await waitForEngineReady(mainWindow)
+    const downloads = path.join(userDataDir, 'downloads')
+    await mkdir(downloads, { recursive: true })
+    const fx = await startHttpFixture({ size: 4096 })
+    try {
+      const download = (directory: string) =>
+        runCli(
+          [
+            '--endpoint',
+            baseUrl,
+            'add',
+            fx.fileUrl,
+            '--save-dir',
+            directory,
+            '--filename',
+            'paired.bin',
+          ],
+          {
+            HOME: credHome,
+            XDG_CONFIG_HOME: path.join(credHome, '.config'),
+            MOTRIX_BRIDGE_TOKEN: undefined,
+          }
+        )
+      const denied = await download(path.join(userDataDir, 'not-granted'))
+      expect(denied.code).toBe(4)
+      expect(fx.requests()).toHaveLength(0)
+      expect(existsSync(path.join(userDataDir, 'not-granted'))).toBe(false)
+      expect((await download(downloads)).code).toBe(0)
+      const output = path.join(downloads, 'paired.bin')
+      await expect
+        .poll(() => existsSync(output), { timeout: 30_000 })
+        .toBe(true)
+      expect(await fx.verifyFile(output)).toBe(true)
+    } finally {
+      await fx.close()
+    }
   })
 
   test('invocation: download/add a real file, reach completed, watch streams SSE', async ({

@@ -68,6 +68,56 @@
   </screenshots>
 
   <releases>
+    <release version="2.7.1" date="2026-12-19">
+      <description>
+        <p>Updates the Electron 45.8.1 release finalization digests and includes direct filename editing, numbered batch rename previews, the macOS login window fix, plugin FFmpeg sandboxing, HTTP header and filename validation, bare-Node server path defaults, and compatible dependency updates from 2.7.0.</p>
+      </description>
+    </release>
+    <release version="2.7.0" date="2026-12-19">
+      <description>
+        <p>Adds direct filename editing and numbered batch rename previews when creating downloads, fixes the macOS login window preference, hardens plugin FFmpeg sandboxing, HTTP header and filename validation, and bare-Node server path defaults, and updates Electron 45.8.1 and compatible dependencies.</p>
+      </description>
+    </release>
+    <release version="2.6.1" date="2026-12-15">
+      <description>
+        <p>Security update for paired download clients. Motrix checks download destinations and filenames before starting a transfer. Settings now lists the default folder under Downloads.</p>
+      </description>
+    </release>
+    <release version="2.6.0" date="2026-12-14">
+      <description>
+        <p>Adds completed-file availability checks and Swedish, preserves magnet batch selections, and improves engine startup, NAS cleanup and Windows tray behavior. Updates Electron and compatible dependencies and bundles aria2 1.37.0-motrix.28.</p>
+      </description>
+    </release>
+    <release version="2.5.2" date="2026-12-03">
+      <description>
+        <p>Improves Windows engine probe recovery and diagnostics, refreshes stale aria2 DNS entries after network changes, and checks video tools before showing previews. Makes media setup and quality/subtitle preferences easier to find.</p>
+      </description>
+    </release>
+    <release version="2.5.1" date="2026-12-02">
+      <description>
+        <p>Updates runtime glob matching to fix excessive compilation time, retained pattern-cache memory and literal escaping issues. Includes the video-page download, Synology cleanup and NTFS recovery improvements from 2.5.0.</p>
+      </description>
+    </release>
+    <release version="2.5.0" date="2026-12-02">
+      <description>
+        <p>Adds video-page previews, quality and subtitle selection with optional yt-dlp integration on Desktop and Server. Improves Synology task-file removal and Windows NTFS finalization recovery, and updates core dependencies.</p>
+      </description>
+    </release>
+    <release version="2.4.8" date="2026-11-27">
+      <description>
+        <p>Bundles aria2 1.37.0-motrix.27 with runtime DNS cache clearing and UP-interface IPv6 filtering, adds auto DNS fallback on unreachable route errors, fixes direct magnet metadata naming and finalization, fixes Synology DSM 7 directory identity and symlinked desktop saveDir finalization, and cleans up failed media temp directories by default.</p>
+      </description>
+    </release>
+    <release version="2.4.7" date="2026-11-26">
+      <description>
+        <p>Updates Electron to 45.5.0, pnpm to 12.23.0, and core UI/runtime dependencies (including fnOS SDK 0.7.0 top-level web file-action protection), alongside aria2 1.37.0-motrix.26 and all download/resume/SMB/BT fixes from 2.4.6.</p>
+      </description>
+    </release>
+    <release version="2.4.6" date="2026-11-26">
+      <description>
+        <p>Bundles aria2 1.37.0-motrix.26 to restore multi-connection HTTP downloads across dynamic redirects, disables HTTP gzip compression to preserve progress and resume, adds macOS SMB finalize support, keeps direct magnets in the chosen save directory, moves default BT ports off 6881, hardens aria2 binary probing, supports rotated signed redirect URLs on resume, and bounds runtime log and temporary media disk usage.</p>
+      </description>
+    </release>
     <release version="2.4.5" date="2026-11-20">
       <description><p>Enable recoverable handoff for paired local browser downloads by default.</p></description>
     </release>

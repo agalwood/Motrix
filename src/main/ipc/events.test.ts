@@ -47,7 +47,7 @@ describe('setupEventForwarding', () => {
       notifyInAppOnComplete: false,
       notifyInAppOnError: false,
     }
-    setupEventForwarding(eventBus, wm, () =>
+    setupEventForwarding(eventBus, wm, vi.fn(), () =>
       getHiddenNotificationKinds(preferences)
     )
     const nativeSubscriber = vi.fn()
@@ -85,7 +85,7 @@ describe('setupEventForwarding', () => {
     const eventBus = new EventBus()
     const wm = createWindowManager()
 
-    setupEventForwarding(eventBus, wm)
+    setupEventForwarding(eventBus, wm, vi.fn())
     eventBus.emit(Events.LocaleChanged, { language: 'zh-CN' })
 
     expect(wm.broadcast).toHaveBeenCalledWith(Events.LocaleChanged, {
@@ -100,7 +100,7 @@ describe('setupEventForwarding', () => {
       const mainWin = createFakeWindow(false, false)
       const wm = createWindowManager(mainWin)
 
-      setupEventForwarding(eventBus, wm)
+      setupEventForwarding(eventBus, wm, vi.fn())
       eventBus.emit(
         Events.NavigateTo as Parameters<typeof eventBus.emit>[0],
         '/settings'
@@ -119,7 +119,7 @@ describe('setupEventForwarding', () => {
       const eventBus = new EventBus()
       const wm = createWindowManager(null)
 
-      setupEventForwarding(eventBus, wm)
+      setupEventForwarding(eventBus, wm, vi.fn())
 
       expect(() => {
         eventBus.emit(
@@ -135,7 +135,7 @@ describe('setupEventForwarding', () => {
       const mainWin = createFakeWindow(true)
       const wm = createWindowManager(mainWin)
 
-      setupEventForwarding(eventBus, wm)
+      setupEventForwarding(eventBus, wm, vi.fn())
       eventBus.emit(
         Events.NavigateTo as Parameters<typeof eventBus.emit>[0],
         '/settings'
@@ -150,7 +150,7 @@ describe('setupEventForwarding', () => {
       const mainWin = createFakeWindow(false, true)
       const wm = createWindowManager(mainWin)
       const deliver = vi.fn()
-      setupEventForwarding(eventBus, wm, () => [], {
+      setupEventForwarding(eventBus, wm, vi.fn(), () => [], {
         deliver,
         settleMagnetSelection: vi.fn(),
       })
@@ -164,46 +164,21 @@ describe('setupEventForwarding', () => {
     })
   })
 
-  describe('MagnetFileSelection (regression)', () => {
-    it('shows add-task window and sends magnet selection when already loaded', () => {
-      vi.useFakeTimers()
-      const eventBus = new EventBus()
-      const addTaskWin = createFakeWindow(false, false)
-      const wm = createWindowManager(null, addTaskWin)
-
-      setupEventForwarding(eventBus, wm)
-      eventBus.emit(
-        Events.MagnetFileSelection as Parameters<typeof eventBus.emit>[0],
-        { magnetUri: 'magnet:?xt=urn:btih:abc123' }
-      )
-
-      expect(wm.show).toHaveBeenCalledWith('add-task')
-      vi.advanceTimersByTime(100)
-      expect(addTaskWin.webContents.send).toHaveBeenCalledWith(
-        Events.MagnetFileSelection,
-        { magnetUri: 'magnet:?xt=urn:btih:abc123' }
-      )
-
-      vi.useRealTimers()
-    })
-
-    it('delegates magnet hydration to the consumer readiness coordinator', () => {
-      const eventBus = new EventBus()
-      const win = createFakeWindow(false, true)
-      const deliver = vi.fn()
-      setupEventForwarding(eventBus, createWindowManager(null, win), () => [], {
-        deliver,
-        settleMagnetSelection: vi.fn(),
-      })
-      const payload = { magnetUri: 'magnet:?xt=urn:btih:abc123' }
-      eventBus.emit(Events.MagnetFileSelection, payload)
-      expect(deliver).toHaveBeenCalledWith(
-        'add-task',
-        Events.MagnetFileSelection,
-        payload,
-        expect.any(Function)
-      )
-      expect(win.webContents.send).not.toHaveBeenCalled()
-    })
+  it('offers each valid metadata event to the desktop picker queue', () => {
+    const eventBus = new EventBus()
+    const offer = vi.fn()
+    const windows = createWindowManager()
+    setupEventForwarding(eventBus, windows, offer)
+    const selection = {
+      taskId: 'first',
+      magnetUri: 'magnet:?xt=urn:btih:x',
+      meta: { name: 'file', infoHash: 'a'.repeat(40), totalSize: 1, files: [] },
+      torrentBase64: 'YQ==',
+      saveDir: '/downloads',
+    }
+    eventBus.emit(Events.MagnetFileSelection, {})
+    eventBus.emit(Events.MagnetFileSelection, selection)
+    expect(offer).toHaveBeenCalledExactlyOnceWith(selection)
+    expect(windows.broadcast).not.toHaveBeenCalled()
   })
 })

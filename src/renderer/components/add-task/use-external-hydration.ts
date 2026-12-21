@@ -23,16 +23,15 @@ export interface TorrentQueueState {
 }
 
 export type TorrentQueueUpdate =
-  | TorrentQueueState
-  | { queueTotal: number }
-  | null
+  TorrentQueueState | { queueTotal: number } | null
 
 export function useExternalHydration(
   form: UseFormReturn<AddTaskFormValues>,
   enabled: boolean,
   onModeHydrated?: (context: AddTaskModeHydrationContext) => void,
   onTorrentQueueChanged?: (update: TorrentQueueUpdate) => void,
-  onSelectionSettled?: (taskId: string) => void
+  onSelectionSettled?: (taskId: string) => void,
+  onMediaPicker?: (id?: string) => void
 ) {
   useEffect(() => {
     if (!enabled) return
@@ -40,6 +39,7 @@ export function useExternalHydration(
     const onMagnet = (...args: unknown[]) => {
       const parsed = magnetFileSelectionPayloadSchema.safeParse(args[0])
       if (!parsed.success) return
+      onMediaPicker?.()
       onTorrentQueueChanged?.(null)
       form.reset(
         {
@@ -74,6 +74,7 @@ export function useExternalHydration(
     const onProtocol = (...args: unknown[]) => {
       const parsed = protocolTorrentFilePayloadSchema.safeParse(args[0])
       if (!parsed.success) return
+      onMediaPicker?.()
       onTorrentQueueChanged?.({
         queuePosition: parsed.data.queuePosition,
         queueTotal: parsed.data.queueTotal,
@@ -94,8 +95,13 @@ export function useExternalHydration(
     const onSetMode = (...args: unknown[]) => {
       const parsed = setAddTaskModeEventPayloadSchema.safeParse(args[0])
       if (!parsed.success) return
-      onTorrentQueueChanged?.(null)
       const defaults = addTaskModeToFormDefaults(parsed.data)
+      if (defaults.tab === 'links' && defaults.mediaSelectionId) {
+        onMediaPicker?.(defaults.mediaSelectionId)
+        return
+      }
+      onTorrentQueueChanged?.(null)
+      onMediaPicker?.()
       const refreshDefaultSaveDir =
         defaults.saveDir === undefined && !form.getFieldState('saveDir').isDirty
       // A mode switch without an explicit saveDir must not wipe whatever
@@ -132,5 +138,12 @@ export function useExternalHydration(
       transport.off(Events.SetAddTaskMode, onSetMode)
       transport.off(Events.TorrentQueueSizeChanged, onTorrentQueueSizeChanged)
     }
-  }, [form, enabled, onModeHydrated, onTorrentQueueChanged, onSelectionSettled])
+  }, [
+    form,
+    enabled,
+    onModeHydrated,
+    onTorrentQueueChanged,
+    onSelectionSettled,
+    onMediaPicker,
+  ])
 }

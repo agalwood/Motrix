@@ -313,14 +313,32 @@ describe.skipIf(!binaryPath)(
         f.db.getTask(f.taskId)?.instances[0].payload.legacyBtActivation
       )
       const actions = actionsFor(f, wired)
+      expect(f.taskManager.getById(f.taskId)?.status).toBe(
+        TaskStatus.Downloading
+      )
+      const pauseRequest = vi.spyOn(wired.adapter, 'pauseTask')
       await pauseTask(f.taskId, actions.deps)
-      expect(
-        (await wired.adapter.getTaskStatus(intent.engineTaskId))?.status
-      ).toBe(TaskStatus.Paused)
+      expect(pauseRequest).toHaveBeenCalledExactlyOnceWith(intent.engineTaskId)
+      expect(f.taskManager.getById(f.taskId)?.status).toBe(TaskStatus.Paused)
+      // aria2 acknowledges actions before tellStatus necessarily reflects them.
+      await expect
+        .poll(
+          async () =>
+            (await wired.adapter.getTaskStatus(intent.engineTaskId))?.status,
+          { timeout: 5000 }
+        )
+        .toBe(TaskStatus.Paused)
       await resumeTask(f.taskId, actions.deps)
-      expect(
-        (await wired.adapter.getTaskStatus(intent.engineTaskId))?.status
-      ).not.toBe(TaskStatus.Paused)
+      expect(f.taskManager.getById(f.taskId)?.status).toBe(
+        TaskStatus.Downloading
+      )
+      await expect
+        .poll(
+          async () =>
+            (await wired.adapter.getTaskStatus(intent.engineTaskId))?.status,
+          { timeout: 5000 }
+        )
+        .toBe(TaskStatus.Downloading)
       await removeTask(f.taskId, { deleteWithFiles: true }, actions.removeDeps)
       expect(await wired.adapter.getTaskStatus(intent.engineTaskId)).toBeNull()
       expect(f.db.getTask(f.taskId)).toBeNull()

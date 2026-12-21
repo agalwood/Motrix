@@ -31,6 +31,10 @@ import {
 } from '@core/torrent/pending-torrent-selection'
 import { parseDirectReplayRecipe } from '@shared/schemas/direct-replay-recipe'
 import { sourceUrisSchema } from '@shared/schemas/task-sources'
+import {
+  mediaSelectionPhase,
+  selectionInstancePhase,
+} from '@shared/types/media-selection-task'
 import type { DownloadTask, TaskFile } from '@shared/types/task'
 import {
   makeDefaultBtExtension,
@@ -87,6 +91,11 @@ import {
 } from '../task/bt-storage-layout'
 import { unsettledBtUpload } from '../task/bt-upload-settlement'
 import { isCompletedDirectOutput } from '../task/completed-direct-task-policy'
+import {
+  buildDirectMagnetIdentityPatch,
+  extractResolvedBtNameFromRaw,
+  needsDirectMagnetIdentityResolution,
+} from '../task/direct-magnet-identity'
 import { updateDirectReplayRetention } from '../task/direct-replay-recipe'
 import {
   canMirrorAria2MetadataHeaders,
@@ -103,6 +112,7 @@ import {
 } from '../task/task-row-to-download-task'
 import { restoreTaskSaveDirectory } from '../task/task-save-directory'
 import { isMagnetCleanupTombstoneHidden } from '../torrent/magnet-cleanup-quarantine'
+import { getFollowedBtGid } from '../torrent/magnet-follow-reconciler'
 import { computeUriHash, deriveInfoHash } from './content-key'
 import {
   createEngineCheckpointProbe,
@@ -408,6 +418,54 @@ export class SessionManager {
       // must not make the whole download engine unavailable.
       log.warn({ err }, 'startup: media segment sweep failed')
     }
+
+    // 同步清理上次异常退出或强杀遗留在系统临时目录的孤儿媒体分片目录，避免长期占用系统盘空间
+    await this.cleanupOrphanMediaTempDirs()
+  }
+
+  private async cleanupOrphanMediaTempDirs(): Promise<void> {
+    if (!this.mediaTmpRoot) return
+    try {
+      const entries = await fs.promises.readdir(this.mediaTmpRoot, {
+        withFileTypes: true,
+      })
+      let removed = 0
+      for (const entry of entries) {
+        // 仅清理本应用生成的 motrix-media-* 孤儿目录，绝不触碰符号链接或外部文件
+        if (
+          !entry.isDirectory() ||
+          entry.isSymbolicLink() ||
+          !entry.name.startsWith('motrix-media-')
+        ) {
+          continue
+        }
+        const target = path.join(this.mediaTmpRoot, entry.name)
+        try {
+          await fs.promises.rm(target, { recursive: true, force: true })
+          removed++
+        } catch (err) {
+          log.warn(
+            { err, target },
+            'startup: failed to remove orphan media temp directory'
+          )
+        }
+      }
+      if (removed > 0) {
+        log.info(
+          { count: removed, mediaTmpRoot: this.mediaTmpRoot },
+          'startup: cleaned orphan media temp directories'
+        )
+      }
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err ? err.code : undefined
+      if (code !== 'ENOENT') {
+        log.warn(
+          { err, mediaTmpRoot: this.mediaTmpRoot },
+          'startup: orphan media temp directory scan failed'
+        )
+      }
+    }
   }
 
   runExclusivePersistence<T>(operation: () => T | Promise<T>): Promise<T> {
@@ -445,7 +503,12 @@ export class SessionManager {
       // saveNow() does: a task deleted while this operation was queued must
       // not be resurrected from a stale snapshot.
       const task = this.taskManager.getById(taskId)
-      if (!task || task.status === TaskStatus.Removed) return
+      if (
+        !task ||
+        task.status === TaskStatus.Removed ||
+        mediaSelectionPhase(task)
+      )
+        return
       this.db.saveTaskWithInstances(
         await this.buildTaskPayload(task, Date.now())
       )
@@ -686,7 +749,10 @@ export class SessionManager {
 
     const payloads: TaskWithInstances[] = await Promise.all(
       tasks
-        .filter((task) => task.status !== TaskStatus.Removed)
+        .filter(
+          (task) =>
+            task.status !== TaskStatus.Removed && !mediaSelectionPhase(task)
+        )
         .map((task) => this.buildTaskPayload(task, now))
     )
 
@@ -697,71 +763,7 @@ export class SessionManager {
     task: DownloadTask,
     now: number
   ): Promise<TaskWithInstances> {
-    const taskRow: TaskRow = {
-      motrixId: task.id,
-      name: task.name,
-      kind: task.kind,
-      taskType: task.type,
-      category: task.category,
-      priority: task.priority,
-      tags: null,
-      createdAt: task.createdAt,
-      updatedAt: task.updatedAt,
-      saveDir: task.saveDir,
-      finalPath: task.finalPath,
-      finalName: task.finalName,
-      torrentMetaPath: task.torrentMetaPath,
-      infoHash: await deriveInfoHash(task),
-      totalBytes: task.totalBytes,
-      downloadedBytes: task.downloadedBytes,
-      sizeWhenDone: task.sizeWhenDone,
-      fileCount: task.fileCount,
-      isPrivate: task.bt?.isPrivate ?? false,
-      // .torrent-native announceList from polling
-      // (translateBtExtension reads tellStatus.bittorrent.announceList).
-      // We deliberately do NOT persist `bt-tracker` option content
-      // (effective trackers, ~200 rows of global trackers) — that's
-      // runtime state, reconstructible from settings.
-      trackers: task.bt?.announceList ?? [],
-      pieceLength: task.pieceLength,
-      aggStatus: task.status,
-      finishedAt: task.finishedAt,
-      errorMessage: task.errorMessage,
-      errorCode: task.errorCode,
-      errorDetailKey: task.errorDetailKey,
-      errorDetailParams: task.errorDetailParams,
-      diagnosisRevision: task.diagnosisRevision,
-      uploadedBytesBaseline: task.uploadedBytesBaseline,
-      source: task.source,
-      sourceMeta: task.sourceMeta,
-    }
-
-    const instances: TaskInstanceRow[] =
-      task.instances.length > 0
-        ? // Keep the instance's own updatedAt; do NOT re-stamp it to the
-          // save time. The field has no consumer (write-only) and the
-          // gratuitous per-save now-stamp made every persisted instance
-          // look changed, defeating the unchanged-row skip in
-          // saveTasksBatch.
-          task.instances.map((inst) => ({ ...inst, motrixId: task.id }))
-        : [synthesizePrimaryInstance(task, now)]
-
-    if (!hasLegacyImport(task)) {
-      for (const instance of instances) {
-        if (instance.gid !== task.engineTaskId) continue
-        if (task.kind === TaskKind.Bt && task.bt?.webSeeds !== undefined)
-          instance.payload = { ...instance.payload, webSeeds: task.bt.webSeeds }
-        else if (
-          task.kind === TaskKind.Direct &&
-          (task.type === TaskType.Http || task.type === TaskType.Ftp) &&
-          task.uris.length > 0
-        ) {
-          instance.uris = task.uris
-          instance.uriHash = computeUriHash(task.uris)
-        }
-      }
-    }
-    return { task: taskRow, instances }
+    return taskPersistenceGraph(task, now, await deriveInfoHash(task))
   }
 
   getCompletedDirectEngineTaskIds(): ReadonlySet<string> {
@@ -1038,6 +1040,21 @@ export class SessionManager {
       )
     }
     const aria2GidSet = new Set(aria2Tasks.map((t) => t.gid))
+    // 预处理已完成并跟进到真实 BT 子任务的磁力元数据行，将父任务归属接力至子 GID 并清理旧元数据行 (#2552)
+    const followedMetadataGids = new Set<string>()
+    for (const aria2 of aria2Tasks) {
+      const nextGid = getFollowedBtGid(aria2)
+      if (!nextGid) continue
+      followedMetadataGids.add(aria2.gid)
+      aria2GidSet.delete(aria2.gid)
+      const direct = instanceByGid.get(aria2.gid)
+      if (direct && !instanceByGid.has(nextGid)) {
+        instanceByGid.set(nextGid, {
+          motrixId: direct.motrixId,
+          instance: { ...direct.instance, gid: nextGid },
+        })
+      }
+    }
 
     this.taskManager.clear()
     for (const pair of unconfirmed.values()) {
@@ -1069,6 +1086,15 @@ export class SessionManager {
       if (handoffGids.has(aria2.gid)) continue
       if (unconfirmed.has(aria2.gid)) continue
       if (migrationGids.has(aria2.gid)) continue
+      if (followedMetadataGids.has(aria2.gid)) {
+        evictions.push(
+          this.evictEngineRow(
+            aria2,
+            'restore: failed to evict followed magnet metadata row'
+          )
+        )
+        continue
+      }
       // Media segments are ephemeral children of a coordinator task. Older
       // versions left them in aria2's durable store, so hide AND evict them;
       // skipping adoption alone made the restarted downloads invisible.
@@ -1308,6 +1334,13 @@ export class SessionManager {
       if (pair.instances.some((i) => i.gid && aria2GidSet.has(i.gid))) continue
 
       const primary = pair.instances[0]
+      if (selectionInstancePhase(primary)) {
+        this.taskManager.set(
+          pair.task.motrixId,
+          taskRowToDownloadTask(pair.task, pair.instances)
+        )
+        continue
+      }
       if (hasLegacyImport(pair)) {
         // A migrated task can be recovered only by its durable token/GID service.
         // Preserve its identity and originals when the engine loses its bound row.
@@ -1703,10 +1736,39 @@ export class SessionManager {
     const now = Date.now()
     const taskPart = pair.task
     const primary = matchedInstance ?? pair.instances[0]
+    const saveDir = restoreTaskSaveDirectory(
+      taskPart,
+      pair.instances,
+      aria2.dir
+    )
     const derived = derivePathsFromRaw(aria2)
-    const diskPath = primary?.diskPath || derived.diskPath
-    const finalPath = taskPart.finalPath || derived.finalPath
-    const finalName = taskPart.finalName || derived.finalName
+    const persistedCandidate = taskRowToDownloadTask(taskPart, pair.instances)
+    const unresolvedDirectMagnet = needsDirectMagnetIdentityResolution({
+      ...persistedCandidate,
+      saveDir,
+    })
+    const resolvedDirectMagnetName = unresolvedDirectMagnet
+      ? extractResolvedBtNameFromRaw(aria2)
+      : null
+    const directMagnetPatch = resolvedDirectMagnetName
+      ? buildDirectMagnetIdentityPatch({ saveDir }, resolvedDirectMagnetName)
+      : null
+    const taskName = directMagnetPatch?.name ?? taskPart.name
+    const diskPath = directMagnetPatch
+      ? directMagnetPatch.diskPath
+      : unresolvedDirectMagnet
+        ? primary?.diskPath || ''
+        : primary?.diskPath || derived.diskPath
+    const finalPath = directMagnetPatch
+      ? directMagnetPatch.finalPath
+      : unresolvedDirectMagnet
+        ? taskPart.finalPath || saveDir
+        : taskPart.finalPath || derived.finalPath
+    const finalName = directMagnetPatch
+      ? directMagnetPatch.finalName
+      : unresolvedDirectMagnet
+        ? taskPart.finalName
+        : taskPart.finalName || derived.finalName
 
     const totalBytes = Number(aria2.totalLength) || taskPart.totalBytes
     const downloadedBytes =
@@ -1773,6 +1835,9 @@ export class SessionManager {
             ? { payload: { ...inst.payload, webSeeds: bt.webSeeds } }
             : {}),
           gid: aria2.gid,
+          ...(directMagnetPatch
+            ? { diskPath: directMagnetPatch.diskPath }
+            : {}),
           status,
           progress:
             totalBytes > 0
@@ -1790,7 +1855,7 @@ export class SessionManager {
     return {
       id: taskPart.motrixId,
       engineTaskId: aria2.gid,
-      name: taskPart.name,
+      name: taskName,
       kind: taskPart.kind,
       type: taskPart.taskType,
       ...terminalFields,
@@ -1809,7 +1874,7 @@ export class SessionManager {
         String(downloadedBytes),
         aria2.downloadSpeed
       ),
-      saveDir: restoreTaskSaveDirectory(taskPart, pair.instances, aria2.dir),
+      saveDir,
       createdAt: taskPart.createdAt,
       updatedAt: now,
       uris: hasLegacyImport(pair)
@@ -1828,7 +1893,7 @@ export class SessionManager {
       category: taskPart.category,
       dlLimit: 0,
       ulLimit: 0,
-      filename: taskPart.name,
+      filename: directMagnetPatch?.filename ?? taskPart.name,
       sizeWhenDone,
       bt,
       diskPath,
@@ -2534,4 +2599,77 @@ function synthesizePrimaryInstance(
     createdAt: task.createdAt,
     updatedAt: now,
   }
+}
+
+/** Serialize an already-normalized domain snapshot without filesystem IO. */
+export function taskPersistenceGraph(
+  task: DownloadTask,
+  now: number,
+  infoHash: string | null
+): TaskWithInstances {
+  const taskRow: TaskRow = {
+    motrixId: task.id,
+    name: task.name,
+    kind: task.kind,
+    taskType: task.type,
+    category: task.category,
+    priority: task.priority,
+    tags: null,
+    createdAt: task.createdAt,
+    updatedAt: task.updatedAt,
+    saveDir: task.saveDir,
+    finalPath: task.finalPath,
+    finalName: task.finalName,
+    torrentMetaPath: task.torrentMetaPath,
+    infoHash: infoHash,
+    totalBytes: task.totalBytes,
+    downloadedBytes: task.downloadedBytes,
+    sizeWhenDone: task.sizeWhenDone,
+    fileCount: task.fileCount,
+    isPrivate: task.bt?.isPrivate ?? false,
+    // .torrent-native announceList from polling
+    // (translateBtExtension reads tellStatus.bittorrent.announceList).
+    // We deliberately do NOT persist `bt-tracker` option content
+    // (effective trackers, ~200 rows of global trackers) — that's
+    // runtime state, reconstructible from settings.
+    trackers: task.bt?.announceList ?? [],
+    pieceLength: task.pieceLength,
+    aggStatus: task.status,
+    finishedAt: task.finishedAt,
+    errorMessage: task.errorMessage,
+    errorCode: task.errorCode,
+    errorDetailKey: task.errorDetailKey,
+    errorDetailParams: task.errorDetailParams,
+    diagnosisRevision: task.diagnosisRevision,
+    uploadedBytesBaseline: task.uploadedBytesBaseline,
+    source: task.source,
+    sourceMeta: task.sourceMeta,
+  }
+
+  const instances: TaskInstanceRow[] =
+    task.instances.length > 0
+      ? // Keep the instance's own updatedAt; do NOT re-stamp it to the
+        // save time. The field has no consumer (write-only) and the
+        // gratuitous per-save now-stamp made every persisted instance
+        // look changed, defeating the unchanged-row skip in
+        // saveTasksBatch.
+        task.instances.map((inst) => ({ ...inst, motrixId: task.id }))
+      : [synthesizePrimaryInstance(task, now)]
+
+  if (!hasLegacyImport(task)) {
+    for (const instance of instances) {
+      if (instance.gid !== task.engineTaskId) continue
+      if (task.kind === TaskKind.Bt && task.bt?.webSeeds !== undefined)
+        instance.payload = { ...instance.payload, webSeeds: task.bt.webSeeds }
+      else if (
+        task.kind === TaskKind.Direct &&
+        (task.type === TaskType.Http || task.type === TaskType.Ftp) &&
+        task.uris.length > 0
+      ) {
+        instance.uris = task.uris
+        instance.uriHash = computeUriHash(task.uris)
+      }
+    }
+  }
+  return { task: taskRow, instances }
 }

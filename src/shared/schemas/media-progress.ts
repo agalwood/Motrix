@@ -5,6 +5,7 @@ const fraction = z.number().finite().min(0).max(1)
 
 export const MediaProgressSchema = z.object({
   version: z.literal(1),
+  canPreview: z.boolean().optional(),
   phase: z.enum([
     'preparing',
     'downloading',

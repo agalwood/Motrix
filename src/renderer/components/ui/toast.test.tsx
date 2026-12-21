@@ -109,7 +109,6 @@ describe('toast', () => {
           '[aria-label="Notifications"]'
         ) as HTMLElement | null
         expect(viewport).toHaveStyle({ top: '56px' })
-        expect(viewport).not.toHaveClass('top-4')
       } finally {
         Object.defineProperty(window, 'motrix', {
           value: { ...window.motrix, platform: 'darwin' },

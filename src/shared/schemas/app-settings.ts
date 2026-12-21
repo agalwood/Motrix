@@ -1,5 +1,4 @@
 import { RunMode } from '@shared/constants'
-import type { MotrixAppSettings } from '@shared/types/settings'
 import { z } from 'zod'
 import {
   byteUnitSystemSchema,
@@ -17,6 +16,13 @@ import { DEFAULT_TRAY_ICON_COLOR, trayIconColorSchema } from './tray-icon-color'
 import { windowMinimumDimensionSchema } from './window-bounds'
 
 export const appUpdateChannelSchema = z.enum(['stable', 'beta'])
+export type AppUpdateChannel = z.infer<typeof appUpdateChannelSchema>
+export const DOWNLOADS_TABS = ['all', 'active', 'completed', 'error'] as const
+export const downloadsOpeningViewSchema = z.enum([
+  'remember',
+  ...DOWNLOADS_TABS,
+])
+export type DownloadsOpeningView = z.infer<typeof downloadsOpeningViewSchema>
 export const fileDeletionModeSchema = z.enum(['trash', 'permanent'])
 export type FileDeletionMode = z.infer<typeof fileDeletionModeSchema>
 export const notificationBadgeStyleSchema = z.enum(['count', 'dot', 'hidden'])
@@ -48,6 +54,7 @@ export const appSettingsSchema = z.object({
   // absolute platform download directory on first load. The renderer never
   // observes '' because settings are loaded before the UI mounts.
   defaultSaveDir: z.string().catch(''),
+  downloadsOpeningView: downloadsOpeningViewSchema.catch('remember'),
   fileDeletionMode: fileDeletionModeSchema.catch('trash'),
   directoryPreferences: DirectoryPreferencesSchema.catch({
     favorites: [],
@@ -80,6 +87,8 @@ export const appSettingsSchema = z.object({
   checkForUpdatesOnLaunch: z.boolean().catch(true),
   updateChannel: appUpdateChannelSchema.catch('stable'),
 })
+
+export type MotrixAppSettings = z.infer<typeof appSettingsSchema>
 
 export const DEFAULT_APP_SETTINGS: MotrixAppSettings = appSettingsSchema.parse(
   {}

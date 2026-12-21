@@ -115,7 +115,7 @@ function StateNotice({
         onClick={onRetry}
       >
         <RefreshIcon aria-hidden="true" />
-        {t('panel.downloads.inspector.activity.retry')}
+        {t('common.retry')}
       </Button>
     </div>
   )

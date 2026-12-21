@@ -1,7 +1,7 @@
 import { RemoveTasksDialogHost } from '@renderer/routes/downloads/inspector/remove-tasks-dialog-host'
 import { useRemoveTasksStore } from '@renderer/routes/downloads/inspector/remove-tasks-store'
 import type { DownloadTask } from '@shared/types/task'
-import { TaskStatus, TaskType } from '@shared/types/task'
+import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
 import {
   fireEvent,
@@ -147,6 +147,34 @@ describe('TaskInspectorActionBar', () => {
     expect(button.textContent).toContain('Pause')
     fireEvent.click(button)
     await waitFor(() => expect(transport.invoke).toHaveBeenCalledTimes(2))
+  })
+
+  it('asks the desktop for a live preview by task ID only', async () => {
+    const task = makeTask({
+      kind: TaskKind.Hls,
+      engineTaskId: '',
+      mediaProgress: {
+        version: 1,
+        phase: 'downloading',
+        canPreview: true,
+        download: {
+          progress: 0.5,
+          completedParts: 1,
+          totalParts: 2,
+          totalBytes: null,
+        },
+        muxProgress: null,
+        outputBytes: null,
+      },
+    })
+    render(<TaskInspectorActionBar selected={[task]} onClose={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'Preview' })
+    fireEvent.click(button)
+    expect(transport.invoke).toHaveBeenCalledWith(Commands.OpenTaskFile, {
+      taskId: task.id,
+      preview: true,
+    })
+    await waitFor(() => expect(button).toHaveProperty('disabled', false))
   })
 
   it('opens a completed file from the inspector and allows retry after failure', async () => {

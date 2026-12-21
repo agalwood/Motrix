@@ -46,20 +46,17 @@ export function useAdaptiveWindowHeight({
     let ro: ResizeObserver | null = null
 
     const measure = () => {
-      const el =
-        contentEl ??
-        (document.querySelector(contentSelector) as HTMLElement | null)
-      if (!el) return
+      const el = document.querySelector<HTMLElement>(contentSelector)
       if (el !== contentEl) {
+        ro?.disconnect()
+        ro?.observe(document.body)
         contentEl = el
-        ro?.observe(el)
+        if (el) ro?.observe(el)
       }
-      const contentH = el.scrollHeight
-      const desired = chromeHeight + contentH
-      const clamped = Math.min(
-        maxHeight,
-        Math.max(minHeight, Math.ceil(desired))
-      )
+      if (!el) return
+      const desired = chromeHeight + el.scrollHeight
+      const limit = Math.min(maxHeight, window.screen.availHeight || maxHeight)
+      const clamped = Math.min(limit, Math.max(minHeight, Math.ceil(desired)))
       if (Math.abs(clamped - last) < 2) return
       last = clamped
       void transport.invoke(Commands.ResizeWindow, {

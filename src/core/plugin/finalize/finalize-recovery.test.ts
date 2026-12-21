@@ -109,7 +109,11 @@ describe('rename-only finalize recovery', () => {
     ctimeNs: '200',
     birthtimeNs: '50',
   }
-  const installed: RenameFileArtifactIdentity = { ...original, ctimeNs: '300' }
+  const installed: RenameFileArtifactIdentity = {
+    ...original,
+    ctimeNs: '300',
+    birthtimeNs: '40',
+  }
   const restored: RenameFileArtifactIdentity = { ...original, ctimeNs: '400' }
 
   function pendingRecord(
@@ -207,12 +211,17 @@ describe('rename-only finalize recovery', () => {
     expect(state.artifacts.get(pending.plan.sourcePath)).toEqual(restored)
   })
 
-  it.each(['target_installed', 'db_committed'] as const)(
-    'preserves a %s target changed after its persisted stamp',
-    async (phase) => {
+  it.each([
+    ['target_installed', 'ctimeNs'],
+    ['target_installed', 'birthtimeNs'],
+    ['db_committed', 'ctimeNs'],
+    ['db_committed', 'birthtimeNs'],
+  ] as const)(
+    'preserves a %s target whose %s changed after its persisted stamp',
+    async (phase, field) => {
       const pending = pendingRecord(phase)
       // An in-place edit can retain size, inode and mtime; ctime still matters.
-      const changed = { ...installed, ctimeNs: '999' }
+      const changed = { ...installed, [field]: '999' }
       const state = fixture(
         { [pending.plan.targetPath]: changed },
         { rollForwardTargetInstalled: false }

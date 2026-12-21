@@ -60,6 +60,7 @@ function createMockRpcClient() {
         }) => Promise<string>
       >(),
     tellStatus: vi.fn(),
+    getTaskStatus: vi.fn().mockResolvedValue(null),
     getFiles: vi.fn(),
     removeTask: vi.fn<(gid: string) => Promise<string>>(),
     forceRemoveTask: vi.fn<(gid: string) => Promise<string>>(),
@@ -1886,6 +1887,36 @@ describe('MagnetTracker', () => {
   })
 
   // ── 6. onError for known gid ─────────────────────────────────
+
+  it('preserves the engine failure before cleaning up a magnet', async () => {
+    const tracker = createMagnetTracker(
+      rpc as never,
+      eventBus as never,
+      settings as never,
+      db,
+      taskManager,
+      torrentParser
+    )
+    const taskId = await tracker.submit(
+      'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee',
+      await makeTempDir()
+    )
+    const gid = lastMetadataGid()
+    rpc.getTaskStatus.mockResolvedValueOnce({
+      status: TaskStatus.Error,
+      errorCode: DownloadErrorCode.BtPortBindFailed,
+      errorMessage: 'Errors occurred while binding port.',
+    })
+    await rpc.onDownloadError.mock.calls[0][0](gid)
+    expect(rpc.getTaskStatus).toHaveBeenCalledWith(gid)
+    expect(db.getTask(taskId)?.task.errorCode).toBe(
+      DownloadErrorCode.BtPortBindFailed
+    )
+    expect(taskManager.getById(taskId)?.errorCode).toBe(
+      DownloadErrorCode.BtPortBindFailed
+    )
+    expect(rpc.forceRemoveTask).toHaveBeenCalledWith(gid)
+  })
 
   it('cleans up without emitting MagnetFileSelection when onError fires for known gid', async () => {
     const dir = await makeTempDir()

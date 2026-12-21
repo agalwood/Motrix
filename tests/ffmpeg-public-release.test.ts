@@ -2,6 +2,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { verifyMacFfmpegTrust } from '@core/ffmpeg/ffmpeg-macos-trust'
 import {
   assertManagedFfmpegTrusted,
   getFfmpegInstallStatus,
@@ -20,7 +21,6 @@ import {
 } from '@shared/schemas/ffmpeg-release'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runCommand } from '../src/main/cli/command-runner'
-import { verifyMacFfmpegTrust } from '../src/main/plugin/ffmpeg-macos-trust'
 import { makeElectronFfmpegProbe } from '../src/main/plugin/ffmpeg-probe-electron'
 import {
   installServerFfmpeg,

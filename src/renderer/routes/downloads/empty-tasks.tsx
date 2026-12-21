@@ -113,7 +113,7 @@ export function EmptyTasks({
         </EmptyHeader>
         <EmptyContent>
           <Button size="sm" variant="ghost" onClick={onClearSearch}>
-            {t('panel.downloads.empty.clearSearch')}
+            {t('common.clearSearch')}
           </Button>
         </EmptyContent>
       </Empty>

@@ -26,6 +26,7 @@ export interface Aria2ConfigBuilderOptions {
 }
 
 export class Aria2ConfigBuilder {
+  readonly startupTimingPath: string
   private readonly userConfPath: string
   private readonly defaultDbPath: string
   private readonly saveSessionPath: string
@@ -43,6 +44,7 @@ export class Aria2ConfigBuilder {
     private userConfigDir: string,
     options: Aria2ConfigBuilderOptions = {}
   ) {
+    this.startupTimingPath = path.join(userConfigDir, 'aria2-startup-ms')
     this.userConfPath = path.join(userConfigDir, 'aria2.conf')
     this.runtimeConfPath = this.userConfPath
     this.persistenceDirectory = options.persistenceDirectory
@@ -318,7 +320,8 @@ export class Aria2ConfigBuilder {
       '--pause=false',
       '--pause-metadata=false',
       '--bt-seed-unverified=false',
-      '--http-accept-gzip=true',
+      // 禁用传输层 gzip 压缩，确保大文件可获取真实 Content-Length 并支持分片与断点续传 (#2540)
+      '--http-accept-gzip=false',
       '--no-want-digest-header=false',
       // Remove unselected files when BT download completes. Without
       // this, piece-boundary writes leak partial / sparse placeholders

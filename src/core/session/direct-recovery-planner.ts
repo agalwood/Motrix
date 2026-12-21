@@ -4,11 +4,7 @@ import type { EngineAdapter } from '@core/engine/engine-adapter'
 import { INCOMPLETE_SUFFIX } from '@shared/constants/incomplete'
 
 export type DirectRecoveryKind =
-  | 'finalization-candidate'
-  | 'fresh'
-  | 'checkpoint'
-  | 'blocked'
-  | 'invalid'
+  'finalization-candidate' | 'fresh' | 'checkpoint' | 'blocked' | 'invalid'
 
 export type DirectRecoveryReason =
   | 'final-file-present'

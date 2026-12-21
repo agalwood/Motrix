@@ -1,33 +1,42 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import type { BridgeEventBus } from '@core/bridge/bridge-event-bus'
 import { IdempotencyCache } from '@core/bridge/idempotency-cache'
 import type { MdxpSessionContext } from '@core/bridge/mdxp-session-context'
+import {
+  isStoreExcludedSubmission,
+  isStoreExtension,
+} from '@core/bridge/store-media-policy'
 import type { SegmentAria2 } from '@core/download/segment-downloader'
-import { SegmentDownloader } from '@core/download/segment-downloader'
-import { FfmpegService } from '@core/ffmpeg/ffmpeg-service'
 import { newTaskId } from '@core/lib/ids'
 import { fetchManifest } from '@core/media/manifest-fetcher'
-import { assembleSegments } from '@core/media/segment-assembler'
-import { SegmentDecryptor } from '@core/media/segment-decryptor'
-import { MediaTaskCoordinator } from '@core/task/media-task-coordinator'
+import { createPageTransfers } from '@core/media/page-transfers'
+import type {
+  DirectResolution,
+  MediaResolver,
+} from '@core/media/ytdlp/media-resolver'
+import { parseQualityHint } from '@core/media/ytdlp/quality-hint'
+import type { MediaTaskCoordinator } from '@core/task/media-task-coordinator'
+import { admitHttpSource } from '@core/task/source-admission'
 import type { TaskManager } from '@core/task/task-manager'
 import {
   type DownloadSubmitParams,
   ErrorCodes,
   makeMdxpError,
 } from '@motrix/mdxp'
+import { classifyMediaUrl, isYouTubeUrl } from '@shared/lib/media-url'
 import { clientKey } from '@shared/protocol/bridge'
 import { Events } from '@shared/protocol/events'
 import type { DownloadTask } from '@shared/types/task'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import type { BridgeErrorCode } from './errors'
 import { BridgeReceiverError } from './errors'
-import { stripHopByHopHeaders } from './header-replay'
+import { mediaRequestHeaders, stripHopByHopHeaders } from './header-replay'
 import { DirectPipeline } from './pipelines/direct-pipeline'
 import { HlsDashPipeline } from './pipelines/hls-dash-pipeline'
 import { MagnetPipeline } from './pipelines/magnet-pipeline'
-import { ensureMediaExtension } from './pipelines/media-final-name'
+import {
+  ensureMediaExtension,
+  ensureMp3Extension,
+} from './pipelines/media-final-name'
 import { MuxPipeline } from './pipelines/mux-pipeline'
 import {
   dispatchTaskUpdates,
@@ -35,11 +44,56 @@ import {
 } from './progress-mapping'
 import { ProgressPublisher } from './progress-publisher'
 import {
+  type AdaptedDirect,
   type AdaptedMux,
   type AdapterDeps,
   SubmitDownloadAdapter,
   sanitizeFilename,
 } from './submit-download-adapter'
+
+/**
+ * Point an adapted direct submit at a resolved single-stream media URL.
+ *
+ * The submitted URL is a page or an expired CDN link; the resolver hands back
+ * the stream URL plus the headers the CDN checks (Referer, User-Agent).
+ * Resolved headers are written first so any header the extension already sent
+ * keeps priority. Returns the input unchanged when there is nothing to swap.
+ */
+function rewriteDirectAdapted(
+  adapted: Extract<
+    Awaited<ReturnType<SubmitDownloadAdapter['adapt']>>,
+    { kind: 'direct' }
+  >,
+  resolved: DirectResolution
+): typeof adapted {
+  const resolvedUrl = admitHttpSource(resolved.url)
+  if (resolvedUrl === adapted.primaryUrl && !resolved.headers) return adapted
+  const resolvedHeaders = resolved.headers
+    ? stripHopByHopHeaders(resolved.headers)
+    : {}
+  const desired = resolved.filename
+    ? sanitizeFilename(resolved.filename).trim()
+    : ''
+  const crossOrigin =
+    new URL(adapted.primaryUrl).origin !== new URL(resolvedUrl).origin
+  return {
+    ...adapted,
+    primaryUrl: resolvedUrl,
+    // The direct pipeline uses pageUrl as the fallback Referer. Keep only the
+    // origin when extraction handed the task to a different host.
+    ...(crossOrigin && URL.canParse(adapted.pageUrl)
+      ? { pageUrl: `${new URL(adapted.pageUrl).origin}/` }
+      : {}),
+    sanitizedHeaders: mediaRequestHeaders(
+      adapted.primaryUrl,
+      resolvedUrl,
+      adapted.sanitizedHeaders,
+      resolvedHeaders
+    ),
+    ...(crossOrigin ? { cookies: [] } : {}),
+    ...(desired ? { finalName: desired, discoverFilename: undefined } : {}),
+  }
+}
 
 /**
  * Serialize a list of Cookie objects (from @motrix/mdxp Resource.cookies) into
@@ -53,6 +107,7 @@ export function serializeCookieHeader(
 }
 
 export interface BridgeReceiverDeps {
+  sharedMedia?: import('@core/media/page-transfers').PageTransfers
   mediaMetaStore: ConstructorParameters<
     typeof MediaTaskCoordinator
   >[0]['mediaMetaStore']
@@ -139,20 +194,11 @@ export interface BridgeReceiverDeps {
    * YouTube watch page or bilibili page, this is called before kind-routing.
    * If it returns a mux pair the direct submit is transparently re-routed to
    * the MuxPipeline. Absent or returning null → direct download proceeds.
-   * All error handling lives in the bootstrap factory (returns null on failure).
+   * An unavailable result rejects the submission before creating a task.
    * An optional cookieHeader (2nd arg) is forwarded when the submit carries
    * cookies (bilibili HD path). Omitted for YouTube and desktop submits.
    */
-  resolveToMux?: (
-    url: string,
-    cookieHeader?: string
-  ) => Promise<{
-    videoUrl: string
-    audioUrl: string
-    container: 'mp4' | 'mkv'
-    headers?: Record<string, string>
-    title?: string
-  } | null>
+  resolveMedia?: MediaResolver
   /**
    * Optional startup gate awaited before any submit reaches a pipeline.
    * The bootstrap resolves it once engine start + SessionManager.restore()
@@ -232,35 +278,26 @@ export class BridgeReceiver {
         emit(event: string, payload: unknown): void
       }
       const tmpRoot = deps.tmpRoot
-      const coordinator = new MediaTaskCoordinator({
-        mediaMetaStore: deps.mediaMetaStore,
-        taskManager: deps.taskManager,
-        activityRecorder: deps.activityRecorder,
-        eventBus: eventBusWithEmit,
-        publishTaskUpdate: deps.publishTaskUpdate,
-        publishTaskUpdateNow: deps.publishTaskUpdateNow,
-        resolveFfmpegBinaryPath,
-        pickName: deps.pickName,
-        persist: deps.persistTask,
-        persistTaskWithOccurrence: deps.persistTaskWithOccurrence,
-        occurrenceDispatcher: deps.occurrenceDispatcher,
-        parentTaskCreated: deps.parentTaskCreated,
-        recordTransition: deps.recordTransition,
-        runTaskMutation: deps.runTaskMutation,
-        makeDownloader: (tmpDir: string) =>
-          new SegmentDownloader({ aria2: deps.segmentAria2, tmpDir }),
-        decryptor: new SegmentDecryptor(),
-        assemble: assembleSegments,
-        makeFfmpeg: () => new FfmpegService(),
-        mkdtemp: async () => {
-          // mkdtemp requires its PARENT to exist. tmpRoot (app temp/motrix-media)
-          // is not created anywhere else, so ensure it first — otherwise the
-          // first mux/hls/dash task fails with ENOENT on mkdtemp.
-          await fs.promises.mkdir(tmpRoot, { recursive: true })
-          const base = path.join(tmpRoot, 'motrix-media-')
-          return fs.promises.mkdtemp(base)
-        },
-      })
+      const coordinator =
+        deps.sharedMedia?.coordinator ??
+        createPageTransfers({
+          mediaMetaStore: deps.mediaMetaStore,
+          taskManager: deps.taskManager,
+          activityRecorder: deps.activityRecorder,
+          eventBus: eventBusWithEmit,
+          publishTaskUpdate: deps.publishTaskUpdate,
+          publishTaskUpdateNow: deps.publishTaskUpdateNow,
+          resolveFfmpegBinaryPath,
+          pickName: deps.pickName,
+          persist: deps.persistTask,
+          persistTaskWithOccurrence: deps.persistTaskWithOccurrence,
+          occurrenceDispatcher: deps.occurrenceDispatcher,
+          parentTaskCreated: deps.parentTaskCreated,
+          recordTransition: deps.recordTransition,
+          runTaskMutation: deps.runTaskMutation,
+          segmentAria2: deps.segmentAria2,
+          tmpRoot,
+        }).coordinator
       this.coordinator = coordinator
       const resolvedFetchManifest = deps.fetchManifest ?? fetchManifest
       this.hlsDash = new HlsDashPipeline({
@@ -282,6 +319,11 @@ export class BridgeReceiver {
    */
   get muxPipeline(): MuxPipeline | undefined {
     return this.mux
+  }
+
+  async isMuxAvailable(): Promise<boolean> {
+    if (!this.mux) return false
+    return this.mux.isAvailable()
   }
 
   /**
@@ -309,6 +351,12 @@ export class BridgeReceiver {
       )
     }
     const identity = ctx.identity
+    if (isStoreExtension(identity) && isStoreExcludedSubmission(params)) {
+      throw makeMdxpError(
+        ErrorCodes.CapabilityNotSupported,
+        'Store extension does not support YouTube media'
+      )
+    }
     const sessionKey = ctx.sessionKey ?? clientKey(identity)
     const key = params.idempotencyKey
     if (!key) return this.dispatchSubmit(params, identity, sessionKey)
@@ -359,23 +407,78 @@ export class BridgeReceiver {
     params: DownloadSubmitParams
   ): Promise<{ taskId: string }> {
     // Submit-path pre-resolve: if the adapted result is a direct download and
-    // a resolveToMux factory is wired (bootstrap only), call it. On a non-null
+    // a resolveMedia factory is wired (bootstrap only), call it. On a non-null
     // mux pair the direct submit is transparently re-routed to MuxPipeline.
-    // resolveToMux owns its own error handling (catches → null), so we never
-    // wrap this in try/catch here — a null means "proceed as direct".
+    // A declined URL proceeds as direct; an identified media page cannot.
     //
     // Cookie handoff (bilibili HD): when the extension submits a direct download
     // with cookies (e.g. SESSDATA for bilibili), serialize them into a Cookie
-    // header string and pass it as the 2nd arg to resolveToMux. The resolver
+    // header string and pass it as the 2nd arg to resolveMedia. The resolver
     // attaches the header ONLY to api.bilibili.com calls — never to CDN URLs.
-    if (adapted.kind === 'direct' && this.deps.resolveToMux) {
+    //
+    // Quality selection: the grab overlay's picked format rides the existing
+    // meta.qualityLabel field ('1080p', 'mp3'). A recognized hint means the
+    // client chose from THIS url's own format list, so an unresolvable URL
+    // must abort with a retriable capability error — falling through would
+    // download the page document instead of the media.
+    const qualityHint =
+      adapted.kind === 'direct'
+        ? parseQualityHint(params.meta.qualityLabel)
+        : undefined
+    // Older grabbers used auto for page selections as well as captured resources.
+    const pageIntent =
+      adapted.kind === 'direct' &&
+      (params.meta.qualityLabel === 'page-auto' ||
+        (params.meta.qualityLabel === 'auto' &&
+          isYouTubeUrl(adapted.primaryUrl) &&
+          adapted.primaryUrl === params.source.pageUrl &&
+          classifyMediaUrl(adapted.primaryUrl) === 'video-page'))
+    if ((qualityHint || pageIntent) && !this.deps.resolveMedia) {
+      throw new BridgeReceiverError(
+        'unsupported-kind',
+        'quality selection requires the media resolver'
+      )
+    }
+    if (adapted.kind === 'direct' && this.deps.resolveMedia) {
       const rawCookies =
         params.selection.kind === 'direct'
           ? params.selection.primary.cookies
           : []
       const serialized = serializeCookieHeader(rawCookies)
       const cookieHeader = serialized || undefined
-      const m = await this.deps.resolveToMux(adapted.primaryUrl, cookieHeader)
+      const resolved = await this.deps.resolveMedia(
+        adapted.primaryUrl,
+        cookieHeader,
+        qualityHint
+          ? { qualityHint }
+          : pageIntent
+            ? { pageIntent: true }
+            : undefined
+      )
+      if (resolved?.kind === 'unavailable') {
+        // Extensions recognize this rejection as occurring before task creation.
+        throw makeMdxpError(
+          ErrorCodes.CapabilityNotSupported,
+          resolved.message,
+          {
+            retryable: true,
+          }
+        )
+      }
+      if (!resolved && (qualityHint || pageIntent)) {
+        throw new BridgeReceiverError(
+          'unsupported-kind',
+          'requested quality is unavailable for this url'
+        )
+      }
+      if (qualityHint?.audioOnly && resolved?.kind === 'direct') {
+        return this.dispatchAudioExtract(adapted, resolved)
+      }
+      const rewritten =
+        resolved?.kind === 'direct'
+          ? rewriteDirectAdapted(adapted, resolved)
+          : adapted
+      const m = resolved?.kind === 'mux' ? resolved : null
       if (m) {
         if (!this.mux) {
           throw new BridgeReceiverError(
@@ -393,23 +496,33 @@ export class BridgeReceiver {
               ensureMediaExtension(titleBase, m.container)
             )
           : adapted.finalName
+        const durationSec = m.durationSec ?? adapted.sourceMeta.durationSec
         const muxAdapted: AdaptedMux = {
           kind: 'mux',
           taskId: adapted.taskId,
           saveDir: adapted.saveDir,
           finalName,
-          videoUrl: m.videoUrl,
-          audioUrl: m.audioUrl,
+          videoUrl: admitHttpSource(m.videoUrl),
+          audioUrl: admitHttpSource(m.audioUrl),
           sanitizedHeaders: m.headers
             ? stripHopByHopHeaders(m.headers)
-            : adapted.sanitizedHeaders,
+            : mediaRequestHeaders(
+                adapted.primaryUrl,
+                m.audioUrl,
+                mediaRequestHeaders(
+                  adapted.primaryUrl,
+                  m.videoUrl,
+                  adapted.sanitizedHeaders
+                )
+              ),
           container: m.container,
           sourceMeta: adapted.sourceMeta,
-          ...(adapted.sourceMeta.durationSec != null
-            ? { durationSec: adapted.sourceMeta.durationSec }
-            : {}),
+          ...(durationSec != null ? { durationSec } : {}),
         }
         return this.mux.dispatch(muxAdapted)
+      }
+      if (rewritten !== adapted) {
+        return this.direct.dispatch(rewritten)
       }
     }
 
@@ -435,6 +548,45 @@ export class BridgeReceiver {
       return this.mux.dispatch(adapted)
     }
     return this.direct.dispatch(adapted)
+  }
+
+  /**
+   * Route an `mp3` quality selection: the resolver handed back a single
+   * best-audio stream, which downloads through the media coordinator like
+   * any other single-segment job and is re-encoded to `.mp3` in the mux
+   * phase. The output name prefers the resolver's title (the page URL /
+   * suggested filename rarely names audio) and is deduplicated on disk
+   * before dispatch, exactly like the mux path.
+   */
+  private async dispatchAudioExtract(
+    adapted: AdaptedDirect,
+    resolved: DirectResolution
+  ): Promise<{ taskId: string }> {
+    if (!this.mux) {
+      throw new BridgeReceiverError(
+        'unsupported-kind',
+        'ffmpeg unavailable — mp3 extraction not active'
+      )
+    }
+    const titleBase = resolved.title
+      ? sanitizeFilename(resolved.title).trim()
+      : ''
+    const finalName = await this.deps.pickName(
+      adapted.saveDir,
+      ensureMp3Extension(titleBase || adapted.finalName)
+    )
+    const durationSec = resolved.durationSec ?? adapted.sourceMeta.durationSec
+    return this.mux.dispatchExtract({
+      taskId: adapted.taskId,
+      saveDir: adapted.saveDir,
+      finalName,
+      audioUrl: admitHttpSource(resolved.url),
+      sanitizedHeaders: resolved.headers
+        ? stripHopByHopHeaders(resolved.headers)
+        : adapted.sanitizedHeaders,
+      sourceMeta: adapted.sourceMeta,
+      ...(durationSec != null ? { durationSec } : {}),
+    })
   }
 
   private readonly sink: TaskNotificationSink = {
@@ -483,7 +635,7 @@ export class BridgeReceiver {
    */
   async stopAndDrain(): Promise<void> {
     this.stop()
-    await this.coordinator?.stopAndDrain()
+    if (!this.deps.sharedMedia) await this.coordinator?.stopAndDrain()
   }
 
   /** Extension-initiated cancel. `taskId` is the MDXP public id

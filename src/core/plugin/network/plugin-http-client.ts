@@ -1,15 +1,9 @@
-import type { Socket } from 'node:net'
 import { decideAria2ProxyRoute } from '@core/proxy/aria2-proxy-routing'
+import { ProxyDispatchers } from '@core/proxy/proxy-dispatchers'
 import { proxyToUrl } from '@core/proxy/serializers'
 import type { PluginNetworkFailure } from '@shared/schemas/plugin-network'
 import type { ProxySettings } from '@shared/types/settings'
-import {
-  Agent,
-  buildConnector,
-  ProxyAgent,
-  Socks5ProxyAgent,
-  fetch as undiciFetch,
-} from 'undici'
+import { fetch as undiciFetch } from 'undici'
 import { networkFailure, PluginNetworkError } from './plugin-network-error'
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308])
@@ -52,10 +46,7 @@ export class PluginHttpClient {
     timer.unref?.()
     // A request owns its dispatchers. Settings changes affect the next
     // request, never an active stream or the engine/Tracker network policy.
-    const socksSockets = new Set<Socket>()
-    let disposed = false
-    const direct = new Agent()
-    let proxy: ProxyAgent | Socks5ProxyAgent | undefined
+    const dispatchers = new ProxyDispatchers()
     let cleanupPromise: Promise<void> | undefined
     let release!: () => void
     const finished = new Promise<void>((resolve) => {
@@ -67,12 +58,7 @@ export class PluginHttpClient {
         clearTimeout(timer)
         init?.signal?.removeEventListener('abort', abort)
         controller.signal.removeEventListener('abort', onAbort)
-        disposed = true
-        for (const socket of socksSockets)
-          socket.destroy(
-            new DOMException('Plugin request closed', 'AbortError')
-          )
-        await Promise.allSettled([direct.destroy(), proxy?.destroy()])
+        await dispatchers.destroy()
         this.active.delete(controller)
         release()
       })()
@@ -94,7 +80,8 @@ export class PluginHttpClient {
     controller.signal.addEventListener('abort', onAbort, { once: true })
     try {
       controller.signal.throwIfAborted()
-      if (proxied) context.proxyEndpoint = new URL(proxyToUrl(settings)).host
+      const endpoint = proxied ? new URL(proxyToUrl(settings)) : null
+      if (endpoint) context.proxyEndpoint = endpoint.host
       const headers = new Headers(init?.headers)
       headers.delete('proxy-authorization')
       for (let redirects = 0; ; redirects++) {
@@ -107,60 +94,22 @@ export class PluginHttpClient {
         ) {
           throw new TypeError('Invalid plugin request URL')
         }
-        const route = proxied
+        const route = endpoint
           ? decideAria2ProxyRoute(url, settings.bypass.join(','))
           : 'direct'
         if (route === 'unsupported')
           throw new TypeError('Unsupported plugin proxy route')
         context.route = route
-        if (route === 'proxy' && !proxy) {
-          const endpoint = new URL(proxyToUrl(settings))
-          if (settings.protocol === 'socks5') {
-            const baseConnect = buildConnector({})
-            const connect: typeof baseConnect = (options, callback) => {
-              const hostname = options.hostname.replace(/^\[|\]$/g, '')
-              baseConnect(
-                { ...options, hostname, host: hostname },
-                (error, socket) => {
-                  if (error || !socket) {
-                    callback(error ?? new Error('Missing proxy socket'), null)
-                    return
-                  }
-                  if (disposed) {
-                    socket.destroy()
-                    callback(
-                      new DOMException('Plugin request closed', 'AbortError'),
-                      null
-                    )
-                    return
-                  }
-                  // Undici does not own this socket until SOCKS negotiation
-                  // finishes. Retain it so abort also closes a stalled greeting.
-                  socksSockets.add(socket)
-                  socket.once('close', () => socksSockets.delete(socket))
-                  callback(null, socket)
-                }
-              )
-            }
-            proxy = new Socks5ProxyAgent(endpoint, { connect })
-          } else proxy = new ProxyAgent(endpoint.toString())
-        }
-        // The current Undici SOCKS connector treats bracketed IPv6 targets
-        // as DNS names. Fail closed instead of silently changing the route.
-        if (
-          route === 'proxy' &&
-          settings.protocol === 'socks5' &&
-          url.hostname.startsWith('[')
-        ) {
-          throw new TypeError('Unsupported IPv6 SOCKS target')
-        }
         const response = await undiciFetch(url, {
           method: 'GET',
           headers: Object.fromEntries(headers),
           signal: controller.signal,
           redirect: 'manual',
           credentials: 'omit',
-          dispatcher: route === 'proxy' ? proxy : direct,
+          dispatcher:
+            route === 'proxy' && endpoint
+              ? dispatchers.forProxy(endpoint, url)
+              : dispatchers.direct,
         })
         if (REDIRECTS.has(response.status) && init?.redirect !== 'manual') {
           await response.body?.cancel()

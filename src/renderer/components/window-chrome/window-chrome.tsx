@@ -127,8 +127,8 @@ function DesktopWindowControls({
           'hover:bg-destructive hover:text-white hover:[&>svg]:opacity-100 dark:hover:bg-destructive/80'
         )}
         onClick={close}
-        aria-label={t('chrome.close')}
-        title={t('chrome.close')}
+        aria-label={t('common.close')}
+        title={t('common.close')}
       >
         <WindowChromeCaptionIcon name="close" />
       </button>

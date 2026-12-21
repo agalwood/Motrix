@@ -32,6 +32,7 @@ import type {
   EngineRuntimeControl,
   EngineTrust,
 } from './engine-runtime'
+import { EngineProbeError } from './engine-runtime'
 import type { EngineStartupGuard } from './engine-startup-guard'
 import { checkPort, findAvailablePort } from './port-check'
 
@@ -560,7 +561,11 @@ export class EngineSupervisor {
             : phase === 'rpc'
               ? EngineFailureReason.RpcUnavailable
               : EngineFailureReason.Unknown
-      this.recordFailure(reason, this.lastError)
+      this.recordFailure(
+        reason,
+        this.lastError,
+        failure instanceof EngineProbeError ? failure.probeCode : undefined
+      )
       log.error(
         {
           err: this.lastError,
@@ -876,7 +881,8 @@ export class EngineSupervisor {
 
   private recordFailure(
     reason: EngineFailureReason,
-    technicalMessage: string | null
+    technicalMessage: string | null,
+    probeCode?: string
   ): void {
     this.lastError = technicalMessage
     const occurredAt = Date.now()
@@ -884,12 +890,11 @@ export class EngineSupervisor {
       reason,
       occurredAt,
       technicalMessage,
+      ...(probeCode && { probeCode }),
     }
     const payload: EngineFailurePayload = {
       incidentId: `engine:${occurredAt}:${this.failureSeq++}`,
-      reason,
-      occurredAt,
-      technicalMessage,
+      ...this.failure,
     }
     this.eventBus.emit(Events.EngineFailureOccurred, payload)
   }

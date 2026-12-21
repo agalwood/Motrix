@@ -13,14 +13,10 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReducedMotionSync } from './reduced-motion-sync'
 
-vi.mock('@renderer/lib/transport', () => ({
-  transport: {
-    invoke: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
-    onConnectionChange: vi.fn(),
-  },
-}))
+vi.mock('@renderer/lib/transport', async () => {
+  const { createTransportMock } = await import('@test-utils/renderer-mocks')
+  return { transport: createTransportMock().transport }
+})
 
 let onMotionChanged: EventListener
 let onConnectionChange: TransportConnectionListener

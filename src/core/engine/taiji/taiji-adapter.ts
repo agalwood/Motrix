@@ -27,6 +27,7 @@ import type { RpcDownloadParams, RpcTorrentParams } from '../aria2/task-options'
 import { encodeFileSelection } from '../aria2/task-options'
 import { translateRawFile } from '../aria2/translate'
 import type { AddTorrentParams, BtTrackerPolicy } from '../engine-adapter'
+import { assertSafeExtraEngineOption } from '../request-validation'
 import { taijiFilePadding, toTaijiSelection } from './taiji-file-selection'
 import { taijiDownloadOptions } from './taiji-request-options'
 import type { TaijiRpcClient } from './taiji-rpc-client'
@@ -497,6 +498,8 @@ export class TaijiAdapter extends Aria2Adapter {
     const options = { ...params.wireOptions }
     if (options['index-out'] !== undefined)
       throw new TypeError('Use the typed torrent output mapping')
+    for (const [key, value] of Object.entries(options))
+      assertSafeExtraEngineOption(key, value)
     const verified = params.verifiedManifest
       ? torrentManifestRecordSchema.parse(params.verifiedManifest)
       : undefined

@@ -410,10 +410,25 @@ describe('bootstrapBridgeForServer', () => {
       eventBus,
       getDefaultSaveDir: () => settings.getApp().defaultSaveDir,
     })
+    const pageUrl = 'https://www.bilibili.com/video/BV123456/'
+    const streamUrl = 'https://cdn.example/film.mp4'
+    const listMediaFormats = vi.fn(async () => ({
+      available: true as const,
+      entries: [
+        { kind: 'video' as const, key: '360p', label: '360p', height: 360 },
+      ],
+    }))
     const createTask = vi.spyOn(deps, 'createTask')
     const createExtensionReceiver = vi.fn(
       ({ bridgeBus }: { bridgeBus: BridgeEventBus }) =>
-        new BridgeReceiver({ ...deps, bridgeBus })
+        new BridgeReceiver({
+          ...deps,
+          bridgeBus,
+          resolveMedia: async (url, _cookie, opts) =>
+            url === pageUrl && opts?.pageIntent
+              ? { kind: 'direct', url: streamUrl }
+              : null,
+        })
     )
     runtime = await bootstrapBridgeForServer({
       userDataDir,
@@ -429,6 +444,7 @@ describe('bootstrapBridgeForServer', () => {
         MOTRIX_PUBLIC_URL: 'https://motrix.example',
       }),
       createExtensionReceiver,
+      listMediaFormats,
     })
     const extensionId = 'a'.repeat(32)
     const handshake = await startPair({
@@ -467,6 +483,21 @@ describe('bootstrapBridgeForServer', () => {
       )
       expect(createTask.mock.calls[0]?.[0]).toMatchObject({ saveDir: oldDir })
       expect(createTask.mock.calls[1]?.[0]).toMatchObject({ saveDir: newDir })
+      const formats = await connection.sendRequest(Methods.MediaFormats, {
+        url: pageUrl,
+      })
+      expect(formats).toMatchObject({
+        available: true,
+        entries: [{ key: '360p' }],
+      })
+      const page = makeDirectSubmit('public-page')
+      if (page.selection.kind !== 'direct')
+        throw Error('expected direct fixture')
+      page.source.pageUrl = pageUrl
+      page.selection.primary.url = pageUrl
+      page.meta.qualityLabel = 'page-auto'
+      await connection.sendRequest(Methods.DownloadSubmit, page)
+      expect(createTask.mock.calls[2]?.[0]).toMatchObject({ uris: [streamUrl] })
       expect(createExtensionReceiver).toHaveBeenCalledOnce()
     } finally {
       connection.dispose()

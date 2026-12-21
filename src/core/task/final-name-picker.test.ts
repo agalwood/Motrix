@@ -1,3 +1,6 @@
+import { mkdtemp, rm, symlink } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import { AppError } from '@shared/errors'
 import { describe, expect, it, vi } from 'vitest'
 import { FinalNamePickerImpl } from './final-name-picker'
@@ -9,6 +12,22 @@ function makeFs(existing: Set<string>) {
 }
 
 describe('FinalNamePicker.pick', () => {
+  it('treats dangling output entries as occupied without following them', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'motrix-picker-'))
+    try {
+      await symlink(
+        path.join(dir, 'absent'),
+        path.join(dir, 'payload'),
+        'junction'
+      )
+      expect(await new FinalNamePickerImpl().pick(dir, 'payload')).toBe(
+        'payload (1)'
+      )
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
   it('returns original name when no collision', async () => {
     const picker = new FinalNamePickerImpl(makeFs(new Set()))
     expect(await picker.pick('/d', 'foo.mp4')).toBe('foo.mp4')
@@ -24,6 +43,13 @@ describe('FinalNamePicker.pick', () => {
       makeFs(new Set(['/d/foo.mp4.motrix']))
     )
     expect(await picker.pick('/d', 'foo.mp4')).toBe('foo (1).mp4')
+  })
+
+  it('reserves an existing HTTP progress file even when the payload is absent', async () => {
+    const picker = new FinalNamePickerImpl(
+      makeFs(new Set(['/d/f.bin.motrix.aria2']))
+    )
+    expect(await picker.pick('/d', 'f.bin')).toBe('f (1).bin')
   })
 
   it('reserves names owned by tasks whose payload is still staged elsewhere', async () => {

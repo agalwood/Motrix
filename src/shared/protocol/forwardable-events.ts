@@ -3,6 +3,8 @@ import { Events } from './events'
 
 export const ForwardableEvents = [
   Events.TaskUpdated,
+  Events.MediaSelectionChanged,
+  Events.MediaToolsChanged,
   Events.TaskFilesUpdated,
   Events.BtStorageProgress,
   Events.TaskActivityUpdated,
@@ -42,11 +44,13 @@ export const ForwardableEvents = [
   Events.UpdateError,
   Events.GeoIPUpdateProgress,
   Events.GeoIPStatusChanged,
+  Events.YtdlpInstallStatusChanged,
   Events.FfmpegInstallStatusChanged,
   Events.LocaleChanged,
   Events.ReducedMotionChanged,
   Events.LiquidGlassChanged,
   Events.SidebarColorChanged,
+  Events.DownloadsOpeningViewChanged,
   Events.StatsBarVisibilityChanged,
   Events.SystemAccentColorChanged,
   Events.ByteUnitSystemChanged,

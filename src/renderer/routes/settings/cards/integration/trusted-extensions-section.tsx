@@ -215,9 +215,7 @@ export function TrustedExtensionsSection({ disabled }: { disabled: boolean }) {
                       variant="ghost"
                       className="size-6 text-muted-foreground hover:text-foreground"
                       onClick={() => void remove(it.id, it.browser)}
-                      aria-label={t(
-                        'settings.integration.browser.removeTrusted'
-                      )}
+                      aria-label={t('common.remove')}
                     >
                       <RemoveIcon />
                     </Button>

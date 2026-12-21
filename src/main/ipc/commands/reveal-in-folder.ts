@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { AppError, ErrorCode } from '@shared/errors'
+import type { RevealInFolderResult } from '@shared/schemas/open-task-file'
 import type { DownloadTask } from '@shared/types/task'
 import { normalizeTaskOutputPath } from './task-output-path'
 
@@ -43,7 +44,9 @@ function resolveOutputPath(
 }
 
 export function createRevealInFolderHandler(deps: RevealInFolderDeps) {
-  return async (payload: RevealInFolderPayload): Promise<void> => {
+  return async (
+    payload: RevealInFolderPayload
+  ): Promise<RevealInFolderResult> => {
     const platform = deps.platform ?? process.platform
     const taskPath = normalizeTaskOutputPath(
       resolveOutputPath(deps, payload),
@@ -53,13 +56,13 @@ export function createRevealInFolderHandler(deps: RevealInFolderDeps) {
     try {
       const output = await stat(taskPath).catch(
         (error: NodeJS.ErrnoException) => {
-          if (error.code === 'ENOENT') return null
+          if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null
           throw error
         }
       )
       if (output !== null) {
         deps.shell.showItemInFolder(taskPath)
-        return
+        return { targetExists: true }
       }
 
       // Incomplete outputs can still have a .motrix suffix or live in a BT
@@ -72,6 +75,7 @@ export function createRevealInFolderHandler(deps: RevealInFolderDeps) {
       }
       const error = await deps.shell.openPath(directory)
       if (error) throw new Error(error)
+      return { targetExists: false }
     } catch (cause) {
       throw new AppError(
         ErrorCode.TaskRevealFailed,

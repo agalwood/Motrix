@@ -17,14 +17,16 @@ import { toast } from '@renderer/components/ui/toast'
 import { useModifierKeys } from '@renderer/hooks/use-modifier-keys'
 import { openTaskFile, revealTaskFolder } from '@renderer/lib/open-task-file'
 import { rtlMirror } from '@renderer/lib/task-status-ui'
+import { transport } from '@renderer/lib/transport'
 import { cn } from '@renderer/lib/utils'
 import {
   hasHostFileActions,
   hostOpenFileLabelKey,
   hostRevealFolderLabelKey,
 } from '@renderer/platform/nas'
+import { Commands } from '@shared/protocol/commands'
 import type { DownloadTask } from '@shared/types/task'
-import { TaskStatus } from '@shared/types/task'
+import { TaskKind, TaskStatus } from '@shared/types/task'
 import { canOpenTaskFile } from '@shared/types/task-actions'
 import type React from 'react'
 import { useState } from 'react'
@@ -100,14 +102,30 @@ function CountedButton({
   )
 }
 
-function OpenTaskFileButton({ task }: { task: DownloadTask }) {
+function OpenTaskFileButton({
+  task,
+  preview = false,
+}: {
+  task: DownloadTask
+  preview?: boolean
+}) {
   const { t } = useTranslation()
   const [opening, setOpening] = useState(false)
   const open = async () => {
     if (opening) return
     setOpening(true)
     try {
-      await openTaskFile(task.id, t)
+      if (preview) {
+        await transport.invoke(Commands.OpenTaskFile, {
+          taskId: task.id,
+          preview: true,
+        })
+      } else await openTaskFile(task, t)
+    } catch {
+      toast.add({
+        title: t('panel.downloads.action.openFileFailed'),
+        type: 'error',
+      })
     } finally {
       setOpening(false)
     }
@@ -120,7 +138,7 @@ function OpenTaskFileButton({ task }: { task: DownloadTask }) {
       onClick={() => void open()}
     >
       <OpenFileIcon />
-      {t(hostOpenFileLabelKey())}
+      {t(preview ? 'panel.downloads.media.preview' : hostOpenFileLabelKey())}
     </Button>
   )
 }
@@ -254,13 +272,13 @@ export function TaskInspectorActionBar({
       )}
       {actions.retryCount > 0 && (
         <CountedButton
-          label={t('panel.downloads.action.retry')}
+          label={t('common.retry')}
           total={actions.total}
           count={actions.retryCount}
           tooltipSingle={
             alt && actions.total === 1
               ? t('panel.downloads.action.retryWithDialog')
-              : t('panel.downloads.action.retry')
+              : t('common.retry')
           }
           tooltipBatch={t('panel.downloads.action.retryTooltipBatch', {
             n: actions.retryCount,
@@ -325,6 +343,13 @@ export function TaskInspectorActionBar({
         <MagnetFileSelectionButton task={single} />
       )}
 
+      {single?.kind === TaskKind.Hls &&
+        single.mediaProgress?.canPreview &&
+        (single.status === TaskStatus.Downloading ||
+          single.status === TaskStatus.Paused) &&
+        transport.platform !== 'web' && (
+          <OpenTaskFileButton task={single} preview />
+        )}
       {single && hasHostFileActions() && canOpenTaskFile(single) && (
         <OpenTaskFileButton task={single} />
       )}

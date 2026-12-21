@@ -12,6 +12,8 @@ export type CheckTaskFileExistsPayload = z.infer<
 /** Result of checking whether a task's output file exists. */
 export const checkTaskFileExistsResultSchema = z.object({
   exists: z.boolean(),
+  // The desktop check can distinguish an absent path from an inconclusive check.
+  unavailable: z.literal(true).optional(),
 })
 
 export type CheckTaskFileExistsResult = z.infer<

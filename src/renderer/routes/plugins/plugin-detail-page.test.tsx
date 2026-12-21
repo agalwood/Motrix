@@ -259,6 +259,37 @@ describe('PluginDetailPage', () => {
     mockStore.list[0].enabled = false
     renderAt('/plugins/test.demo')
     await screen.findByText('Enable this plugin to use its operations.')
+    expect(screen.queryByRole('link', { name: 'Media tools' })).toBeNull()
+  })
+
+  it('links directly to media tools when the operation needs FFmpeg', async () => {
+    enableOperations().unavailable = 'ffmpeg'
+    renderAt('/plugins/test.demo')
+    expect(
+      await screen.findByRole('link', { name: 'Media tools' })
+    ).toHaveAttribute('href', '/settings/integration#integration-media')
+    expect(mockInvoke).not.toHaveBeenCalledWith(
+      Commands.PreparePluginOperation,
+      expect.anything()
+    )
+  })
+
+  it('lets the user reload the operations after a failed check', async () => {
+    const descriptor = enableOperations()
+    let attempts = 0
+    mockInvoke.mockImplementation(async (command: string) => {
+      if (command !== Commands.GetPluginOperations) return
+      if (++attempts === 1) throw new Error('Connection lost')
+      return {
+        descriptors: [{ ...descriptor, unavailable: 'ffmpeg' }],
+        jobs: [],
+      }
+    })
+    renderAt('/plugins/test.demo')
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(
+      await screen.findByRole('link', { name: 'Media tools' })
+    ).toBeInTheDocument()
   })
 
   it('does not offer an operations tab for unsupported or private commands', () => {

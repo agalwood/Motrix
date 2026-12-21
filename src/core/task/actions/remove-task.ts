@@ -5,6 +5,10 @@ import {
   hasLegacyImport,
 } from '@core/legacy-import/legacy-task-policy'
 import {
+  matchesSubtitleFile,
+  type SubtitleFile,
+} from '@core/media/subtitle-files'
+import {
   removeTorrentArtifact,
   verifiedTorrentRecord,
 } from '@core/torrent/verified-torrent-artifact'
@@ -12,6 +16,7 @@ import { AppError, ErrorCode } from '@shared/errors'
 import { manifestToEngineTorrent } from '@shared/lib/torrent-manifest'
 import { Events } from '@shared/protocol/events'
 import { legacyBtActivationSchema } from '@shared/schemas/legacy-bt-activation'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import {
   type DownloadTask,
   TaskInstancePhase,
@@ -58,6 +63,7 @@ export interface RemoveTaskDeps extends TaskActionDeps {
   // `getTask` and writes the quarantine tombstone via
   // `saveTaskWithInstances`.
   db: {
+    listSubtitleFiles?(id: string): SubtitleFile[]
     deleteTask(motrixId: string): void
     getTask(motrixId: string): TaskWithInstances | null
     saveTaskWithInstances(payload: TaskWithInstances): void
@@ -70,6 +76,7 @@ export interface RemoveTaskDeps extends TaskActionDeps {
    * bridge runtime — undefined outside it, in which case media removal falls
    * back to a plain row delete (no engine handle to leak anyway).
    */
+  discardMediaSelection?: (id: string) => void
   cancelMedia?: (taskId: string) => Promise<void>
 }
 
@@ -124,7 +131,7 @@ async function removeTaskUnderMutation(
       'Cannot remove task while it is being finalized'
     )
   }
-  if (options.deleteWithFiles) {
+  if (options.deleteWithFiles && !mediaSelectionPhase(task)) {
     await deps.authorizeTaskRemoval?.(task)
     if (deps.fileCleanupForTask)
       deps = { ...deps, fileCleanupService: deps.fileCleanupForTask(task) }
@@ -166,6 +173,13 @@ async function removeTaskUnderMutation(
       }
     })
 
+  if (mediaSelectionPhase(task)) {
+    const discard = deps.discardMediaSelection
+    if (!discard) throw new Error('Media selection removal unavailable')
+    // Pending page tasks have neither an engine handle nor files to remove.
+    await deleteParentBarrier(() => discard(taskId))
+    return
+  }
   // Imported paths belong to v1; every removal request is metadata-only.
   if (hasLegacyImport(task)) {
     const pair = deps.db.getTask(taskId)
@@ -381,6 +395,16 @@ async function removeTaskUnderMutation(
     isSafeCleanupPath(task.diskPath, task.saveDir)
 
   if (shouldDeleteFiles) {
+    for (const file of deps.db.listSubtitleFiles?.(taskId) ?? []) {
+      if (
+        path.dirname(file.path) === path.dirname(task.finalPath) &&
+        isSafeCleanupPath(file.path, task.saveDir) &&
+        !isClaimedByOtherTask(file.path, taskId, deps) &&
+        (await matchesSubtitleFile(file))
+      ) {
+        await deps.fileCleanupService.cleanup(file.path, TaskType.Http)
+      }
+    }
     await cleanupReservedOutputs(task, deps)
     await (getBtDirectStorageLayout(task)?.multiFile === false &&
     !isClaimedByOtherTask(`${task.diskPath}.aria2`, task.id, deps)

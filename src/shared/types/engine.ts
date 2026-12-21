@@ -58,6 +58,21 @@ export interface EngineFailureInfo {
   reason: EngineFailureReason
   occurredAt: number
   technicalMessage: string | null
+  probeCode?: string
+}
+
+export function engineFailureMessage(
+  failure: EngineFailureInfo | null | undefined
+): {
+  key: string
+  params?: { code: string }
+} {
+  return failure?.probeCode
+    ? {
+        key: 'notification.engineFailure.probeFailed',
+        params: { code: failure.probeCode },
+      }
+    : { key: engineFailureReasonKey(failure?.reason) }
 }
 
 /**
@@ -69,11 +84,8 @@ export interface EngineFailureInfo {
  * restarts, which is why the notification ledger grace-cleans engine-scoped
  * rows on startup instead of relying on cross-boot dedup.
  */
-export interface EngineFailurePayload {
+export interface EngineFailurePayload extends EngineFailureInfo {
   incidentId: string
-  reason: EngineFailureReason
-  occurredAt: number
-  technicalMessage: string | null
 }
 
 /** Payload emitted after settings save while startup-only engine keys differ. */

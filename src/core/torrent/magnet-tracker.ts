@@ -22,6 +22,7 @@ import {
 } from '@core/task/actions/shared'
 import {
   applyTerminalTransition,
+  type TerminalTransitionInput,
   terminalFieldsFromRow,
 } from '@core/task/apply-terminal-transition'
 import {
@@ -898,11 +899,10 @@ export class MagnetTracker {
       )
     } catch (err) {
       if (engineDispatchStarted && entry) {
-        const marked = await this.markMetadataFailure(
-          entry,
-          'Magnet metadata retry submission failed',
-          DownloadErrorCode.BtMetadataFailed
-        )
+        const marked = await this.markMetadataFailure(entry, {
+          errorMessage: 'Magnet metadata retry submission failed',
+          errorCode: DownloadErrorCode.BtMetadataFailed,
+        })
         if (marked) await this.cleanupCacheEntryUnderMutation(entry)
       } else {
         const cached = this.cache.get(reservedGid)
@@ -1543,11 +1543,10 @@ export class MagnetTracker {
         err instanceof AppError &&
         err.code === ErrorCode.EngineProtocolError
       ) {
-        const marked = await this.markMetadataFailure(
-          entry,
-          'Magnet metadata processing failed',
-          DownloadErrorCode.BtMetadataFailed
-        )
+        const marked = await this.markMetadataFailure(entry, {
+          errorMessage: 'Magnet metadata processing failed',
+          errorCode: DownloadErrorCode.BtMetadataFailed,
+        })
         if (marked) await this.cleanupCacheEntry(entry)
         return
       }
@@ -1567,11 +1566,10 @@ export class MagnetTracker {
       log.error({ err, gid }, 'failed to process magnet metadata')
       // Unsupported or invalid metadata is a product-level failure, unlike
       // the transient transport error handled above.
-      const marked = await this.markMetadataFailure(
-        entry,
-        'Magnet metadata processing failed',
-        DownloadErrorCode.BtMetadataFailed
-      )
+      const marked = await this.markMetadataFailure(entry, {
+        errorMessage: 'Magnet metadata processing failed',
+        errorCode: DownloadErrorCode.BtMetadataFailed,
+      })
       if (marked) await this.cleanupCacheEntry(entry)
       return
     }
@@ -1672,12 +1670,48 @@ export class MagnetTracker {
     entry: MetadataInstanceCache
   ): Promise<void> {
     if (!this.getCurrentFetchingMetadataPair(gid, entry)) return
-    log.warn({ gid, taskId: entry.taskId }, 'magnet metadata fetch failed')
-    const marked = await this.markMetadataFailure(
-      entry,
-      'Magnet metadata fetch failed',
-      DownloadErrorCode.BtMetadataFailed
+    let failure: TerminalTransitionInput & {
+      errorMessage: string
+      errorCode: DownloadErrorCode
+    } = {
+      errorMessage: 'Magnet metadata fetch failed',
+      errorCode: DownloadErrorCode.BtMetadataFailed,
+    }
+    // Error notifications carry only a GID. Read its terminal result before
+    // cleanup removes it so local port/disk failures retain their real cause.
+    try {
+      const raw = await this.engine.getTaskStatus(gid)
+      if (raw?.status === TaskStatus.Error) {
+        const classified = {
+          errorCode: raw.errorCode,
+          errorDetailKey: raw.errorDetailKey,
+          errorDetailParams: raw.errorDetailParams,
+          diagnosisRevision: raw.diagnosisRevision,
+        }
+        failure = {
+          ...classified,
+          errorMessage: raw.errorMessage?.trim() || failure.errorMessage,
+          errorCode:
+            classified.errorCode &&
+            classified.errorCode !== DownloadErrorCode.Unknown
+              ? classified.errorCode
+              : DownloadErrorCode.BtMetadataFailed,
+        }
+      }
+    } catch (err) {
+      // Evicted results or a disconnected engine must still leave a retryable
+      // task, rather than stranding its parent in FetchingMetadata.
+      log.warn(
+        { err, gid, taskId: entry.taskId },
+        'failed to read magnet failure'
+      )
+    }
+    if (this.stopped) return
+    log.warn(
+      { gid, taskId: entry.taskId, errorCode: failure.errorCode },
+      'magnet metadata fetch failed'
     )
+    const marked = await this.markMetadataFailure(entry, failure)
     if (marked) await this.cleanupCacheEntry(entry)
   }
 
@@ -1734,18 +1768,19 @@ export class MagnetTracker {
       }
     }
     log.warn({ gid, taskId: entry.taskId }, 'magnet metadata fetch timed out')
-    const marked = await this.markMetadataFailure(
-      entry,
-      'Magnet metadata fetch timed out',
-      DownloadErrorCode.Timeout
-    )
+    const marked = await this.markMetadataFailure(entry, {
+      errorMessage: 'Magnet metadata fetch timed out',
+      errorCode: DownloadErrorCode.Timeout,
+    })
     if (marked) await this.cleanupCacheEntry(entry)
   }
 
   private async markMetadataFailure(
     entry: MetadataInstanceCache,
-    errorMessage: string,
-    errorCode: DownloadErrorCode,
+    failure: TerminalTransitionInput & {
+      errorMessage: string
+      errorCode: DownloadErrorCode
+    },
     cleanupQuarantined = false
   ): Promise<boolean> {
     const pair = this.getCurrentFetchingMetadataPair(entry.gid, entry)
@@ -1755,7 +1790,7 @@ export class MagnetTracker {
     const terminal = applyTerminalTransition(
       terminalFieldsFromRow(pair.task),
       TaskStatus.Error,
-      { errorMessage, errorCode },
+      failure,
       now
     )
     const updatedTask: TaskRow = {
@@ -1764,6 +1799,9 @@ export class MagnetTracker {
       finishedAt: terminal.finishedAt,
       errorMessage: terminal.errorMessage,
       errorCode: terminal.errorCode,
+      errorDetailKey: terminal.errorDetailKey,
+      errorDetailParams: terminal.errorDetailParams,
+      diagnosisRevision: terminal.diagnosisRevision,
       updatedAt: now,
     }
     const updatedInstances: TaskInstanceRow[] = pair.instances.map(

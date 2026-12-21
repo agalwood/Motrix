@@ -8,9 +8,12 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import path from 'node:path'
+import { TaskStatus, TaskType } from '@shared/types/task'
+import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, expect, it, vi } from 'vitest'
 import { type NasFileAccess, NasFiles } from './files'
 import { type NasIdentity, type NasPlatform, runAsNasUser } from './identity'
+import { NasTaskAccess } from './task-access'
 
 const cleanup: string[] = []
 afterEach(async () => {
@@ -135,3 +138,41 @@ it('does not recreate a missing mounted root', async () => {
   ).rejects.toThrow()
   await expect(stat(f.downloads)).rejects.toMatchObject({ code: 'ENOENT' })
 })
+
+it.each([TaskType.Http, TaskType.Ftp])(
+  'authorizes only the partial %s download and its control file for removal',
+  async (type) => {
+    const f = await fixture()
+    const finalPath = path.join(f.downloads, 'file.bin')
+    const diskPath = `${finalPath}.motrix`
+    const control = `${diskPath}.aria2`
+    const task = makeDownloadTask({
+      type,
+      status: TaskStatus.Error,
+      saveDir: f.downloads,
+      diskPath,
+      finalPath,
+    })
+    await writeFile(diskPath, 'partial')
+    await writeFile(control, 'control')
+    await writeFile(finalPath, 'unrelated')
+    const access = new NasTaskAccess(f.files, f.policy)
+    const authorize = () =>
+      runAsNasUser(f.identity, () => access.authorizeRemoval(task))
+    const denied = new Set([finalPath])
+    f.access.checkAccess.mockImplementation(
+      async (_, file, permission) =>
+        permission !== 'deletable' || !denied.has(file)
+    )
+    await authorize()
+    for (const file of [control, diskPath]) {
+      denied.add(file)
+      await expect(authorize()).rejects.toThrow('permission denied')
+      denied.delete(file)
+    }
+    await rm(control)
+    await authorize()
+    await mkdir(control)
+    await expect(authorize()).rejects.toThrow(/regular file/)
+  }
+)

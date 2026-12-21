@@ -1,3 +1,4 @@
+import { lstat } from 'node:fs/promises'
 import path from 'node:path'
 import {
   INCOMPLETE_SUFFIX,
@@ -24,8 +25,19 @@ export interface FinalNamePicker {
   ): Promise<boolean>
 }
 
+/** Reserve directory entries even when a symlink target is missing. */
+async function outputEntryExists(file: string): Promise<boolean> {
+  try {
+    await lstat(file)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
+
 export class FinalNamePickerImpl implements FinalNamePicker {
-  constructor(private readonly fs: FsProbe) {}
+  constructor(private readonly fs: FsProbe = { exists: outputEntryExists }) {}
 
   async pick(
     saveDir: string,
@@ -71,12 +83,13 @@ export class FinalNamePickerImpl implements FinalNamePicker {
   ): Promise<boolean> {
     const finalPath = path.join(dir, name)
     const tempPath = finalPath + INCOMPLETE_SUFFIX
-    const [f, t, c] = await Promise.all([
+    const entries = await Promise.all([
       this.fs.exists(finalPath),
       this.fs.exists(tempPath),
+      this.fs.exists(`${tempPath}.aria2`),
       adjacentControlFile ? this.fs.exists(`${finalPath}.aria2`) : false,
     ])
-    return f || t || c
+    return entries.some(Boolean)
   }
 }
 

@@ -159,11 +159,7 @@ test.describe('settings persistence', () => {
       const main = await openMain(app)
       await waitForEngineReady(main)
       await main.getByRole('link', { name: 'Settings', exact: true }).click()
-      await main
-        .getByRole('button', {
-          name: /Concurrency, bandwidth limits, network reliability/,
-        })
-        .click()
+      await main.getByRole('button', { name: /^downloads Downloads / }).click()
       return main
     }
     try {

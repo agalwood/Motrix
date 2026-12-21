@@ -48,8 +48,13 @@ export function useFfmpegInstall() {
       setSubmitting(false)
     }
   }
+  const cancel = async () => {
+    await transport.invoke(Commands.CancelFfmpegInstall)
+    await refresh()
+  }
   return {
     status,
+    cancel,
     installing: submitting || Boolean(status && busyPhases.has(status.phase)),
     install,
   }

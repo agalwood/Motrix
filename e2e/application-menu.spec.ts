@@ -35,25 +35,45 @@ test.describe('application menu', () => {
     await expect(rows.first()).toBeVisible()
     await rows.first().click()
 
-    const clickNativeItem = (id: string) =>
-      electronApp.evaluate(({ Menu, BrowserWindow }, itemId) => {
-        const item = Menu.getApplicationMenu()?.getMenuItemById(itemId)
-        const main = BrowserWindow.getAllWindows().find((window) =>
-          window.webContents.getURL().includes('w=main')
+    const clickNativeItem = async (id: string) => {
+      await expect
+        .poll(() =>
+          electronApp.evaluate(({ Menu, BrowserWindow, app }, itemId) => {
+            const item = Menu.getApplicationMenu()?.getMenuItemById(itemId)
+            const main = BrowserWindow.getAllWindows().find((window) =>
+              window.webContents.getURL().includes('w=main')
+            )
+            if (!item?.enabled || !main)
+              throw new Error('Menu item is unavailable')
+            if (process.platform === 'darwin') {
+              // CDP input focus is not AppKit's first responder. Acquire native
+              // focus before dispatching, and check it in the same main-process turn.
+              if (
+                !app.isActive() ||
+                !main.isFocused() ||
+                !main.webContents.isFocused()
+              ) {
+                if (!app.isActive()) app.focus({ steal: true })
+                main.focus()
+                main.webContents.focus()
+                return false
+              }
+            } else {
+              main.focus()
+            }
+            if (
+              process.platform === 'darwin' &&
+              item.role?.toLowerCase() === 'selectall'
+            ) {
+              Menu.sendActionToFirstResponder('selectAll:')
+            } else {
+              item.click({}, main, main.webContents)
+            }
+            return true
+          }, id)
         )
-        if (!item?.enabled || !main) throw new Error('Menu item is unavailable')
-        main.focus()
-        // Electron normalizes roles to lowercase. AppKit dispatches editing
-        // roles through the responder chain, not MenuItem.click.
-        if (
-          process.platform === 'darwin' &&
-          item.role?.toLowerCase() === 'selectall'
-        ) {
-          Menu.sendActionToFirstResponder('selectAll:')
-          return
-        }
-        item.click({}, main, main.webContents)
-      }, id)
+        .toBe(true)
+    }
 
     await clickNativeItem('menubar.task.selectAll')
     await expect(
@@ -99,6 +119,31 @@ test.describe('application menu', () => {
       await mainWindow.evaluate(() => window.getSelection()?.toString())
     ).toBe('')
 
+    if (process.platform === 'darwin') {
+      // CDP can type into an inactive app. AppKit sends Edit menu actions
+      // to the key window's first responder, so acquire focus before editing.
+      const nativeMain = await electronApp.browserWindow(mainWindow)
+      await expect
+        .poll(() =>
+          electronApp.evaluate(({ app }, win) => {
+            if (!app.isActive()) app.focus({ steal: true })
+            if (!win.isFocused()) win.focus()
+            if (!win.webContents.isFocused()) win.webContents.focus()
+            return (
+              app.isActive() && win.isFocused() && win.webContents.isFocused()
+            )
+          }, nativeMain)
+        )
+        .toBe(true)
+    }
+
+    await grid.locator('[data-task-id="menu-selection-1"]').click()
+    const selectedRows = grid.locator('[data-task-id][aria-selected="true"]')
+    await expect(selectedRows).toHaveAttribute(
+      'data-task-id',
+      'menu-selection-1'
+    )
+
     await mainWindow
       .getByRole('button', { name: 'Search downloads', exact: true })
       .click()
@@ -112,32 +157,29 @@ test.describe('application menu', () => {
         exact: true,
       })
     ).toBeVisible()
+    const selectedText = () =>
+      input.evaluate((element: HTMLInputElement) =>
+        element.value.slice(
+          element.selectionStart ?? 0,
+          element.selectionEnd ?? 0
+        )
+      )
     await input.press(`${modifier}+a`)
-    await expect
-      .poll(() =>
-        input.evaluate((element: HTMLInputElement) =>
-          element.value.slice(
-            element.selectionStart ?? 0,
-            element.selectionEnd ?? 0
-          )
-        )
-      )
-      .toBe('Menu task')
-    await expect(
-      grid.locator('[data-task-id][aria-selected="true"]')
-    ).toHaveCount(2)
+    await expect.poll(selectedText).toBe('Menu task')
+    await expect(selectedRows).toHaveAttribute(
+      'data-task-id',
+      'menu-selection-1'
+    )
+
     await input.press('ArrowRight')
+    await expect(input).toBeFocused()
+    await expect.poll(selectedText).toBe('')
     await clickNativeItem('menubar.edit.selectAll')
-    await expect
-      .poll(() =>
-        input.evaluate((element: HTMLInputElement) =>
-          element.value.slice(
-            element.selectionStart ?? 0,
-            element.selectionEnd ?? 0
-          )
-        )
-      )
-      .toBe('Menu task')
+    await expect.poll(selectedText).toBe('Menu task')
+    await expect(selectedRows).toHaveAttribute(
+      'data-task-id',
+      'menu-selection-1'
+    )
     await mainWindow.keyboard.press('Escape')
 
     await mainWindow

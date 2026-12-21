@@ -194,7 +194,7 @@ describe('third-party notice generator', () => {
     }
 
     expect(bundle.packageCount).toBeGreaterThan(100)
-    expect(inventory).toContain('| @xyflow/react | 13.0.1 |')
+    expect(inventory).toContain('| @xyflow/react | 13.1.0 |')
     expect(inventory).toContain('| react-compiler-runtime | 1.0.0 |')
     expect(inventory).toContain(`| taiji | ${engineLock.version} |`)
     expect(inventory).toContain('| motrix.filename-template | 1.1.1 |')
@@ -205,7 +205,7 @@ describe('third-party notice generator', () => {
     )
     expect(sbom.spdxVersion).toBe('SPDX-2.3')
     expect(sbom.packages).toContainEqual(
-      expect.objectContaining({ name: 'Electron', versionInfo: '45.3.3' })
+      expect.objectContaining({ name: 'Electron', versionInfo: '45.8.1' })
     )
     expect(sbom.packages).toContainEqual(
       expect.objectContaining({

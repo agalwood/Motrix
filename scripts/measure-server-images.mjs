@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { parseOptionObject } from './lib/cli-and-fs.mjs'
 import { stringifySortedJson } from './server-package-utils.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -179,42 +180,18 @@ async function measureImage(image, sampleCount) {
 }
 
 function parseArguments(argv) {
-  const options = {}
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index]
-    if (index === 0 && argument === '--') continue
-    if (!argument.startsWith('--'))
-      throw new Error(`unknown argument: ${argument}`)
-    const key = argument.slice(2)
-    if (
-      ![
-        'baseline-image',
-        'optimized-image',
-        'report',
-        'samples',
-        'stage-report',
-        'target',
-      ].includes(key)
-    ) {
-      throw new Error(`unknown option: --${key}`)
-    }
-    const value = argv[index + 1]
-    if (!value || value.startsWith('--')) {
-      throw new Error(`missing value for --${key}`)
-    }
-    options[key] = value
-    index += 1
-  }
-  for (const key of [
-    'baseline-image',
-    'optimized-image',
-    'report',
-    'stage-report',
-    'target',
-  ]) {
-    if (!options[key]) throw new Error(`--${key} is required`)
-  }
-  return options
+  return parseOptionObject(
+    argv,
+    [
+      'baseline-image',
+      'optimized-image',
+      'report',
+      'samples',
+      'stage-report',
+      'target',
+    ],
+    ['baseline-image', 'optimized-image', 'report', 'stage-report', 'target']
+  )
 }
 
 export async function measureServerImages(options) {

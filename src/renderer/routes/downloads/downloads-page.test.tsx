@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import '@renderer/lib/i18n'
+import { resetTaskOutputMissingState } from '@renderer/lib/task-output-missing'
+import { transport } from '@renderer/lib/transport'
 import {
   type PlatformServices,
   PlatformServicesProvider,
@@ -19,12 +21,14 @@ import {
 import userEvent from '@testing-library/user-event'
 import {
   MemoryRouter,
+  Outlet,
   Route,
   Routes,
   useLocation,
   useNavigate,
 } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DownloadsEntry } from './downloads-entry'
 import { DownloadsPage } from './downloads-page'
 import { useDownloadsSelection } from './store'
 import { useDownloadsView } from './view-preferences'
@@ -150,7 +154,9 @@ function TestRouter({ initialPath }: { initialPath: string }) {
       <LocationHarness />
       <Routes>
         <Route path="/downloads/:filter" element={<DownloadsPage />} />
-        <Route path="/downloads" element={<DownloadsPage />} />
+        <Route element={<Outlet context="remember" />}>
+          <Route path="/downloads" element={<DownloadsEntry />} />
+        </Route>
       </Routes>
     </MemoryRouter>
   )
@@ -191,9 +197,83 @@ beforeEach(() => {
   setTaskList({})
   useDownloadsSelection.getState().setItems([])
   useDownloadsSelection.getState().clearSelection()
+  resetTaskOutputMissingState()
 })
 
 describe('DownloadsPage', () => {
+  it('checks completed task files only on demand and keeps missing state in session memory', async () => {
+    const height = vi
+      .spyOn(Element.prototype, 'clientHeight', 'get')
+      .mockReturnValue(400)
+    let fileExists = false
+    const check = vi.fn(() => ({ exists: fileExists }))
+    const invoke = vi.mocked(transport.invoke)
+    const original = invoke.getMockImplementation()
+    invoke.mockImplementation(async (channel, ...args) => {
+      if (channel === Queries.CheckTaskFileExists) return check()
+      return original?.(channel, ...args)
+    })
+    try {
+      setTaskList({
+        tasks: [
+          task('file', TaskStatus.Completed),
+          task('active', TaskStatus.Downloading),
+        ],
+      })
+      const user = userEvent.setup()
+      const first = renderAt('/downloads/all')
+      await act(async () => {})
+      // Entry and focus do not trigger automatic filesystem scans.
+      expect(check).not.toHaveBeenCalled()
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      expect(check).not.toHaveBeenCalled()
+      expect(
+        screen.queryByRole('button', { name: 'Refresh file status' })
+      ).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'More' }))
+      await user.click(
+        await screen.findByRole('menuitem', {
+          name: 'Check all completed files',
+        })
+      )
+      await waitFor(() => expect(check).toHaveBeenCalledTimes(1))
+      await waitFor(() =>
+        expect(
+          screen.getByRole('row', { name: 'task file' })
+        ).toHaveAccessibleDescription('File missing')
+      )
+
+      // Session memory persists across navigation without triggering a rescan.
+      first.unmount()
+      fileExists = true
+      renderAt('/downloads/all')
+      await act(async () => {})
+      expect(check).toHaveBeenCalledTimes(1)
+      expect(
+        screen.getByRole('row', { name: 'task file' })
+      ).toHaveAccessibleDescription('File missing')
+
+      await user.click(screen.getByRole('button', { name: 'More' }))
+      await user.click(
+        await screen.findByRole('menuitem', {
+          name: 'Check all completed files',
+        })
+      )
+      await waitFor(() => expect(check).toHaveBeenCalledTimes(2))
+      await waitFor(() =>
+        expect(
+          screen.getByRole('row', { name: 'task file' })
+        ).not.toHaveAccessibleDescription('File missing')
+      )
+    } finally {
+      height.mockRestore()
+      if (original) invoke.mockImplementation(original)
+    }
+  })
+
   it('updates inspector scroll space when the grid or footer resizes independently', () => {
     const observers = new Set<{
       targets: Set<Element>
@@ -334,6 +414,36 @@ describe('DownloadsPage', () => {
     act(() => useDownloadsSelection.getState().select('a'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Show Inspector' })).toBeEnabled()
+  })
+
+  it('remembers a manual tab through a task link that opens a different view', async () => {
+    localStorage.clear()
+    setTaskList({ tasks: [task('target', TaskStatus.Error)] })
+    const user = userEvent.setup()
+    const first = renderAt('/downloads')
+    await user.click(
+      await screen.findByRole('button', { name: 'All Downloads' })
+    )
+    await user.click(await screen.findByRole('menuitem', { name: /Active/ }))
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/downloads/active'
+    )
+    first.unmount()
+
+    const linked = renderAt('/downloads?task=target')
+    await waitFor(() => expect(selectedIds()).toEqual(['target']))
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/downloads/all?task=target'
+    )
+    linked.unmount()
+
+    renderAt('/downloads?type=http')
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/downloads/active?type=http'
+      )
+    )
+    localStorage.clear()
   })
 
   it('renders the status title heading and search trigger', () => {

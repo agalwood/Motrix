@@ -87,12 +87,6 @@ function LinksAdvancedFields() {
     <>
       <DenseField
         control={control}
-        name="filename"
-        label={t('task.add.filename')}
-        placeholder={t('task.add.filenameAuto')}
-      />
-      <DenseField
-        control={control}
         name="split"
         label={t('task.add.split')}
         type="number"

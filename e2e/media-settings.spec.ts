@@ -2,9 +2,51 @@ import { execFileSync } from 'node:child_process'
 import { copyFile, readFile, rename } from 'node:fs/promises'
 import path from 'node:path'
 import { Queries } from '@shared/protocol/queries'
-import { expect, test } from './fixtures/electron-app'
+import enUS from '../src/shared/locales/en-US.json' with { type: 'json' }
+import {
+  expect,
+  findAddTaskWindow,
+  test,
+  waitForEngineReady,
+} from './fixtures/electron-app'
 
 test.describe('media settings', () => {
+  test('the media settings shortcut scrolls the dialog body and keeps its scrollbar in place', async ({
+    mainWindow,
+    electronApp,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const addTask = await findAddTaskWindow(electronApp)
+    await addTask
+      .getByRole('textbox', { name: 'URLs' })
+      .fill('https://youtu.be/example')
+    await addTask.getByRole('button', { name: 'Open settings' }).click()
+    const dialog = mainWindow.getByRole('dialog', { name: 'Integration' })
+    const heading = dialog.getByRole('heading', { name: 'Media tools' })
+    await expect(heading).toBeInViewport()
+    await expect(heading).toBeFocused()
+    const body = dialog.locator('[data-slot="scroll-area-viewport"]')
+    await expect
+      .poll(() => body.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0)
+    // The opening zoom animates both edges. Read them in the same frame
+    // after it finishes so separate browser calls cannot mix animation frames.
+    const gap = await dialog.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished)
+      )
+      const footer = el.querySelector('[data-slot="dialog-footer"]')
+      const scrollbar = el.querySelector('[data-slot="scroll-area-scrollbar"]')
+      if (!footer || !scrollbar) throw new Error('Missing dialog scroll layout')
+      return Math.abs(
+        scrollbar.getBoundingClientRect().bottom -
+          footer.getBoundingClientRect().top
+      )
+    })
+    expect(gap).toBeLessThan(2)
+  })
+
   test('downloads, verifies and installs the public FFmpeg release through the desktop UI', async ({
     mainWindow,
     userDataDir,
@@ -20,11 +62,16 @@ test.describe('media settings', () => {
       .getByRole('link', { name: 'Settings', exact: true })
       .click()
     await mainWindow.getByText('Integration', { exact: true }).first().click()
-    const card = mainWindow.getByTestId('media-detection-card')
+    const card = mainWindow.getByRole('region', { name: 'FFmpeg', exact: true })
+    const copy = enUS.settings.integration.media.download
+    const toolText = (template: string) =>
+      template.replaceAll('{{tool}}', 'FFmpeg')
     await card.scrollIntoViewIfNeeded()
-    await card.getByRole('button', { name: 'Download FFmpeg' }).click()
+    await card.getByRole('button', { name: toolText(copy.action) }).click()
     await expect(
-      card.getByText(/Checks Developer ID and notarization/)
+      card.getByText(toolText(copy.projectDisclosure), {
+        exact: true,
+      })
     ).toBeVisible()
     await expect(
       card.getByRole('link', { name: 'FFmpeg manual' })
@@ -32,7 +79,9 @@ test.describe('media settings', () => {
     await card.screenshot({
       path: testInfo.outputPath('ffmpeg-install-consent.png'),
     })
-    await card.getByRole('button', { name: 'Download and verify' }).click()
+    await card
+      .getByRole('button', { name: copy.verifyInstall, exact: true })
+      .click()
     const installAction = card.getByTestId('ffmpeg-install-action')
     await expect(installAction).toBeDisabled()
     await expect(installAction).toHaveAttribute('aria-busy', 'true')
@@ -42,7 +91,7 @@ test.describe('media settings', () => {
       timeout: 120_000,
     })
     const accessibleProgress = card.getByRole('progressbar', {
-      name: 'FFmpeg download progress',
+      name: toolText(copy.progress),
     })
     await expect(accessibleProgress).toHaveCSS('position', 'absolute')
     await expect(accessibleProgress).toHaveCSS('width', '1px')
@@ -50,29 +99,27 @@ test.describe('media settings', () => {
     await card.screenshot({
       path: testInfo.outputPath('ffmpeg-download-button.png'),
     })
-    const terminalStatus = card.getByRole('status').filter({
-      hasText: /Verified and installed\.|Download or verification failed/,
+    const notifications = mainWindow.getByRole('region', {
+      name: enUS.notification.center.toastRegionAria,
     })
-    await expect(terminalStatus).toBeVisible({ timeout: 580_000 })
-    if (
-      !(await terminalStatus.textContent())?.includes('Verified and installed.')
-    ) {
+    const success = notifications.getByText(toolText(copy.installed), {
+      exact: true,
+    })
+    const failure = notifications.getByText(toolText(copy.failed), {
+      exact: true,
+    })
+    await expect(success.or(failure)).toBeVisible({ timeout: 580_000 })
+    if (await failure.isVisible()) {
       await mainWindow.screenshot({
         path: testInfo.outputPath('ffmpeg-failed.png'),
       })
     }
-    expect(await terminalStatus.textContent()).toContain(
-      'Verified and installed.'
-    )
+    await expect(success).toBeVisible()
     await expect(card.getByTestId('ffmpeg-install-action')).toHaveCount(0)
     await expect(
-      card.getByRole('button', { name: 'Download FFmpeg' })
+      card.getByRole('button', { name: toolText(copy.action) })
     ).toBeVisible()
-    await expect(
-      card.getByText(
-        'Restart Motrix for active plugins to detect the installation.'
-      )
-    ).toBeVisible()
+    await expect(card.getByText(copy.restartPluginHint)).toBeHidden()
     const receipt = JSON.parse(
       await readFile(
         path.join(userDataDir, 'binaries', 'ffmpeg-verified', 'current.json'),
@@ -91,6 +138,11 @@ test.describe('media settings', () => {
       'releases',
       `${receipt.manifestHash}-darwin-${process.arch}`
     )
+    await expect(card.getByTestId('ffmpeg-installed-directory')).toBeHidden()
+    await card
+      .getByRole('button', { name: 'Advanced options', exact: true })
+      .click()
+    await expect(card.getByText(copy.restartPluginHint)).toBeVisible()
     await expect(
       card
         .getByTestId('ffmpeg-installed-directory')
@@ -99,7 +151,6 @@ test.describe('media settings', () => {
     await mainWindow.screenshot({
       path: testInfo.outputPath('verified-ffmpeg-install.png'),
     })
-    await card.getByRole('button', { name: 'Show detection details' }).click()
     const managedRow = card.getByTestId('candidate-row-userData')
     const binaryPath = path.join(installedDirectory, 'ffmpeg')
     const displayedPath = managedRow.getByTitle(binaryPath, { exact: true })
@@ -171,9 +222,13 @@ test.describe('media settings', () => {
     })
     await card.getByRole('button', { name: 'Refresh', exact: true }).click()
     await expect(card.getByRole('alert')).toContainText(
-      'Couldn’t refresh FFmpeg detection'
+      copy.detectionRefreshFailed
     )
-    await expect(card.getByText('FFmpeg was blocked by macOS')).toHaveCount(0)
+    await expect(
+      card.getByText(enUS.settings.integration.media.detection.status.blocked, {
+        exact: true,
+      })
+    ).toHaveCount(0)
     await electronApp.evaluate(({ session }) =>
       session.defaultSession.webRequest.onBeforeRequest(null)
     )
@@ -226,15 +281,16 @@ test.describe('media settings', () => {
     await mainWindow.getByText('Integration', { exact: true }).first().click()
 
     // 3. The media section is lower in the scrollable Integration dialog.
-    const detectionCard = mainWindow.locator(
-      '[data-testid="media-detection-card"]'
-    )
+    const detectionCard = mainWindow.getByRole('region', {
+      name: 'FFmpeg',
+      exact: true,
+    })
     await detectionCard.scrollIntoViewIfNeeded()
     await expect(detectionCard).toBeVisible()
 
     // 4. Open the manual candidate editor and change the binary path.
     await detectionCard
-      .getByRole('button', { name: 'Show detection details' })
+      .getByRole('button', { name: 'Advanced options', exact: true })
       .click()
     const envRow = detectionCard.getByTestId('candidate-row-env')
     for (const width of [1000, 600]) {

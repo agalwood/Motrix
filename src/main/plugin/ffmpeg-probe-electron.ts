@@ -6,6 +6,10 @@
 
 import path from 'node:path'
 import {
+  verifyMacFfmpegBinaryTrust,
+  verifyMacFfmpegTrust,
+} from '@core/ffmpeg/ffmpeg-macos-trust'
+import {
   assertManagedFfmpegTrusted,
   FfmpegDownloadUnavailableError,
   resolveManagedFfmpegCandidate,
@@ -22,10 +26,6 @@ import {
 } from '@shared/schemas/ffmpeg-release'
 import { type RunCommand, runCommand } from '../cli/command-runner'
 import { resolveExecutable } from '../cli/shell-environment'
-import {
-  verifyMacFfmpegBinaryTrust,
-  verifyMacFfmpegTrust,
-} from './ffmpeg-macos-trust'
 
 const XATTR_BIN = '/usr/bin/xattr'
 const SPCTL_BIN = '/usr/sbin/spctl'

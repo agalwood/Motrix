@@ -382,6 +382,7 @@ export async function createApp(
       root: opts.rendererDir,
       prefix: '/',
       wildcard: false,
+      dotfiles: 'ignore',
     })
     // SPA fallback: return index.html for any GET that isn't /rpc/* or /healthz.
     app.setNotFoundHandler(async (req, reply) => {

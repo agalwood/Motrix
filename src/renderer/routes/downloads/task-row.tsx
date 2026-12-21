@@ -3,9 +3,9 @@ import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { resolveFailureReason } from '@renderer/lib/failure-reason'
 import { formatDurationHMS } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus } from '@shared/types/task'
-import { getOutputSize } from '@shared/utils/media-progress'
 import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -19,6 +19,7 @@ import { StatusPill } from './status-pill'
 import {
   getTaskConnections,
   getTaskEta,
+  getTaskSize,
   getTaskSpeed,
   getTaskTimestamp,
   isTaskEtaApplicable,
@@ -29,6 +30,7 @@ import { TaskTimestamp } from './task-timestamp'
 
 export interface TaskRowProps {
   task: DownloadTask
+  outputMissing?: boolean
   columns?: TaskColumn[]
   index?: number
   id?: string
@@ -42,6 +44,7 @@ export interface TaskRowProps {
 
 function TaskRowBase({
   task,
+  outputMissing = false,
   rowProps,
   columns = defaultTaskColumns(),
   index = 0,
@@ -49,7 +52,10 @@ function TaskRowBase({
 }: TaskRowProps) {
   const { formatBytes, formatSpeed } = useByteFormat()
   const { t, i18n } = useTranslation()
-  const outputSize = getOutputSize(task)
+  const size = getTaskSize(task)
+  const missingLabel = outputMissing
+    ? t('panel.downloads.status.outputMissing')
+    : undefined
   const downloadSpeed = getTaskSpeed(task, 'downloadSpeed')
   const uploadSpeed = getTaskSpeed(task, 'uploadSpeed')
   const eta = getTaskEta(task)
@@ -75,22 +81,47 @@ function TaskRowBase({
     name: (
       <span
         dir="ltr"
-        className="flex min-w-0 font-medium rtl:justify-end"
+        className="flex min-w-0 items-center font-medium rtl:justify-end"
         title={
           failure
             ? `${task.name}\n${failure.reason}\n${failure.technicalDetail ?? ''}`
-            : task.name
+            : missingLabel
+              ? `${task.name}\n${missingLabel}`
+              : task.name
         }
       >
         <span className="truncate">
           {extension ? task.name.slice(0, -extension.length) : task.name}
         </span>
         {extension && <span className="shrink-0">{extension}</span>}
+        {outputMissing && !columns.some((column) => column.id === 'status') && (
+          <StatusPill
+            status={task.status}
+            outputMissing
+            compact
+            className="ms-2 shrink-0"
+          />
+        )}
       </span>
     ),
-    size: outputSize === null ? '—' : formatBytes(outputSize),
-    progress: <TaskProgress task={task} />,
-    status: <StatusPill status={task.status} task={task} compact />,
+    size: size === null ? '—' : formatBytes(size),
+    progress: mediaSelectionPhase(task) ? (
+      unknownMetric
+    ) : (
+      <TaskProgress
+        task={task}
+        showPhase={!columns.some((column) => column.id === 'status')}
+      />
+    ),
+    status: (
+      <StatusPill
+        status={task.status}
+        task={task}
+        outputMissing={outputMissing}
+        actionable
+        compact
+      />
+    ),
     down: !isTaskSpeedApplicable(task, 'downloadSpeed')
       ? null
       : downloadSpeed === null
@@ -128,7 +159,7 @@ function TaskRowBase({
       aria-label={task.name}
       aria-rowindex={index + 2}
       aria-selected={rowProps.selected}
-      aria-description={failure?.reason}
+      aria-description={failure?.reason ?? missingLabel}
       tabIndex={-1}
       onClick={rowProps.onClick}
       onKeyDown={() => {}}

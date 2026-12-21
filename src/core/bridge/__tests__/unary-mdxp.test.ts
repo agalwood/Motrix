@@ -7,7 +7,7 @@ import { AppError, ErrorCode } from '@shared/errors'
 import { EngineState } from '@shared/types/engine'
 import { TaskStatus } from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeFakePairing, makeFakeRegistry } from './fakes'
 
 const LOCAL_TOKEN = 'unit-local-token'
@@ -76,6 +76,11 @@ describe('unary POST /mdxp', () => {
     server.setHandlers({
       submitDownload: async () => ({ taskId: 'task-x' }),
       cancelDownload: async () => undefined,
+      listMediaFormats: async () => ({
+        available: false,
+        reason: 'disabled',
+        entries: [],
+      }),
     })
     server.registerReadMethods({
       getDownloadDirectories: async () => ({
@@ -209,6 +214,21 @@ describe('unary POST /mdxp', () => {
         id: 5,
         method: 'download/submit',
         params: {},
+      },
+      { token: LOCAL_TOKEN }
+    )
+    expect(res.status).toBe(404)
+    expect(res.body.error?.code).toBe(ErrorCodes.CapabilityNotSupported)
+  })
+
+  it('never exposes registered media/formats on authenticated unary HTTP', async () => {
+    const res = await postMdxp(
+      port,
+      {
+        jsonrpc: '2.0',
+        id: 'formats',
+        method: 'media/formats',
+        params: { url: 'https://example.com/watch' },
       },
       { token: LOCAL_TOKEN }
     )
@@ -374,6 +394,7 @@ describe('unary POST /mdxp — AppError normalization', () => {
 describe('unary POST /mdxp — paired-token auth (device-code)', () => {
   let server: WebSocketBridgeServer
   let port: number
+  const createTask = vi.fn(async () => ({ taskId: 'created' }))
 
   const cliClient: PairedClient = {
     identity: { kind: 'cli', id: 'agent-1' },
@@ -398,6 +419,15 @@ describe('unary POST /mdxp — paired-token auth (device-code)', () => {
       runtime: 'electron',
       ffmpegAvailable: true,
       localToken: LOCAL_TOKEN,
+    })
+    createTask.mockClear()
+    server.registerWriteMethods({
+      taskManager: { getById: () => makeDownloadTask({ id: 'created' }) },
+      pauseTask: vi.fn(),
+      resumeTask: vi.fn(),
+      removeTask: vi.fn(),
+      createTask,
+      parseTorrentFileCount: vi.fn(),
     })
     server.registerReadMethods({
       taskManager: { getAll: () => [], getById: () => undefined },
@@ -428,6 +458,31 @@ describe('unary POST /mdxp — paired-token auth (device-code)', () => {
       { jsonrpc: '2.0', id: 1, method: 'task/list', params: {} },
       { token }
     )
+
+  it.each([
+    ['cli-tok', 'paired-cli'],
+    [LOCAL_TOKEN, 'local'],
+  ])(
+    'propagates authenticated download authority for %s',
+    async (token, kind) => {
+      const result = await postMdxp(
+        port,
+        {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'download/add',
+          params: {
+            kind: 'url',
+            uris: ['https://example.com/a'],
+            saveDir: '/dl',
+          },
+        },
+        { token }
+      )
+      expect(result.status).toBe(200)
+      expect(createTask).toHaveBeenCalledWith(expect.anything(), kind)
+    }
+  )
 
   it('accepts a paired cli token', async () => {
     const res = await list('cli-tok')

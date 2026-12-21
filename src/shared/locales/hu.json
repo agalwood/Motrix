@@ -98,12 +98,8 @@
     "name": "Név:",
     "error": "Hiba",
     "remove": "Eltávolítás",
-    "collapse": "Összecsukás",
     "apply": "Alkalmaz",
     "confirm": "Megerősítés",
-    "status": {
-      "finalizing": "Véglegesítés…"
-    },
     "reset": "Visszaállítás",
     "retry": "Újrapróbálás",
     "showPassword": "Jelszó megjelenítése",
@@ -121,7 +117,6 @@
   "nav": {
     "dashboard": "Áttekintés",
     "downloads": "Letöltések",
-    "completed": "Befejezettek",
     "trackers": "Trackerek",
     "plugins": "Bővítmények",
     "notifications": "Értesítések",
@@ -131,19 +126,13 @@
     "minimize": "Kis méretre",
     "maximize": "Teljes méretre",
     "restore": "Visszaállítás",
-    "close": "Bezárás",
     "toggleSidebar": "Oldalsáv megjelenítése vagy elrejtése",
     "newTask": "Új feladat",
     "sidebarTitle": "Oldalsáv",
     "sidebarDescription": "Navigáció az alkalmazásban."
   },
   "tray": {
-    "newTask": "Új feladat",
-    "newTorrentTask": "Új torrentfeladat",
-    "openTorrentFile": "Torrentfájl megnyitása",
-    "showMotrix": "Motrix megjelenítése",
     "manual": "Kézikönyv",
-    "checkUpdates": "Frissítések keresése",
     "preferences": "Beállítások",
     "quit": "Kilépés"
   },
@@ -158,7 +147,6 @@
       "title": "Áttekintés",
       "engine": {
         "title": "Motor",
-        "features": "Funkciók",
         "startFailed": "Az taiji motor nem indítható el",
         "state": {
           "ready": "Kész",
@@ -169,7 +157,6 @@
           "stopped": "Leállítva"
         },
         "name": "taiji",
-        "version": "Verzió",
         "rpcPort": "RPC-port",
         "listenPort": "Figyelési port",
         "diagnostics": {
@@ -304,8 +291,7 @@
       "speed": {
         "up": "FELTÖLTÉS",
         "down": "LETÖLTÉS",
-        "peak": "Csúcs: {{value}}",
-        "offline": "nincs kapcsolat"
+        "peak": "Csúcs: {{value}}"
       },
       "speedUp": {
         "title": "Feltöltési sebesség"
@@ -338,7 +324,6 @@
         },
         "loading": "Adatforgalmi adatok betöltése",
         "unavailable": "Az adatforgalmi adatok nem érhetők el",
-        "retry": "Újrapróbálás",
         "updated": "Frissítve: {{time}}",
         "outOfDate": "Az adatok elavultak lehetnek",
         "totalLabel": "Adatforgalom — {{scope}}: {{value}}"
@@ -369,7 +354,6 @@
           "recovered": "A helyreállítás során észlelt befejezett letöltést is tartalmaz",
           "recoveredCount": "{{count}} helyreállított",
           "untracked": "Még nem történt adatrögzítés",
-          "noData": "Nincs aktivitási adat",
           "noDataOnDate": "Nincs aktivitási adat erre a napra: {{date}}",
           "completedOnDate": "{{date}}: {{count}} befejezett",
           "partial": "Az adatrögzítés ekkor kezdődött: {{time}}",
@@ -391,31 +375,14 @@
         "more": "+{{count}} további",
         "loading": "Feladatok betöltése",
         "unavailable": "A feladatok nem érhetők el",
-        "retry": "Újrapróbálás",
         "empty": {
           "active": "Nincsenek aktív feladatok",
           "failed": "Nincsenek sikertelen feladatok",
           "recent": "Még nincs befejezett feladat"
         },
         "offline": "A motor nem érhető el",
-        "metric": {
-          "fetching": "Lekérés",
-          "ready": "Kész",
-          "finalizing": "Véglegesítés",
-          "queued": "Sorban áll",
-          "paused": "Szüneteltetve"
-        },
         "secondary": {
-          "metadata": "Metaadatok lekérése",
-          "chooseFiles": "Fájlkiválasztásra vár",
-          "finalizing": "Letöltés befejezése",
-          "waiting": "Indításra vár",
-          "eta": "Hátralévő idő: {{time}}",
-          "ratio": "Arány: {{ratio}}",
-          "saved": "{{percent}}% mentve",
           "offline": "Nincs kapcsolat (utolsó ismert állapot)",
-          "completed": "Befejezve: {{time}}",
-          "failed": "Sikertelen: {{reason}}",
           "technicalDetail": "Technikai részletek: {{detail}}"
         },
         "progressLabel": "{{name}} előrehaladása"
@@ -424,9 +391,6 @@
         "action": "Testreszabás",
         "addTile": "Hozzáadás",
         "addTitle": "Csempe hozzáadása",
-        "apply": "Alkalmaz",
-        "cancel": "Mégse",
-        "reset": "Visszaállítás",
         "drag": "Csempe áthelyezése",
         "removeTile": "Csempe eltávolítása",
         "resizeTile": "Csempe átméretezése",
@@ -473,13 +437,10 @@
         "expandHint": "Nagyítsd meg az ablakot az Áttekintés elrendezésének testreszabásához."
       },
       "errors": {
-        "tileFailed": "{{tile}}: a megjelenítés sikertelen",
-        "retry": "Újrapróbálás"
+        "tileFailed": "{{tile}}: a megjelenítés sikertelen"
       },
       "speedLimit": {
         "title": "Sebességkorlát",
-        "unlimited": "Korlátlan",
-        "smart": "Automatikus",
         "settings": "Sebességkorlát beállításai",
         "turtle": {
           "off": "Normál mód",
@@ -533,12 +494,8 @@
         "portMapping": "Belső port: {{internal}} → külső port: {{external}}",
         "noMappings": "Nincsenek aktív portleképezések.",
         "state": {
-          "active": "Aktív",
-          "settingUp": "Inicializálás",
-          "failed": "Sikertelen",
           "off": "Kikapcsolva"
         },
-        "retrying": "Újrapróbálás: {{attempt}}/{{max}}",
         "type": "Típus",
         "externalIp": "Külső IP-cím",
         "mappings": "Portleképezések",
@@ -564,31 +521,14 @@
         "lastCheckNever": "Soha",
         "actions": {
           "group": "NAT-vezérlők",
-          "enable": "NAT engedélyezése",
-          "disable": "NAT letiltása",
-          "remap": "Portok újbóli leképezésének kényszerítése",
-          "diagnose": "Diagnosztika futtatása",
-          "troubleshoot": "NAT-hibaelhárítási útmutató",
-          "short": {
-            "enable": "Engedélyezés",
-            "disable": "Letiltás",
-            "remap": "Újraleképezés",
-            "diagnose": "Diagnosztika",
-            "help": "Súgó"
-          },
-          "settings": "NAT-beállítások"
+          "enable": "NAT engedélyezése"
         },
         "rateLimited": "Túl gyakori próbálkozás — próbáld újra hamarosan",
         "none": "—"
       }
     },
-    "completed": {
-      "title": "Befejezettek",
-      "desc": "Befejezett letöltési feladatok"
-    },
     "trackers": {
       "title": "Trackerek",
-      "desc": "Trackerek állapotának és forrásainak kezelése",
       "tab": {
         "effective": "Aktív",
         "blacklist": "Tiltólista"
@@ -613,6 +553,7 @@
         "seeding": "Visszaosztás",
         "paused": "Szüneteltetve",
         "completed": "Befejezve",
+        "outputMissing": "Hiányzó fájl",
         "error": "Hiba"
       },
       "column": {
@@ -650,7 +591,6 @@
         "noTasksCta": "Új letöltéshez nyomd meg a + gombot",
         "noMatchFilter": "Nincs a szűrőnek megfelelő feladat",
         "noMatchSearch": "Nincs a(z) „{{query}}” keresésnek megfelelő feladat",
-        "clearSearch": "Keresés törlése",
         "unavailable": "A feladatok nem érhetők el",
         "motion": {
           "open": "Vizuális effektek finomhangolása",
@@ -681,7 +621,6 @@
         "natMapping": "NAT-portleképezés",
         "natUnavailable": "Az automatikus portleképezés nem érhető el",
         "natUnavailableDesc": "A közvetlen hivatkozásokról történő letöltést nem érinti. A BT-kapcsolatok korlátozottak lehetnek.",
-        "natRetry": "Újrapróbálás",
         "natDisable": "NAT-portleképezés kikapcsolása",
         "natSettings": "Hálózati beállítások",
         "natHelp": "Hálózati útmutató"
@@ -731,7 +670,6 @@
           "lifetimeEmpty": "Még nem érhetők el a teljes időszak előzményei.",
           "noTraffic": "Jelenleg nincs hálózati adatforgalom.",
           "unavailable": "A teljes időszak aktivitási adatai nem érhetők el.",
-          "retry": "Újrapróbálás",
           "notAvailable": "Nem érhető el",
           "stale": {
             "short": "Elavult adatok.",
@@ -746,40 +684,10 @@
             "adaptive_other": "Adaptív felbontás · {{count}} minta"
           },
           "timeline": {
-            "title": "Feladatelőzmények",
-            "current": "Most: {{status}}",
-            "cluster_one": "+{{count}} esemény",
-            "cluster_other": "+{{count}} esemény",
-            "repeated": "{{label}} ×{{count}}",
             "truncated_one": "A korábbi előzményekből {{count}} esemény nem látható",
             "truncated_other": "A korábbi előzményekből {{count}} esemény nem látható",
-            "truncatedAt": "Legkorábbi csonkolás: {{time}}",
-            "timeRange": "{{start}}–{{end}}",
-            "detailTitle": "{{label}} részletei",
-            "destination": "{{event}} {{status}}",
-            "previous": "Korábbi események megjelenítése",
-            "next": "Későbbi események megjelenítése",
-            "event": {
-              "added": "Hozzáadva",
-              "started": "Elindítva",
-              "paused": "Szüneteltetve",
-              "resumed": "Folytatva",
-              "stage_changed": "Szakasz megváltozott",
-              "completed": "Befejezve",
-              "failed": "Sikertelen",
-              "observed_state": "Állapot helyreállítva"
-            },
             "status": {
-              "queued": "Sorban áll",
-              "fetching_metadata": "Metaadatok lekérése",
-              "metadata_ready": "Metaadatok készen",
-              "downloading": "Letöltés",
-              "finalizing": "Véglegesítés",
-              "seeding": "Visszaosztás",
-              "paused": "Szüneteltetve",
-              "completed": "Befejezve",
-              "error": "Sikertelen",
-              "removed": "Eltávolítva"
+              "paused": "Szüneteltetve"
             }
           },
           "summary": {
@@ -815,8 +723,6 @@
           "mapLabel": "Letöltési darabtérkép",
           "legend": {
             "done": "Befejezett",
-            "active": "Letöltés alatt",
-            "endgame": "Végső szakasz",
             "pending": "Függőben"
           },
           "empty": "Nincsenek darabadatok",
@@ -841,15 +747,11 @@
         "trackers": {
           "summary_one": "{{count}} tracker",
           "summary_other": "{{count}} tracker",
-          "driftSuffix_one": "{{count}} nincs a globális listában",
-          "driftSuffix_other": "{{count}} nincs a globális listában",
           "privateBanner": "Privát torrent — a globális trackerek nem lesznek hozzáadva.",
           "empty": "Nincsenek trackerek",
           "loadFailed": "A trackerek betöltése sikertelen: {{reason}}",
           "action": {
             "edit": "Szerkesztés",
-            "save": "Mentés",
-            "cancel": "Mégse",
             "sync": "Szinkronizálás",
             "delete": "Tracker törlése"
           },
@@ -891,11 +793,6 @@
           "peers": "Partnerek",
           "trackers": "Trackerek",
           "activity": "Aktivitás"
-        },
-        "placeholder": {
-          "files": "Fájllista.",
-          "peers": "Partnerlista.",
-          "trackers": "Trackerlista."
         }
       },
       "action": {
@@ -909,7 +806,6 @@
         "moveQueueDown": "Lejjebb a várakozási sorban",
         "moveQueueUp": "Feljebb a várakozási sorban",
         "resume": "Folytatás",
-        "retry": "Újrapróbálás",
         "openFolder": "Mappa megnyitása",
         "copyUrl": "URL másolása",
         "copyUrls": "URL-ek másolása",
@@ -921,7 +817,6 @@
         "selectFiles": "Fájlok kiválasztása",
         "remove": "Eltávolítás",
         "removeConfirmWithFiles": "A letöltött fájlok törlése a lemezről is",
-        "cancel": "Mégse",
         "batchPartial": "{{ok}} sikeres, {{failed}} sikertelen",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Visszaosztás leállítása",
@@ -967,9 +862,11 @@
         "revealInFileStation": "Show in File Station",
         "nasFileUnavailable": "File access could not be authorized. Check the account and folder permissions.",
         "fileStationWindowBlocked": "The browser blocked the File Station window. Allow popups for this site and try again.",
-        "fnosHostRequired": "A fájlművelet használatához nyissa meg a Motrixot az fnOS asztaláról vagy a mobilalkalmazásból."
+        "fnosHostRequired": "A fájlművelet használatához nyissa meg a Motrixot az fnOS asztaláról vagy a mobilalkalmazásból.",
+        "checkFileStatus": "Fájl állapotának ellenőrzése",
+        "checkAllFiles": "Összes befejezett fájl ellenőrzése",
+        "cancelFileCheck": "Fájlellenőrzés megszakítása"
       },
-      "titleCount": "{{shown}} megjelenítve · összesen {{total}}",
       "type": {
         "http": "HTTP",
         "magnet": "Magnet",
@@ -982,12 +879,8 @@
         "activeTypeFilters": "Típusszűrő: {{types}}",
         "filters": "Szűrők",
         "resetFilters": "Szűrők alaphelyzetbe állítása",
-        "clearQuery": "Keresés törlése",
         "activeQuery": "Keresés: {{query}}",
-        "scopeLabel": "Típus",
-        "clear": "Törlés",
-        "empty": "Nincs megfelelő feladat",
-        "emptyHint": "Próbáld törölni a típusszűrőt, vagy használj másik keresőkifejezést"
+        "scopeLabel": "Típus"
       },
       "stale": {
         "banner": "A feladatlista elavult lehet — újracsatlakozás…"
@@ -1029,7 +922,8 @@
         "outputSize": "Kimeneti méret",
         "downloadEta": "Letöltésből hátralévő idő",
         "avgDownloadProgress": "Átlagos letöltési előrehaladás",
-        "processingTasks": "Feldolgozás"
+        "processingTasks": "Feldolgozás",
+        "preview": "Előnézet"
       },
       "completionShutdown": {
         "more": "További letöltési műveletek",
@@ -1042,11 +936,56 @@
         "failed": "Nem sikerült előkészíteni vagy kérni a leállítást. A számítógép leállítása nem lett kényszerítve.",
         "preparing": "Leállítás előkészítése…",
         "requested": "Leállítás kérve"
+      },
+      "fileCheck": {
+        "singleExists": "A fájl létezik",
+        "singleMissingTitle": "A fájl nem található",
+        "missingDescription": "A fájlt áthelyezték vagy törölték.",
+        "singleUnavailable": "A fájl állapota nem ellenőrizhető",
+        "revealMissingDescription": "A fájlt áthelyezték vagy törölték. Helyette a mappája nyílt meg.",
+        "progressTitle": "Fájlok ellenőrzése…",
+        "progressCount": "{{checked}} / {{total}} ellenőrizve",
+        "progressWithMissing": "{{checked}} / {{total}} ellenőrizve · {{missing}} hiányzik",
+        "doneTitle": "Fájlellenőrzés befejezve",
+        "doneAllPresent": "{{total}} fájl ellenőrizve. Minden fájl megvan.",
+        "doneWithMissing": "{{total}} fájl ellenőrizve. {{missing}} hiányzik.",
+        "doneWithUnavailable": "{{total}} fájl ellenőrizve. {{unavailable}} nem ellenőrizhető.",
+        "canceledTitle": "Fájlellenőrzés megszakítva",
+        "canceledSummary": "{{checked}} / {{total}} fájl ellenőrizve.",
+        "canceledWithMissing": "{{checked}} / {{total}} fájl ellenőrizve. {{missing}} hiányzik."
       }
     }
   },
+  "mediaPicker": {
+    "openSettings": "Beállítások megnyitása",
+    "enableTool": "A videó letöltéséhez engedélyezze a webes videók letöltését a beállításokban.",
+    "installTool": "A videó letöltéséhez telepítse és engedélyezze a yt-dlp eszközt a beállításokban.",
+    "installServerTool": "Telepítse a yt-dlp eszközt a kiszolgálóra, majd engedélyezze a webes videók letöltését a beállításokban.",
+    "defaultUnavailable": "Az alapértelmezett formátum nem érhető el",
+    "noSelection": "Felirat nélkül",
+    "manual": "Kézi",
+    "noMatches": "Nincs találat",
+    "choose": "Minőség és felirat választása",
+    "ask": "Minőség és feliratok kiválasztása letöltés előtt",
+    "timeout": "Alapbeállítások használata 60 másodperc után",
+    "quality": "Minőség",
+    "subtitles": "Feliratok",
+    "default": "Beállítások követése",
+    "noSubs": "Nincs elérhető felirat",
+    "automatic": "Automatikus",
+    "search": "Nyelv keresése",
+    "later": "Választás később",
+    "remaining": "Alapbeállítás a többihez",
+    "waiting": "Médiaválasztásra vár",
+    "failed": "A videó előkészítése sikertelen. Ellenőrizd a letöltőeszközt.",
+    "subtitleFailed": "A videó mentve. Próbáld újra a felirat letöltését.",
+    "countdown": "Alapértelmezett letöltés felirat nélkül {{seconds}} mp múlva."
+  },
   "task": {
     "add": {
+      "downloadAllMagnetFiles": "Ezúttal a magnet hivatkozások összes fájljának letöltése",
+      "parseAsVideo": "Feldolgozás videóként",
+      "parseAsVideoDesc": "A yt-dlp csak ennél a feladatnál nyeri ki a médiatartalmat az oldalról.",
       "extraHeaders": "További fejlécek",
       "headerName": "Fejléc neve",
       "headerValue": "Fejléc értéke",
@@ -1073,6 +1012,13 @@
       "advanced": "Speciális",
       "filename": "Fájlnév",
       "filenameAuto": "Automatikus",
+      "batchRename": "Csoportos átnevezés",
+      "renameHelp": "Fájlnévadási szabályok",
+      "renameGuide": "Automatikus névhez hagyja üresen. Csoportos átnevezéshez adja meg a kiterjesztést és egy számlálót. Csak az érvényes HTTP- és FTP-hivatkozások kapnak sorszámot, sorrendben.",
+      "renameInvalid": "Egyetlen számlálót használjon, például (01+), nem nulla lépésközzel.",
+      "renameUnavailable": "Engedélyezze a fájlnévsablon bővítményt vagy kapcsolja ki a csoportos átnevezést.",
+      "renamePreview": "Előnézet ({{count}})",
+      "renameExample": "Szám-(01+).mp3",
       "split": "Kapcsolatok",
       "userAgent": "User-Agent",
       "referer": "Referer",
@@ -1084,11 +1030,8 @@
       "seedRatio": "Visszaosztási arány",
       "unlimited": "Korlátlan",
       "browse": "Tallózás",
-      "pickPathTitle": "Mentési mappa kiválasztása",
-      "pickPathCustom": "Egyéni elérési út",
       "saveTo": "Mentés ide",
       "saveDirEmpty": "Válassz mappát…",
-      "changeSaveDir": "Mentési mappa módosítása",
       "created": "Feladat hozzáadva",
       "batchCreated": "{{count}} feladat hozzáadva",
       "createdCopy": "Külön másolat hozzáadva",
@@ -1100,7 +1043,7 @@
       "queueAdvanceFailed": "Nem sikerült megnyitni a következő torrentet.",
       "duplicate": {
         "title": "Ez a torrent már létezik",
-        "active-info-hash": "A(z) {{name}} már aktív. Az aria2 nem tudja ugyanazt a torrenttartalmat egyszerre kétszer futtatni.",
+        "active-info-hash": "A(z) {{name}} már aktív. Az taiji nem tudja ugyanazt a torrenttartalmat egyszerre kétszer futtatni.",
         "selection-mismatch": "A(z) {{name}} ugyanazt a célhelyet használja eltérő fájlkiválasztással. A Motrix nem írja felül, és nem hoz létre észrevétlenül átnevezett másolatot.",
         "existing-files": "A(z) {{name}} már létezik ezen a célhelyen, de a hozzá tartozó feladat adatai nem érhetők el. A Motrix nem írja felül.",
         "filesOnDisk": "Torrentfájlok",
@@ -1161,10 +1104,6 @@
       "selectNasTorrent": "Choose a torrent from the NAS",
       "fnosAuthorizationPopupBlocked": "Engedélyezze a webhely felugró ablakait, majd válassza ki újra a mappát."
     },
-    "detail": {
-      "peers": "Partnerek: {{count}}",
-      "seeds": "Seederek: {{count}}"
-    },
     "torrent": {
       "column": {
         "name": "Fájlnév",
@@ -1174,10 +1113,6 @@
       "fileSelected_one": "{{count}} fájl kiválasztva",
       "fileSelected_other": "{{count}} fájl kiválasztva",
       "selectAll": "Összes kijelölése",
-      "video": "Videó",
-      "audio": "Hang",
-      "image": "Kép",
-      "doc": "Dokumentum",
       "searchFiles": "Keresés fájlútvonalakban",
       "expandAll": "Összes kibontása",
       "collapseAll": "Összes összecsukása",
@@ -1188,16 +1123,10 @@
       "title": "Eltávolítod a feladatot?",
       "description": "A(z) „{{name}}” eltávolításra kerül a letöltési listáról.",
       "deleteFilesLabel": "Letöltött fájlok törlése",
-      "confirm": "Eltávolítás",
-      "cancel": "Mégse",
-      "orphanToast": "A feladat eltávolítva. A fájlok megmaradtak itt: {{path}}.",
-      "notAvailableDuringFinalize": "Várj, amíg a feladat véglegesítése befejeződik."
+      "orphanToast": "A feladat eltávolítva. A fájlok megmaradtak itt: {{path}}."
     },
     "recovery": {
       "toast": "{{count}} megszakadt feladat helyreállítva. Kattints az áttekintéshez.",
-      "finalizeRenameFailed": "A fájl átnevezése sikertelen. A letöltött fájl .motrix utótaggal maradt meg.",
-      "reseedFailed": "A letöltés befejeződött, de a visszaosztás nem indult el.",
-      "metaMissing": "Hiányoznak a torrent metaadatai. A visszaosztás nem indítható el.",
       "startup": {
         "torrentMetaMissing": "Ez a BitTorrent-feladat nem állítható helyre: hiányzik a .torrent metaadatfájl. Távolítsd el, majd add hozzá újra a feladatot.",
         "reAddFailed": "Ez a feladat nem állítható helyre: a motor elutasította az újbóli hozzáadási kérelmet. Távolítsd el, majd add hozzá újra kézzel.",
@@ -1238,6 +1167,7 @@
         "checksumMismatch": "A fájl ellenőrzőösszege nem egyezik",
         "tooManyRedirects": "Túl sok átirányítás",
         "serverError": "A szerver hibát jelzett",
+        "btPortBindFailed": "A BitTorrent figyelőportja nem érhető el",
         "btMetadataFailed": "A torrent metaadatait nem sikerült lekérni",
         "btTrackerError": "Nem sikerült kapcsolódni a trackerhez",
         "generic": "A letöltés sikertelen"
@@ -1251,6 +1181,7 @@
         "pathTooLong": "Rövidítsd le a mentési mappa elérési útját vagy a fájlnevet, majd próbáld újra",
         "checksumMismatch": "A letöltött fájl sérült lehet; töltsd le újra az ellenőrzéshez",
         "tooManyRedirects": "A forráshivatkozás hibás lehet; próbálj másik hivatkozást",
+        "btPortBindFailed": "Módosítsa a BT figyelőportját a BitTorrent beállításaiban, indítsa újra a motort, majd próbálja újra",
         "btMetadataFailed": "Ellenőrizd a magnet hivatkozást, vagy adj hozzá további trackereket, majd próbáld újra"
       }
     },
@@ -1308,11 +1239,10 @@
   },
   "settings": {
     "title": "Beállítások",
-    "desc": "A Motrix beállítása",
     "cards": {
       "general": {
         "title": "Általános",
-        "desc": "Indítás, alapértelmezett mentési mappa, rendszerintegráció"
+        "desc": "Indítás, kilépés és értesítések"
       },
       "bittorrent": {
         "title": "BitTorrent",
@@ -1332,7 +1262,7 @@
       },
       "downloads": {
         "title": "Letöltések",
-        "desc": "Párhuzamos letöltések, sávszélességkorlátok, hálózati megbízhatóság"
+        "desc": "Alapértelmezett mappa, sebesség és kapcsolatok"
       },
       "network": {
         "title": "Hálózat",
@@ -1423,13 +1353,10 @@
       "runMode": "Alkalmazás megjelenítése",
       "runModeStandard": "Dock és menüsáv",
       "runModeTray": "Csak menüsáv",
-      "runModeHideTray": "Csak Dock",
       "runModeLaunch": "A Motrix megnyitásakor",
       "runModeStandardDesktop": "Főablak megnyitása",
       "runModeTrayDesktop": "Indítás a rendszertálcán",
       "runModeLinuxDesc": "A rendszertálca elérhetősége és működése az asztali környezettől függ.",
-      "lightweightMode": "Könnyített mód",
-      "lightweightModeDesc": "Memóriamegtakarítás az ablak bezárásakor. A letöltések folytatódnak, de az újbóli megnyitás lassabb, és a nem mentett bevitt adatok törlődnek.",
       "keepStatsBarVisible": "Statisztikák megjelenítése a részletek mellett",
       "keepStatsBarVisibleDesc": "A letöltési statisztikasáv megtartása a feladat részletei alatt.",
       "byteUnitSystem": "Méret és sebesség mértékegységei",
@@ -1454,7 +1381,6 @@
       "languageAndDisplay": "Nyelv és megjelenítés",
       "menuBar": "Menüsáv",
       "description": "Téma, nyelv és megjelenítés",
-      "systemTray": "Rendszertálca",
       "followSystem": "Rendszer követése"
     },
     "advanced": {
@@ -1466,20 +1392,6 @@
         "secretDesc": "Az RPC-kapcsolatokhoz szükséges."
       },
       "persistence": {
-        "title": "Előrehaladás és helyreállítás",
-        "enable": "Helyreállítási adatok mentése",
-        "enableDesc": "Az újraindítás utáni letöltésfolytatáshoz szükséges adatok megőrzése.",
-        "dbPath": "Helyreállítási adatfájl",
-        "dbPathDesc": "Hagyd üresen az alapértelmezett hely használatához.",
-        "dbPathPlaceholder": "Alapértelmezett hely",
-        "historyLimit": "Befejezett feladatok helyreállítási adatai",
-        "historyLimitDesc": "A letöltési listát és a letöltött fájlokat nem érinti.",
-        "historyKeepAll": "Összes bejegyzés",
-        "historyKeepRecent": "Legutóbbi bejegyzések…",
-        "historySessionOnly": "Ne őrizze meg",
-        "historyCount": "Megőrzendő bejegyzések száma",
-        "historyCountHint": "A régebbi helyreállítási bejegyzések törlődnek.",
-        "historyCountPositive": "Adj meg 0-nál nagyobb számot.",
         "managedByTaiji": "taiji automatically saves tasks and progress in its own database. Completed task history remains in Motrix."
       },
       "description": "RPC, előrehaladás és helyreállítás",
@@ -1499,7 +1411,6 @@
       "webVersionNote": "Ezt a webes kiadást a telepítés rendszergazdája frissíti.",
       "update": {
         "title": "Alkalmazásfrissítések",
-        "currentVersion": "Jelenlegi verzió: {{version}}",
         "idleTitle": "Tartsd naprakészen a Motrixot",
         "idle": "A(z) {{version}} verzió van telepítve. Ellenőrizd most, vagy engedd, hogy a Motrix induláskor automatikusan ellenőrizze.",
         "managedTitle": "Frissítések a telepítés forrásából",
@@ -1529,7 +1440,6 @@
         "errorTitle": "A Motrix frissítése sikertelen",
         "errorDescription": "Ellenőrizd a kapcsolatot, majd próbáld újra.",
         "error": "A frissítés sikertelen: {{message}}",
-        "retry": "Újrapróbálás",
         "automaticChecks": "Automatikus ellenőrzés",
         "automaticChecksDescription": "A Motrix indulásakor",
         "automaticChecksError": "A beállítást nem sikerült menteni",
@@ -1546,7 +1456,6 @@
         "manualCrossVolume": "A lemezek közötti automatikus telepítés jelenleg nem érhető el. Töltse le az új verziót, és cserélje le kézzel a Motrix alkalmazást."
       },
       "details": {
-        "author": "Szerző",
         "createdBy": "Készítette",
         "license": "Licenc",
         "licenseValue": "{{license}} licenc"
@@ -1554,15 +1463,11 @@
       "resources": {
         "title": "Források",
         "repository": "Forráskód-tároló",
-        "repositoryDescription": "A forráskód megtekintése a GitHubon",
         "manual": "Kézikönyv",
-        "manualDescription": "Felhasználói kézikönyv megtekintése",
         "plugins": "Bővítmények",
         "changelog": "Változásnapló",
         "website": "Hivatalos weboldal",
-        "websiteDescription": "A motrix.app megnyitása",
-        "acknowledgments": "Közreműködők",
-        "acknowledgmentsDescription": "A projekt közreműködőinek megtekintése a motrix.app oldalon"
+        "acknowledgments": "Közreműködők"
       }
     },
     "bittorrent": {
@@ -1604,10 +1509,7 @@
         "customUrlPlaceholder": "https://example.com/GeoLite2-Country.mmdb",
         "autoUpdate": "Automatikus frissítés",
         "autoUpdateDesc": "Új helyadatok keresése körülbelül hetente.",
-        "status.loaded": "Kész",
         "status.notDownloaded": "A helyadatok nincsenek letöltve",
-        "status.downloading": "Letöltés…",
-        "status.error": "A frissítés sikertelen",
         "customUrlDesc": "Hivatkozás egy .mmdb formátumú országadatbázisra.",
         "saveBeforeUpdate": "A helyadatok frissítése előtt mentsd a módosításokat.",
         "updateFailed": "Nem sikerült frissíteni a helyadatokat. Próbáld újra."
@@ -1615,9 +1517,6 @@
       "listen": {
         "title": "Bejövő kapcsolatok",
         "listenPort": "BT figyelési port",
-        "listenPortDesc": "Bejövő partnerkapcsolatok fogadása ezen a porton.",
-        "dhtListenPort": "DHT figyelési port",
-        "dhtListenPortDesc": "Partnerek keresése DHT-n keresztül ezen a porton.",
         "dhtEnabled": "DHT engedélyezése",
         "dhtEnabledDesc": "Partnerek keresése tracker nélkül.",
         "sharedPortDesc": "taiji uses this port for peer connections and DHT."
@@ -1633,8 +1532,7 @@
         "magnetFileSelectionAutoDownload": "Összes fájl letöltése, ha nincs kiválasztás",
         "magnetFileSelectionAutoDownloadDesc": "Az alábbi idő elteltével elindul, akkor is, ha az alkalmazás ablaka vagy a böngésző be van zárva.",
         "magnetFileSelectionTimeoutSeconds": "Fájlkiválasztásra rendelkezésre álló idő (mp)",
-        "magnetFileSelectionTimeoutSecondsDesc": "Az időszámítás a fájllista elkészültekor indul. A módosítás a már várakozó feladatokra is érvényes.",
-        "magnetFileSelectionTimeoutInvalid": "Adj meg egy {{min}} és {{max}} másodperc közötti egész számot."
+        "magnetFileSelectionTimeoutSecondsDesc": "Az időszámítás a fájllista elkészültekor indul. A módosítás a már várakozó feladatokra is érvényes."
       },
       "seeding": {
         "title": "Visszaosztás",
@@ -1655,8 +1553,7 @@
         "metrics": {
           "connections": "Max. kapcsolatszám",
           "perServer": "Szerverenkénti korlát",
-          "minimum": "Min. szegmensméret",
-          "cache": "Lemezgyorsítótár"
+          "minimum": "Min. szegmensméret"
         },
         "customParameters": "Egyéni teljesítményparaméterek",
         "profiles": {
@@ -1701,9 +1598,7 @@
         "maxTries": "Próbálkozások maximális száma",
         "maxTriesDesc": "Szegmensenkénti próbálkozási korlát; 0 esetén korlátlan.",
         "retryWait": "Várakozás újrapróbálkozás előtt (mp)",
-        "retryWaitDesc": "A kezdeti várakozás hibák után megduplázódik, legfeljebb 30 másodpercig.",
-        "lowestSpeedLimit": "Minimális kapcsolati sebesség ({{unit}})",
-        "lowestSpeedLimitDesc": "Az ennél kisebb sebességű kapcsolatokat bontja. 0 = kikapcsolva."
+        "retryWaitDesc": "A kezdeti várakozás hibák után megduplázódik, legfeljebb 30 másodpercig."
       },
       "disk": {
         "title": "Lemez és fájlok",
@@ -1712,61 +1607,37 @@
         "fileDeletionPermanent": "Végleges törlés",
         "fileDeletionTrashDesc": "A lemezterület a lomtár ürítésekor szabadul fel.",
         "fileDeletionPermanentDesc": "A törölt fájlok nem állíthatók vissza a lomtárból.",
-        "fileAllocation": "Lemezterület lefoglalása",
-        "fileAllocationDesc": "Lemezterület lefoglalása a fájl letöltése előtt.",
-        "fileAllocationNone": "Ne foglaljon le",
-        "fileAllocationPrealloc": "Előfoglalás",
-        "fileAllocationTrunc": "Fájlméret beállítása",
-        "fileAllocationFalloc": "Rendszer általi helyfoglalás",
         "modifiedTime": "Fájl módosítási ideje",
         "modifiedTimeDesc": "Befejezett HTTP- és FTP-letöltésekhez.",
         "modifiedTimeLocal": "Letöltés ideje",
         "modifiedTimeServer": "Szerver szerinti idő",
-        "diskCache": "Lemezgyorsítótár ({{unit}})",
-        "diskCacheDesc": "A fájladatok átmeneti tárolására használt memória a lemezre írás előtt.",
         "sessionSaveInterval": "Előrehaladás mentési időköze (mp)",
         "sessionSaveIntervalDesc": "Gyakoribb mentéssel csökkenthető az összeomláskor elvesző előrehaladás.",
         "managedByTaiji": "taiji manages disk allocation and cache automatically."
       },
       "magnet": {
-        "title": "Magnet",
         "magnetResolveTimeout": "Magnet betöltési időkorlát (mp)",
         "magnetResolveTimeoutDesc": "Mennyi ideig várjon a fájllistára."
       },
       "speedLimit": {
         "title": "Sebességkorlátok",
-        "titleDesc": "Válaszd ki, hogyan használja a Motrix a kapcsolatot normál, alacsony sebességű és automatikus módban.",
-        "modeSection": "Sebességmód",
-        "modeSectionDesc": "Válaszd ki, hogyan használja a Motrix a kapcsolatot.",
         "turtle": "Sebességmód",
-        "turtleDesc_off": "A normál sebességkorlátok használata.",
-        "turtleDesc_on": "Az alacsony sebességű korlátok használata, hogy más alkalmazásoknak is maradjon sávszélesség.",
-        "turtleDesc_auto": "A sebesség automatikus beállítása az idő és a kapcsolat sávszélessége alapján.",
         "turtle_off": "Normál",
         "turtle_on": "Alacsony sebesség",
         "turtle_auto": "Automatikus",
         "unitFor": "{{field}} mértékegysége",
         "baseSection": "Normál korlátok",
-        "baseSectionDesc": "Normál módban és aktív alacsony sebességű szabály hiányában érvényesek.",
         "baseDownload": "Letöltés",
-        "baseDownloadDesc": "A mindennapi letöltések maximális sebessége.",
         "baseUpload": "Feltöltés",
-        "baseUploadDesc": "A mindennapi feltöltések maximális sebessége.",
         "unlimited": "Korlátlan",
         "setUnlimited": "Korlátlanra állítás",
         "standardLimit": "Normál használata",
         "useStandardLimit": "Normál korlát használata",
         "altSection": "Alacsony sebességű korlátok",
-        "altSectionDesc": "Alacsony sebességű módban vagy a profilt kiválasztó automatikus szabály esetén érvényesek.",
         "altDownload": "Letöltés",
-        "altDownloadDesc": "Az alacsony sebességű módban érvényes maximális letöltési sebesség.",
         "altUpload": "Feltöltés",
-        "altUploadDesc": "Az alacsony sebességű módban érvényes maximális feltöltési sebesség.",
         "autoSection": "Automatikus szabályok",
-        "autoSectionDesc": "Ezek a szabályok csak automatikus módban érvényesek.",
-        "autoSchedule": "Ütemezett lassítás",
         "scheduleEnabled": "Alacsony sebesség ütemezése",
-        "scheduleEnabledDesc": "Átváltás az alacsony sebességű korlátokra a kiválasztott napokon és időpontokban.",
         "scheduleFrom": "Kezdés",
         "scheduleTo": "Befejezés",
         "scheduleTimeFormat": "24 órás formátum (HH:mm)",
@@ -1802,32 +1673,16 @@
             "long": "Szombat"
           }
         },
-        "autoAdaptive": "Sávszélesség fenntartása más alkalmazásoknak",
         "adaptiveEnabled": "Sávszélesség fenntartása más alkalmazásoknak",
         "adaptiveEnabledDesc": "A korlát kiszámításához add meg alább a kapcsolat sebességeit.",
         "linkDown": "Kapcsolat letöltési sebessége",
-        "linkDownDesc": "Az internetkapcsolat által elérhető letöltési sebesség.",
         "linkUp": "Kapcsolat feltöltési sebessége",
-        "linkUpDesc": "Az internetkapcsolat által elérhető feltöltési sebesség.",
         "fillFromPeak": "Kapcsolati sebesség becslése",
-        "fillFromPeakHint": "A legutóbbi letöltések és feltöltések legnagyobb sebessége alapján.",
         "estimateEmpty": "Még nem érhető el sebességelőzmény. Fejezz be egy sebességkorlát nélküli letöltést, vagy add meg kézzel a sávszélességet.",
         "estimateSuccess": "A kapcsolat sávszélessége kitöltve a legutóbbi sebességek alapján.",
         "estimateError": "Nem sikerült beolvasni a legutóbbi sebességelőzményeket. Add meg kézzel a sávszélességet.",
         "headroomPercent": "Fenntartás más alkalmazásoknak",
-        "headroomPercentDesc": "Jelenleg {{reserved}}% van fenntartva; a Motrix legfeljebb {{motrix}}%-ot használhat.",
         "effect": {
-          "title": "Jelenlegi hatás",
-          "standard": "Normál korlátok vannak érvényben: letöltés {{download}}, feltöltés {{upload}}.",
-          "lowSpeed": "Jelenleg az alacsony sebességű korlátok vannak érvényben: letöltés {{download}}, feltöltés {{upload}}.",
-          "noAutoRules": "Nincsenek engedélyezett automatikus szabályok. Jelenleg a normál módnak megfelelően működik.",
-          "standardValues": "Normál korlátok: letöltés {{download}}, feltöltés {{upload}}.",
-          "scheduleRule": "alacsony sebességű korlátokat használ {{from}}-tól {{nextDay}}{{to}}-ig",
-          "nextDay": "másnap ",
-          "adaptiveRule": "a sávszélesség {{reserved}}%-át fenntartja más alkalmazások számára",
-          "adaptiveRulePending": "a sávszélesség {{reserved}}%-át fenntartja más alkalmazások számára a kapcsolat sávszélességének megadása után",
-          "ruleSeparator": " és ",
-          "autoRules": "A Motrix {{rules}}.",
           "profileSelection": "A kiválasztott mód korlátai érvényesek. Az üres alacsony sebességű értékek a normál korlátokat használják; az automatikus mód további adaptív korlátot alkalmazhat."
         },
         "bandwidthUsed": "A Motrix legfeljebb {{motrix}}%-ot használhat.",
@@ -1837,24 +1692,16 @@
       "defaultDownloadFolder": "Alapértelmezett letöltési mappa",
       "autofillFromClipboard": "Hivatkozások automatikus beillesztése a vágólapról",
       "fillInLinksWhenOpeningNewTask": "Másolt hivatkozások beillesztése új feladat megnyitásakor.",
+      "openingView": "A letöltések megnyitásakor megjelenő nézet",
+      "rememberLastSelection": "Legutóbbi választás megjegyzése",
       "saveFolders": "Mentési mappák",
       "description": "Fájlok, letöltési sebesség és kapcsolatok"
     },
     "network": {
-      "dns": {
-        "title": "DNS",
-        "mode": "DNS-feloldás",
-        "modeDesc": "A letöltések így oldják fel a szerverek címeit.",
-        "modeAuto": "Automatikus",
-        "modeSystem": "Rendszer DNS",
-        "modeEngine": "Beépített DNS"
-      },
       "proxy": {
         "title": "Proxy",
         "enable": "Proxy engedélyezése",
-        "enableDesc": "Proxy használata az alább kiválasztott kapcsolatokhoz.",
         "server": "Szerver",
-        "protocol": "Protokoll",
         "host": "Szerver címe",
         "hostPlaceholder": "proxy.example.com",
         "port": "Port",
@@ -1862,19 +1709,13 @@
         "authDesc": "Kapcsold be, ha a proxy felhasználónevet és jelszót igényel.",
         "user": "Felhasználónév",
         "password": "Jelszó",
-        "showPassword": "Jelszó megjelenítése",
-        "hidePassword": "Jelszó elrejtése",
         "bypass": "Közvetlen kapcsolódás ezekhez",
         "bypassDesc": "Soronként egy domain, IP-cím vagy CIDR-tartomány. Kezdő ponttal csak az aldomainekre illeszkedik. Fájlletöltésnél a * helyettesítő karakter nem támogatott.",
         "bypassScopeNote": "Csak letöltések, bővítmények és alkalmazásfrissítések",
         "scopes": "Proxy használata ezekhez",
-        "scopesDesc": "Válaszd ki, mely forgalomtípusok haladjanak át a proxyn.",
         "scopeDownload": "Fájlletöltések",
-        "scopeDownloadDesc": "BitTorrent esetén csak a HTTP(S) forgalom használja a proxyt. A partnerek, a DHT és az UDP-trackerek közvetlenül kapcsolódnak.",
-        "scopeUpdateApp": "Alkalmazásfrissítések",
-        "scopeUpdateAppDesc": "Motrix-frissítések keresése a proxyn keresztül.",
+        "scopeUpdateApp": "Alkalmazásfrissítések és eszköztelepítés",
         "scopeUpdateTrackers": "Trackerlisták frissítése",
-        "scopeUpdateTrackersDesc": "Trackerlisták letöltése a proxyn keresztül; a BitTorrent-forgalmat nem érinti.",
         "importFromSystem": "Importálás a rendszerből",
         "importedToast": "Rendszerproxy importálva: {{host}}:{{port}}",
         "noSystemProxy": "Nincs beállított rendszerproxy.",
@@ -1892,11 +1733,9 @@
         "enableDesc": "A router megkérése a BitTorrent beállításaiban megadott portok megnyitására.",
         "preferredProtocol": "Előnyben részesített protokoll",
         "mappingTtl": "Leképezés időtartama (mp)",
-        "btPortHint": "A leképezés a BitTorrent beállításaiban megadott BT/DHT-portokra vonatkozik.",
         "automatic": "Automatikus"
       },
       "stun": {
-        "title": "NAT-típus felismerése",
         "privacyHint": "Külső STUN-szervereket használ.",
         "enable": "NAT-típus felismerése",
         "servers": "STUN-szerverek",
@@ -1904,7 +1743,6 @@
         "addServer": "STUN-szerver hozzáadása"
       },
       "reachability": {
-        "title": "Bejövő portok ellenőrzése",
         "privacyHint": "Külső szolgáltatással ellenőrzi az internet felőli elérhetőséget.",
         "enable": "Bejövő portok ellenőrzése",
         "endpoints": "Ellenőrző szolgáltatások (HTTPS)",
@@ -1912,7 +1750,6 @@
         "addEndpoint": "Ellenőrző szolgáltatás hozzáadása"
       },
       "diagnostic": {
-        "title": "Automatikus hálózati ellenőrzések",
         "enable": "Automatikus ellenőrzések",
         "interval": "Ellenőrzési időköz (mp)",
         "enableDesc": "A fent engedélyezett ellenőrzések ismétlése."
@@ -1922,11 +1759,6 @@
     },
     "common": {
       "browse": "Tallózás…",
-      "add": "Hozzáadás",
-      "remove": "Eltávolítás",
-      "preset": "Gyors:",
-      "noChange": "Nincs mentendő módosítás",
-      "setAsDefault": "Beállítás alapértelmezettként",
       "openHelp": "Súgó megnyitása",
       "generate": "Generálás",
       "changeDirectory": "Mappa módosítása",
@@ -2013,10 +1845,8 @@
           "add": "Bővítmény hozzáadása",
           "idPlaceholder": "Bővítményazonosító",
           "labelPlaceholder": "Címke (nem kötelező)",
-          "browserLabel": "Böngésző",
           "chromiumEdge": "Chrome / Edge",
           "firefox": "Firefox",
-          "cancel": "Mégse",
           "addAction": "Hozzáadás"
         },
         "pairToast": {
@@ -2044,7 +1874,6 @@
         "headerId": "Bővítményazonosító",
         "headerBrowser": "Böngésző",
         "headerSource": "Forrás",
-        "removeTrusted": "Eltávolítás",
         "sourceLabel": {
           "builtin": "Beépített",
           "userAdded": "Hozzáadott",
@@ -2142,56 +1971,50 @@
       },
       "media": {
         "title": "Médiaeszközök",
-        "desc": "Médiafájlok egyesítése vagy átalakítása az FFmpeg segítségével.",
-        "notDetected": "Az FFmpeg nem található",
+        "desc": "Médiafájlokat egyesít vagy alakít át.",
         "refresh": "Frissítés",
         "binaryPath": "Az FFmpeg egyéni elérési útja",
-        "browse": "Tallózás…",
         "download": {
-          "action": "FFmpeg letöltése",
-          "verifyInstall": "Letöltés és ellenőrzés",
+          "action": "{{tool}} telepítése",
+          "verifyInstall": "Telepítés",
+          "manualDownload": "A {{tool}} kézi letöltése",
           "manual": "FFmpeg-kézikönyv",
-          "installing": "Ellenőrzés…",
-          "installed": "Ellenőrizve és telepítve.",
-          "failed": "A letöltés vagy az ellenőrzés sikertelen. A korábbi telepítés megmaradt.",
-          "disclosure": "A Motrix projektaláírását ellenőrzi, nem Authenticode-aláírást. A Windows továbbra is figyelmeztethet.",
-          "projectDisclosure": "Motrix-build · GPL. Ellenőrzés után a Motrix adatkönyvtárába kerül.",
-          "macDisclosure": "Ellenőrzi a Developer ID-t és az Apple hitelesítését. A rendszervédelem bekapcsolva marad.",
-          "progress": "Az FFmpeg letöltésének állapota",
+          "installed": "A(z) {{tool}} telepítve.",
+          "failed": "A(z) {{tool}} telepítése sikertelen.",
+          "cancelled": "A(z) {{tool}} telepítése megszakítva.",
+          "cancelFailed": "Nem sikerült megszakítani a(z) {{tool}} telepítését.",
+          "disclosure": "A Windows ennél a verziónál ismeretlen kiadóra figyelmeztethet.",
+          "projectDisclosure": "Letölti és telepíti a(z) {{tool}} programot?",
+          "progress": "Az {{tool}} letöltésének állapota",
           "bytes": "{{received}} / {{total}} bájt",
           "directory": "Telepítési könyvtár: {{path}}",
           "detectionRefreshFailed": "Nem sikerült frissíteni az FFmpeg észlelését. Kattints újra a Frissítésre.",
           "restartPluginHint": "Indítsd újra a Motrixot, hogy az aktív bővítmények észleljék a telepítést.",
           "phases": {
-            "idle": "Készen áll a letöltésre",
-            "metadata": "A hivatalos kiadás ellenőrzése…",
-            "downloading": "Az FFmpeg letöltése…",
-            "verifying": "A kiadás aláírásának ellenőrzése…",
+            "idle": "Letöltés előkészítése…",
+            "metadata": "FFmpeg-kiadás keresése…",
+            "downloading": "Az {{tool}} letöltése…",
+            "verifying": "Fájlok ellenőrzése…",
             "extracting": "A fájlok ellenőrzése és kibontása…",
-            "systemTrust": "A macOS-aláírás és a notarizáció ellenőrzése…",
-            "installing": "Az FFmpeg telepítése…",
+            "systemTrust": "Ellenőrzés a macOS segítségével…",
+            "installing": "Az {{tool}} telepítése…",
             "installed": "Ellenőrizve és telepítve.",
             "failed": "A telepítés sikertelen."
           },
           "errors": {
-            "unavailable": "Még nincs teljes és megváltoztathatatlan hivatalos kiadás.",
+            "unavailable": "Jelenleg nincs telepíthető kiadás. Próbálja újra később.",
             "unsupported": "Az egykattintásos telepítés ezen a platformon nem támogatott.",
-            "busy": "Már folyamatban van egy másik FFmpeg-telepítés.",
+            "busy": "Már folyamatban van egy telepítés.",
             "download": "A letöltés sikertelen vagy túllépte az időkorlátot. Ellenőrizd a hálózatot, és próbáld újra.",
-            "verification": "Az aláírás, a csomagszerkezet vagy a fájlintegritás ellenőrzése sikertelen.",
+            "verification": "A letöltött fájlok ellenőrzése sikertelen. Töltse le őket újra.",
             "install": "Nem sikerült telepíteni a fájlokat. Ellenőrizd az adatkönyvtár jogosultságait és a szabad tárhelyet.",
-            "systemTrust": "A macOS elutasította az aláíró személyazonosságát vagy a notarizációt. A rendszer biztonsági ellenőrzéseit nem kerültük meg."
+            "systemTrust": "A macOS nem tudta ellenőrizni az FFmpeg ezen példányát. A telepítés leállt."
           }
         },
         "detection": {
-          "readyTitle": "FFmpeg {{version}}",
-          "unavailableTitle": "Az FFmpeg nem érhető el",
-          "untrustedTitle": "A macOS blokkolta az FFmpeg-et",
           "usingSource": "Használt forrás: {{source}}",
           "unavailableDesc": "Adj meg egyéni elérési utat, telepítsd az FFmpeg-et, vagy add hozzá a PATH-hoz, majd frissítsd az állapotot.",
           "untrustedDesc": "A fájl létezik, de nem ment át a macOS biztonsági ellenőrzésén. Telepíts megbízható verziót, vagy engedélyezd az Adatvédelem és biztonság beállításaiban, majd frissítsd az állapotot.",
-          "showDetails": "Észlelési részletek megjelenítése",
-          "hideDetails": "Észlelési részletek elrejtése",
           "sourcesChecked_one": "{{count}} forrás ellenőrizve",
           "sourcesChecked_other": "{{count}} forrás ellenőrizve",
           "source": "Forrás",
@@ -2200,7 +2023,15 @@
           "copyManagedPath": "A Motrix által kezelt FFmpeg elérési útjának másolása",
           "editCustomPath": "Az FFmpeg egyéni elérési útjának szerkesztése",
           "finishEditingCustomPath": "Az FFmpeg egyéni elérési útja szerkesztésének befejezése",
-          "notConfigured": "Nincs beállítva"
+          "notConfigured": "Nincs beállítva",
+          "status": {
+            "checking": "Ellenőrzés…",
+            "missing": "Nem található",
+            "failed": "Az észlelés sikertelen",
+            "blocked": "A rendszer letiltotta",
+            "pending": "Ellenőrzésre vár"
+          },
+          "activePath": "Jelenlegi elérési út"
         },
         "candidateKind": {
           "manual": "Egyéni elérési út",
@@ -2218,21 +2049,45 @@
           "verificationUnavailable": "Az ellenőrzés nem érhető el"
         },
         "stagingMB": "Ideiglenes fájlok méretkorlátja (MB)",
-        "stagingMBDesc": "A köztes fájlok számára rendelkezésre álló tárhely bővítményenként és feladatonként.",
+        "stagingMBDesc": "Bővítményenként és feladatonként érvényes.",
         "opTimeoutSec": "FFmpeg időkorlát (másodperc)",
-        "opTimeoutSecDesc": "Egy médiaművelet maximális futási ideje, legfeljebb 3 600 másodperc.",
-        "cleanupStaging": "Ideiglenes fájlok törlése",
-        "cleanupConfirm": "Eltávolítod az összes ideiglenes FFmpeg-mappát?",
+        "opTimeoutSecDesc": "Műveletenként 60–3600 másodperc.",
         "restartHint": "Mentve. Indítsd újra a Motrixot, hogy az aktív bővítmények észleljék a módosításokat.",
-        "restartNow": "Újraindítás most",
-        "validation": {
-          "fileMissing": "Ezen az elérési úton nem létezik fájl."
-        },
-        "applyHint": "Mentsd a beállítást, hogy az új médialetöltések ezt az elérési utat használják. A támogatás frissítéséhez indíts új keresést a böngészőbővítményben.",
+        "applyHint": "Mentés után indítsa újra a keresést a böngészőbővítményben.",
         "savedTitle": "FFmpeg-beállítások mentve",
         "desktopSavedHint": "Az új médialetöltések a mentett elérési utat használják. Indítsd újra a Motrixot, hogy az aktív bővítmények észleljék a módosítást.",
         "pipelineUnavailable": "A médialetöltési támogatás nem érhető el.",
-        "ffmpegRequired": "Ehhez a letöltéshez FFmpeg szükséges. Állítsd be a Beállítások → Integráció → Médiaeszközök alatt, mentsd, majd próbáld újra."
+        "ffmpegRequired": "Ehhez a letöltéshez FFmpeg szükséges. Állítsd be a Beállítások → Integráció → Médiaeszközök alatt, mentsd, majd próbáld újra.",
+        "advanced": "Speciális beállítások",
+        "ytdlp": {
+          "title": "Webes videók letöltése",
+          "description": "Hangot és videót nyer ki a videóoldalakról.",
+          "refresh": "Re-detect yt-dlp",
+          "pendingPath": "Mentse a módosításokat az új elérési út ellenőrzéséhez.",
+          "binaryPath": "yt-dlp path",
+          "binaryPathDesc": "Hagyja üresen, hogy a Motrix automatikusan megkeresse a yt-dlp programot.",
+          "binaryPathPlaceholder": "Automatikus felismerés",
+          "format": "Letöltési formátum",
+          "formatPresets": {
+            "auto": "Automatikus",
+            "max2160": "Legfeljebb 4K (2160p)",
+            "max1080": "Legfeljebb 1080p",
+            "max720": "Legfeljebb 720p",
+            "single": "Legjobb egyesített fájl",
+            "audio": "Csak hang",
+            "custom": "Egyéni kifejezés"
+          },
+          "customFormat": "A yt-dlp formátumkifejezése",
+          "formatHints": {
+            "auto": "Az FFmpeg segítségével egyesíti a sávokat, ha elérhető.",
+            "maxHeight": "A legjobb videó legfeljebb {{height}}p felbontásban. FFmpeg nélkül csak önálló fájlok választhatók.",
+            "single": "A webhelynek önálló fájlt kell kínálnia.",
+            "audio": "Külön hangsávot ment átalakítás nélkül.",
+            "custom": "Használja a yt-dlp -f kapcsolójának szintaxisát."
+          },
+          "manual": "yt-dlp-kézikönyv",
+          "pythonUnavailable": "Telepítse a CPython 3.11-es vagy újabb verzióját, vagy válasszon ki egy meglévő yt-dlp futtatható fájlt a speciális beállításokban."
+        }
       },
       "pairResolveFailed": "Nem sikerült elküldeni a döntést — próbáld újra.",
       "appimage": {
@@ -2293,6 +2148,7 @@
       "itemCount": "Legfeljebb {{max}} címet adj meg.",
       "text": "Távolítsd el a sortöréseket és a rejtett vezérlőkaraktereket.",
       "directory": "Válassz letöltési mappát.",
+      "socksUsername": "SOCKS5-jelszó használatához adj meg felhasználónevet.",
       "proxyHost": "Adj meg egy szervernevet vagy IP-címet, http:// és portszám nélkül.",
       "stunServer": "Használd a gépnév:port formátumot, például: stun.example.com:3478. A portszám 1 és 65535 között lehet.",
       "httpsUrl": "Adj meg egy https:// kezdetű teljes címet.",
@@ -2325,8 +2181,7 @@
       "integrationUnavailable": "Portable mode keeps system settings unchanged. Startup registration, file associations, and system tool installation are unavailable.",
       "browserDescription": "The local bridge remains available while Motrix is running. Portable mode does not register a browser launcher or change existing browser integration.",
       "updateDescription": "Download the Windows ZIP, exit Motrix, and move the entire data folder to the new version. Portable mode never runs the installer.",
-      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile.",
-      "enginePathDescription": "Portable mode manages engine state inside the data folder for the current application location."
+      "recoveryError": "Portable data could not be recovered safely. Keep the data folder and check the logs and directory permissions before retrying. Motrix has stopped without using the system profile."
     },
     "nas": {
       "description": "Shared by all DSM administrators. Restart Motrix in Package Center to apply changes.",
@@ -2363,8 +2218,9 @@
   "errors": {
     "task": {
       "create": {
-        "dedupExhausted": "Túl sok azonos nevű fájl létezik már (>9999).",
-        "torrentMetaFailed": "A torrent metaadatainak tartós mentése sikertelen."
+        "mediaTaskProxyUnsupported": "A videófeladatok hitelesítés nélküli HTTP-proxyt támogatnak. Ellenőrizd a címet és a kivételeket.",
+        "mediaExtractionDisabled": "A videó letöltéséhez kapcsold be a yt-dlp-t a Beállítások → Integráció alatt, mentsd a módosításokat, és küldd el újra a hivatkozást.",
+        "mediaExtractionFailed": "A yt-dlp nem talált letölthető adatfolyamot ({{reason}}). Ellenőrizze a yt-dlp beállításait, majd próbálja újra."
       }
     }
   },
@@ -2412,7 +2268,6 @@
     "window": {
       "title": "Ablak",
       "reload": "Újratöltés",
-      "close": "Bezárás",
       "minimize": "Kis méretre",
       "zoom": "Nagyítás",
       "toggleFullscreen": "Teljes képernyő be-/kikapcsolása",
@@ -2436,7 +2291,6 @@
       "column": {
         "url": "URL",
         "health": "Állapot",
-        "responseTimeMs": "Válaszidő (ms)",
         "lastProbedAt": "Utolsó ellenőrzés",
         "source": "Forrás"
       }
@@ -2446,7 +2300,6 @@
       "enabledDesc": "A gyanús és hibás tracker-kiszolgálókhoz irányuló kapcsolatok blokkolása.",
       "disabled": "Letiltva — kapcsold be a tiltólista megtekintéséhez.",
       "empty": "A tiltólista üres.",
-      "summary": "{{count}} aktív URL",
       "column": {
         "url": "URL",
         "source": "Forrás"
@@ -2523,7 +2376,6 @@
   },
   "plugins": {
     "title": "Bővítmények",
-    "empty": "Még nincsenek telepített bővítmények.",
     "errors_one": "{{count}} hiba",
     "errors_other": "{{count}} hiba",
     "status": {
@@ -2534,12 +2386,7 @@
     },
     "install": {
       "title": "Bővítmény hozzáadása",
-      "github": "GitHub",
-      "github.spec": "GitHub-tároló (tulajdonos/tároló[@címke])",
-      "url": "URL",
-      "url.spec": "Bővítménycsomag URL-je (.moext)",
       "local": "Helyi fájl",
-      "local.pick": ".moext fájl kiválasztása",
       "lead": "Illessz be egy bővítménycímet, válassz egy .moext fájlt, vagy húzz egy fájlt a beviteli mezőre.",
       "reviewLead": "Telepítés előtt ellenőrizze a bővítmény engedélyeit.",
       "preparing": "Előkészítés…",
@@ -2560,8 +2407,6 @@
       "localUnavailable": "A helyi fájlból történő telepítés ezen a gazdagépen nem érhető el.",
       "localPrepareFailed": "A bővítményfájlt nem sikerült előkészíteni: {{detail}}",
       "dropHint": "Húzz ide egy .moext fájlt a bővítmény ellenőrzéséhez",
-      "dragDisabledHint": "A fogd és vidd művelet ebben a környezetben nem támogatott. Használj GitHub-címet vagy URL-t.",
-      "warning": "Telepítés előtt: csak akkor folytasd, ha megbízol a szerzőben, és számítasz arra, hogy a bővítmény a fent felsorolt hozzáféréseket használja.",
       "officialVerified": "A hivatalos Motrix-aláírás ellenőrizve",
       "officialSignatureInvalid": "A bővítmény hivatalos aláírása nem ellenőrizhető. Frissítse a katalógust.",
       "officialBuiltinOnly": "Ez a verzió beépített bővítmény jogosultságait igényli. Telepítsen újabb, választható telepítést támogató verziót.",
@@ -2584,8 +2429,7 @@
       "source": "Forrás: {{type}} · {{url}}",
       "broadAccess": {
         "title": "Széles körű gazdagép-hozzáférés",
-        "body": "Ez a bővítmény bármely URL-ről származó letöltéseket olvashat és módosíthat. Csak akkor telepítsd, ha megbízol a forrásban.",
-        "tag": "Széles körű"
+        "body": "Ez a bővítmény bármely URL-ről származó letöltéseket olvashat és módosíthat. Csak akkor telepítsd, ha megbízol a forrásban."
       },
       "diff": {
         "title": "Változások az előző engedélyezés óta",
@@ -2604,17 +2448,13 @@
       "overview": "Áttekintés",
       "settings": "Beállítások",
       "logs": "Naplók",
-      "about": "Névjegy",
       "loading": "Betöltés…",
-      "back": "Összes bővítmény",
       "author": "Szerző",
       "homepage": "Honlap",
       "uninstall": "Eltávolítás",
       "uninstallConfirm": "Eltávolítod ezt a bővítményt? A hozzá tartozó adatok is törlődnek.",
       "enabled": "Engedélyezve",
-      "disabled": "Letiltva",
       "access": "Hozzáférés",
-      "advanced": "Speciális",
       "accessGranted": "A bővítmény jelenlegi hozzáférései",
       "accessOptional": "Opcionális hozzáférések",
       "hero": {
@@ -2641,17 +2481,13 @@
       "runtimeFailed": "A bővítmény futtatókörnyezete váratlanul leállt",
       "attentionGeneric": "A részleteket a naplókban találod.",
       "viewIssue": "Probléma megtekintése",
-      "removeTitle": "Bővítmény eltávolítása",
-      "removeDesc": "A bővítmény eltávolításával a Motrixban tárolt adatai is törlődnek.",
       "uninstallConfirmTitle": "Eltávolítod a(z) {{name}} bővítményt?",
       "uninstallConfirmDesc": "Ezzel a bővítmény és a Motrixban tárolt beállításai is törlődnek.",
       "operations": "Operations",
       "operationsFailed": "The operation panel could not load. Try again."
     },
     "permissions": {
-      "empty": "Ez a bővítmény nem kér engedélyeket.",
-      "granted": "Engedélyezve",
-      "denied": "Elutasítva"
+      "empty": "Ez a bővítmény nem kér engedélyeket."
     },
     "logs": {
       "verbose": "Részletes mód",
@@ -2669,14 +2505,12 @@
       "copy": "Kitakart naplók másolása",
       "clear": "Törlés",
       "clearFailed": "Nem sikerült törölni a naplókat. Próbáld újra.",
-      "output": "Élő napló",
       "entryCount_one": "{{count}} bejegyzés",
       "entryCount_other": "{{count}} bejegyzés",
       "empty": "Még nincsenek naplóbejegyzések",
       "emptyHint": "Az új bővítménytevékenységek automatikusan megjelennek itt.",
       "emptyFiltered": "Nincs ennek a szintnek megfelelő bejegyzés."
     },
-    "lead": "Adj kisebb funkciókat a Motrixhoz. Tartsd meg azokat, amelyekben megbízol, a többit kapcsold ki.",
     "search": "Bővítmény keresése",
     "registry": {
       "availableTitle": "Elérhető bővítmények",
@@ -2703,7 +2537,6 @@
       "actionFailed": "A művelet nem hajtható végre."
     },
     "searchNoMatch": "Nincs a(z) „{{query}}” keresésnek megfelelő bővítmény",
-    "clearSearch": "Keresés törlése",
     "tone": {
       "safe": "Biztonságosnak tűnik",
       "review": "Áttekintést igényel",
@@ -2712,8 +2545,6 @@
     },
     "card": {
       "advancedDetails": "Speciális részletek",
-      "commandsInvoked": "Meghívott parancsok: {{count}}",
-      "commandsServing": "Kiszolgált parancsok: {{count}}",
       "primaryAction": {
         "settings": "Beállítások",
         "open": "Megnyitás",
@@ -3002,10 +2833,6 @@
     "disclaimer": {
       "title": "Használati tájékoztató",
       "language": "Nyelv",
-      "languages": {
-        "english": "English",
-        "chinese": "简体中文"
-      },
       "summary": "Kérjük, a folytatás előtt olvasd el az alábbiakat.",
       "body": "A Motrix kizárólag letöltéskezelést biztosít. Nem biztosít, nem tárol, nem hosztol és nem ajánl letölthető tartalmakat. Neked kell meggyőződnöd arról, hogy a Motrixon keresztül elért, használt vagy megosztott tartalom jogszerűen engedélyezett, és megfelel az alkalmazandó szerzői jogi és egyéb jogszabályoknak. A tartalom letöltéséből, használatából vagy megosztásából eredő következményekért te vagy felelős. Az „Elfogadom és folytatom” lehetőség kiválasztásával megerősíted, hogy elolvastad és megértetted ezt a tájékoztatót.",
       "highlights": {
@@ -3016,7 +2843,6 @@
       "localConsent": "A választásodat ezen az eszközön mentjük.",
       "agree": "Elfogadom és folytatom",
       "quit": "Kilépés",
-      "retry": "Újrapróbálás",
       "saveFailed": "Nem sikerült menteni a hozzájárulásodat. Ellenőrizd a szabad lemezterületet, majd próbáld újra."
     }
   },
@@ -3028,6 +2854,7 @@
       "title": "A(z) {{name}} letöltése befejeződött"
     },
     "engineFailure": {
+      "probeFailed": "Nem sikerült ellenőrizni az taiji verzióját ({{code}}).",
       "title": "A letöltési motor leállt"
     },
     "engineCompatibility": {
@@ -3066,7 +2893,6 @@
     "signOut": "Kijelentkezés…",
     "back": "Vissza",
     "serverUnavailable": "A szerver nem érhető el. A munkamenetből nem történt kijelentkezés.",
-    "retry": "Újrapróbálás",
     "actionFailed": "A művelet nem hajtható végre. Ellenőrizd a kapcsolatot, majd próbáld újra.",
     "clearTitle": "Törlöd a leállított feladatok rekordjait?",
     "clearDescription": "Eltávolítja a párbeszédablak megnyitásakor rögzített befejezett, sikertelen és eltávolított feladatrekordokat. A letöltött fájlok a lemezen maradnak.",
@@ -3110,7 +2936,6 @@
     "fallback": "A kért mappa nem érhető el. Megjelenítve: {{path}}.",
     "refreshAfterCreateFailed": "A mappa létrejött, de a listát nem sikerült frissíteni.",
     "unknownOutcome": "A létrehozás eredménye nem erősíthető meg. Újabb mappa létrehozása előtt frissítsd a nézetet.",
-    "retry": "Újrapróbálás",
     "errors": {
       "invalidPath": "Adj meg érvényes abszolút mappaelérési utat.",
       "outsideRoots": "Ez a mappa az engedélyezett helyeken kívül található.",
@@ -3180,7 +3005,6 @@
     "emptyFavorites": "Nincsenek kedvenc mappák",
     "emptyRecent": "Nincsenek legutóbbi mappák",
     "loading": "Mappák betöltése…",
-    "retry": "Újrapróbálás",
     "limitHint": "Legfeljebb {{count}} kedvenc mappát menthetsz.",
     "pickerFailed": "A mappaválasztót nem sikerült megnyitni. Próbáld újra.",
     "close": "Bezárás",
@@ -3230,77 +3054,23 @@
     "stoppedSplit": "A leállított feladatok a Befejezett és Hiba csoportokba kerültek. Az összes letöltés megnyílt.",
     "invalidStatus": "Érvénytelen letöltési kategória. Az összes letöltés megnyílt."
   },
-  "mediaMerge": {
-    "title": "Merge audio and video",
-    "description": "Combine two files without re-encoding. Original files are kept. Audio-only and video-only inputs are detected automatically.",
-    "videoInput": "Video file",
-    "audioInput": "Audio file",
-    "output": "Output file",
-    "provider": "Plugin",
-    "browse": "Browse…",
-    "browseField": "Browse {{field}}",
-    "required": "Choose a file or enter its full path.",
-    "outputHint": "Use a new .mp4 or .mkv filename. Existing files are never overwritten. If the codecs cannot be copied to MP4, try MKV.",
-    "noPlugin": "Install and enable a media merge plugin. FFmpeg must be configured in Settings > Integration > Media Tools.",
-    "serverPaths": "Select files on the Motrix server. Files on this computer are not uploaded.",
-    "start": "Merge",
-    "running": "Merging…",
-    "cancelling": "Cancelling…",
-    "completed": "Merged successfully",
-    "cancelled": "Merge cancelled",
-    "failed": "Merge failed",
-    "invalidSelection": "Select two completed, single-file downloads.",
-    "jobMissing": "This merge is no longer available.",
-    "busy": "Another merge is already running.",
-    "pluginUnavailable": "The media merge plugin is unavailable.",
-    "absolutePaths": "Enter full, absolute file paths.",
-    "invalidFiles": "Choose two non-empty media files.",
-    "sameInput": "Choose two different input files.",
-    "outputFormat": "Use an .mp4 or .mkv output filename.",
-    "outputExists": "The output already exists. Choose a new filename.",
-    "invalidOutput": "The plugin did not produce a valid output file.",
-    "again": "Merge another file",
-    "pluginDisabled": "Enable this plugin to merge files.",
-    "choose": {
-      "videoInput": "Choose video",
-      "audioInput": "Choose audio",
-      "output": "Choose a save location"
-    },
-    "hint": {
-      "videoInput": "The picture for your merged file",
-      "audioInput": "The sound for your merged file",
-      "output": "Save as MP4 or MKV"
-    },
-    "preserveOriginals": "Original files are kept",
-    "format": "Output format"
-  },
   "legacyImport": {
     "navigation": "Migration",
-    "title": "Migration",
     "pausedDescription": "Choose which Motrix v1 downloads to import. They won’t start automatically.",
     "settingsTitle": "Migration",
     "settingsDescription": "Import your downloads from Motrix v1.",
     "settingsAction": "Open migration",
     "pickSource": "Choose the Motrix v1 data folder",
-    "source": "From",
-    "changeSource": "Change folder…",
-    "noSource": "Choose the folder containing your Motrix v1 data",
-    "discovery": "Downloads found: {{count}}",
     "preserveFiles": "Downloaded files stay in their original location.",
-    "chooseTasks": "Choose downloads",
     "skip": "Not now",
     "skippedHint": "Később is elvégezheti az áttelepítést itt: {{settings}} → {{advanced}}.",
     "back": "Back",
     "loading": "Looking for your old downloads…",
     "empty": "There are no tasks to migrate from this folder.",
-    "continueBefore": "Before continuing:",
-    "capabilityLimit": "This task needs to be downloaded again. Choose a new folder to keep the original files.",
     "running": "Motrix v1 may still be running. Quit it, then check again.",
     "recheck": "Check again",
     "search": "Search downloads",
-    "selectAll": "Select all",
     "skipped": "Skipped: {{count}}",
-    "backupNote": "Your task list is backed up before import. Downloaded files stay in place.",
     "backingUp": "Backing up your task list…",
     "committing": "Adding your downloads…",
     "progress": "Migration progress",
@@ -3309,8 +3079,6 @@
     "stopTitle": "Stop migration?",
     "stopDescription": "Downloads already imported will be kept. You can import the rest later.",
     "resultTitle": "Migration complete",
-    "importedCount": "Imported {{count}}",
-    "resultDescription": "Your imported tasks are now in Downloads.",
     "details": "View details",
     "exportReport": "Save report…",
     "retry": "Migrate remaining",
@@ -3397,16 +3165,7 @@
     "trackersReadOnly": "This download keeps its original trackers. They can’t be changed here.",
     "page": {
       "stepsLabel": "Migration steps",
-      "steps": {
-        "select": "Choose downloads",
-        "import": "Import",
-        "result": "Review"
-      },
-      "foundSummary": "Download types",
-      "selectionSummary": "Selected",
       "resultSummary": "Migration summary",
-      "countUnit": "total",
-      "notImported": "Not imported",
       "skippedSummary": "Skipped",
       "types": {
         "http": "Direct links",
@@ -3415,28 +3174,18 @@
         "unknown": "Other tasks"
       },
       "pathUnavailable": "Download location unavailable",
-      "filesStayTitle": "Your files stay where they are",
-      "filesStayDescription": "Migration won’t move or delete downloaded files.",
-      "nextTitle": "Only your downloads",
-      "nextDescription": "Your app settings stay the same.",
       "footerNote": "Imported tasks will stay paused.",
-      "discoveryDescription": "Choose what to add to your download list. Some tasks need a new download or a check of the existing files.",
-      "previousVersion": "Motrix v1",
-      "currentVersion": "Motrix",
       "introduction": "Choose the downloads you’d like to add to Motrix.",
       "selectionTitle": "Choose what to migrate",
       "searchEmpty": "No matching downloads.",
       "resultEmptyTitle": "No new downloads",
       "resultEmptyDescription": "Open the details to see why each task was skipped.",
-      "resultIncompleteDescription": "Downloads already imported are kept. Review the details and try importing the rest again.",
-      "resultStoppedDescription": "Downloads already imported are kept. You can import the rest when you’re ready.",
       "outcomes": {
         "imported": "Imported",
         "skipped": "Skipped",
         "failed": "Failed",
         "unprocessed": "Not imported"
       },
-      "sourceDescription": "From {{name}}",
       "assistantTitle": "Migration Assistant",
       "backToSource": "Back to source",
       "continue": "Continue",
@@ -3458,29 +3207,14 @@
       },
       "sourceTitle": "Where would you like to migrate from?",
       "sourceIntroduction": "Import your download tasks from the previous version of Motrix. You can choose what to migrate next. Your downloaded files will stay where they are.",
-      "sourceKind": "Downloads from the previous version",
-      "sourceHelp": "Choose the data folder used by Motrix v1. Your downloaded files stay where they are.",
       "noSourceDescription": "No downloads from the previous version of Motrix were found. Choose another location to look for them.",
       "progressTitle": "Migrating your downloads",
-      "progressDescription": "Your task list is being backed up and added to Motrix.",
       "selectGroup": "Select {{name}}",
-      "phases": {
-        "discovery": "Choose source",
-        "selection": "Choose content",
-        "progress": "Migration",
-        "result": "Result"
-      },
       "groups": {
         "http": "Direct links",
         "bt": "Torrent downloads",
         "magnet": "Magnet links",
         "unknown": "Other downloads"
-      },
-      "groupDescriptions": {
-        "http": "A new download is needed",
-        "bt": "Existing files will be checked before continuing",
-        "magnet": "The original torrent file is needed",
-        "unknown": "Review the task details"
       },
       "groupCount_one": "{{count}} task",
       "selectedNote_one": "Selected {{count}} task. After migration, tasks will stay paused and downloaded files will remain in place.",
@@ -3528,7 +3262,7 @@
     "disabled": "Enable this plugin to use its operations.",
     "blocked": "This plugin is blocked or its permissions are changing.",
     "unsupported": "This host does not support the operation requirements.",
-    "ffmpeg": "Configure FFmpeg in Settings → Integration → Media Tools.",
+    "ffmpeg": "Az FFmpeg nem érhető el. Telepítse, vagy válasszon egy már telepített példányt.",
     "busy": "Another operation is using these resources. Try again after it finishes.",
     "unavailable": "This operation is unavailable.",
     "draftExpired": "This selection expired. Reopen the operation and select the files again.",
@@ -3580,7 +3314,6 @@
     "pieceLength": "Darabméret",
     "pieceAuto": "Automatikus",
     "hashing": "Hashek számítása…",
-    "resultName": "Név",
     "resultSize": "Méret",
     "resultInfoHash": "Info hash",
     "saveFile": ".torrent mentése",

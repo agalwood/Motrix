@@ -1,7 +1,12 @@
+import { assertValidHttpHeader } from '@shared/lib/http-header-validation'
 import {
   encodeFileSelection,
   type RpcDownloadParams,
 } from '../aria2/task-options'
+import {
+  assertSafeExtraEngineOption,
+  assertSafeOutputFilename,
+} from '../request-validation'
 
 function scalar(value: string): string {
   if (
@@ -21,6 +26,10 @@ function scalar(value: string): string {
 export function taijiDownloadOptions(
   params: RpcDownloadParams
 ): Record<string, string | string[]> {
+  for (const [key, value] of Object.entries(params.wireOptions ?? {}))
+    assertSafeExtraEngineOption(key, value)
+  if (params.filename !== undefined)
+    assertSafeOutputFilename(params.saveDir, params.filename)
   const options: Record<string, string | string[]> = {
     ...params.wireOptions,
     dir: params.saveDir,
@@ -50,9 +59,10 @@ export function taijiDownloadOptions(
   if (params.userAgent !== undefined)
     options['user-agent'] = scalar(params.userAgent)
   if (params.headers)
-    options.header = Object.entries(params.headers).map(
-      ([name, value]) => `${scalar(name)}: ${scalar(value)}`
-    )
+    options.header = Object.entries(params.headers).map(([name, value]) => {
+      assertValidHttpHeader(name, value)
+      return `${name}: ${value}`
+    })
   if (params.proxy !== undefined) options['all-proxy'] = scalar(params.proxy)
   if (params.noProxy !== undefined) options['no-proxy'] = scalar(params.noProxy)
   if (params.retainRequestContext) options['http-resume-context'] = 'true'

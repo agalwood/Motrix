@@ -13,6 +13,10 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import {
+  createBtDirectStoragePlan,
+  parseBtFileLayout,
+} from '@core/task/bt-storage-layout'
 import { encode } from '@motrix/torrent'
 import { TaskStatus } from '@shared/types/task'
 import { bundled, listen, start } from '@test-utils/taiji'
@@ -23,6 +27,69 @@ import { TaijiStartupGuard } from './taiji-startup-guard'
 describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
   'TaijiAdapter (real native daemon)',
   () => {
+    it('adds a large nested file list and preserves its selected paths', async () => {
+      const root = await mkdtemp(path.join(tmpdir(), 'motrix-bt-library-'))
+      let wired: Awaited<ReturnType<typeof start>> | undefined
+      try {
+        const count = 26_730
+        const length = 939_000
+        const pieceLength = 2 ** 19
+        const metadata = encode({
+          info: {
+            name: 'library',
+            'piece length': pieceLength,
+            pieces: Buffer.alloc(
+              Math.ceil((count * length) / pieceLength) * 20
+            ),
+            files: Array.from({ length: count }, (_, i) => ({
+              length,
+              path: [
+                'collection',
+                String(i % 31),
+                `library-resource-item-${i}.bin`,
+              ],
+            })),
+          },
+        })
+        expect(metadata.length).toBeGreaterThan(2.8 * 1024 ** 2)
+        const output = path.join(root, 'Chosen folder')
+        const plan = createBtDirectStoragePlan(
+          output,
+          await parseBtFileLayout(metadata),
+          path.join(root, 'metadata.torrent')
+        )
+        wired = await start(root)
+        const gid = await wired.adapter.addTorrent({
+          ...plan,
+          metadata: Buffer.from(metadata),
+          pause: true,
+          selectedFiles: Array.from({ length: count }, (_, i) => i),
+        })
+        const files = await wired.adapter.getTaskFiles(gid)
+        expect(files).toHaveLength(count)
+        expect(files.every((f) => f.selected)).toBe(true)
+        expect(files.at(-1)?.path).toBe(
+          path.join(
+            output,
+            'collection',
+            String((count - 1) % 31),
+            `library-resource-item-${count - 1}.bin`
+          )
+        )
+        expect(await wired.adapter.getGlobalStats()).toBeDefined()
+        await wired.close()
+        wired = undefined
+        wired = await start(root)
+        const restored = await wired.adapter.getTaskFiles(gid)
+        expect(restored.length).toBe(count)
+        expect(restored.at(-1)?.path).toBe(files.at(-1)?.path)
+        expect(restored.every((file) => file.selected)).toBe(true)
+      } finally {
+        await wired?.close()
+        await rm(root, { recursive: true, force: true })
+      }
+    }, 30_000)
+
     it('persists a paused HTTP task, resumes it after restart, and delivers native completion events', async () => {
       const directory = await mkdtemp(path.join(tmpdir(), 'motrix-taiji-http-'))
       const payload = Buffer.alloc(128 * 1024, 42)

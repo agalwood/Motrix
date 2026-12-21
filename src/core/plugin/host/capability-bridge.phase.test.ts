@@ -602,15 +602,17 @@ describe('CapabilityBridge phase matrix gate', () => {
   // Marked as TODO so the gap is visible during review.
 
   // ── 12. FfmpegStaging wiring: beforeFinalize redirects outputPath ────────
-  it('beforeFinalize + staging: ffmpeg.run outputPath is redirected to staging dir', async () => {
+  it('beforeFinalize + staging: ffmpeg.transcode output is redirected to canonical staging dir', async () => {
     const { bridge, posted } = makeBridge(capHost)
     await new Promise((r) => setTimeout(r, 5))
     posted.length = 0
 
     const saveDir = mkdtempSync(path.join(tmpdir(), 'mbr-staging-save-'))
     const pluginsDir = mkdtempSync(path.join(tmpdir(), 'mbr-staging-plugins-'))
+    const taskInput = path.join(saveDir, 'in.mp4')
+    writeFileSync(taskInput, 'video-bytes')
     const staged = new StagedEffectStore()
-    const fsTaskHost = capHost.fsTaskFor(tmpDir, testFilePath)
+    const fsTaskHost = capHost.fsTaskFor(saveDir, taskInput)
     const staging = new FfmpegStaging({
       pluginsDir,
       taskId: 'task-12',
@@ -619,10 +621,9 @@ describe('CapabilityBridge phase matrix gate', () => {
       quotaBytes: 4 * 1024 ** 3,
     })
 
-    // Spy on the ffmpeg.run call to capture what outputPath reaches the host
-    const ffmpegRunSpy = vi.spyOn(
+    const ffmpegTranscodeSpy = vi.spyOn(
       capHost.ffmpeg as unknown as Record<string, any>,
-      'run'
+      'transcode'
     )
 
     bridge.setHookContext({
@@ -638,17 +639,16 @@ describe('CapabilityBridge phase matrix gate', () => {
 
     const outputPath = path.join(saveDir, 'out.mp4')
     await bridge.dispatchCall(
-      makeCall('ffmpeg', 'run', [
-        { argv: ['-i', 'in.mp4', outputPath], outputPath },
+      makeCall('ffmpeg', 'transcode', [
+        { input: taskInput, output: outputPath },
       ])
     )
 
-    // The spy should have been called with the redirected path
-    expect(ffmpegRunSpy).toHaveBeenCalledOnce()
-    const callArg = ffmpegRunSpy.mock.calls[0]?.[0] as { outputPath: string }
-    expect(callArg.outputPath).toBe(path.join(staging.dir, 'out.mp4'))
-    // The redirected path starts with staging.dir, not saveDir
-    expect(callArg.outputPath).not.toContain(saveDir)
+    expect(ffmpegTranscodeSpy).toHaveBeenCalledOnce()
+    const callArg = ffmpegTranscodeSpy.mock.calls[0]?.[0] as { output: string }
+    expect(callArg.output).toContain(path.join(PLUGIN_ID, 'staging', 'task-12'))
+    expect(callArg.output.endsWith(`${path.sep}out.mp4`)).toBe(true)
+    expect(callArg.output).not.toContain(saveDir)
     expect(bridge.operationState().ffmpegOperations).toBe(1)
     expect(bridge.hasInFlightOperations()).toBe(true)
 
@@ -656,22 +656,23 @@ describe('CapabilityBridge phase matrix gate', () => {
     await bridge.dispose()
   })
 
-  // ── 13. FfmpegStaging wiring: beforeFinalize without staging → pass through ─
-  it('beforeFinalize without staging: ffmpeg.run outputPath is NOT redirected', async () => {
+  // ── 13. FfmpegStaging wiring: beforeFinalize without staging → fail closed ─
+  it('beforeFinalize without staging: saveDir output is rejected instead of failing open', async () => {
     const { bridge, posted } = makeBridge(capHost)
     await new Promise((r) => setTimeout(r, 5))
     posted.length = 0
 
     const saveDir = mkdtempSync(path.join(tmpdir(), 'mbr-staging-nosave-'))
+    const taskInput = path.join(saveDir, 'in.mp4')
+    writeFileSync(taskInput, 'video-bytes')
     const staged = new StagedEffectStore()
-    const fsTaskHost = capHost.fsTaskFor(tmpDir, testFilePath)
+    const fsTaskHost = capHost.fsTaskFor(saveDir, taskInput)
 
-    const ffmpegRunSpy = vi.spyOn(
+    const ffmpegTranscodeSpy = vi.spyOn(
       capHost.ffmpeg as unknown as Record<string, any>,
-      'run'
+      'transcode'
     )
 
-    // No staging supplied — staging field omitted
     bridge.setHookContext({
       fsTaskHost,
       taskId: 'task-13',
@@ -684,22 +685,23 @@ describe('CapabilityBridge phase matrix gate', () => {
 
     const outputPath = path.join(saveDir, 'out.mp4')
     await bridge.dispatchCall(
-      makeCall('ffmpeg', 'run', [
-        { argv: ['-i', 'in.mp4', outputPath], outputPath },
+      makeCall('ffmpeg', 'transcode', [
+        { input: taskInput, output: outputPath },
       ])
     )
 
-    expect(ffmpegRunSpy).toHaveBeenCalledOnce()
-    const callArg = ffmpegRunSpy.mock.calls[0]?.[0] as { outputPath: string }
-    // Must be the original path, not redirected
-    expect(callArg.outputPath).toBe(outputPath)
+    expect(ffmpegTranscodeSpy).not.toHaveBeenCalled()
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.ffmpeg.destination_phase_disallowed' },
+    })
 
     bridge.clearHookContext()
     await bridge.dispose()
   })
 
-  // ── 14. FfmpegStaging wiring: beforeCreate does NOT redirect ────────────
-  it('beforeCreate: ffmpeg.run outputPath is NOT redirected even with staging set', async () => {
+  // ── 14. FfmpegStaging wiring: beforeCreate rejects saveDir & blocks ffmpeg.run ─
+  it('beforeCreate rejects saveDir output even with staging set and blocks raw ffmpeg.run', async () => {
     const { bridge, posted } = makeBridge(capHost)
     await new Promise((r) => setTimeout(r, 5))
     posted.length = 0
@@ -708,8 +710,10 @@ describe('CapabilityBridge phase matrix gate', () => {
     const pluginsDir = mkdtempSync(
       path.join(tmpdir(), 'mbr-staging-bc-plugins-')
     )
+    const taskInput = path.join(saveDir, 'in.mp4')
+    writeFileSync(taskInput, 'video-bytes')
     const staged = new StagedEffectStore()
-    const fsTaskHost = capHost.fsTaskFor(tmpDir, testFilePath)
+    const fsTaskHost = capHost.fsTaskFor(saveDir, taskInput)
     const staging = new FfmpegStaging({
       pluginsDir,
       taskId: 'task-14',
@@ -718,32 +722,45 @@ describe('CapabilityBridge phase matrix gate', () => {
       quotaBytes: 4 * 1024 ** 3,
     })
 
-    const ffmpegRunSpy = vi.spyOn(
+    const ffmpegTranscodeSpy = vi.spyOn(
       capHost.ffmpeg as unknown as Record<string, any>,
-      'run'
+      'transcode'
     )
 
     bridge.setHookContext({
       fsTaskHost,
       taskId: 'task-14',
-      phase: 'beforeCreate', // not beforeFinalize → no redirect
+      phase: 'beforeCreate',
       staged,
       role: 'enrich',
       saveDir,
-      pluginStorageRoot: '',
+      pluginStorageRoot: path.join(pluginsDir, PLUGIN_ID, 'storage'),
       staging,
     })
 
     const outputPath = path.join(saveDir, 'out.mp4')
     await bridge.dispatchCall(
-      makeCall('ffmpeg', 'run', [
-        { argv: ['-i', 'in.mp4', outputPath], outputPath },
+      makeCall('ffmpeg', 'transcode', [
+        { input: taskInput, output: outputPath },
       ])
     )
 
-    expect(ffmpegRunSpy).toHaveBeenCalledOnce()
-    const callArg = ffmpegRunSpy.mock.calls[0]?.[0] as { outputPath: string }
-    expect(callArg.outputPath).toBe(outputPath)
+    expect(ffmpegTranscodeSpy).not.toHaveBeenCalled()
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.ffmpeg.destination_phase_disallowed' },
+    })
+
+    // 原始 argv 透传接口 ffmpeg.run 始终不可用
+    await bridge.dispatchCall(
+      makeCall('ffmpeg', 'run', [
+        { argv: ['-i', taskInput, outputPath], outputPath },
+      ])
+    )
+    expect(lastPosted(posted)).toMatchObject({
+      ok: false,
+      error: { code: 'plugin.capability.unavailable' },
+    })
 
     bridge.clearHookContext()
     await bridge.dispose()

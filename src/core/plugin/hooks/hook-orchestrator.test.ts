@@ -812,6 +812,34 @@ describe('HookOrchestrator', () => {
   })
 
   describe('runBeforeFinalize', () => {
+    it('preserves explicit filenames without skipping other finalizers', async () => {
+      const { host, extras } = makeMockHost([
+        {
+          id: 'motrix.filename-template',
+          role: 'pre-resolve',
+          hooks: ['beforeFinalize'],
+        },
+        { id: 'other-plugin', role: 'post-process', hooks: ['beforeFinalize'] },
+      ])
+      const orch = new HookOrchestrator({
+        host,
+        hookTimeoutMs: TIMEOUTS,
+        ...ORCH_OPTS_BASE,
+      })
+      await orch.runBeforeFinalize(makeBeforeFinalizeDto(), 'task-1', {
+        explicitFilename: true,
+      })
+      expect(extras.invocations.map((i) => i.pluginId)).toEqual([
+        'other-plugin',
+      ])
+      await orch.runBeforeFinalize(makeBeforeFinalizeDto(), 'task-2')
+      expect(extras.invocations.map((i) => i.pluginId)).toEqual([
+        'other-plugin',
+        'motrix.filename-template',
+        'other-plugin',
+      ])
+    })
+
     it('the last set finalize path wins and propagates through finalFilePath', async () => {
       const { host } = makeMockHost([
         {
@@ -1322,7 +1350,7 @@ describe('HookOrchestrator', () => {
       })
     })
 
-    it('parallel hooks (afterComplete) keep Plan-B shape — no pluginStorageRoot', async () => {
+    it('parallel hooks (afterComplete) pass full Plan-C context with phase and pluginStorageRoot', async () => {
       const { host, bridges } = makeMockHost([
         { id: 'alice', role: 'audit', hooks: ['afterComplete'] },
       ])
@@ -1333,14 +1361,20 @@ describe('HookOrchestrator', () => {
       })
       await orch.runParallel(
         'afterComplete',
-        { task: { id: 'task-1' }, filePath: '/x' } as never,
+        {
+          task: { id: 'task-1', saveDir: '/downloads' },
+          filePath: '/downloads/a.bin',
+        } as never,
         'task-1'
       )
       const ctx = bridges.get('alice')?.setHookContext.mock.calls[0]?.[0]
-      // Plan-B shape — only { fsTaskHost, taskId }
-      expect(ctx).toMatchObject({ taskId: 'task-1' })
-      expect(ctx).not.toHaveProperty('pluginStorageRoot')
-      expect(ctx).not.toHaveProperty('phase')
+      // 并行 Hook 同样必须携带完整 Plan-C 上下文，杜绝降级为 idle 绕过门禁
+      expect(ctx).toMatchObject({
+        taskId: 'task-1',
+        phase: 'afterComplete',
+        saveDir: '/downloads',
+        pluginStorageRoot: '/tmp/test-plugins/alice/storage',
+      })
     })
   })
 

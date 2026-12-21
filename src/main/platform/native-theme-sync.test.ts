@@ -1,6 +1,7 @@
 import { EventBus } from '@core/events/event-bus'
 import { Events } from '@shared/protocol/events'
-import type { AppSettings } from '@shared/types/settings'
+import { createMockSettingsManager } from '@test-utils/core-mocks'
+import { makeAppSettings } from '@test-utils/settings'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { nativeThemeMock } = vi.hoisted(() => ({
@@ -18,17 +19,11 @@ vi.mock('electron', () => ({
 
 import { setupNativeThemeSync } from './native-theme-sync'
 
-function makeSettings(theme: 'system' | 'light' | 'dark'): AppSettings {
-  return {
-    app: { theme },
-  } as unknown as AppSettings
-}
+const makeSettings = (theme: 'system' | 'light' | 'dark') =>
+  makeAppSettings({ app: { theme } })
 
-function makeSettingsManager(theme: 'system' | 'light' | 'dark') {
-  return {
-    getApp: () => ({ theme }),
-  } as unknown as Parameters<typeof setupNativeThemeSync>[1]
-}
+const makeSettingsManager = (theme: 'system' | 'light' | 'dark') =>
+  createMockSettingsManager({ app: { theme } })
 
 describe('setupNativeThemeSync', () => {
   beforeEach(() => {

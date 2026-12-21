@@ -1,10 +1,4 @@
-import {
-  type RefObject,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 interface AdaptiveDialogHeightOptions {
   collapsedHeight: number
@@ -35,7 +29,7 @@ export function clampDialogHeight({
 }
 
 export function useAdaptiveDialogHeight(
-  dialogRef: RefObject<HTMLElement | null>,
+  dialog: HTMLElement | null,
   {
     collapsedHeight,
     maxHeight,
@@ -51,7 +45,6 @@ export function useAdaptiveDialogHeight(
   const frameRef = useRef(0)
 
   const measure = useCallback(() => {
-    const dialog = dialogRef.current
     if (!dialog) return
 
     const header = dialog.querySelector<HTMLElement>(
@@ -75,7 +68,7 @@ export function useAdaptiveDialogHeight(
       viewportPadding,
     })
     setHeight((current) => (current === nextHeight ? current : nextHeight))
-  }, [collapsedHeight, dialogRef, maxHeight, viewportPadding])
+  }, [collapsedHeight, dialog, maxHeight, viewportPadding])
 
   const scheduleMeasurement = useCallback(() => {
     cancelAnimationFrame(frameRef.current)
@@ -91,16 +84,23 @@ export function useAdaptiveDialogHeight(
     if (!open) return
     setHeight(collapsedHeight)
 
-    const dialog = dialogRef.current
     if (!dialog) return
 
     const resizeObserver = new ResizeObserver(scheduleMeasurement)
-    const adaptiveContent = dialog.querySelector<HTMLElement>(
-      '[data-adaptive-content]'
-    )
-    if (adaptiveContent) resizeObserver.observe(adaptiveContent)
-
-    const mutationObserver = new MutationObserver(scheduleMeasurement)
+    let observed: HTMLElement | null = null
+    const observeContent = () => {
+      const content = dialog.querySelector<HTMLElement>(
+        '[data-adaptive-content]'
+      )
+      if (content !== observed) {
+        resizeObserver.disconnect()
+        if (content) resizeObserver.observe(content)
+        observed = content
+      }
+      scheduleMeasurement()
+    }
+    observeContent()
+    const mutationObserver = new MutationObserver(observeContent)
     mutationObserver.observe(dialog, {
       attributes: true,
       attributeFilter: ['aria-expanded', 'data-state', 'hidden'],
@@ -116,7 +116,7 @@ export function useAdaptiveDialogHeight(
       mutationObserver.disconnect()
       window.removeEventListener('resize', scheduleMeasurement)
     }
-  }, [collapsedHeight, dialogRef, open, scheduleMeasurement])
+  }, [collapsedHeight, dialog, open, scheduleMeasurement])
 
   return { height, resetHeight, scheduleMeasurement }
 }

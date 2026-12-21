@@ -1,10 +1,15 @@
+import { toast } from '@renderer/components/ui/toast'
 import { registerDownloadsMenuContext } from '@renderer/features/application-menu/task-context'
+import { openTaskSelection } from '@renderer/lib/open-task-selection'
+import { mediaSelectionPhase } from '@shared/types/media-selection-task'
+import { TaskStatus } from '@shared/types/task'
 import './downloads-list.css'
 import { useSelectableList } from '@renderer/components/desktop-kit/hooks/use-selectable-list'
 import { MarqueeOverlay } from '@renderer/components/desktop-kit/marquee-selection/marquee-overlay'
 import type { SelectionStore } from '@renderer/components/desktop-kit/selection/types'
 import { VirtualList } from '@renderer/components/desktop-kit/virtual-list/virtual-list'
 import { useIpcEvent } from '@renderer/hooks/use-ipc-event'
+import { taskOutputPath } from '@renderer/lib/task-output-missing'
 import { transport } from '@renderer/lib/transport'
 import { Events } from '@shared/protocol/events'
 import type { DownloadTask } from '@shared/types/task'
@@ -25,6 +30,7 @@ const TASK_LIST_CONTROL_SELECTOR =
 
 export interface TaskListPanelProps {
   tasks: readonly DownloadTask[]
+  missingOutputs?: ReadonlyMap<string, string>
   hasAnyTasks: boolean
   selection: SelectionStore<DownloadTask>
   filter: DownloadsTab
@@ -43,6 +49,7 @@ export function TaskListPanel({
   search,
   onClearSearch,
   bottomInset = 0,
+  missingOutputs,
 }: TaskListPanelProps) {
   const { t, i18n } = useTranslation()
   const sort = useDownloadsSort((state) => state.sort)
@@ -299,6 +306,17 @@ export function TaskListPanel({
           )
             return
           selection.getState().select(id)
+          const task = tasks.find((t) => t.id === id)
+          if (
+            task &&
+            mediaSelectionPhase(task) &&
+            task.status === TaskStatus.MetadataReady
+          ) {
+            void openTaskSelection(task).catch(() =>
+              toast.add({ type: 'error', title: t('mediaPicker.failed') })
+            )
+            return
+          }
           useDownloadsView.getState().setInspectorVisible(true)
         }}
         className="downloads-task-grid relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border outline-none"
@@ -322,15 +340,22 @@ export function TaskListPanel({
               headerCheckbox={headerCheckbox}
             />
           )}
-          renderRow={({ item, index }) => (
-            <TaskRow
-              id={`${prefix}-${encodeURIComponent(item.id)}`}
-              task={item}
-              columns={columns}
-              index={index}
-              rowProps={getRowProps(index)}
-            />
-          )}
+          renderRow={({ item, index }) => {
+            const outputPath = taskOutputPath(item)
+            return (
+              <TaskRow
+                id={`${prefix}-${encodeURIComponent(item.id)}`}
+                task={item}
+                outputMissing={
+                  outputPath !== null &&
+                  missingOutputs?.get(item.id) === outputPath
+                }
+                columns={columns}
+                index={index}
+                rowProps={getRowProps(index)}
+              />
+            )
+          }}
           renderEmpty={() => null}
         />
         <MarqueeOverlay
