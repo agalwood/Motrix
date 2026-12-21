@@ -130,6 +130,7 @@ export class TaijiAdapter extends Aria2Adapter {
   }
 
   private metadataReadySubscribed = false
+  private nativeMediaPreview = false
 
   private prepareDiscovery(): void {
     void this.taijiRpc.prepareBitTorrent().catch((error: unknown) => {
@@ -257,6 +258,9 @@ export class TaijiAdapter extends Aria2Adapter {
       magnet: enabledFeatures.includes('BitTorrent'),
       metalink: enabledFeatures.includes('Metalink'),
     }
+    this.nativeMediaPreview = capabilities.rpcExtensions.includes(
+      'taiji.getMediaPreview'
+    )
     this.prepareDiscovery()
   }
 
@@ -276,6 +280,7 @@ export class TaijiAdapter extends Aria2Adapter {
 
   private clearCapabilities(): void {
     this.trackerLedger.clear()
+    this.nativeMediaPreview = false
     this.nativeCapabilities = {
       http: false,
       ftp: false,
@@ -409,6 +414,20 @@ export class TaijiAdapter extends Aria2Adapter {
     path?: string
   ) {
     return this.taijiRpc.finalizeHttpOutput(gid, action, path)
+  }
+
+  /** Whether the running engine reports what is playable while a task downloads. */
+  supportsMediaPreview(): boolean {
+    return this.nativeMediaPreview
+  }
+
+  async getMediaPreview(gid: string) {
+    if (!this.nativeMediaPreview)
+      throw new AppError(
+        ErrorCode.EngineFeatureUnavailable,
+        'The download engine cannot preview a download in progress'
+      )
+    return this.taijiRpc.getMediaPreview(gid)
   }
 
   override async createDownload(params: RpcDownloadParams): Promise<string> {

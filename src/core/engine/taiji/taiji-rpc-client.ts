@@ -13,13 +13,55 @@ const versionSchema = z.object({
   enabledFeatures: z.array(z.string()),
 })
 
-const startupGid = z.string().regex(/^[0-9a-f]{16}$/)
+const gidSchema = z.string().regex(/^[0-9a-f]{16}$/)
 const startupPage = z.object({
   sessionId: z.string().regex(/^[0-9a-f]{32}$/),
   holdEnabled: z.boolean(),
-  tasks: z.array(z.object({ gid: startupGid, resume: z.boolean() })).max(256),
-  nextAfter: startupGid.nullable(),
+  tasks: z.array(z.object({ gid: gidSchema, resume: z.boolean() })).max(256),
+  nextAfter: gidSchema.nullable(),
 })
+
+// taiji.getMediaPreview: what of an HLS task is playable while it
+// downloads. Null keys are absent values (a path only with `ready`,
+// the product's path only with `finished`).
+const mediaPreviewSchema = z.object({
+  status: z.enum(['ready', 'pending', 'unsupported', 'finished']),
+  reason: z.string().nullable(),
+  playlist: z.string().nullable(),
+  complete: z.boolean(),
+  durationMs: z.number().int().nonnegative(),
+  totalDurationMs: z.number().int().nonnegative(),
+  outputPath: z.string().nullable(),
+  tracks: z.array(
+    z.object({
+      label: z.string(),
+      kind: z.enum(['video', 'audio', 'subtitle']),
+      segmentsListed: z.number().int().nonnegative(),
+      segmentsDelivered: z.number().int().nonnegative(),
+      segmentsTotal: z.number().int().nonnegative(),
+      bytes: z.number().int().nonnegative(),
+    })
+  ),
+})
+
+export type MediaPreview = z.infer<typeof mediaPreviewSchema>
+
+// taiji.probeMedia: the opaque token the task add can present, how
+// long the engine honors it, and the format tree it was built from.
+const mediaProbeSchema = z.object({
+  token: z.string().min(1),
+  expiresIn: z.number().int().nonnegative(),
+  url: z.string(),
+  kind: z.string(),
+  formats: z.array(z.record(z.string(), z.unknown())),
+})
+
+export type MediaProbe = z.infer<typeof mediaProbeSchema>
+
+// taiji.addMedia options: the addUri request keys (header is an array
+// of `Name: value` lines, serialized on the wire like addUri's) plus
+// the structured cookie pass, which the engine validates itself.
+export type TaijiMediaOptions = Record<string, string | readonly unknown[]>
 
 // These belong to the Motrix aria2 fork, not the shared RPC contract.
 // Reject locally, including in batches, instead of interpreting absence as
@@ -130,10 +172,15 @@ export class TaijiRpcClient extends Aria2RpcClient {
 
   protected override wireParams(method: string, params: unknown[]): unknown[] {
     const name = method.replace(/^(?:aria2|taiji)\./, '')
+    // The media entry points take their options at index 1 like
+    // addUri, and serialize them the same way.
     const optionIndex =
       name === 'changeGlobalOption'
         ? 0
-        : name === 'addUri' || name === 'changeOption'
+        : name === 'addUri' ||
+            name === 'changeOption' ||
+            name === 'addMedia' ||
+            name === 'probeMedia'
           ? 1
           : name === 'addTorrent' || name === 'addUriWithCookies'
             ? 2
@@ -145,6 +192,8 @@ export class TaijiRpcClient extends Aria2RpcClient {
     const options = { ...input } as Record<string, unknown>
     for (const [key, value] of Object.entries(options)) {
       if (!Array.isArray(value)) continue
+      // The structured cookies of a media task stay an array.
+      if (name === 'addMedia' && key === 'cookies') continue
       if (
         key !== 'header' ||
         !value.every((line) => typeof line === 'string' && !/[\r\n]/.test(line))
@@ -335,6 +384,36 @@ export class TaijiRpcClient extends Aria2RpcClient {
         error: z.string().optional(),
       })
       .parse(raw)
+  }
+
+  async getMediaPreview(gid: string): Promise<MediaPreview> {
+    return mediaPreviewSchema.parse(
+      await this.call('taiji.getMediaPreview', [gid])
+    )
+  }
+
+  async addMedia(url: string, options: TaijiMediaOptions = {}) {
+    return gidSchema.parse(await this.call('taiji.addMedia', [url, options]))
+  }
+
+  /** The probe takes the addMedia request keys but the retry keys. */
+  async probeMedia(
+    url: string,
+    options: Record<string, string | string[]> = {}
+  ) {
+    return mediaProbeSchema.parse(
+      await this.call('taiji.probeMedia', [url, options])
+    )
+  }
+
+  /**
+   * Edits a media task's request keys in the engine's memory with the
+   * addMedia option shapes. The engine never stores these values, so this is
+   * how a task restored after an engine restart is given its identity again,
+   * before it is resumed.
+   */
+  async changeMediaOption(gid: string, options: TaijiMediaOptions) {
+    await this.call<'OK'>('taiji.changeOption', [gid, options])
   }
 
   async finalizeHttpOutput(
