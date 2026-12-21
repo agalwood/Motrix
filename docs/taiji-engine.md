@@ -178,3 +178,34 @@ starting target, the per-server limit bounds concurrent requests (HTTP/2 streams
 and segment size is a reference that small-file scheduling may bypass. Attempts
 are limited per segment, with exponential retry delays capped at 30 seconds.
 Existing custom values and performance presets are preserved.
+
+## Media preview while downloading
+
+taiji can report what is playable of an HLS task while it still downloads
+(`taiji.getMediaPreview`: a local HLS playlist over the bytes already on
+disk). The adapter exposes this as `getMediaPreview` only while the running
+engine lists `taiji.getMediaPreview` in its capabilities; otherwise the call
+is refused before any request is sent. HLS and DASH downloads in this version
+are planned by Motrix itself and added to taiji as ordinary HTTP tasks, so
+they are not media tasks and no preview is offered for them.
+
+## Media task request options
+
+`taiji.addMedia(url, options)` and `taiji.probeMedia(url, options)` take the
+same request keys as `addUri` — `header` (an array of `Name: value` lines,
+serialized on the wire the way `addUri`'s is), `user-agent`, `referer`,
+`http-user`/`http-passwd`, `all-proxy`/`https-proxy` (with
+`all-proxy-user`/`all-proxy-passwd` folded into the proxy URL) — and apply
+them to every request the task makes: the manifest, each playlist, the init
+sections, the segments and the keys. `addMedia` also accepts the structured
+cookie pass as `options.cookies`. The keys are per task. The engine keeps
+their values in memory only, never in its session store, so they do not
+survive a restart: an app that resumes a restored task sets them again with
+`changeMediaOption` first (the `changeOption` face in the `addMedia` shapes;
+the `addUri` merge rule, a running task restarts with the new values), and
+keeps the values of a failed task itself, as it does for an HTTP task. `max-tries`/`retry-wait` bound the segment, init-section and
+key fetches. `probeMedia` takes these keys but the retry pair — its one
+request is a single attempt — and answers `{token, expiresIn, url, kind,
+formats}`; the task add presents the token as `probe-token`. Like the
+preview, these entry points need an engine that supports them; this version
+does not route downloads through `addMedia` yet.
