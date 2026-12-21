@@ -140,3 +140,29 @@ HTTP 设置按 taiji 的动态调度语义说明：初始并发是起始目标�
 请求并发（HTTP/2 中对应并发流），分段大小是参考值，小文件调度可能采用更小的
 分段。尝试次数按分段限制，重试等待采用最多 30 秒的指数退避。现有自定义值和
 性能预设保持不变。
+
+## 下载中的媒体预览
+
+taiji 可以报告 HLS 任务在下载过程中已可播放的部分（`taiji.getMediaPreview`：
+一份指向已落盘字节的本地 HLS 播放列表）。仅当运行中的引擎在能力报告中列出
+`taiji.getMediaPreview` 时，适配器才以 `getMediaPreview` 暴露该接口；否则调用在
+发出请求前即被拒绝。本版本的 HLS 与 DASH 下载由 Motrix 自行规划，并作为普通
+HTTP 任务加入 taiji，因此它们不是媒体任务，也不提供预览。
+
+## 媒体任务请求选项
+
+`taiji.addMedia(url, options)` 与 `taiji.probeMedia(url, options)` 接受与
+`addUri` 相同的请求键 —— `header`（`Name: value` 行的数组，上线时的序列化方式
+同 `addUri`）、`user-agent`、`referer`、`http-user`/`http-passwd`、
+`all-proxy`/`https-proxy`（`all-proxy-user`/`all-proxy-passwd` 并入代理
+URL）—— 并把它们作用于任务发出的每一个请求：manifest、每份播放列表、init
+段、媒体分段和密钥。`addMedia` 另接受以 `options.cookies` 传入的结构化
+Cookie。这些键只按任务生效。引擎只把这些值保存在内存中，从不写入会话存储，
+因此它们不会保留到重启之后：恢复重启前的任务前，应用先用
+`changeMediaOption`（即 `changeOption` 面，采用 `addMedia` 的选项形态）再次
+设置它们（`addUri` 的合并规则；运行中的任务以新值重启），失败任务的值由应用
+自己保存，与 HTTP 任务的做法一致。`max-tries`/`retry-wait` 约束分段、init
+段和密钥请求。`probeMedia` 接受除重试键外的这些键 —— 它只发一个请求、只尝试
+一次 —— 并返回 `{token, expiresIn, url, kind, formats}`；添加任务时以
+`probe-token` 带上该令牌。与预览一样，这两个入口需要支持它们的引擎；本版本
+尚未把下载路由到 `addMedia`。

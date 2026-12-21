@@ -477,6 +477,83 @@ describe('native taiji RPC boundary', () => {
     ).rejects.toThrow('option array')
   })
 
+  it('serializes the media entry points options like addUri and validates the probe reply', async () => {
+    const { rpc, protocol } = fixture()
+    const header = ['Referer: https://example.test/page', 'X-Token: t0k']
+    // The add answers a GID; the fixture's default reply is not one.
+    protocol.call.mockResolvedValue('0123456789abcdef')
+    const cookies = [
+      { name: 'sid', value: 'v1', domain: '127.0.0.1', path: '/' },
+    ]
+    await rpc.addMedia('https://example.com/master.m3u8', {
+      dir: '/downloads',
+      header,
+      'user-agent': 'motrix/1',
+      'all-proxy': 'http://127.0.0.1:8888',
+      'all-proxy-user': 'user',
+      'all-proxy-passwd': 'p@ss',
+      cookies,
+    })
+    expect(protocol.call).toHaveBeenLastCalledWith(
+      'taiji.addMedia',
+      [
+        'token:secret',
+        'https://example.com/master.m3u8',
+        {
+          dir: '/downloads',
+          header: header.join('\n'),
+          'user-agent': 'motrix/1',
+          'all-proxy': 'http://user:p%40ss@127.0.0.1:8888/',
+          cookies,
+        },
+      ],
+      undefined
+    )
+    expect(header).toHaveLength(2)
+
+    const probe = {
+      token: 'opaque',
+      expiresIn: 600,
+      url: 'https://example.com/master.m3u8',
+      kind: 'hls',
+      formats: [{ formatId: 'v0', ext: 'mp4' }],
+    }
+    protocol.call.mockResolvedValue(probe)
+    expect(await rpc.probeMedia(probe.url, { header })).toEqual(probe)
+    expect(protocol.call).toHaveBeenLastCalledWith(
+      'taiji.probeMedia',
+      [
+        'token:secret',
+        probe.url,
+        { header: 'Referer: https://example.test/page\nX-Token: t0k' },
+      ],
+      undefined
+    )
+    // A reply without a token is a protocol failure, not an empty probe.
+    protocol.call.mockResolvedValue({ ...probe, token: '' })
+    await expect(rpc.probeMedia(probe.url)).rejects.toThrow()
+    // A media task's request keys are edited through changeOption, in the
+    // same shapes as the add (a header array becomes the joined lines).
+    protocol.call.mockResolvedValue('OK')
+    await rpc.changeMediaOption('0123456789abcdef', {
+      header,
+      referer: 'https://example.test/',
+    })
+    expect(protocol.call).toHaveBeenLastCalledWith(
+      'taiji.changeOption',
+      [
+        'token:secret',
+        '0123456789abcdef',
+        { header: header.join('\n'), referer: 'https://example.test/' },
+      ],
+      undefined
+    )
+    // Any other array-valued option is still refused before it is sent.
+    await expect(
+      rpc.addMedia(probe.url, { 'http-user': ['a', 'b'] })
+    ).rejects.toThrow('option array')
+  })
+
   it('normalizes native events once, ignoring legacy events and honoring unsubscribe', () => {
     const { rpc, notify } = fixture()
     const callback = vi.fn()
@@ -545,6 +622,61 @@ describe('native taiji RPC boundary', () => {
     await expect(rpc.getNativeCapabilities()).rejects.toThrow(
       'Invalid native taiji capability'
     )
+    adapter.dispose()
+  })
+
+  it('gates the media preview on the engine report and validates the reply', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    const connected = async (rpcExtensions: string[]) => {
+      protocol.call.mockImplementation(async (method) =>
+        method === 'taiji.getVersion'
+          ? { version: 'taiji/0.9.4', enabledFeatures: ['HTTP'] }
+          : { schemaVersion: 1, version: 'taiji/0.9.4', rpcExtensions }
+      )
+      await adapter.connect()
+    }
+    const ready = {
+      status: 'ready',
+      reason: null,
+      playlist: '/downloads/.taiji-b/gid/preview.m3u8',
+      complete: false,
+      durationMs: 297,
+      totalDurationMs: 792,
+      outputPath: null,
+      tracks: [
+        {
+          label: 'v',
+          kind: 'video',
+          segmentsListed: 3,
+          segmentsDelivered: 3,
+          segmentsTotal: 8,
+          bytes: 6000,
+        },
+      ],
+    }
+    await connected(['taiji.getMediaPreview'])
+    expect(adapter.supportsMediaPreview()).toBe(true)
+    protocol.call.mockResolvedValue(ready)
+    expect(await adapter.getMediaPreview('gid')).toEqual(ready)
+    expect(protocol.call).toHaveBeenCalledWith(
+      'taiji.getMediaPreview',
+      ['token:secret', 'gid'],
+      undefined
+    )
+    protocol.call.mockResolvedValue({ ...ready, status: 'ok' })
+    await expect(adapter.getMediaPreview('gid')).rejects.toThrow()
+    protocol.call.mockResolvedValue({ ...ready, playlist: undefined })
+    await expect(adapter.getMediaPreview('gid')).rejects.toThrow()
+
+    // An engine without the extension is refused before any request.
+    await connected([])
+    expect(adapter.supportsMediaPreview()).toBe(false)
+    protocol.call.mockClear()
+    await expect(adapter.getMediaPreview('gid')).rejects.toThrow(
+      'cannot preview'
+    )
+    expect(protocol.call).not.toHaveBeenCalled()
     adapter.dispose()
   })
 
