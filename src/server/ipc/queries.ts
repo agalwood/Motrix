@@ -22,6 +22,7 @@ import type { ServerDownloadPathPolicy } from '../download-path-policy'
 import { makeServerFfmpegDetect } from '../plugin/ffmpeg-detect-server'
 import type { ServerDirectoryService } from '../server-directory-service'
 import { unsupportedLegacyImportQueries } from './legacy-import'
+import { serverMagnetTrackers } from './magnet-trackers'
 
 const UNSUPPORTED_WEB_CLI_STATUS: CliToolStatus = {
   phase: CliToolPhase.ManualOnly,
@@ -99,7 +100,11 @@ export function buildServerQueryHandlers(
 
   return {
     ...unsupportedLegacyImportQueries(),
-    ...buildCoreQueryHandlers({ ...ctx, detectFfmpeg }),
+    ...buildCoreQueryHandlers({
+      ...ctx,
+      detectFfmpeg,
+      magnetTrackerAllowList: serverMagnetTrackers(),
+    }),
 
     [Queries.GetFfmpegInstallStatus]: async (payload: unknown) => {
       z.undefined().parse(payload)

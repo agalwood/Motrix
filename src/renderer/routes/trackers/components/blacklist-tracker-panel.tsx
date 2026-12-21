@@ -76,8 +76,8 @@ export function BlacklistTrackerPanel({
   }, [list, sources, filter])
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 items-start justify-between gap-4">
+    <div className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <div className="flex shrink-0 items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="text-sm font-medium">
             {t('trackers.blacklist.enabled')}
@@ -86,7 +86,11 @@ export function BlacklistTrackerPanel({
             {t('trackers.blacklist.enabledDesc')}
           </p>
         </div>
-        <Switch checked={enabled} onCheckedChange={handleEnabledChange} />
+        <Switch
+          aria-label={t('trackers.blacklist.enabled')}
+          checked={enabled}
+          onCheckedChange={handleEnabledChange}
+        />
       </div>
 
       <TrackerSourceCombobox sources={sources} onChange={handleSourcesChange} />
@@ -104,7 +108,7 @@ export function BlacklistTrackerPanel({
             className="overscroll-contain"
           >
             <ScrollAreaContent style={{ minWidth: '100%' }}>
-              <div className="sticky top-0 z-10 grid grid-cols-[1fr_140px] items-center gap-4 border-b border-border bg-background px-3 py-2 text-[11px] uppercase text-muted-foreground">
+              <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_minmax(0,30%)] @2xl:grid-cols-[minmax(0,1fr)_8rem] items-center gap-3 border-b border-border bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
                 <div>{t('trackers.blacklist.column.url')}</div>
                 <div>{t('trackers.blacklist.column.source')}</div>
               </div>
@@ -116,7 +120,7 @@ export function BlacklistTrackerPanel({
                 visibleRows.map((row) => (
                   <div
                     key={row.url}
-                    className="grid grid-cols-[1fr_140px] items-center gap-4 border-b border-border px-3 py-2 text-sm last:border-b-0"
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,30%)] @2xl:grid-cols-[minmax(0,1fr)_8rem] items-center gap-3 border-b border-border px-3 py-2.5 text-sm hover:bg-muted/40 last:border-b-0"
                   >
                     <span className="truncate text-xs" title={row.url}>
                       {row.url}

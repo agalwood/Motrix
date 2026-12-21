@@ -111,6 +111,32 @@ Tracker editing preserves the torrent’s original announce tiers, manual additi
 and excluded supplements. Magnet file selection installs the approved supplemental
 trackers before payload downloading starts.
 
+## Magnet discovery in task details
+
+Open a magnet’s task details and select **Trackers**. While metadata is being
+resolved, this tab shows the last observed stage and elapsed time since admission.
+The selection workflow also shows time remaining. Queueing and file selection
+are separate phases. A verified cache hit can skip all peer milestones.
+
+Newer engines advertising `taiji.setMagnetTrackers` allow you to edit the
+discovery list here. Enter one HTTP(S) or UDP URL per line. Keep the entries
+you want to retain, or reset to the original list. Each tracker can learn the
+info hash. Apply replaces this magnet’s discovery list across restarts, keeps
+current peer connections and leaves the original torrent metadata unchanged.
+After an unsuccessful file-list lookup, edit and retry to start a new attempt.
+Older engines offer read-only discovery details.
+
+On **Trackers → Effective**, use **Custom trackers** to pin and exclude
+supplements for public torrents. Pins precede automatic choices and stay
+outside their count limit. Exclusions affect supplemental selection only.
+Source URLs in the subscription picker must return a text list. A probe
+response alone provides no evidence of peers for a particular task.
+
+On Server, a local gateway runs on the engine host. Set `MOTRIX_MAGNET_TRACKERS`
+to a comma-separated list of exact trusted URLs before starting the service to
+permit discovery changes and new pins. Without it, discovery is read-only.
+This setting is scoped to these controls and does not replace host egress policy.
+
 ## Renaming torrent files
 
 In a torrent task’s Files tab, choose Rename file beside a payload file. Rename

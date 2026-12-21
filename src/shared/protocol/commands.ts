@@ -126,6 +126,7 @@ export const Commands = {
   CheckForUpdates: 'command:checkForUpdates',
   DownloadUpdate: 'command:downloadUpdate',
   InstallUpdate: 'command:installUpdate',
+  SetMagnetTrackers: 'command:setMagnetTrackers',
   ApplyTaskTrackerPlan: 'command:applyTaskTrackerPlan',
   // Tracker
   SyncTrackers: 'command:syncTrackers',

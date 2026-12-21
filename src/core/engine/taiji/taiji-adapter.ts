@@ -10,6 +10,7 @@ import { parseTorrent } from '@motrix/torrent'
 import { isVideoFilePath } from '@shared/constants/file-types'
 import { AppError, ErrorCode } from '@shared/errors'
 import { MAX_TORRENT_FILE_SIZE } from '@shared/lib/torrent-meta'
+import type { DiscoveryEdit } from '@shared/schemas/magnet-resolution'
 import { torrentManifestRecordSchema } from '@shared/schemas/torrent-manifest'
 import {
   type TorrentSelection,
@@ -130,6 +131,7 @@ export class TaijiAdapter extends Aria2Adapter {
     }
   }
 
+  private discoveryEdits = false
   private metadataReadySubscribed = false
   private nativeMediaPreview = false
 
@@ -244,6 +246,9 @@ export class TaijiAdapter extends Aria2Adapter {
         ErrorCode.EngineProtocolError,
         'Inconsistent taiji identity and capability reports'
       )
+    this.discoveryEdits = capabilities.rpcExtensions.includes(
+      'taiji.setMagnetTrackers'
+    )
     this.setFeatureReport({
       version,
       features: enabledFeatures,
@@ -280,6 +285,7 @@ export class TaijiAdapter extends Aria2Adapter {
   }
 
   private clearCapabilities(): void {
+    this.discoveryEdits = false
     this.trackerLedger.clear()
     this.nativeMediaPreview = false
     this.nativeCapabilities = {
@@ -305,7 +311,12 @@ export class TaijiAdapter extends Aria2Adapter {
     await super.disconnect()
   }
 
+  canEditMagnetTrackers() {
+    return this.discoveryEdits
+  }
+
   override fetchMagnetMetadata(params: {
+    discoveryTrackers?: string[]
     uri: string
     saveDir: string
     engineTaskId?: string
@@ -316,6 +327,9 @@ export class TaijiAdapter extends Aria2Adapter {
       gid: params.engineTaskId,
       wireOptions: {
         'motrix-await-selection': 'true',
+        ...(params.discoveryTrackers
+          ? { 'motrix-discovery-trackers': params.discoveryTrackers.join(',') }
+          : {}),
         'bt-save-metadata': 'false',
       },
     })
@@ -333,6 +347,24 @@ export class TaijiAdapter extends Aria2Adapter {
       this.metadataReadySubscribed = true
     }
     return super.onTorrentMetadataReady(handler)
+  }
+
+  async getMagnetTrackers(gid: string): Promise<string[]> {
+    const status = await this.taijiRpc.tellStatus(gid, ['bittorrent'])
+    return status.bittorrent?.announceList?.flat() ?? []
+  }
+
+  getTrackerReports(gid: string) {
+    return this.taijiRpc.getTrackerReports(gid)
+  }
+
+  async setMagnetTrackers(input: DiscoveryEdit) {
+    if (!this.discoveryEdits)
+      throw new AppError(
+        ErrorCode.EngineFeatureUnavailable,
+        'Magnet tracker editing unavailable'
+      )
+    await this.taijiRpc.setMagnetTrackers(input)
   }
 
   getMagnetResolution(engineTaskId: string) {
@@ -453,6 +485,8 @@ export class TaijiAdapter extends Aria2Adapter {
     if (uris.some((uri) => /^magnet:/i.test(uri))) {
       Object.assign(options, this.seedOptions({ seedRatio: params.seedRatio }))
       await this.applyTrackerPolicy(options, params.gid)
+      if (this.discoveryEdits)
+        options['motrix-isolate-magnet-trackers'] = 'true'
     }
     let cookies = params.cookies
     if (cookies !== undefined) {

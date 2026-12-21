@@ -1886,6 +1886,41 @@ describe('MagnetTracker', () => {
     expect(eventBus.emit).not.toHaveBeenCalled()
   })
 
+  it('preserves a definite no-source diagnosis and only retries the matching failed generation', async () => {
+    Object.assign(rpc, {
+      canEditMagnetTrackers: () => true,
+      getMagnetResolution: vi
+        .fn()
+        .mockResolvedValue({ noSources: true, state: 'failed' }),
+    })
+    const tracker = createMagnetTracker(
+      rpc as never,
+      eventBus as never,
+      settings as never,
+      db,
+      taskManager,
+      torrentParser
+    )
+    const uri = 'magnet:?xt=urn:btih:6367c48dd193d56ea7b0baad25b19455e529f5ee'
+    const taskId = await tracker.submit(uri, await makeTempDir())
+    const gid = lastMetadataGid()
+    await rpc.onDownloadError.mock.calls[0][0](gid)
+    expect(db.getTask(taskId)?.task.errorDetailKey).toBe(
+      'trackers.discovery.noSources'
+    )
+    const trackers = ['http://127.0.0.1:9989/announce']
+    await expect(
+      tracker.retryMetadata(taskId, { engineGid: 'gone', trackers })
+    ).rejects.toThrow()
+    await tracker.retryMetadata(taskId, { engineGid: gid, trackers })
+    expect(rpc.fetchMagnetMetadata).toHaveBeenLastCalledWith(
+      expect.objectContaining({ uri, discoveryTrackers: trackers })
+    )
+    expect(lastMetadataGid()).not.toBe(gid)
+    expect(db.getTask(taskId)?.task.errorDetailKey).toBeNull()
+    await tracker.stopAndDrain()
+  })
+
   // ── 6. onError for known gid ─────────────────────────────────
 
   it('preserves the engine failure before cleaning up a magnet', async () => {

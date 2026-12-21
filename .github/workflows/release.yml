@@ -941,7 +941,7 @@ jobs:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_PLATFORM: ${{ matrix.platform }}
           # Updated only after reviewing the verifier source itself.
-          VERIFIER_SHA256: 236e997924fe768220e0d435bd4f145b6b4008286ad05a6b66d3f81979c58e49
+          VERIFIER_SHA256: f680f4e653b0fca693f83f6882f4c260334102be7d790445b19e3c763e442c86
         run: |
           const crypto = require('node:crypto')
           const fs = require('node:fs')

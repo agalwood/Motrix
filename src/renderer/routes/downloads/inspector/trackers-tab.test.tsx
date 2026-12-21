@@ -182,7 +182,7 @@ describe('TrackersTab — read mode', () => {
     ).toBe(false)
   })
 
-  it('header summary shows "{N} trackers · {M} not in global"', async () => {
+  it('shows the tracker count and pending changes separately', async () => {
     render(<TrackersTab task={makeBtTask()} />)
     // 4 rows, 1 global URL not in effective (global2)
     expect(await screen.findByText(/4 trackers/)).toBeInTheDocument()
@@ -661,10 +661,114 @@ describe('TrackersTab — non-editable (post-eviction) states', () => {
     expect(screen.queryByRole('button', { name: /sync/i })).toBeNull()
   })
 
-  it('omits drift suffix in summary when not editable', async () => {
+  it('omits pending changes when not editable', async () => {
     render(<TrackersTab task={makeBtTask({ status: TaskStatus.Completed })} />)
     expect(await screen.findByText('http://announce1')).toBeInTheDocument()
-    // driftSuffix uses i18n key `...driftSuffix` which contains "not in global"
-    expect(screen.queryByText(/not in global/i)).toBeNull()
+    expect(screen.queryByText(/pending changes/i)).toBeNull()
+  })
+})
+
+describe('magnet discovery inspector', () => {
+  const snapshot = {
+    resolution: {
+      attemptId: '1234567890abcdef',
+      trackerRevision: 7,
+      revision: 3,
+      state: 'resolving',
+      elapsedMs: 33000,
+      cache: null,
+      milestones: {
+        admittedMs: 1000,
+        firstCandidateMs: 2500,
+        firstHandshakeMs: 4000,
+      },
+    },
+    editable: true,
+    budgetMs: 60000,
+    trackers: ['https://a.test/private-key/announce'],
+    pinned: ['http://127.0.0.1:8080/announce'],
+    reports: [],
+    original: [],
+  }
+  it('shows handshake evidence and sends an ordered versioned update without the generic tracker path', async () => {
+    vi.mocked(transport.invoke).mockReset().mockResolvedValue(snapshot)
+    const task = makeBtTask({
+      type: TaskType.Magnet,
+      status: TaskStatus.FetchingMetadata,
+    })
+    const { unmount } = render(<TrackersTab task={task} />)
+    expect(await screen.findByText(/Handshake complete/)).toBeInTheDocument()
+    expect(screen.getByText(/00:28/)).toBeInTheDocument()
+    expect(screen.queryByText(/private-key/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'udp://bad' },
+    })
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'https://x.test' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '127.0.0.1:8080' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(transport.invoke).toHaveBeenCalledWith(
+        Commands.SetMagnetTrackers,
+        {
+          taskId: task.id,
+          engineGid: task.engineTaskId,
+          attemptId: snapshot.resolution.attemptId,
+          trackerRevision: 7,
+          trackers: ['http://127.0.0.1:8080/announce', 'https://x.test'],
+        }
+      )
+    )
+    expect(transport.invoke).not.toHaveBeenCalledWith(
+      Queries.GetTaskTrackerPlan,
+      expect.anything()
+    )
+    unmount()
+  })
+  it('does not reuse a delayed previous response or poll after closing', async () => {
+    vi.useFakeTimers()
+    try {
+      let finish!: (value: unknown) => void
+      const invoke = vi
+        .mocked(transport.invoke)
+        .mockReset()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = resolve
+            })
+        )
+        .mockResolvedValue({
+          ...snapshot,
+          editable: false,
+          trackers: [],
+          resolution: {
+            ...snapshot.resolution,
+            state: 'queued',
+            milestones: {},
+          },
+        })
+      const task = makeBtTask({
+        type: TaskType.Magnet,
+        status: TaskStatus.FetchingMetadata,
+      })
+      const { rerender, unmount } = render(<TrackersTab task={task} />)
+      await act(async () => {
+        rerender(<TrackersTab task={{ ...task, engineTaskId: 'new' }} />)
+      })
+      await act(async () => finish(snapshot))
+      expect(screen.getByText('Queued')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Edit' })
+      ).not.toBeInTheDocument()
+      unmount()
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(invoke).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

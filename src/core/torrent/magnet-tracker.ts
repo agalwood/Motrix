@@ -724,16 +724,22 @@ export class MagnetTracker {
    * and temporary directory are always replaced. Manual retries receive
    * twice the configured metadata timeout; later retries stay at 2x.
    */
-  async retryMetadata(taskId: string): Promise<void> {
+  async retryMetadata(
+    taskId: string,
+    override?: { engineGid: string; trackers: string[] }
+  ): Promise<void> {
     if (this.stopped) {
       throw new Error('MagnetTracker is stopped')
     }
     await this.runTaskMutation(taskId, () =>
-      this.retryMetadataUnderMutation(taskId)
+      this.retryMetadataUnderMutation(taskId, override)
     )
   }
 
-  private async retryMetadataUnderMutation(taskId: string): Promise<void> {
+  private async retryMetadataUnderMutation(
+    taskId: string,
+    override?: { engineGid: string; trackers: string[] }
+  ): Promise<void> {
     const pair = this.db.getTask(taskId)
     const metaInst = pair?.instances.find(
       (instance) =>
@@ -750,6 +756,9 @@ export class MagnetTracker {
       pair.instances.length !== 1 ||
       !metaInst ||
       !magnetUri ||
+      (override &&
+        (metaInst.gid !== override.engineGid ||
+          !this.engine.canEditMagnetTrackers?.())) ||
       isMagnetCleanupTombstoneHidden(metaInst)
     ) {
       throw new AppError(
@@ -874,6 +883,7 @@ export class MagnetTracker {
       engineDispatchStarted = true
       const returnedGid = await this.engine.fetchMagnetMetadata({
         uri: magnetUri,
+        ...(override ? { discoveryTrackers: override.trackers } : {}),
         saveDir: metadataDir,
         engineTaskId: reservedGid,
       })
@@ -1670,6 +1680,11 @@ export class MagnetTracker {
     entry: MetadataInstanceCache
   ): Promise<void> {
     if (!this.getCurrentFetchingMetadataPair(gid, entry)) return
+    const resolution = await this.engine
+      .getMagnetResolution?.(gid)
+      .catch(() => null)
+    if (this.stopped || !this.getCurrentFetchingMetadataPair(gid, entry)) return
+    if (resolution) entry.resolution = resolution
     let failure: TerminalTransitionInput & {
       errorMessage: string
       errorCode: DownloadErrorCode
@@ -1790,7 +1805,11 @@ export class MagnetTracker {
     const terminal = applyTerminalTransition(
       terminalFieldsFromRow(pair.task),
       TaskStatus.Error,
-      failure,
+      entry.resolution?.noSources &&
+        failure.errorCode === DownloadErrorCode.BtMetadataFailed &&
+        !failure.errorDetailKey
+        ? { ...failure, errorDetailKey: 'trackers.discovery.noSources' }
+        : failure,
       now
     )
     const updatedTask: TaskRow = {

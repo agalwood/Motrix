@@ -248,3 +248,32 @@ describe('per-source snapshot commits', () => {
     })
   })
 })
+
+it('keeps pins in order outside the automatic cap and never re-adds excluded addresses', () => {
+  const input = base()
+  const pinned = ['http://127.0.0.1:9010/announce', 'udp://b.test:80']
+  const excluded = ['udp://a.test:80']
+  Object.assign(input.settings, { pinned, excluded })
+  input.snapshots['tracker:s1'] = snapshot('s1', [
+    ...excluded,
+    ...pinned,
+    ...Array.from({ length: 7 }, (_, i) => `udp://h${i}.test:80`),
+  ])
+  const first = selectTrackers(input)
+  expect(first.effective.slice(0, 2)).toEqual(pinned)
+  expect(first.effective).toHaveLength(7)
+  expect(first.effective).not.toContain(excluded[0])
+  const onlyPins = selectTrackers({
+    ...input,
+    snapshots: {},
+    previous: first.effective,
+  })
+  expect(onlyPins.effective).toEqual(pinned)
+  expect(onlyPins.candidates.map(({ url }) => url)).toEqual(pinned)
+  expect(
+    selectTrackers({
+      ...input,
+      settings: { ...input.settings, sourcesEnabled: false },
+    }).effective
+  ).toEqual([])
+})

@@ -40,6 +40,7 @@ import { slimTasksForBroadcast } from '@core/task/slim-task-for-broadcast'
 import type { TaskManager } from '@core/task/task-manager'
 import { createTaskSourcesHandlers } from '@core/task/task-sources'
 import type { TrackerManager } from '@core/tracker'
+import { discoveryQuery } from '@core/tracker/task-discovery'
 import type { SupportedLocale } from '@shared/constants/locales'
 import { publicSettings } from '@shared/lib/public-settings'
 import type { QueryHandlerMap } from '@shared/protocol/handler-types'
@@ -73,6 +74,7 @@ export interface CoreQueryContext {
     files: readonly TaskFile[]
   ) => Promise<DownloadTask>
   settingsManager: SettingsManager
+  magnetTrackerAllowList?: readonly string[]
   trackerManager: TrackerManager
   engineAdapter: EngineAdapter
   mediaMetaStore: MediaMetaStore
@@ -172,6 +174,13 @@ export function buildCoreQueryHandlers(ctx: CoreQueryContext): QueryHandlerMap {
 
     [Queries.GetTaskHttpRetryAvailability]:
       createGetTaskHttpRetryAvailabilityHandler(taskManager, engineAdapter),
+    [Queries.GetTaskDiscovery]: discoveryQuery(
+      taskManager,
+      engineAdapter,
+      () => settingsManager.getEngine().magnetResolveTimeout,
+      ctx.magnetTrackerAllowList,
+      () => settingsManager.get().tracker.pinned
+    ),
     [Queries.GetTaskSources]: createTaskSourcesHandlers({
       taskManager,
       engine: engineAdapter,

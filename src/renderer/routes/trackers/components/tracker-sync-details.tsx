@@ -102,10 +102,12 @@ export function TrackerSyncDetails({
                   count,
                   failed: failed.length,
                 })
-              : t('trackers.sync.details.summary', {
-                  count,
-                  time: date(list.lastSyncAt),
-                }))
+              : list.lastSyncAt == null
+                ? t('panel.downloads.inspector.trackers.summary', { count })
+                : t('trackers.sync.details.summary', {
+                    count,
+                    time: date(list.lastSyncAt),
+                  }))
   const candidates = (list.candidates ?? []).filter((row) =>
     row.url.toLowerCase().includes(search.toLowerCase())
   )

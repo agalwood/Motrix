@@ -68,9 +68,9 @@ export const Queries = {
   GetEngineDiagnostics: 'query:getEngineDiagnostics',
   GetNatStatus: 'query:getNatStatus',
   GetNatDiagnostic: 'query:getNatDiagnostic',
-  // Tuning
-  GetTaskTrackerPlan: 'query:getTaskTrackerPlan',
   // Tracker
+  GetTaskDiscovery: 'query:getTaskDiscovery',
+  GetTaskTrackerPlan: 'query:getTaskTrackerPlan',
   GetTrackerList: 'query:getTrackerList',
   GetTrackerSyncStatus: 'query:getTrackerSyncStatus',
   GetTrackerSources: 'query:getTrackerSources',

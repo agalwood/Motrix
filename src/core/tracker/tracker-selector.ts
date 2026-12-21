@@ -76,11 +76,24 @@ export function selectTrackers(input: {
     ? collectSourceUrls(settings.blacklistSources, snapshots, 'blacklist', now)
     : {}
   const blocked = new Set(Object.keys(blockedMap))
+  const excluded = new Set((settings.excluded ?? []).map(normalizeTrackerUrl))
+  // These exclusions only affect supplemental addresses, never native tiers.
+  const pinned = settings.sourcesEnabled
+    ? [
+        ...new Set(
+          (settings.pinned ?? [])
+            .map(normalizeTrackerUrl)
+            .filter((url): url is string => !!url && !excluded.has(url))
+        ),
+      ]
+    : []
   const previous = new Set(input.previous)
   const firstSeen = { ...input.firstSeen }
-  const candidates = Object.entries(sourceMap)
+  // Pins without a subscription source still need a chance to be probed.
+  const candidates = [...new Set([...pinned, ...Object.keys(sourceMap)])]
     .slice(0, TRACKER_MAX_CANDIDATES)
-    .map(([url, sourceIds]): TrackerCandidate => {
+    .map((url): TrackerCandidate => {
+      const sourceIds = sourceMap[url] ?? []
       firstSeen[url] ??= now
       const sample = health[url]
       const matchingRoute = sample?.routeKey === input.routeKey
@@ -96,18 +109,22 @@ export function selectTrackers(input: {
         url,
         sourceIds,
         firstSeenAt: firstSeen[url],
-        reason: blocked.has(url)
-          ? 'blacklisted'
-          : /^wss?:/.test(url)
-            ? 'unsupported'
-            : settings.probeEnabled &&
-                recent &&
-                consecutiveFailures >= 3 &&
-                sample.successRate < settings.minSuccessRate
-              ? 'cooldown'
-              : 'capacity',
+        reason:
+          blocked.has(url) || excluded.has(url)
+            ? 'blacklisted'
+            : /^wss?:/.test(url)
+              ? 'unsupported'
+              : settings.probeEnabled &&
+                  recent &&
+                  consecutiveFailures >= 3 &&
+                  sample.successRate < settings.minSuccessRate
+                ? 'cooldown'
+                : 'capacity',
       }
     })
+  for (const candidate of candidates) {
+    if (pinned.includes(candidate.url)) candidate.reason = 'selected'
+  }
   const eligible = candidates.filter((c) => c.reason === 'capacity')
   const known = (url: string) => {
     const h = health[url]
@@ -162,7 +179,7 @@ export function selectTrackers(input: {
     if (c.reason !== 'selected') add(c)
   }
   return {
-    effective,
+    effective: [...pinned, ...effective],
     blacklist: [...blocked],
     sourceMap: Object.fromEntries(
       [...new Set([...Object.keys(blockedMap), ...Object.keys(sourceMap)])].map(

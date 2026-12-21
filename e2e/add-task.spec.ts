@@ -550,8 +550,6 @@ test.describe('add task', () => {
     test(`magnet selection and payload completion keep the same engine task (${format})`, async ({
       electronApp,
       mainWindow,
-      userDataDir,
-      rpcPort,
     }) => {
       const info = Buffer.from(
         encode({
@@ -589,25 +587,13 @@ test.describe('add task', () => {
         const address = tracker.address()
         if (!address || typeof address === 'string')
           throw new Error('Missing tracker')
-        const settings = JSON.parse(
-          await readFile(path.join(userDataDir, 'settings.json'), 'utf8')
-        )
-        const result = await fetch(`http://127.0.0.1:${rpcPort}/jsonrpc`, {
-          method: 'POST',
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 'metadata-tracker',
-            method: 'taiji.changeGlobalOption',
-            params: [
-              `token:${settings.engine.rpcSecret}`,
-              { 'bt-tracker': `http://127.0.0.1:${address.port}/announce` },
-            ],
-          }),
-        })
-        expect((await result.json()).error).toBeUndefined()
+        // Discovery is task-scoped. Supply the fixture as the original tracker.
+        const announce = `http://127.0.0.1:${address.port}/announce`
         await mainWindow.getByRole('button', { name: 'New task' }).click()
         const add = await findAddTaskWindow(electronApp)
-        await add.getByRole('textbox', { name: 'URLs' }).fill(magnet)
+        await add
+          .getByRole('textbox', { name: 'URLs' })
+          .fill(`${magnet}&tr=${encodeURIComponent(announce)}`)
         await add.getByRole('button', { name: 'Download', exact: true }).click()
         await expect
           .poll(

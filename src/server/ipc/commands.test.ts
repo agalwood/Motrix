@@ -416,6 +416,25 @@ describe('server disclaimer language', () => {
 })
 
 describe('server Commands.UpdateSettings', () => {
+  it('does not let a client enable an unlisted discovery gateway through settings', async () => {
+    vi.stubEnv('MOTRIX_MAGNET_TRACKERS', '')
+    try {
+      const ctx = makeFakeCtx()
+      vi.mocked(ctx.settingsManager.get).mockReturnValue(
+        new SettingsManager('/unused-settings.json').get()
+      )
+      const handlers = buildServerCommandHandlers(ctx as ServerCommandContext)
+      await expect(
+        handlers[Commands.UpdateSettings]?.({
+          tracker: { pinned: ['http://127.0.0.1:8787/announce'] },
+        })
+      ).rejects.toThrow('settings.tracker.pinned')
+      expect(ctx.settingsManager.update).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('uses Server path policy before one General commit and does not apply partial fields on an outside-root destination', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'motrix-server-general-'))
     try {

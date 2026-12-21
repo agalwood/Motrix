@@ -216,8 +216,10 @@ export class TrackerManager {
         now < observedAt ||
         now - observedAt > 120_000 ||
         network !== currentNetwork
-      )
+      ) {
+        if (network !== currentNetwork) this.routeKey = undefined
         this.notifyWake()
+      }
       network = currentNetwork
       observedAt = now
     }, 60_000)
@@ -314,7 +316,7 @@ export class TrackerManager {
       ? { server: proxyUrl }
       : undefined
     this.routeKey = createHash('sha256')
-      .update(proxyUrl ?? 'direct')
+      .update(JSON.stringify([proxyUrl ?? 'direct', this.networkSignature()]))
       .digest('hex')
       .slice(0, 16)
     this.pruneSnapshots()
@@ -520,7 +522,7 @@ export class TrackerManager {
     this.setSyncStatus(failed ? 'failed' : 'idle')
     return {
       totalFetched: syncResult.trackers.length,
-      totalHealthy: selection.effective.length,
+      totalHealthy: this.currentProbeResults().reachability.reachable,
       totalCurated: selection.effective.length,
       syncResult,
     }
@@ -578,9 +580,40 @@ export class TrackerManager {
     this.applySyncScheduleChange()
   }
 
+  private currentProbeResults() {
+    const healthMap: TrackerState['healthMap'] = {}
+    const now = Date.now()
+    let reachable = 0
+    let failed = 0
+    if (this.settings.get().tracker.probeEnabled && this.routeKey) {
+      for (const url of this.curated.effective) {
+        const sample = this.curated.healthMap[url]
+        if (
+          !sample ||
+          sample.routeKey !== this.routeKey ||
+          sample.lastProbeAt === null ||
+          now < sample.lastProbeAt ||
+          now - sample.lastProbeAt >= TRACKER_PROBE_FRESH_MS
+        )
+          continue
+        healthMap[url] = sample
+        if (sample.status === 'healthy' || sample.status === 'slow') reachable++
+        if (sample.status === 'unreachable') failed++
+      }
+    }
+    return {
+      healthMap,
+      reachability: {
+        reachable,
+        failed,
+        unknown: this.curated.effective.length - reachable - failed,
+      },
+    }
+  }
+
   getCuratedList(): CuratedTrackerList {
     this.reselect()
-    return this.curated
+    return { ...this.curated, ...this.currentProbeResults() }
   }
 
   getSyncStatus(): TrackerSyncStatus {

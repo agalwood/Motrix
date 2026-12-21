@@ -1,6 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { AppError, ErrorCode } from '@shared/errors'
-import { magnetResolutionSchema } from '@shared/schemas/magnet-resolution'
+import {
+  type DiscoveryEdit,
+  magnetResolutionSchema,
+  trackerReportSchema,
+} from '@shared/schemas/magnet-resolution'
 import { torrentManifestResponseSchema } from '@shared/schemas/torrent-manifest'
 import { z } from 'zod'
 import { Aria2RpcClient } from '../aria2/aria2-rpc-client'
@@ -341,6 +345,32 @@ export class TaijiRpcClient extends Aria2RpcClient {
     handler: (event: { gid: string }) => void
   ): () => void {
     return this.addHandler('aria2.onTorrentMetadataReady', handler)
+  }
+
+  async getTrackerReports(gid: string) {
+    const rows = z
+      .array(
+        z.object({
+          servers: z.array(
+            trackerReportSchema.omit({ url: true }).extend({ uri: z.string() })
+          ),
+        })
+      )
+      .parse(await this.call('taiji.getServers', [gid]))
+    return rows.flatMap((row) =>
+      row.servers.map(({ uri, status }) => ({ url: uri, status }))
+    )
+  }
+
+  async setMagnetTrackers(input: DiscoveryEdit): Promise<void> {
+    z.literal('OK').parse(
+      await this.call('taiji.setMagnetTrackers', [
+        input.engineGid,
+        input.attemptId,
+        input.trackerRevision,
+        input.trackers,
+      ])
+    )
   }
 
   async getMagnetResolution(gid: string) {

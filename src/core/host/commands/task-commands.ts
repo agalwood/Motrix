@@ -64,6 +64,7 @@ import type { TorrentMetaStore } from '@core/task/torrent-meta-store'
 import { confirmMagnetSelection } from '@core/torrent/confirm-magnet-selection'
 import type { MagnetTracker } from '@core/torrent/magnet-tracker'
 import type { TrackerManager } from '@core/tracker'
+import { discoveryCommand } from '@core/tracker/task-discovery'
 import { AppError, ErrorCode } from '@shared/errors'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
@@ -96,6 +97,7 @@ export interface CoreTaskCommandContext {
   adapter: EngineAdapter
   nativeFileMutation?: import('@core/task/native-artifact-mutation').NativeArtifactMutation
   persistTaskFiles?: SessionManager['persistTaskFiles']
+  magnetTrackerAllowList?: readonly string[]
   trackerManager: TrackerManager
   finalNamePicker: FinalNamePicker
   mediaMetaStore: MediaMetaStore
@@ -464,6 +466,18 @@ export function buildCoreTaskCommands(
         eventBus.emit(Events.TaskFilesUpdated, { taskId }),
     }),
 
+    [Commands.SetMagnetTrackers]: discoveryCommand(
+      taskManager,
+      adapter,
+      runTaskMutation,
+      ctx.magnetTrackerAllowList === undefined
+        ? undefined
+        : {
+            allow: ctx.magnetTrackerAllowList,
+            authorize: ctx.authorizeTaskWrite,
+          },
+      magnetTracker
+    ),
     [Commands.SetTaskSources]: createTaskSourcesHandlers({
       taskManager,
       engine: adapter,

@@ -24,7 +24,9 @@ type LegacyTrackerKeys =
   | 'lastSyncAt'
   | 'lastProbeAt'
 export type CuratedTrackerList = Pick<TrackerState, LegacyTrackerKeys> &
-  Partial<Omit<TrackerState, LegacyTrackerKeys>>
+  Partial<Omit<TrackerState, LegacyTrackerKeys>> & {
+    reachability?: { reachable: number; failed: number; unknown: number }
+  }
 
 export interface SyncResult {
   trackers: string[]

@@ -18,10 +18,18 @@ import {
   taskTrackerPlanSchema,
 } from '@shared/schemas/task-tracker'
 import type { DownloadTask } from '@shared/types/task'
-import { TaskStatus } from '@shared/types/task'
-import { hasLegacyImport } from '@shared/types/task-actions'
+import { TaskStatus, TaskType } from '@shared/types/task'
+import {
+  canRetryMagnetMetadata,
+  hasLegacyImport,
+} from '@shared/types/task-actions'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  MagnetDiscovery,
+  TrackerResult,
+  useDiscoveryDetail,
+} from './magnet-discovery'
 import { TaskTrackerDialog } from './task-tracker-dialog'
 
 interface TrackerRowData {
@@ -33,13 +41,38 @@ interface TrackersTabProps {
   task: DownloadTask
 }
 
-const ROW_HEIGHT = 24
+const ROW_HEIGHT = 32
 
 /** Longer than the 1 Hz authoritative poll, so a retry observes its result. */
 const EMPTY_BASELINE_RETRY_DELAY_MS = 1_500
 const EMPTY_BASELINE_RETRY_LIMIT = 2
 
 export function TrackersTab({ task }: TrackersTabProps) {
+  if (
+    !hasLegacyImport(task) &&
+    (canRetryMagnetMetadata(task) ||
+      task.status === TaskStatus.FetchingMetadata ||
+      (task.type === TaskType.Magnet &&
+        (task.status === TaskStatus.Queued ||
+          task.status === TaskStatus.Paused)))
+  ) {
+    return (
+      <MagnetDiscovery
+        key={JSON.stringify([task.id, task.engineTaskId, task.status])}
+        task={task}
+      />
+    )
+  }
+  return <TorrentTrackers task={task} />
+}
+
+function TorrentTrackers({ task }: TrackersTabProps) {
+  const { detail: discovery } = useDiscoveryDetail(
+    task,
+    !hasLegacyImport(task) &&
+      (task.status === TaskStatus.Downloading ||
+        task.status === TaskStatus.Seeding)
+  )
   const { t } = useTranslation()
   const { effective, isLoading, error, refresh } = useTaskBtTracker(
     task.engineTaskId
@@ -67,6 +100,8 @@ export function TrackersTab({ task }: TrackersTabProps) {
   // drift indicator entirely so we don't offer actions that 100% fail.
   const isEditable =
     !isLegacy &&
+    task.status !== TaskStatus.MetadataReady &&
+    task.status !== TaskStatus.Finalizing &&
     task.status !== TaskStatus.Completed &&
     task.status !== TaskStatus.Error &&
     task.status !== TaskStatus.Removed
@@ -374,23 +409,17 @@ export function TrackersTab({ task }: TrackersTabProps) {
         </p>
       )}
 
-      <div className="flex shrink-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
+      <div className="flex flex-wrap shrink-0 items-center justify-between gap-2 text-xs">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
           {t('panel.downloads.inspector.trackers.summary', {
             count: rows.length,
           })}
           {driftCount > 0 && (
-            <>
-              {' · '}
-              <span className="text-foreground">
-                {t(
-                  'panel.downloads.inspector.trackers.preview.changesPending',
-                  {
-                    count: driftCount,
-                  }
-                )}
-              </span>
-            </>
+            <span className="text-muted-foreground font-normal">
+              {t('panel.downloads.inspector.trackers.preview.changesPending', {
+                count: driftCount,
+              })}
+            </span>
           )}
         </span>
         <div className="flex items-center gap-2">
@@ -459,7 +488,9 @@ export function TrackersTab({ task }: TrackersTabProps) {
             placeholder={t(
               'panel.downloads.inspector.trackers.editPlaceholder'
             )}
-            className="min-h-[120px] max-h-[164px] flex-1 resize-none md:text-xs shadow-none leading-6 bg-background"
+            dir="ltr"
+            spellCheck={false}
+            className="min-h-28 max-h-52 flex-1 resize-none font-mono text-xs md:text-xs shadow-none leading-6 bg-background"
           />
           <p className="p-2 shrink-0 text-xs text-muted-foreground">
             {t('panel.downloads.inspector.trackers.editHint')}
@@ -476,9 +507,14 @@ export function TrackersTab({ task }: TrackersTabProps) {
             items={rows}
             getId={(r) => r.url}
             rowHeight={ROW_HEIGHT}
-            className="max-h-[198px] py-2"
+            className="max-h-56 py-1"
             renderRow={({ item }) => (
-              <TrackerRow row={item} onDelete={handleDelete} t={t} />
+              <TrackerRow
+                row={item}
+                onDelete={handleDelete}
+                t={t}
+                report={discovery?.reports.find((r) => r.url === item.url)}
+              />
             )}
           />
         </div>
@@ -489,22 +525,24 @@ export function TrackersTab({ task }: TrackersTabProps) {
 
 interface TrackerRowProps {
   row: TrackerRowData
+  report?: import('@shared/schemas/magnet-resolution').TrackerReport
   onDelete: (url: string) => void | Promise<void>
   t: (key: string) => string
 }
 
-function TrackerRow({ row, onDelete, t }: TrackerRowProps) {
+function TrackerRow({ row, onDelete, t, report }: TrackerRowProps) {
   return (
     <div
       data-row=""
       className={cn(
-        'group grid grid-cols-[minmax(0,1fr)_24px] h-6 items-center gap-2 px-3 text-xs',
+        'group grid grid-cols-[minmax(0,1fr)_auto_24px] h-8 items-center gap-2 px-3 text-xs hover:bg-muted/50',
         'border-b border-border/40 last:border-b-0'
       )}
     >
       <span className="truncate text-foreground" title={row.url}>
         {row.url}
       </span>
+      <TrackerResult report={report} />
       {row.deletable ? (
         <Button
           size="icon-xs"

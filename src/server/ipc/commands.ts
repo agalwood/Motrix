@@ -53,6 +53,7 @@ import type { ServerPluginInstallService } from '../plugin/install-service'
 import { installServerFfmpeg } from '../plugin/verified-ffmpeg-server'
 import type { ServerDirectoryService } from '../server-directory-service'
 import { unsupportedLegacyImportCommands } from './legacy-import'
+import { serverMagnetTrackers } from './magnet-trackers'
 
 const serverSaveDirPatchSchema = z
   .object({
@@ -177,8 +178,10 @@ export function buildServerCommandHandlers(
 
   const { pageResolver, pageTransfers } = ctx
 
+  const magnetTrackerAllowList = serverMagnetTrackers()
   const coreCommands = buildCoreCommandHandlers({
     ...ctx,
+    magnetTrackerAllowList,
     log,
     prepareSaveDir: (requested: string) =>
       downloadPathPolicy.prepareSaveDir(requested),
@@ -215,6 +218,16 @@ export function buildServerCommandHandlers(
     setUpdateChannel: () =>
       ctx.updateService.setChannel(settingsManager.getApp().updateChannel),
     prepareSettingsUpdate: async (_oldFull, partial) => {
+      const pins = z
+        .object({ tracker: z.object({ pinned: z.array(z.string()) }) })
+        .safeParse(partial)
+      if (
+        pins.success &&
+        pins.data.tracker.pinned.some(
+          (url) => !magnetTrackerAllowList.includes(url)
+        )
+      )
+        throw new AppError(ErrorCode.SettingsInvalid, 'settings.tracker.pinned')
       const saveDirPatch = serverSaveDirPatchSchema.safeParse(partial)
       if (
         saveDirPatch.success &&

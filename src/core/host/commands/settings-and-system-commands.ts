@@ -238,6 +238,10 @@ export function buildCoreSettingsAndSystemCommands(
               JSON.stringify(newFull.tracker.sources) ||
             JSON.stringify(oldFull.tracker.blacklistSources) !==
               JSON.stringify(newFull.tracker.blacklistSources) ||
+            JSON.stringify(oldFull.tracker.pinned) !==
+              JSON.stringify(newFull.tracker.pinned) ||
+            JSON.stringify(oldFull.tracker.excluded) !==
+              JSON.stringify(newFull.tracker.excluded) ||
             oldFull.tracker.maxTrackerCount !==
               newFull.tracker.maxTrackerCount ||
             oldFull.tracker.probeEnabled !== newFull.tracker.probeEnabled ||

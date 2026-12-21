@@ -20,6 +20,9 @@ import {
   ADD_TASK_COLLAPSED_HEIGHT,
   TASK_FORM_WIDTH,
 } from '../../src/shared/constants/add-task'
+import { Commands } from '../../src/shared/protocol/commands'
+import { Queries } from '../../src/shared/protocol/queries'
+import { discoveryDetailSchema } from '../../src/shared/schemas/magnet-resolution'
 import type { DownloadTask } from '../../src/shared/types/task'
 import { startV2MetadataPeer } from '../../src/test-utils/v2-metadata-peer'
 import { getFreePort } from '../helpers/free-port'
@@ -59,6 +62,9 @@ test('create on the server, download in the browser, and seed the original folde
     token = randomUUID()
   const origin = `http://127.0.0.1:${port}`,
     base = `${origin}/motrix`
+  const trackerPort = await getFreePort()
+  const trackerBase = `http://127.0.0.1:${trackerPort}`
+  const trusted = `${trackerBase}/announce`
   const server = spawn(
     process.execPath,
     [path.join(repo, 'dist/server/index.mjs')],
@@ -76,6 +82,7 @@ test('create on the server, download in the browser, and seed the original folde
         MOTRIX_PUBLIC_URL: origin,
         MOTRIX_WEB_BASE_PATH: '/motrix',
         MOTRIX_OPERATOR_TOKEN: token,
+        MOTRIX_MAGNET_TRACKERS: trusted,
         MOTRIX_TAIJI_BIN: path.join(
           repo,
           'extra',
@@ -228,25 +235,81 @@ test('create on the server, download in the browser, and seed the original folde
       payloadRequests: () => nativePeer.payloadRequests,
     }
     const compact = Buffer.from([127, 0, 0, 1, peer.port >> 8, peer.port & 255])
-    const tracker = createServer((_request, response) =>
-      response.end(encode({ interval: 3600, peers: compact }))
-    )
+    let payloadPhase = false
+    const hits: string[] = []
+    const tracker = createServer((request, response) => {
+      const url = new URL(request.url ?? '/', trackerBase)
+      if (url.searchParams.get('event') !== 'stopped') hits.push(url.pathname)
+      response.end(
+        encode({
+          interval: 3600,
+          peers:
+            url.pathname === (payloadPhase ? '/original' : '/announce')
+              ? compact
+              : Buffer.alloc(0),
+        })
+      )
+    })
     try {
-      tracker.listen(0, '127.0.0.1')
+      tracker.listen(trackerPort, '127.0.0.1')
       await once(tracker, 'listening')
-      const address = tracker.address()
-      if (!address || typeof address === 'string')
-        throw new Error('Missing tracker port')
       await openFileMenu('New Task…')
       const magnetDialog = page.getByRole('dialog', { name: 'New Task' })
       await magnetDialog
         .getByRole('textbox', { name: 'URLs' })
         .fill(
-          `${peer.magnet}&tr=${encodeURIComponent(`http://127.0.0.1:${address.port}/announce`)}`
+          `${peer.magnet}&tr=${encodeURIComponent(`${trackerBase}/original`)}`
         )
       await magnetDialog
         .getByRole('button', { name: 'Download', exact: true })
         .click()
+      await expect.poll(() => hits).toContain('/original')
+      const pending = (await tasks()).find(
+        (task) => task.infoHash === peer.hash
+      )
+      if (!pending) throw new Error('Missing resolving magnet task')
+      const owner = { taskId: pending.id, engineGid: pending.engineTaskId }
+      const rpc = (channel: string, value: unknown) =>
+        page.request.post(
+          `${base}/rpc/${channel.startsWith('command:') ? 'command' : 'query'}/${encodeURIComponent(channel)}`,
+          {
+            data: { args: [value] },
+            headers: { origin },
+          }
+        )
+      const detail = discoveryDetailSchema.parse(
+        await (await rpc(Queries.GetTaskDiscovery, owner)).json()
+      )
+      expect(detail.editable).toBe(true)
+      const edit = {
+        ...owner,
+        attemptId: detail.resolution?.attemptId,
+        trackerRevision: detail.resolution?.trackerRevision,
+      }
+      const blocked = `${trackerBase}/untrusted`
+      expect(
+        (
+          await rpc(Commands.SetMagnetTrackers, {
+            ...edit,
+            trackers: [blocked],
+          })
+        ).ok()
+      ).toBe(false)
+      expect(
+        (
+          await rpc(Commands.UpdateSettings, { tracker: { pinned: [blocked] } })
+        ).ok()
+      ).toBe(false)
+      expect(
+        (
+          await rpc(Commands.SetMagnetTrackers, {
+            ...edit,
+            trackers: [trusted],
+          })
+        ).ok()
+      ).toBe(true)
+      await expect.poll(() => hits).toContain('/announce')
+      expect(hits).not.toContain('/untrusted')
       await expect
         .poll(
           async () =>
@@ -256,8 +319,14 @@ test('create on the server, download in the browser, and seed the original folde
         .toBe('metadata_ready')
       const before = (await tasks()).find((task) => task.infoHash === peer.hash)
       if (!before) throw new Error('Missing resolved magnet task')
+      expect(before.id).toBe(pending.id)
+      expect(before.engineTaskId).toBe(pending.engineTaskId)
       expect(before.engineTaskId).toMatch(/^[a-f0-9]{16}$/)
       expect(peer.payloadRequests()).toEqual([])
+      // The replacement is for discovery only. After selection, only the
+      // original announce URL supplies a payload peer.
+      hits.length = 0
+      payloadPhase = true
       await expect(
         magnetDialog.getByText('payload.bin', { exact: true }).first()
       ).toBeVisible()
@@ -275,6 +344,8 @@ test('create on the server, download in the browser, and seed the original folde
       const after = (await tasks()).find((task) => task.id === before.id)
       if (!after) throw new Error('Missing completed magnet task')
       expect(after.engineTaskId).toBe(before.engineTaskId)
+      expect(hits).toContain('/original')
+      expect(hits).not.toContain('/announce')
       expect(await readFile(after.finalPath)).toEqual(magnetPayload)
     } finally {
       tracker.closeAllConnections()

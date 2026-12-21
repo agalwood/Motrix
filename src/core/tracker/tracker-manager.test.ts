@@ -210,8 +210,38 @@ describe('TrackerManager', () => {
     expect(opts['bt-tracker']).toContain('http://b.com/ann') // A single timeout only lowers rank.
 
     expect(result.totalFetched).toBe(3)
-    expect(result.totalHealthy).toBe(3)
+    // Samples without current-route evidence remain unconfirmed.
+    expect(result.totalHealthy).toBe(0)
+    expect(manager.getCuratedList().reachability).toEqual({
+      reachable: 0,
+      failed: 0,
+      unknown: 3,
+    })
     expect(result.totalCurated).toBe(3)
+  })
+
+  it('counts only current-route probe outcomes and expires them independently of selection', async () => {
+    const fresh = await createMockProber().probe()
+    prober.probe.mockImplementationOnce(async (_urls, { routeKey }) =>
+      fresh.map((sample: { url: string }) => ({ ...sample, routeKey }))
+    )
+    const result = await manager.syncAndCurate()
+    expect(result.totalHealthy).toBe(2)
+    expect(manager.getCuratedList().reachability).toEqual({
+      reachable: 2,
+      failed: 1,
+      unknown: 0,
+    })
+    expect(manager.getCuratedList().healthMap['udp://a.com:1337']?.status).toBe(
+      'healthy'
+    )
+    vi.setSystemTime(Date.now() + 12 * 3600000)
+    expect(manager.getCuratedList().healthMap).toEqual({})
+    expect(manager.getCuratedList().reachability).toEqual({
+      reachable: 0,
+      failed: 0,
+      unknown: 3,
+    })
   })
 
   it('publishes queryable sync stages for automatic and manual callers', async () => {

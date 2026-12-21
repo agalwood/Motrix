@@ -44,6 +44,7 @@ import {
 } from '@shared/schemas/proxy-settings'
 import { publicEngineSettingsSchema } from '@shared/schemas/public-engine-settings'
 import { createDefaultSpeedLimitSettings } from '@shared/schemas/speed-limit'
+import { trackerOverridesSchema } from '@shared/schemas/tracker-settings'
 import type { GeoIPSettings } from '@shared/types/geoip'
 import type {
   AppSettings,
@@ -711,6 +712,16 @@ export class SettingsManager {
 
     // Merge tracker settings
     if (partial.tracker) {
+      for (const key of ['pinned', 'excluded'] as const) {
+        if (
+          key in partial.tracker &&
+          !trackerOverridesSchema.safeParse(partial.tracker[key]).success
+        )
+          throw new AppError(
+            ErrorCode.SettingsInvalid,
+            `settings.tracker.${key}`
+          )
+      }
       const merged = { ...next.tracker, ...partial.tracker }
       next.tracker = validateTrackerSettings(merged as TrackerSettings)
     }

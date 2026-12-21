@@ -89,7 +89,7 @@ Safari 图标是从 macOS 27.0（26A428）自带的 Safari 27.0 中 `Safari.app/
 `scripts/taiji-source.lock.json` 固定上游提交和 Cargo 锁文件摘要。
 
 - **版本：** 0.9.4
-- **上游源码：** <https://github.com/motrixapp/taiji/tree/913b478cdd14fe7a30db3f59d02b62012c6ade4b>
+- **上游源码：** <https://github.com/motrixapp/taiji/tree/ff8c3465e2cee6808ce4ef465b560dd32d7b218a>
 - **许可证：** GNU General Public License v2.0 或后续版本（`GPL-2.0-or-later`）
 - **完整许可证文本：** `THIRD_PARTY_LICENSES/taiji-COPYING`
 - **链接依赖声明：** 引擎旁的 `taiji-licenses.txt`。

@@ -1,5 +1,6 @@
 import type { TrackerSource } from '@shared/types/tracker'
 import { z } from 'zod'
+import { discoveryUrlSchema } from './magnet-resolution'
 import { settingsInputObject } from './settings-input'
 
 const SYNC_INTERVAL_MIN = 1
@@ -106,7 +107,18 @@ const trackerSourceSchema = z.object({
   cdn: z.boolean().catch(false),
 })
 
+export const trackerOverridesSchema = z
+  .array(discoveryUrlSchema)
+  .max(64)
+  .refine(
+    (urls) =>
+      new Set(urls).size === urls.length &&
+      new TextEncoder().encode(urls.join(',')).length <= 32768
+  )
+
 export const trackerSettingsSchema = z.object({
+  pinned: trackerOverridesSchema.catch([]),
+  excluded: trackerOverridesSchema.catch([]),
   autoSync: z.boolean().catch(true),
   syncIntervalHours: z
     .number()

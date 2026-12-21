@@ -268,7 +268,12 @@ export function TaskInspectorDrawer({
                   )}
                   {isBt && (
                     <TabsContent value="trackers" className="min-h-0">
-                      <TrackersTab task={single} />
+                      {open && activeSubtab === 'trackers' && (
+                        <TrackersTab
+                          key={JSON.stringify([single.id, single.engineTaskId])}
+                          task={single}
+                        />
+                      )}
                     </TabsContent>
                   )}
                   <TabsContent value="activity" className="min-h-0">

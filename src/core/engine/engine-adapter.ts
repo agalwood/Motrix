@@ -6,7 +6,11 @@ import type {
   LegacyCheckpointReconcile,
   LegacyCheckpointReconciliation,
 } from '@shared/schemas/legacy-checkpoint'
-import type { MagnetResolution } from '@shared/schemas/magnet-resolution'
+import type {
+  DiscoveryEdit,
+  MagnetResolution,
+  TrackerReport,
+} from '@shared/schemas/magnet-resolution'
 import type {
   TorrentManifest,
   TorrentManifestRecord,
@@ -221,11 +225,16 @@ export interface LegacyHttpBindingProof {
 }
 
 export interface EngineAdapter {
+  canEditMagnetTrackers?(): boolean
   fetchMagnetMetadata(params: {
+    discoveryTrackers?: string[]
     uri: string
     saveDir: string
     engineTaskId?: string
   }): Promise<string>
+  getTrackerReports?(engineTaskId: string): Promise<TrackerReport[]>
+  getMagnetTrackers?(engineTaskId: string): Promise<string[]>
+  setMagnetTrackers?(input: DiscoveryEdit): Promise<void>
   getMagnetResolution?(engineTaskId: string): Promise<MagnetResolution | null>
   getTorrentMetadata(engineTaskId: string): Promise<{
     data: string
