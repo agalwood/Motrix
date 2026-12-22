@@ -12,7 +12,7 @@ import { AppError, ErrorCode } from '@shared/errors'
 import { DEFAULT_ENGINE_SETTINGS } from '@shared/schemas/engine-settings'
 import { DEFAULT_PROXY_SETTINGS } from '@shared/schemas/proxy-settings'
 import type { EngineFeatureReport } from '@shared/types/engine'
-import type { ProxySettings } from '@shared/types/settings'
+import type { DnsResolutionMode, ProxySettings } from '@shared/types/settings'
 import type { DownloadTask } from '@shared/types/task'
 import {
   makeDefaultBtExtension,
@@ -146,6 +146,7 @@ interface DepOverrides {
   defaultSaveDir?: string
   proxySettings?: ProxySettings
   appliedProxySnapshot?: AppliedDownloadProxySnapshot
+  dnsMode?: DnsResolutionMode
   engineUserAgent?: string
   engineFeatureReport?: EngineFeatureReport
   waitForEngineReady?: () => Promise<void>
@@ -429,6 +430,7 @@ function makeDeps(overrides: DepOverrides = {}): Deps & {
     getEngine: () => ({
       performanceProfile: DEFAULT_ENGINE_SETTINGS.performanceProfile,
       maxConnectionPerServer: DEFAULT_ENGINE_SETTINGS.maxConnectionPerServer,
+      dnsMode: overrides.dnsMode ?? 'auto',
       userAgent: overrides.engineUserAgent,
     }),
     getProxy: () => overrides.proxySettings ?? DEFAULT_PROXY_SETTINGS,
@@ -668,6 +670,43 @@ describe('browser direct download filenames', () => {
 })
 
 describe('handleCreateTask', () => {
+  it.each([
+    ['win32', 'auto', false, 'bridge', true],
+    ['win32', 'auto', false, 'user', false],
+    ['win32', 'engine', false, 'bridge', false],
+    ['win32', 'system', false, 'bridge', false],
+    ['win32', 'auto', true, 'bridge', false],
+    ['darwin', 'auto', false, 'bridge', false],
+  ] as const)(
+    'selects DNS for browser downloads on %s in %s mode (proxy %s, source %s)',
+    async (platform, dnsMode, proxy, source, override) => {
+      const deps = makeDeps({
+        dnsMode,
+        appliedProxySnapshot: proxy
+          ? { proxy: 'http://proxy.example:8080', noProxy: '' }
+          : { noProxy: '' },
+      })
+      vi.stubGlobal(
+        'process',
+        Object.create(process, { platform: { value: platform } })
+      )
+      try {
+        await handleCreateTask(httpRequest(), deps, {
+          source,
+          cookies: source === 'bridge' ? [] : undefined,
+        })
+        const options =
+          source === 'bridge'
+            ? deps.addUriWithCookies.mock.calls[0]![2]
+            : deps.addUri.mock.calls[0]![1]
+        if (override) expect(options['async-dns']).toBe('false')
+        else expect(options).not.toHaveProperty('async-dns')
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
+
   it('cleans and snapshots credentials before waiting and reports only safe filtering metadata', async () => {
     const deps = makeDeps()
     let ready!: () => void
