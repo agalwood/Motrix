@@ -1553,7 +1553,16 @@ async function main() {
         remoteExtensionConfig.status === 'enabled',
     },
     basePath: process.env.MOTRIX_WEB_BASE_PATH,
-    fnosGateway: fnos,
+    fnosGateway: fnos
+      ? {
+          ...fnos,
+          clientListenerState() {
+            if (!settingsManager.getApp().browserBridgeEnabled)
+              return 'disabled'
+            return bridgeManager.current ? 'listening' : 'unavailable'
+          },
+        }
+      : undefined,
     nasGateway:
       synology && dsmAccounts
         ? synologyGateway(synology.socketPath, dsmAccounts)

@@ -13,7 +13,7 @@
         "field": "wizard_client_port",
         "label": "客户端连接端口 / Client connection port",
         "initValue": "16802",
-        "helpText": "用于 CLI 和扩展连接，与 Docker 版端口独立。配置修改后请重新启动 Motrix。 / Used by CLI and Extension clients, separately from Docker. Restart Motrix after changing this setting.",
+        "helpText": "CLI 和浏览器扩展共用此端口。扩展默认关闭。安装后请在飞牛的 Motrix 应用设置中启用浏览器扩展连接，填写扩展连接地址和 Motrix 网页地址，保存并重启 Motrix。 / CLI and browser extensions share this port. Extensions are off by default. After installation, open Motrix application settings in fnOS, enable browser extensions, enter both the extension and Motrix Web URLs, save and restart Motrix.",
         "rules": [
           {
             "required": true,

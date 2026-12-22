@@ -274,14 +274,74 @@ describe('IntegrationDialog scaffold', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows CLI pairing independently of the platform and browser Extension capability', async () => {
+  it.each([undefined, 'disabled', 'invalidConfiguration'] as const)(
+    'guides fnOS administrators to package settings and retains CLI with reason %s',
+    async (extensionPairingIssue) => {
+      transport.platform = 'web'
+      useOperatorSession.setState({
+        status: {
+          mode: 'fnosGateway',
+          authed: true,
+          canLogout: false,
+          clientPairing: { cli: true, extension: false },
+          extensionPairingIssue,
+        },
+      })
+      render(
+        <IntegrationDialog
+          open={true}
+          onClose={() => {}}
+          labelKey="settings.cards.integration.title"
+          descKey="settings.cards.integration.desc"
+        />
+      )
+      expect(
+        await screen.findByRole('heading', { name: /command-line tools/i })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('switch', {
+          name: 'Allow external clients to connect',
+        })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: /browser extensions/i })
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByText(/In fnOS, open Motrix application settings/)
+      ).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: i18n.t('settings.common.openHelp') })
+      ).toHaveAttribute('href', 'https://motrix.app/manual/fnos/')
+      expect(
+        screen.queryByText(/not available in this installation/)
+      ).toBeNull()
+      expect(Boolean(screen.queryByText(/Check the WS\/WSS/))).toBe(
+        extensionPairingIssue === 'invalidConfiguration'
+      )
+      await waitFor(() =>
+        expect(transport.invoke).toHaveBeenCalledWith(
+          'bridge:listPendingPairRequests'
+        )
+      )
+      expect(transport.invoke).not.toHaveBeenCalledWith('bridge:listTrusted')
+      expect(transport.invoke).not.toHaveBeenCalledWith('bridge:getStatus')
+    }
+  )
+
+  it('keeps DSM configuration in NAS settings without showing fnOS instructions', async () => {
     transport.platform = 'web'
     useOperatorSession.setState({
       status: {
-        mode: 'fnosGateway',
+        mode: 'synologyDsm',
         authed: true,
         canLogout: false,
         clientPairing: { cli: true, extension: false },
+        nasCapabilities: {
+          settings: true,
+          fileActions: true,
+          torrentPicker: true,
+          clientGateway: true,
+        },
       },
     })
     render(
@@ -293,27 +353,56 @@ describe('IntegrationDialog scaffold', () => {
       />
     )
     expect(
-      await screen.findByRole('heading', { name: /command-line tools/i })
-    ).toBeInTheDocument()
+      await screen.findByRole('link', {
+        name: i18n.t('settings.nas.openSettings'),
+      })
+    ).toHaveAttribute('href', '#/settings/nas')
     expect(
-      screen.getByRole('switch', { name: 'Allow external clients to connect' })
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: /browser extensions/i })
-    ).not.toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Browser extension pairing is not available in this installation.'
-      )
-    ).toBeInTheDocument()
-    await waitFor(() =>
-      expect(transport.invoke).toHaveBeenCalledWith(
-        'bridge:listPendingPairRequests'
-      )
-    )
-    expect(transport.invoke).not.toHaveBeenCalledWith('bridge:listTrusted')
-    expect(transport.invoke).not.toHaveBeenCalledWith('bridge:getStatus')
+      screen.queryByText(/In fnOS, open Motrix application settings/)
+    ).toBeNull()
   })
+
+  it.each(['listenerUnavailable', 'originMismatch'] as const)(
+    'shows %s alongside the enabled fnOS pairing controls',
+    async (extensionPairingIssue) => {
+      transport.platform = 'web'
+      const status = {
+        mode: 'fnosGateway' as const,
+        authed: true,
+        canLogout: false,
+        clientPairing: { cli: true, extension: true },
+        extensionPairingIssue,
+      }
+      useOperatorSession.setState({ status })
+      const fetch = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(Response.json(status))
+      try {
+        render(
+          <IntegrationDialog
+            open={true}
+            onClose={() => {}}
+            labelKey="settings.cards.integration.title"
+            descKey="settings.cards.integration.desc"
+          />
+        )
+        expect(
+          await screen.findByText(
+            i18n.t(`settings.integration.fnos.${extensionPairingIssue}`)
+          )
+        ).toBeVisible()
+        expect(
+          screen.getByRole('heading', { name: /browser extensions/i })
+        ).toBeVisible()
+        expect(
+          screen.queryByText(/In fnOS, open Motrix application settings/)
+        ).toBeNull()
+        expect(fetch).toHaveBeenCalledOnce()
+      } finally {
+        fetch.mockRestore()
+      }
+    }
+  )
 
   it('renders the four top-level section headings', async () => {
     render(

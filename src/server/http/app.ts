@@ -36,7 +36,6 @@ import { parseTaskInspectorActivitySnapshot } from '@shared/schemas/task-inspect
 import { torrentRpcBodyLimitSchema } from '@shared/schemas/torrent-request-limits'
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify'
 import type { RemoteExtensionConfig } from '../bridge/remote-extension-config'
-import type { FnosGatewayOptions } from '../platform/fnos/identity'
 import {
   registerTorrentCreator,
   type TorrentCreatorDeps,
@@ -49,7 +48,7 @@ import {
   filterExtensionPairingSnapshot,
   isExtensionPairingCodeEvent,
 } from './extension-pairing-delivery'
-import { registerFnosAuth } from './fnos-auth'
+import { type FnosAuthOptions, registerFnosAuth } from './fnos-auth'
 import { type NasGatewayOptions, registerNasAuth } from './nas-auth'
 import { type OperatorAuthOptions, registerOperatorAuth } from './operator-auth'
 import { ServiceUnavailableError } from './service-unavailable-error'
@@ -121,7 +120,7 @@ export interface AppOptions {
   /** Supported pairing surfaces, independent of the user's enable switch. */
   clientPairing?: ClientPairingCapabilities
   basePath?: string
-  fnosGateway?: FnosGatewayOptions
+  fnosGateway?: FnosAuthOptions
   nasGateway?: NasGatewayOptions
   /** Torrent-only RPC budget; defaults to 8 MiB, configurable from 2 to 64 MiB. */
   torrentBodyLimitBytes?: number
@@ -176,7 +175,12 @@ export async function createApp(
   const operatorSessions = opts.nasGateway
     ? registerNasAuth(app, opts.nasGateway, clientPairing)
     : opts.fnosGateway
-      ? registerFnosAuth(app, opts.fnosGateway, clientPairing)
+      ? registerFnosAuth(
+          app,
+          opts.fnosGateway,
+          clientPairing,
+          opts.remoteExtensionConfig
+        )
       : opts.operatorAuth
         ? registerOperatorAuth(app, {
             ...opts.operatorAuth,

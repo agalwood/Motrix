@@ -16,18 +16,19 @@ export function appLocaleProjection(
       delete catalog.operatorAdmin
       // Setup instructions refer to the machine running the downloader.
       const picker = catalog.mediaPicker as Record<string, unknown> | undefined
-      const integrationMedia = (
-        catalog.settings as
-          | { integration?: { media?: Record<string, unknown> } }
-          | undefined
-      )?.integration?.media
+      const settings = catalog.settings as Record<string, unknown> | undefined
+      const integration = settings?.integration as
+        | Record<string, unknown>
+        | undefined
+      const media = integration?.media as Record<string, unknown> | undefined
+      if (host !== 'renderer.web') delete integration?.fnos
       // Media settings save feedback describes a different host action in each UI.
       if (host === 'renderer') {
-        delete integrationMedia?.restartHint
+        delete media?.restartHint
         // Electron localizes the unavailable media pipeline at the IPC boundary.
-        delete integrationMedia?.pipelineUnavailable
+        delete media?.pipelineUnavailable
       }
-      if (host === 'renderer.web') delete integrationMedia?.desktopSavedHint
+      if (host === 'renderer.web') delete media?.desktopSavedHint
       if (host === 'renderer') delete picker?.installServerTool
       if (host === 'renderer.web') delete picker?.installTool
       if (host === 'renderer') {
@@ -41,11 +42,6 @@ export function appLocaleProjection(
       }
       if (host === 'renderer')
         return { code: JSON.stringify(catalog), map: null }
-      const settings = catalog.settings as Record<string, unknown> | undefined
-      const integration = settings?.integration as
-        | Record<string, unknown>
-        | undefined
-      const media = integration?.media as Record<string, unknown> | undefined
       if (host === 'renderer.web') {
         const tool = media?.ytdlp as Record<string, unknown> | undefined
         if (tool)
