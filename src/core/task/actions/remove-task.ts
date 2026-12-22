@@ -34,6 +34,7 @@ import {
   getBtDirectStorageLayout,
   parseBtFileLayout,
 } from '../bt-storage-layout'
+import { stopRestoredHttpRetry } from '../direct-task-retry'
 import type { FileCleanupService } from '../file-cleanup-service'
 import type { MediaMetaStore } from '../media-meta-store'
 import { getMediaMetaPath } from '../media-task-files'
@@ -310,7 +311,9 @@ async function removeTaskUnderMutation(
 
   if (task.engineTaskId) {
     let forceRemoveError: unknown
-    if (!isStoppedTaskStatus(task.status)) {
+    if (isStoppedTaskStatus(task.status)) {
+      await stopRestoredHttpRetry(task, deps.adapter)
+    } else {
       // removeDownloadResult only accepts stopped/error/complete rows. First
       // force active/waiting/paused/seeding work out of those live sets.
       // Aria2Adapter treats only an explicit not-found as idempotent; transport

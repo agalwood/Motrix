@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { SessionManager } from '@core/session/session-manager'
+import { ErrorCode } from '@shared/errors'
 import { DEFAULT_ENGINE_SETTINGS } from '@shared/schemas/engine-settings'
 import { DEFAULT_PROXY_SETTINGS } from '@shared/schemas/proxy-settings'
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
@@ -15,9 +16,12 @@ import {
 } from '@test-utils/aria2'
 import { directTaskUpdatePublication } from '@test-utils/task-update'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { clearStoppedTasks } from './actions/clear-stopped-tasks'
 import { type ReAddTaskDeps, reAddTask } from './actions/re-add-task'
+import { type RemoveTaskDeps, removeTask } from './actions/remove-task'
 import { handleCreateTask } from './create-task-handler'
 import { createGetTaskHttpRetryAvailabilityHandler } from './direct-task-retry'
+import { FileCleanupServiceImpl } from './file-cleanup-service'
 import { mergeEngineTask } from './merge-engine-task'
 import { shouldEvictFromEngine } from './should-evict-from-engine'
 import { TaskManager } from './task-manager'
@@ -41,10 +45,15 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
       { empty: true, restart: false },
       { empty: false, restart: true },
       { empty: true, restart: true },
+      { empty: false, restart: false, removal: 'keep' },
+      { empty: false, restart: true, removal: 'keep' },
+      { empty: false, restart: true, removal: 'delete' },
+      { empty: false, restart: true, removal: 'changed-source' },
+      { empty: true, restart: true, removal: 'clear' },
     ])(
-      'keeps the original task and partial bytes: %j',
+      'retries or removes a failed transfer: %j',
       { timeout: 30000 },
-      async ({ empty, restart }, context) => {
+      async ({ empty, restart, removal }, context) => {
         const root = await mkdtemp(
           path.join(tmpdir(), 'motrix-http-continuation-')
         )
@@ -242,6 +251,75 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
               wired.adapter
             )([original.id])
           ).toEqual([original.id])
+          if (removal) {
+            const removeDeps: RemoveTaskDeps = {
+              ...retryDeps,
+              db: database,
+              taskPersistence: session,
+              fileCleanupService: new FileCleanupServiceImpl({
+                removePathRecursive: (file) => rm(file, { force: true }),
+              }),
+              magnetTracker: {} as RemoveTaskDeps['magnetTracker'],
+            }
+            if (removal === 'changed-source') {
+              const retained = tasks.getById(original.id)!
+              retained.instances[0].uris = [`${uri}?different`]
+              await expect(
+                removeTask(original.id, { deleteWithFiles: true }, removeDeps)
+              ).rejects.toMatchObject({
+                code: ErrorCode.TaskRecoveryAria2Mismatch,
+              })
+              expect(tasks.getById(original.id)).toBe(retained)
+              expect(database.getTask(original.id)).not.toBeNull()
+              expect((await wired.rpc.tellStatus(created.gid)).status).toBe(
+                'paused'
+              )
+              expect((await readFile(original.diskPath)).equals(before)).toBe(
+                true
+              )
+              return
+            }
+            if (removal === 'clear') {
+              const result = await clearStoppedTasks({
+                ...removeDeps,
+                db: database,
+              })
+              expect(result.succeeded).toEqual([original.id])
+            } else {
+              await removeTask(
+                original.id,
+                { deleteWithFiles: removal === 'delete' },
+                removeDeps
+              )
+            }
+            expect(tasks.getById(original.id)).toBeUndefined()
+            expect(database.getTask(original.id)).toBeNull()
+            expect(await wired.adapter.getTaskStatus(created.gid)).toBeNull()
+            await session.save()
+            wired.disconnect()
+            await handle.kill()
+            handle = await spawnAria2ForTest({ baseDir: root, extraArgs })
+            wired = await connectAdapter(handle)
+            const fresh = new TaskManager()
+            await new SessionManager(
+              fresh,
+              wired.rpc,
+              database,
+              wired.adapter
+            ).restore()
+            expect(fresh.getAll()).toEqual([])
+            expect(requests.length).toBe(mark)
+            if (removal === 'delete') {
+              await expect(readFile(original.diskPath)).rejects.toMatchObject({
+                code: 'ENOENT',
+              })
+            } else {
+              expect((await readFile(original.diskPath)).equals(before)).toBe(
+                true
+              )
+            }
+            return
+          }
           await reAddTask(original.id, retryDeps)
           await vi.waitFor(
             async () =>
