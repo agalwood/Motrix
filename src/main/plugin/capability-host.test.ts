@@ -2,6 +2,8 @@
 
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { SettingsManager } from '@core/settings/settings-manager'
+import { withTempDir } from '@test-utils/temp-dir'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { MockNotification, mockLocateFfmpeg, mockVersionDetectorFactory } =
@@ -76,9 +78,7 @@ describe('createElectronCapabilityHost', () => {
           ffmpegOpTimeoutSec: 1800,
         },
       }),
-      configReader: () => ({}),
-      secretFieldsFor: () => new Set<string>(),
-      manifestCommandIdsFor: () => new Set<string>(),
+      manifestFor: () => undefined,
     }
   }
 
@@ -86,6 +86,56 @@ describe('createElectronCapabilityHost', () => {
     const host = await createElectronCapabilityHost(baseOpts())
     expect(MockNotification.isSupported).not.toHaveBeenCalled()
     expect(host.appSnapshot().runtime).toBe('electron')
+  })
+
+  it('reads saved plugin settings and sees later saves in the same resolver', async () => {
+    await withTempDir('motrix-plugin-config-', async (dir) => {
+      const pluginId = 'test.folder-categories'
+      const schema = {
+        type: 'object',
+        properties: {
+          programsPath: { type: 'string', default: 'Programs' },
+          videoPath: { type: 'string', default: 'Video' },
+        },
+      }
+      const file = path.join(dir, 'settings.json')
+      await new SettingsManager(file).update({
+        plugins: {
+          [pluginId]: { programsPath: 'program' },
+          'other.plugin': { programsPath: 'other' },
+        },
+      })
+      const settingsManager = new SettingsManager(file)
+      await settingsManager.load()
+      const host = await createElectronCapabilityHost({
+        ...baseOpts(dir),
+        settingsManager,
+        manifestFor: (id) =>
+          id === pluginId
+            ? { contributes: { configuration: { schema } } }
+            : undefined,
+      })
+      const config = host.configFor(pluginId)
+      expect(await config.get('programsPath')).toBe('program')
+      expect(await config.getRaw('programsPath')).toBe('program')
+      expect(await config.get('videoPath')).toBe('Video')
+      expect(await config.getRaw('videoPath')).toBeUndefined()
+      expect(await host.configFor('other.plugin').getAll()).toEqual({
+        programsPath: 'other',
+      })
+
+      await settingsManager.update({
+        plugins: { [pluginId]: { programsPath: 'apps' } },
+      })
+      expect(await config.get('programsPath')).toBe('apps')
+      expect(await config.getAll()).toEqual({
+        programsPath: 'apps',
+        videoPath: 'Video',
+      })
+      await settingsManager.removePluginConfig(pluginId)
+      expect(await config.get('programsPath')).toBe('Programs')
+      expect(await config.getRaw('programsPath')).toBeUndefined()
+    })
   })
 
   it('locates FFmpeg without running the version detector at startup', async () => {

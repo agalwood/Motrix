@@ -127,6 +127,23 @@ describe('ConfigCapabilityHost.getRaw', () => {
 // ---------------------------------------------------------------------------
 
 describe('ConfigCapabilityHost.getAll', () => {
+  it('treats cleared overrides like a reload from settings JSON', async () => {
+    const stored = {
+      timeout: undefined,
+      extra: undefined,
+      theme: '',
+      enabled: false,
+    }
+    const host = makeHost(stored)
+    expect(await host.get('timeout')).toBe(30)
+    expect(await host.getRaw('timeout')).toBeUndefined()
+    expect(await host.getAll()).toStrictEqual({
+      timeout: 30,
+      theme: '',
+      enabled: false,
+    })
+  })
+
   it('merges defaults and stored, stored wins', async () => {
     const host = makeHost(
       { theme: 'light' },

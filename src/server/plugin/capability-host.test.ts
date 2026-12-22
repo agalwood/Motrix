@@ -1,6 +1,7 @@
 // 验证 createServerCapabilityHost 的 Server 宿主特化装配（共享能力由 core 测试覆盖）。
 
-import { createMockSettingsManager } from '@test-utils/core-mocks'
+import path from 'node:path'
+import { SettingsManager } from '@core/settings/settings-manager'
 import { createTempDirTracker } from '@test-utils/temp-dir'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -35,27 +36,49 @@ describe('createServerCapabilityHost', () => {
     delete process.env.MOTRIX_SECRETS_SEED
   })
 
-  it('wires server runtime with unavailable notify and file-backed secrets', async () => {
-    const host = await createServerCapabilityHost({
+  function baseOpts() {
+    return {
       appVersion: '2.0.0',
-      hostLanguage: 'en-US',
+      hostLanguage: 'en-US' as const,
       db,
       userDataDir,
       pluginsDir,
-      settingsManager: createMockSettingsManager({
-        media: {
-          ffmpegBinaryPath: '',
-          ffmpegStagingMB: 4096,
-          ffmpegOpTimeoutSec: 1800,
-        },
-      }),
-      configReader: () => ({}),
-      secretFieldsFor: () => new Set(),
-      manifestCommandIdsFor: () => new Set(),
-    })
+      settingsManager: new SettingsManager(
+        path.join(userDataDir, 'settings.json')
+      ),
+      manifestFor: () => undefined,
+    }
+  }
 
+  it('wires server runtime with unavailable notify and file-backed secrets', async () => {
+    const host = await createServerCapabilityHost(baseOpts())
     expect(host.appSnapshot().runtime).toBe('server')
     expect(host.notify.available).toBe(false)
     expect(host.secrets.available()).toBe(true)
+  })
+
+  it('decrypts only stored secrets and leaves raw values and defaults intact', async () => {
+    const opts = baseOpts()
+    const schema = {
+      type: 'object',
+      properties: {
+        token: { type: 'string', secret: true, default: '' },
+        enabled: { type: 'boolean', default: false },
+      },
+    }
+    const host = await createServerCapabilityHost({
+      ...opts,
+      manifestFor: () => ({ contributes: { configuration: { schema } } }),
+    })
+    const config = host.configFor('test.plugin')
+    expect(await config.get('token')).toBe('')
+    expect(await config.getAll()).toEqual({ token: '', enabled: false })
+    const encrypted = await host.secrets.encrypt('example')
+    await opts.settingsManager.update({
+      plugins: { 'test.plugin': { token: encrypted } },
+    })
+    expect(await config.get('token')).toBe('example')
+    expect(await config.getAll()).toEqual({ token: 'example', enabled: false })
+    expect(await config.getRaw('token')).toBe(encrypted)
   })
 })

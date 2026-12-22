@@ -26,9 +26,12 @@ import {
   ensureStorageSchema,
   StorageCapabilityHost,
 } from '@core/plugin/capabilities/storage'
+import { pluginConfigurationFields } from '@core/plugin/configuration-schema'
+import { readPluginConfig } from '@core/plugin/queries'
 import { LibsodiumSecretStore } from '@core/plugin/secret-store-libsodium'
 import type { SettingsManager } from '@core/settings/settings-manager'
 import type { SupportedLocale } from '@shared/constants/locales'
+import type { PluginManifest } from '@shared/types/plugin'
 import type Database from 'better-sqlite3'
 
 /** Electron 与 Server 宿主共享的插件能力宿主基础参数。 */
@@ -42,12 +45,10 @@ export interface SharedCapabilityHostOptions {
   pluginsDir: string
   /** 提供实时媒体设置及其他能力宿主所需配置。 */
   settingsManager: SettingsManager
-  /** 读取指定插件的持久化配置值。 */
-  configReader: (pluginId: string) => Record<string, unknown>
-  /** 返回插件 manifest 中声明的敏感字段集合。 */
-  secretFieldsFor: (pluginId: string) => ReadonlySet<string>
-  /** 返回插件 `contributes.commands[]` 声明的命令 ID 集合。 */
-  manifestCommandIdsFor: (pluginId: string) => ReadonlySet<string>
+  /** Resolve declarations from the currently registered plugin. */
+  manifestFor: (
+    pluginId: string
+  ) => Pick<PluginManifest, 'contributes'> | undefined
   /** 由 PluginRegistry 缓存的当前语言与回退语言字典。 */
   localeSnapshotFor?: (pluginId: string) => {
     currentDict: Record<string, string>
@@ -87,7 +88,10 @@ export async function createBaseCapabilityHost(
   const metadata = new MetadataCapabilityHost({ db: opts.db })
   const lifecycle = new LifecycleCapabilityHost()
   const commandsCap = new CommandsCapabilityHost({
-    manifestCommandIds: opts.manifestCommandIdsFor,
+    manifestCommandIds: (pluginId) => {
+      const commands = opts.manifestFor(pluginId)?.contributes.commands
+      return new Set(commands?.map((command) => command.id))
+    },
     // 自调用写入插件独立 pino 日志，不写入跨插件审计 NDJSON
     onSelfInvoke: (event) => {
       const logger = log.create(event.callerId)
@@ -153,10 +157,10 @@ export async function createBaseCapabilityHost(
     configFor: (pluginId) =>
       new ConfigCapabilityHost({
         pluginId,
-        readValues: () => opts.configReader(pluginId),
-        schemaDefaults: {},
-        secretFields: opts.secretFieldsFor(pluginId),
-        decryptSecret: async (cipher) => secrets.decrypt(cipher),
+        readValues: () =>
+          readPluginConfig(opts.settingsManager.get(), pluginId),
+        ...pluginConfigurationFields(opts.manifestFor(pluginId)),
+        decryptSecret: (cipher) => secrets.decrypt(cipher),
       }),
     lifecycle,
     commands: commandsCap,
