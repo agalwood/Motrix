@@ -20,11 +20,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
+  useSidebar,
 } from '@renderer/components/ui/sidebar'
 import { useLegacyImportNavigation } from '@renderer/features/legacy-import/use-legacy-import-navigation'
 import { LEGACY_MIGRATION_ROUTE } from '@shared/lib/legacy-import-navigation'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 
 interface NavItem {
   to: string
@@ -48,6 +50,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { t } = useTranslation()
   const direction = useDirection()
   const { visible } = useLegacyImportNavigation()
+  const { setOpenMobile } = useSidebar()
+  const { key } = useLocation()
+  const previousKey = useRef(key)
+
+  // Close only the drawer after navigation commits, including history changes.
+  useEffect(() => {
+    if (previousKey.current === key) return
+    previousKey.current = key
+    setOpenMobile(false)
+  }, [key, setOpenMobile])
+
   const items = visible
     ? [
         ...NAV_ITEMS,
