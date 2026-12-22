@@ -71,19 +71,12 @@ export class NasTaskAccess {
 
   readonly authorizeRemoval = async (task: DownloadTask): Promise<void> => {
     await this.ownership?.checkDirectory(task)
-    // A direct download owns the partial file, not a different file that
-    // appeared at the intended final name. Preflight both cleanup targets
-    // before touching the engine. DSM binds both in checkRemoval(diskPath).
+    // A direct download owns its actual partial path, not neighboring files.
     if (
       task.kind === TaskKind.Direct &&
       isPartialDirectDownload(task.diskPath, task.type)
     ) {
       await this.files.authorizeRemoval(task.diskPath, this.policy, 'file')
-      await this.files.authorizeRemoval(
-        `${task.diskPath}.aria2`,
-        this.policy,
-        'file'
-      )
       await this.ownership?.checkRemoval(task, task.diskPath)
       return
     }

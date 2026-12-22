@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { TaskType } from '@shared/types/task'
 import { shell } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileCleanupServiceImpl } from '../../core/task/file-cleanup-service'
@@ -26,7 +25,7 @@ describe('desktop task file deletion', () => {
     await fs.rm(root, { recursive: true, force: true })
   })
 
-  it('trashes a partial HTTP download and its control file', async () => {
+  it('trashes only the HTTP payload and preserves its neighbor', async () => {
     const target = path.join(root, 'file.motrix')
     await fs.writeFile(target, 'download')
     await fs.writeFile(`${target}.aria2`, 'control')
@@ -34,18 +33,13 @@ describe('desktop task file deletion', () => {
       removePathRecursive: (file) => removeTaskPath(file, 'trash'),
     })
 
-    await cleanup.cleanup(target, TaskType.Http)
+    await cleanup.cleanup(target)
 
-    expect(vi.mocked(shell.trashItem).mock.calls).toEqual([
-      [target],
-      [`${target}.aria2`],
-    ])
+    expect(vi.mocked(shell.trashItem).mock.calls).toEqual([[target]])
     expect(
       await fs.readFile(path.join(root, 'trash/file.motrix'), 'utf8')
     ).toBe('download')
-    expect(
-      await fs.readFile(path.join(root, 'trash/file.motrix.aria2'), 'utf8')
-    ).toBe('control')
+    expect(await fs.readFile(`${target}.aria2`, 'utf8')).toBe('control')
   })
 
   it('trashes a BT directory with its contents', async () => {

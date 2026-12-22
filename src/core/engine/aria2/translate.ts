@@ -23,6 +23,7 @@ import {
 } from '@shared/types/task'
 import { shareRatio } from '@shared/utils/share-ratio'
 import peerid from 'bittorrent-peerid'
+import { taijiFailure } from '../taiji/taiji-failure'
 import { isUnreachableRouteFailure } from './dns-fallback'
 import type {
   Aria2RawFile,
@@ -191,6 +192,15 @@ export function classifyTerminalError(
       limit: String(overrun.limit),
       path: filePath,
     },
+  }
+}
+
+export function terminalErrorFields(raw: Aria2TaskStatus) {
+  const native = raw.status === 'error' && taijiFailure(raw.errorKind)
+  if (native) return native
+  return {
+    errorMessage: raw.errorMessage ?? null,
+    ...classifyTerminalError(raw.errorCode, raw.errorMessage),
   }
 }
 
@@ -433,8 +443,7 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     status,
     {
       finishedAt: raw.status === 'complete' ? now : null,
-      errorMessage: raw.errorMessage ?? null,
-      ...classifyTerminalError(raw.errorCode, raw.errorMessage),
+      ...terminalErrorFields(raw),
     },
     now
   )
@@ -444,6 +453,7 @@ export function translateRawToTask(raw: Aria2TaskStatus): DownloadTask {
     // the Motrix UUID from the metadata database
     id: raw.gid,
     engineTaskId: raw.gid,
+    scheduling: raw.scheduling,
     name: displayName,
     kind,
     type: taskType,
@@ -604,10 +614,26 @@ export function translatePeer(raw: Aria2RawPeer): TaskPeer {
 // ─── Global Stats Translation ─────────────────────────────────
 
 export function translateGlobalStat(raw: Aria2RawGlobalStat): GlobalStats {
+  const download = Number(raw.numActive)
+  const check = Number(raw.numChecking ?? 0)
+  const seed = Number(raw.numSeeding ?? 0)
+  const synthesis = Number(raw.numSynthesizing ?? 0)
+  const hasPools =
+    raw.numChecking != null ||
+    raw.numSeeding != null ||
+    raw.numSynthesizing != null
+  const pools =
+    hasPools &&
+    [download, check, seed, synthesis].every(
+      (count) => Number.isSafeInteger(count) && count >= 0
+    )
+      ? { download, check, seed, synthesis }
+      : undefined
   return {
     totalDownloadSpeed: Number(raw.downloadSpeed),
     totalUploadSpeed: Number(raw.uploadSpeed),
-    activeTasks: Number(raw.numActive),
+    activeTasks: pools ? download + check + seed + synthesis : download,
+    ...(pools && { pools }),
     waitingTasks: Number(raw.numWaiting),
     stoppedTasks: Number(raw.numStopped),
   }

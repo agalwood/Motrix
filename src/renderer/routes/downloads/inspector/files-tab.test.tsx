@@ -1,10 +1,20 @@
 import '@test-utils/dom-animations'
 import '@testing-library/jest-dom/vitest'
 import '@renderer/lib/i18n'
+import { transport } from '@renderer/lib/transport'
+import { Commands } from '@shared/protocol/commands'
+import { Queries } from '@shared/protocol/queries'
 import type { DownloadTask } from '@shared/types/task'
-import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
+import {
+  TaskInstancePhase,
+  TaskKind,
+  TaskStatus,
+  TaskType,
+} from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { makeInstanceRow } from '@test-utils/task-rows'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@renderer/hooks/use-task-files', () => ({
@@ -113,6 +123,85 @@ beforeEach(() => {
 })
 
 describe('FilesTab', () => {
+  it('applies a folder priority to its original payload indices, skipping padding', async () => {
+    const settings = {
+      scheduler: 'rarest',
+      diskTier: 'auto',
+      canResetDisk: true,
+    }
+    vi.mocked(transport.invoke).mockResolvedValue(settings)
+    const base = { size: 10, selected: true, completedBytes: 0, priority: 0 }
+    vi.mocked(useTaskFiles).mockReturnValue({
+      files: [
+        { ...base, index: 0, path: 'folder/z.txt' },
+        {
+          ...base,
+          index: 1,
+          path: '.pad/10',
+          padding: true,
+          selected: false,
+          priority: -1,
+        },
+        { ...base, index: 2, path: 'other.txt' },
+        {
+          ...base,
+          index: 3,
+          path: 'folder/a.txt',
+          selected: false,
+          priority: -1,
+        },
+      ],
+      loading: false,
+      refetch: vi.fn(),
+    })
+    render(
+      <FilesTab
+        task={mockTask({
+          instances: [
+            makeInstanceRow('i', 't1', 'gid1', TaskInstancePhase.BtDownload),
+          ],
+        })}
+      />
+    )
+    const picker = await screen.findByRole('combobox', {
+      name: 'Priority · folder',
+    })
+    expect(transport.invoke).toHaveBeenCalledWith(Queries.GetBtTransferPolicy, {
+      taskId: 't1',
+      engineTaskId: 'gid1',
+    })
+    expect(
+      screen.getByRole('combobox', { name: 'Piece order' })
+    ).toHaveTextContent('Rarest first')
+    expect(screen.getByRole('combobox', { name: 'Disk' })).toHaveTextContent(
+      'Automatic'
+    )
+    const user = userEvent.setup()
+    await user.click(picker)
+    await user.click(await screen.findByRole('option', { name: 'High +7' }))
+    await waitFor(() =>
+      expect(transport.invoke).toHaveBeenCalledWith(
+        Commands.SetBtTransferPolicy,
+        {
+          taskId: 't1',
+          engineTaskId: 'gid1',
+          change: {
+            kind: 'priority',
+            indices: expect.arrayContaining([0, 3]),
+            priority: 7,
+          },
+        }
+      )
+    )
+    const call = vi
+      .mocked(transport.invoke)
+      .mock.calls.find(([channel]) => channel === Commands.SetBtTransferPolicy)
+    if (!call) throw new Error('Missing priority change')
+    expect(
+      (call[1] as { change: { indices: number[] } }).change.indices
+    ).toHaveLength(2)
+  })
+
   it.each([TaskStatus.Downloading, TaskStatus.Completed, TaskStatus.Error])(
     'shows media segment progress independently of mux progress while %s',
     (status) => {

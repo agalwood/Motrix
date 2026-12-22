@@ -51,6 +51,13 @@ interface FileListProps<T extends BaseFileRow = BaseFileRow> {
   rowTrailingLabel?: string
   renderRowSize?: (file: T) => ReactNode
   renderRowActions?: (file: T) => ReactNode
+  /** Resolve descendants on demand, never once per visible folder on render. */
+  renderScopeAction?: (scope: {
+    file?: T
+    path: string
+    includesAllSelected: boolean
+    indices: () => number[]
+  }) => ReactNode
 }
 
 export function FileList<T extends BaseFileRow = BaseFileRow>({
@@ -68,6 +75,7 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
   rowTrailingLabel,
   renderRowSize,
   renderRowActions,
+  renderScopeAction,
 }: FileListProps<T>) {
   const { formatBytes } = useByteFormat()
   const { t } = useTranslation()
@@ -330,6 +338,7 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
                   {rowTrailingLabel}
                 </span>
               )}
+              {renderScopeAction && <span className="w-12 shrink-0" />}
               {renderRowActions && <span className="w-7 shrink-0" />}
             </div>
           )}
@@ -448,6 +457,24 @@ export function FileList<T extends BaseFileRow = BaseFileRow>({
               <span className="w-14 shrink-0 truncate text-end">
                 {file && renderRowTrailing(file)}
               </span>
+            )}
+            {renderScopeAction && (
+              <div className="w-12 shrink-0">
+                {!busy &&
+                  renderScopeAction({
+                    file,
+                    path: fullPath,
+                    includesAllSelected: selected === count,
+                    indices: () => {
+                      const indices: number[] = []
+                      for (let i = node.start; i < node.end; i++) {
+                        if (matches && matches[i] === matches[i + 1]) continue
+                        indices.push(displayFiles[tree.leaves[i]].index)
+                      }
+                      return indices
+                    },
+                  })}
+              </div>
             )}
             {renderRowActions && (
               <div className="w-7 shrink-0">

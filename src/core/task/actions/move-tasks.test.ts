@@ -38,6 +38,51 @@ function setup(order = ['a', 'b', 'c', 'd', 'e']) {
 }
 
 describe('moveTasks', () => {
+  it('addresses seed and native media positions in the owning pool only', async () => {
+    const { tasks, deps, changePosition } = setup()
+    Object.assign(tasks.get('c')!, {
+      status: TaskStatus.Seeding,
+      scheduling: { pool: 'seed', waiting: true, paused: false },
+    })
+    Object.assign(tasks.get('e')!, {
+      status: TaskStatus.Downloading,
+      kind: TaskKind.Hls,
+      engineTaskId: '',
+      scheduling: { pool: 'synthesis', waiting: true, paused: false },
+    })
+    deps.getMediaSegmentGids = () => ['hls']
+    deps.adapter.listWaitingTaskIds = vi.fn(async (gid?: string) =>
+      gid === 'c'
+        ? ['b', 'c']
+        : gid === 'hls'
+          ? ['d', 'hls']
+          : ['a', 'b', 'c', 'd', 'hls']
+    )
+    changePosition.mockResolvedValue(0)
+    expect(
+      await moveTasks({ taskIds: ['c', 'e'], direction: 'top' }, deps)
+    ).toEqual({
+      moved: ['c', 'e'],
+      unchanged: [],
+      failed: [],
+    })
+    expect(changePosition.mock.calls).toEqual([
+      ['c', 0, 'POS_SET'],
+      ['hls', 0, 'POS_SET'],
+    ])
+  })
+
+  it('does not move a paused task that still holds a check slot', async () => {
+    const { tasks, deps, changePosition } = setup()
+    Object.assign(tasks.get('b')!, {
+      scheduling: { pool: 'check', waiting: false, paused: true },
+    })
+    expect(
+      (await moveTasks({ taskIds: ['b'], direction: 'top' }, deps)).failed
+    ).toEqual([{ taskId: 'b', reason: 'not-waiting' }])
+    expect(changePosition).not.toHaveBeenCalled()
+  })
+
   it.each(['top', 'bottom'] as const)(
     'moves every subset to the %s without changing relative order',
     async (direction) => {

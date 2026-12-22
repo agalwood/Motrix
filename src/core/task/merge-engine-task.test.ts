@@ -14,6 +14,53 @@ import { makeDownloadTask } from '@test-utils/task'
 import { describe, expect, it } from 'vitest'
 import { hasEngineTaskDelta, mergeEngineTask } from './merge-engine-task'
 
+it('emits check progress without changing payload bytes and clears scheduling on completion', () => {
+  const source = makeDownloadTask({
+    totalBytes: 200,
+    downloadedBytes: 100,
+    status: TaskStatus.Downloading,
+    progress: 0.5,
+  })
+  const scheduling = {
+    pool: 'check' as const,
+    waiting: false,
+    paused: false,
+    checkedPieces: 1,
+    totalPieces: 10,
+  }
+  const check = mergeEngineTask(source, {
+    ...source,
+    downloadedBytes: 0,
+    scheduling,
+  })
+  expect(check).toMatchObject({
+    scheduling,
+    downloadedBytes: 100,
+    progress: 0.5,
+  })
+  expect(
+    hasEngineTaskDelta(check, { ...check, scheduling: { ...scheduling } })
+  ).toBe(false)
+  expect(
+    hasEngineTaskDelta(check, {
+      ...check,
+      scheduling: { ...scheduling, checkedPieces: 2 },
+    })
+  ).toBe(true)
+  const scan = mergeEngineTask(source, {
+    ...source,
+    downloadedBytes: 150,
+    scheduling,
+  })
+  expect(scan).toMatchObject({ downloadedBytes: 100, progress: 0.5 })
+  const done = mergeEngineTask(check, {
+    ...source,
+    status: TaskStatus.Completed,
+    scheduling,
+  })
+  expect(done.scheduling).toBeUndefined()
+})
+
 it('keeps retained HTTP errors visible when the engine restores them paused', () => {
   const task = makeRetainedHttpTask()
   const engine = makeDownloadTask({

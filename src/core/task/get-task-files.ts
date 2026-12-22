@@ -12,6 +12,7 @@ import type { TaskManager } from '@core/task/task-manager'
 import { relativizeTorrentPath } from '@shared/lib/path-ext'
 import type { DownloadTask, TaskFile } from '@shared/types/task'
 import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
+import { canEditBtTransferPolicy } from '@shared/types/task-actions'
 import type { MediaMetaStore } from './media-meta-store'
 import { getMediaMetaPath } from './media-task-files'
 
@@ -91,7 +92,12 @@ export function createGetTaskFilesHandler(deps: Deps) {
     }
     const directBt =
       task.kind === TaskKind.Bt && getBtDirectStorageLayout(task) !== null
-    if (!ACTIVE_STATES.has(task.status) && !needsStructure && !directBt)
+    if (
+      !ACTIVE_STATES.has(task.status) &&
+      !needsStructure &&
+      !directBt &&
+      !canEditBtTransferPolicy(task)
+    )
       return base
     if (!task.engineTaskId) return base
 
@@ -108,14 +114,20 @@ export function createGetTaskFilesHandler(deps: Deps) {
           size: file.size,
           selected: file.selected,
           completedBytes: file.completedBytes,
+          ...(file.priority === undefined ? {} : { priority: file.priority }),
           ...(file.padding ? { padding: true } : {}),
         }))
       }
-      const byIndex = new Map(
-        live.map((file) => [file.index, file.completedBytes])
-      )
+      const byIndex = new Map(live.map((file) => [file.index, file]))
       for (const file of base) {
-        file.completedBytes = byIndex.get(file.index) ?? 0
+        const current = byIndex.get(file.index)
+        if (!current) continue
+        file.completedBytes = current.completedBytes
+        if (current.padding) file.padding = true
+        if (current.priority !== undefined) {
+          file.priority = current.priority
+          file.selected = current.selected
+        }
       }
     } catch (error) {
       log.warn(

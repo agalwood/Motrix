@@ -57,6 +57,7 @@ import { legacyWirePath } from './aria2-legacy-path'
 import type { Aria2RpcClient } from './aria2-rpc-client'
 import { recommend } from './aria2-tuning'
 import { isConnectionLimitRangeError, isNotFoundError } from './error-utils'
+import { mergeLiveStatuses, readStatusPages } from './status-pages'
 import { prepareAria2TaskCookies } from './task-cookies'
 import {
   type Aria2TaskOptions,
@@ -1365,14 +1366,33 @@ export class Aria2Adapter implements EngineAdapter {
     }
   }
 
-  async listWaitingTaskIds(): Promise<string[]> {
-    const ids: string[] = []
-    const pageSize = 1000
-    for (let offset = 0; ; offset += pageSize) {
-      const page = await this.rpc.tellWaiting(offset, pageSize, ['gid'])
-      ids.push(...page.map((task) => task.gid))
-      if (page.length < pageSize) return [...new Set(ids)]
+  /** Fresh scheduler state for the final shutdown check, including
+   * tasks not yet observed by the periodic task list. */
+  async listScheduledTasks() {
+    const keys = ['gid', 'scheduling']
+    const [active, waiting] = await Promise.all([
+      this.rpc.tellActive(keys),
+      readStatusPages((offset, count) =>
+        this.rpc.tellWaiting(offset, count, keys)
+      ),
+    ])
+    return {
+      active: active.map(({ gid, scheduling }) => ({ gid, scheduling })),
+      waiting: waiting.map(({ gid, scheduling }) => ({ gid, scheduling })),
     }
+  }
+
+  async listWaitingTaskIds(memberGid?: string): Promise<string[]> {
+    const keys = memberGid ? ['gid', 'scheduling'] : ['gid']
+    const rows = await readStatusPages((offset, count) =>
+      this.rpc.tellWaiting(offset, count, keys)
+    )
+    if (!memberGid) return rows.map((row) => row.gid)
+    const member = rows.find((row) => row.gid === memberGid)
+    if (!member || member.scheduling?.waiting === false) return []
+    return rows
+      .filter((row) => row.scheduling?.pool === member.scheduling?.pool)
+      .map((row) => row.gid)
   }
 
   async listActiveAndWaiting(): Promise<
@@ -1380,16 +1400,20 @@ export class Aria2Adapter implements EngineAdapter {
   > {
     const [active, waiting] = await Promise.all([
       this.rpc.tellActive(['gid', 'infoHash']),
-      this.rpc.tellWaiting(0, 1000, ['gid', 'infoHash']),
+      readStatusPages((offset, count) =>
+        this.rpc.tellWaiting(offset, count, ['gid', 'infoHash'])
+      ),
     ])
-    return [...active, ...waiting].map((t) => ({
+    return mergeLiveStatuses(active, waiting).map((t) => ({
       gid: t.gid,
       infoHash: t.infoHash || undefined,
     }))
   }
 
   async listStopped(): Promise<Array<{ gid: string; infoHash?: string }>> {
-    const stopped = await this.rpc.tellStopped(0, 1000, ['gid', 'infoHash'])
+    const stopped = await readStatusPages((offset, count) =>
+      this.rpc.tellStopped(offset, count, ['gid', 'infoHash'])
+    )
     return stopped.map((t) => ({
       gid: t.gid,
       infoHash: t.infoHash || undefined,

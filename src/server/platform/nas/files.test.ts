@@ -140,7 +140,7 @@ it('does not recreate a missing mounted root', async () => {
 })
 
 it.each([TaskType.Http, TaskType.Ftp])(
-  'authorizes only the partial %s download and its control file for removal',
+  'authorizes only the partial %s download for removal',
   async (type) => {
     const f = await fixture()
     const finalPath = path.join(f.downloads, 'file.bin')
@@ -165,14 +165,13 @@ it.each([TaskType.Http, TaskType.Ftp])(
         permission !== 'deletable' || !denied.has(file)
     )
     await authorize()
-    for (const file of [control, diskPath]) {
-      denied.add(file)
-      await expect(authorize()).rejects.toThrow('permission denied')
-      denied.delete(file)
-    }
-    await rm(control)
+    denied.add(control)
     await authorize()
+    denied.add(diskPath)
+    await expect(authorize()).rejects.toThrow('permission denied')
+    denied.delete(diskPath)
+    await rm(control)
     await mkdir(control)
-    await expect(authorize()).rejects.toThrow(/regular file/)
+    await authorize()
   }
 )

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process'
-import { chmod, copyFile, mkdir } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -64,6 +64,15 @@ if (result.status !== 0) {
 const outputDir = path.join(packageDir, 'dist', key)
 const output = path.join(outputDir, binary)
 await mkdir(outputDir, { recursive: true })
-await copyFile(path.join(targetDir, rustTarget, 'release', binary), output)
-if (selected.platform !== 'win32') await chmod(output, 0o755)
+// macOS may cache a running image's code signature by inode. Publishing
+// over that inode can make the next launch fail with SIGKILL even when
+// codesign verifies the new bytes. Install a complete, fresh image instead.
+const staged = `${output}.${process.pid}.tmp`
+try {
+  await copyFile(path.join(targetDir, rustTarget, 'release', binary), staged)
+  if (selected.platform !== 'win32') await chmod(staged, 0o755)
+  await rename(staged, output)
+} finally {
+  await rm(staged, { force: true })
+}
 process.stdout.write(`built ${key}: ${output}\n`)

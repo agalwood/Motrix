@@ -1,16 +1,18 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { AppError, ErrorCode } from '@shared/errors'
+import type { BtTransferSettings } from '@shared/schemas/bt-transfer-policy'
 import {
   type DiscoveryEdit,
   magnetResolutionSchema,
   trackerReportSchema,
 } from '@shared/schemas/magnet-resolution'
+import { taskSchedulingSchema } from '@shared/schemas/task-scheduling'
 import { torrentManifestResponseSchema } from '@shared/schemas/torrent-manifest'
 import { z } from 'zod'
 import { Aria2RpcClient } from '../aria2/aria2-rpc-client'
 import type { JsonRpcProtocol } from '../aria2/json-rpc-protocol'
 import type { WebSocketTransport } from '../aria2/web-socket-transport'
-import type { HttpOutput } from '../engine-adapter'
+import type { BtStorageBinding, HttpOutput } from '../engine-adapter'
 import { parseTaijiCapabilities } from './taiji-capabilities'
 
 const versionSchema = z.object({
@@ -87,6 +89,74 @@ const FORK_ONLY_METHODS = new Set([
 
 /** Native taiji RPC; never enables the daemon's aria2 compatibility mode. */
 export class TaijiRpcClient extends Aria2RpcClient {
+  async getSchedulerPolicy(
+    gid: string
+  ): Promise<BtTransferSettings['scheduler']> {
+    const { policy } = z
+      .object({ policy: z.enum(['rarest_first', 'sequential', 'streaming']) })
+      .parse(await this.call('taiji.getSchedulerPolicy', [gid]))
+    return policy === 'rarest_first' ? 'rarest' : policy
+  }
+
+  async setSchedulerPolicy(
+    gid: string,
+    policy: 'rarest' | 'sequential'
+  ): Promise<void> {
+    z.literal('OK').parse(
+      await this.call('taiji.setSchedulerPolicy', [
+        gid,
+        policy === 'rarest' ? 'rarest_first' : policy,
+      ])
+    )
+  }
+
+  async getDiskTier(
+    gid: string
+  ): Promise<Pick<BtTransferSettings, 'diskTier' | 'canResetDisk'>> {
+    const { tier, automatic } = z
+      .object({
+        tier: z.enum(['throughput', 'ssd-protect', 'hdd-sequential']),
+        automatic: z.boolean().optional(),
+      })
+      .parse(await this.call('taiji.getDiskTier', [gid]))
+    return {
+      diskTier: automatic
+        ? 'auto'
+        : tier === 'ssd-protect'
+          ? 'ssd'
+          : tier === 'hdd-sequential'
+            ? 'hdd'
+            : 'throughput',
+      canResetDisk: automatic !== undefined,
+    }
+  }
+
+  async setDiskTier(
+    gid: string,
+    diskTier: BtTransferSettings['diskTier']
+  ): Promise<void> {
+    const tier =
+      diskTier === 'ssd'
+        ? 'ssd-protect'
+        : diskTier === 'hdd'
+          ? 'hdd-sequential'
+          : diskTier
+    z.literal('OK').parse(await this.call('taiji.setDiskTier', [gid, tier]))
+  }
+
+  async setFilePriority(
+    gid: string,
+    pairs: { index: number; priority: number }[]
+  ): Promise<void> {
+    try {
+      z.literal('OK').parse(
+        await this.call('taiji.setFilePriority', [gid, pairs])
+      )
+    } finally {
+      this.invalidateTaskMetadata(gid)
+    }
+  }
+
   async getNativeCapabilities() {
     return parseTaijiCapabilities(await this.call('taiji.getCapabilities', []))
   }
@@ -145,6 +215,28 @@ export class TaijiRpcClient extends Aria2RpcClient {
 
   invalidateFiles(gid: string): void {
     this.invalidateTaskMetadata(gid)
+  }
+
+  /** The native method bypasses the optimistic pause overlay used by UI polls. */
+  storageState(gid: string) {
+    return this.call<Awaited<ReturnType<this['tellStatus']>>>(
+      'taiji.tellStatus',
+      [gid, ['gid', 'status', 'infoHash', 'dir', 'scheduling']]
+    )
+  }
+
+  async bindStorage(
+    gid: string,
+    binding: BtStorageBinding,
+    preflight: boolean
+  ) {
+    try {
+      z.literal('OK').parse(
+        await this.call('taiji.moveStorage', [gid, { ...binding, preflight }])
+      )
+    } finally {
+      this.invalidateTaskMetadata(gid)
+    }
   }
 
   async renameFile(
@@ -281,13 +373,40 @@ export class TaijiRpcClient extends Aria2RpcClient {
     const normalizeStatus = (value: unknown): unknown => {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         return value
-      const row = value as Record<string, unknown>
+      let row = value as Record<string, unknown>
+      if ('scheduling' in row) {
+        const parsed = taskSchedulingSchema.safeParse(row.scheduling)
+        const terminal = ['complete', 'error', 'removed'].includes(
+          String(row.status)
+        )
+        const scheduling = parsed.success && !terminal ? parsed.data : undefined
+        row = { ...row, scheduling }
+        if (scheduling && 'status' in row) {
+          if (scheduling.paused) row.status = 'paused'
+          // The payload of a parked seed is complete. Preserve the
+          // seeding lifecycle while exposing its queue separately.
+          else if (scheduling.waiting && scheduling.pool !== 'seed')
+            row.status = 'waiting'
+          else if (
+            scheduling.pool === 'seed' &&
+            scheduling.waiting &&
+            row.status === 'seeding' &&
+            'completedLength' in row &&
+            'totalLength' in row
+          )
+            row.completedLength = row.totalLength
+          // The compatibility completedLength during a check counts bytes
+          // scanned, including bad pieces. It cannot replace payload progress.
+          if (scheduling.pool === 'check' && 'completedLength' in row)
+            row.completedLength = '0'
+        }
+      }
       // The shared polling model represents active seeds with a seeder flag.
       // Native taiji separates seed/check scheduling pools in its wire status.
       if (row.status === 'seeding')
         return { ...row, status: 'active', seeder: 'true' }
       if (row.status === 'checking') return { ...row, status: 'waiting' }
-      return value
+      return row
     }
     if (name === 'tellStatus') return normalizeStatus(result)
     if (
@@ -295,18 +414,6 @@ export class TaijiRpcClient extends Aria2RpcClient {
       Array.isArray(result)
     ) {
       return result.map(normalizeStatus)
-    }
-    if (name === 'getGlobalStat' && result && typeof result === 'object') {
-      const stats = result as Record<string, unknown>
-      const counts = ['numActive', 'numSeeding', 'numChecking'].map((key) =>
-        Number(stats[key] ?? 0)
-      )
-      if (counts.every((value) => Number.isSafeInteger(value) && value >= 0)) {
-        return {
-          ...stats,
-          numActive: String(counts.reduce((sum, count) => sum + count, 0)),
-        }
-      }
     }
     return result
   }
@@ -385,6 +492,30 @@ export class TaijiRpcClient extends Aria2RpcClient {
     return z
       .object({ data: z.string().min(1), awaitingSelection: z.boolean() })
       .parse(await this.call('taiji.getTorrentMetadata', [gid]))
+  }
+
+  async getTorrentResult(gid: string) {
+    const result = z
+      .object({
+        gid: gidSchema,
+        infoHash: z
+          .string()
+          .regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
+          .nullable(),
+        status: z.enum(['complete', 'error']),
+        errorMessage: z.string().nullable(),
+      })
+      .nullable()
+      .safeParse(await this.call('taiji.getTorrentResult', [gid]))
+    if (
+      !result.success ||
+      (result.data && result.data.gid !== gid.toLowerCase())
+    )
+      throw new AppError(
+        ErrorCode.EngineProtocolError,
+        'Invalid native torrent result'
+      )
+    return result.data
   }
 
   async getTorrentManifest(gid: string) {

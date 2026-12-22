@@ -42,6 +42,7 @@ import {
   BtStorageService,
   type BtStorageServiceDeps,
 } from '@core/task/bt-storage-service'
+import { createSetBtTransferPolicyHandler } from '@core/task/bt-transfer-policy'
 import {
   type CreateTaskDeps,
   handleCreateTask,
@@ -304,6 +305,7 @@ export function buildCoreTaskCommands(
   }
 
   const reAddDeps = {
+    getStoredTaskFiles: (taskId: string) => motrixDatabase.getTaskFiles(taskId),
     authorizeTaskWrite: ctx.authorizeTaskWrite,
     authorizeTaskRemoval: ctx.authorizeTaskRemoval,
     recoverFinalization: ctx.recoverFinalization,
@@ -783,7 +785,21 @@ export function buildCoreTaskCommands(
       return { ok: true }
     },
 
+    [Commands.SetBtTransferPolicy]: createSetBtTransferPolicyHandler({
+      authorizeTaskWrite: ctx.authorizeTaskWrite,
+      taskManager,
+      engine: adapter,
+      persistTask,
+      persistTaskFiles: ctx.persistTaskFiles,
+      runTaskMutation,
+      publishTaskUpdate: () => publishTaskUpdateNow?.(),
+      publishFiles: (taskId) =>
+        eventBus.emit(Events.TaskFilesUpdated, { taskId }),
+    }),
+
     [Commands.SetSelectedFiles]: createSetSelectedFilesHandler({
+      persistTaskFiles: ctx.persistTaskFiles,
+      publishTaskUpdate: () => publishTaskUpdateNow?.(),
       authorizeTaskWrite: ctx.authorizeTaskWrite,
       taskManager,
       engine: adapter,

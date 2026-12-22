@@ -34,6 +34,9 @@ const persistedEngineSettingsSchema = z.object({
   // Performance (HOT, except diskCache)
   performanceProfile: z.enum(ENGINE_PERFORMANCE_PROFILE_IDS).catch('auto'),
   maxConcurrentDownloads: z.number().int().min(1).max(200).catch(10),
+  maxConcurrentSeeds: z.number().int().min(0).max(4096).catch(16),
+  maxConcurrentChecks: z.number().int().min(1).max(16).catch(2),
+  mediaSynthesisConcurrency: z.number().int().min(1).max(16).catch(2),
   maxConnectionPerServer: z
     .number()
     .int()

@@ -114,6 +114,50 @@ describe('PollingScheduler', () => {
     vi.restoreAllMocks()
   })
 
+  it('continues active polling during synthesis even with no occupied download slots', async () => {
+    const stat = {
+      ...IDLE_STAT,
+      numChecking: '0',
+      numSeeding: '0',
+      numSynthesizing: '2',
+    }
+    vi.mocked(rpc.multicall).mockResolvedValue([stat, [], []])
+    scheduler.start()
+    await vi.advanceTimersByTimeAsync(501)
+    expect(scheduler.getMode()).toBe('active')
+    expect(rpc.multicall).toHaveBeenCalledTimes(2)
+    expect(onStats).toHaveBeenCalledWith({
+      ...IDLE_STATS_TRANSLATED,
+      activeTasks: 2,
+      pools: { download: 0, check: 0, seed: 0, synthesis: 2 },
+    })
+  })
+
+  it('includes the tail of large waiting queues once, even on page overlap and activation', async () => {
+    const waiting = Array.from({ length: 1000 }, (_, i) => ({
+      ...ACTIVE_TASKS[0],
+      gid: `item-${i}`,
+      status: 'waiting' as const,
+    }))
+    vi.mocked(rpc.multicall).mockResolvedValue([
+      ACTIVE_STAT,
+      ACTIVE_TASKS,
+      waiting,
+    ])
+    vi.mocked(rpc.tellWaiting).mockResolvedValueOnce([
+      waiting[999],
+      ACTIVE_TASKS[0],
+      { ...waiting[0], gid: 'tail' },
+    ])
+    scheduler.start()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(rpc.tellWaiting).toHaveBeenCalledWith(1000, 1000, TASK_STATUS_FIELDS)
+    const rows = onTasksUpdate.mock.calls.at(-1)?.[0] as Aria2TaskStatus[]
+    expect(rows).toHaveLength(1001 + ACTIVE_TASKS.length)
+    expect(rows.at(-1)?.gid).toBe('tail')
+    expect(rows[0].status).toBe('active')
+  })
+
   it('keeps steady list polls compact while refreshing metadata after an option edit', async () => {
     const { files: _files, ...summary } = ACTIVE_TASKS[0]
     vi.mocked(rpc.getFiles).mockResolvedValue([

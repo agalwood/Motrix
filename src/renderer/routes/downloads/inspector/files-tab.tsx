@@ -1,6 +1,7 @@
 import { FileList } from '@renderer/components/file-list/file-list'
 import { EditIcon } from '@renderer/components/icons'
 import { Button } from '@renderer/components/ui/button'
+import { toast } from '@renderer/components/ui/toast'
 import { taskWritesAvailable } from '@renderer/features/application-menu/task-context'
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { useTaskFiles } from '@renderer/hooks/use-task-files'
@@ -10,9 +11,17 @@ import { transport } from '@renderer/lib/transport'
 import { Commands } from '@shared/protocol/commands'
 import type { DownloadTask, TaskFile } from '@shared/types/task'
 import { TaskKind, TaskStatus, TaskType } from '@shared/types/task'
-import { canRenameTaskFiles } from '@shared/types/task-actions'
+import {
+  canEditBtTransferPolicy,
+  canRenameTaskFiles,
+} from '@shared/types/task-actions'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  BtPrioritySelect,
+  BtTransferControls,
+  useBtTransferPolicy,
+} from './bt-transfer-controls'
 import { TaskFileRenameDialog } from './task-file-rename-dialog'
 
 const ACTIVE_DOWNLOAD = new Set<TaskStatus>([
@@ -37,6 +46,10 @@ function sameSelection(a: number[], b: number[]): boolean {
 }
 
 export function FilesTab({ task }: { task: DownloadTask }) {
+  return <TaskFiles key={`${task.id}:${task.engineTaskId}`} task={task} />
+}
+
+function TaskFiles({ task }: { task: DownloadTask }) {
   const { t } = useTranslation()
   const { formatBytes } = useByteFormat()
   const isMedia = task.kind === TaskKind.Hls || task.kind === TaskKind.Mux
@@ -54,8 +67,26 @@ export function FilesTab({ task }: { task: DownloadTask }) {
     engineTaskId: string
     file: TaskFile
   } | null>(null)
-  const initial = task.bt?.selectedFiles ?? EMPTY_SELECTION
-  const [draft, setDraft] = useState<number[]>(initial)
+  const transfer = useBtTransferPolicy(
+    task.id,
+    task.engineTaskId,
+    writable && canEditBtTransferPolicy(task),
+    refetch
+  )
+  const selected = useMemo(() => {
+    const indices: number[] = []
+    for (const file of files) {
+      if (file.padding) continue
+      if (file.priority === undefined) return undefined
+      if (file.selected) indices.push(file.index)
+    }
+    return files.length ? indices : undefined
+  }, [files])
+  const initial = selected ?? task.bt?.selectedFiles ?? EMPTY_SELECTION
+  const [selection, setDraft] = useState<number[] | null>(null)
+  const draft = selection ?? initial
+  const [saving, setSaving] = useState(false)
+  const pending = saving || transfer.pending
   // Direct HTTP/FTP and single-file tasks have no file selection to make.
   // Media tasks require the entire segment plan, so their list is read-only
   // too, with no select-all checkbox or Save/Cancel controls.
@@ -65,7 +96,7 @@ export function FilesTab({ task }: { task: DownloadTask }) {
     task.type === TaskType.Ftp ||
     files.length <= 1
   const isReadOnly =
-    READ_ONLY_STATES.has(task.status) || isStructurallyImmutable
+    !writable || READ_ONLY_STATES.has(task.status) || isStructurallyImmutable
   const immutableSelection = useMemo(
     () =>
       isStructurallyImmutable
@@ -79,19 +110,35 @@ export function FilesTab({ task }: { task: DownloadTask }) {
       ? initial
       : draft
   const dirty = useMemo(() => !sameSelection(draft, initial), [draft, initial])
-  const canSave = dirty && draft.length > 0
+  const canSave = !pending && dirty && draft.length > 0
 
   async function onSave() {
-    await transport.invoke(Commands.SetSelectedFiles, {
-      taskId: task.id,
-      indices: draft,
-    })
+    setSaving(true)
+    try {
+      await transport.invoke(Commands.SetSelectedFiles, {
+        taskId: task.id,
+        engineTaskId: task.engineTaskId,
+        indices: draft,
+      })
+      await refetch()
+      setDraft(null)
+    } catch {
+      toast.add({ type: 'error', title: t('task.transferPolicy.failed') })
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="flex min-h-26 flex-1 flex-col gap-2 border border-border rounded-md">
+      {transfer.settings && (
+        <BtTransferControls
+          settings={transfer.settings}
+          disabled={pending}
+          change={transfer.change}
+        />
+      )}
       <FileList<TaskFile>
-        key={`${task.id}:${task.engineTaskId}`}
         hierarchical={
           !isMedia &&
           (task.type === TaskType.Bt || task.type === TaskType.Magnet)
@@ -101,14 +148,33 @@ export function FilesTab({ task }: { task: DownloadTask }) {
         className="max-h-60"
         files={files}
         selectedIndices={selectedIndices}
-        onSelectionChange={isReadOnly ? undefined : setDraft}
-        readOnly={isReadOnly}
+        onSelectionChange={
+          isReadOnly || pending
+            ? undefined
+            : (next) => setDraft(sameSelection(next, initial) ? null : next)
+        }
+        readOnly={isReadOnly || pending}
+        renderScopeAction={
+          transfer.settings && selected && !isStructurallyImmutable
+            ? (scope) => (
+                <BtPrioritySelect
+                  disabled={pending || dirty}
+                  priority={scope.file?.priority}
+                  path={scope.path}
+                  indices={scope.indices}
+                  includesAllSelected={scope.includesAllSelected}
+                  change={transfer.change}
+                />
+              )
+            : undefined
+        }
         renderRowActions={
           canRename
             ? (file) =>
                 !file.padding && (
                   <Button
                     size="xs"
+                    disabled={pending}
                     variant="ghost"
                     aria-label={`${t('task.fileRename.title')}: ${file.path}`}
                     onClick={() =>
@@ -150,8 +216,8 @@ export function FilesTab({ task }: { task: DownloadTask }) {
             <div className="flex shrink-0 justify-end gap-2">
               <Button
                 variant="ghost"
-                disabled={!dirty}
-                onClick={() => setDraft(initial)}
+                disabled={pending || !dirty}
+                onClick={() => setDraft(null)}
                 size="xs"
               >
                 {t('common.cancel')}

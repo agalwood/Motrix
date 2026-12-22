@@ -1,7 +1,15 @@
 export interface GlobalStats {
   totalDownloadSpeed: number
   totalUploadSpeed: number
+  /** All active slots, including checks, seeding and media synthesis. */
   activeTasks: number
+  /** Absent when the engine reports only the total. */
+  pools?: {
+    download: number
+    check: number
+    seed: number
+    synthesis: number
+  }
   waitingTasks: number
   stoppedTasks: number
 }

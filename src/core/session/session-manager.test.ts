@@ -3,6 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import type { PostDeliveryAdmission } from '@core/plugin/post/delivery-types'
 import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
+import {
+  manifestRecord,
+  persistTorrentManifest,
+} from '@core/torrent/verified-torrent-artifact'
 import { DownloadErrorCode } from '@shared/errors'
 import type { DownloadTask } from '@shared/types/task'
 import {
@@ -13,6 +17,7 @@ import {
   TransitionPhase,
 } from '@shared/types/task'
 import type { TaskTerminalOccurrence } from '@shared/types/task-occurrence'
+import { storageTorrent } from '@test-utils/bt-storage'
 import { createMockAria2Rpc, createMockMotrixDb } from '@test-utils/core-mocks'
 import { createBtStoragePlan } from '@test-utils/legacy-bt-storage'
 import { makeLegacyHttpTask } from '@test-utils/legacy-http-activation'
@@ -469,6 +474,89 @@ describe('SessionManager', () => {
     expect(taskManager.isEngineTaskIdRetired(gid)).toBe(true)
     expect(adapter.createDownload).not.toHaveBeenCalled()
   })
+
+  it.each(['allowed', 'denied', 'offline', 'replaced'])(
+    'recovers the committed BT root once when the engine is %s',
+    async (state) => {
+      const dir = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'storage-recovery-'))
+      )
+      try {
+        const metadata = storageTorrent([{ name: 'file', data: 'abcdefgh' }])
+        const infoHash = (await parseBtFileLayout(metadata)).infoHash
+        const metaPath = path.join(dir, 'saved.torrent')
+        const source = path.join(dir, 'old')
+        const target = path.join(dir, 'file')
+        fs.writeFileSync(metaPath, metadata)
+        fs.writeFileSync(target, state === 'replaced' ? 'changed!' : 'abcdefgh')
+        const id = 'storage-recovery'
+        const gid = '123456789abcdef0'
+        const pending = { gid, source, target, multiFile: false }
+        db.saveTaskWithInstances({
+          task: {
+            ...makeTaskRow(id, TaskKind.Bt),
+            aggStatus: TaskStatus.Paused,
+            finalPath: target,
+            finalName: 'file',
+            torrentMetaPath: metaPath,
+            infoHash,
+            saveDir: dir,
+          },
+          instances: [
+            {
+              ...makeInstanceRow('inst', id, gid, TaskInstancePhase.BtDownload),
+              status: TaskStatus.Paused,
+              diskPath: target,
+              payload: {
+                pendingStorageBinding: pending,
+                btStorageLayout: {
+                  version: 2,
+                  strategy: 'direct',
+                  multiFile: false,
+                  torrentRootName: 'file',
+                  finalized: true,
+                },
+              },
+            },
+          ],
+        })
+        vi.mocked(rpc.tellWaiting).mockResolvedValue([
+          makeAria2Status({ gid, status: 'paused', infoHash, dir }),
+        ])
+        const bind = vi.fn(async () => {
+          if (state === 'offline') throw new Error('No acknowledgement')
+        })
+        Object.assign(adapter, { btStorage: { bind, assertPaused: vi.fn() } })
+        vi.mocked(adapter.getTaskFiles).mockResolvedValue([
+          {
+            index: 0,
+            path: target,
+            selected: true,
+            size: 8,
+            completedBytes: 8,
+          },
+        ])
+        session.setRecoveryWriteAuthorization(async () => {
+          if (state === 'denied') throw new Error('Permission revoked')
+        })
+        await session.restore()
+        expect(bind).toHaveBeenCalledTimes(
+          ['denied', 'replaced'].includes(state) ? 0 : 1
+        )
+        expect(
+          db.getTask(id)?.instances[0].payload.pendingStorageBinding
+        ).toEqual(state === 'allowed' ? undefined : pending)
+        expect(taskManager.getById(id)?.storageOperation).toBe(
+          state === 'allowed' ? undefined : true
+        )
+        expect(adapter.addTorrent).not.toHaveBeenCalled()
+        expect(adapter.forceRemoveTask).not.toHaveBeenCalled()
+        expect(adapter.resumeTask).not.toHaveBeenCalled()
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true })
+      }
+    }
+  )
 
   describe('interrupted torrent creation cleanup', () => {
     const gid = '123456789abcdef0'
@@ -1674,6 +1762,319 @@ describe('SessionManager', () => {
       expect(restored?.status).toBe(TaskStatus.Paused)
       expect(restored?.errorMessage).toBeNull()
     })
+
+    it.each(['complete', 'error'] as const)(
+      'restores an evicted BT %s result exactly once without re-adding',
+      async (status) => {
+        const gid = 'ab12ab12ab12ab12'
+        const expected =
+          status === 'complete' ? TaskStatus.Completed : TaskStatus.Error
+        const errorMessage = status === 'error' ? 'disk error' : null
+        seedAsPair(db, {
+          motrixId: 'evicted',
+          gid,
+          infoHash: 'a'.repeat(40),
+          type: TaskType.Bt,
+          status: TaskStatus.Downloading,
+          totalBytes: 99,
+          downloadedBytes: 7,
+          torrentMetaPath: '/missing/file.torrent',
+        })
+        adapter.getTorrentResult = vi.fn().mockResolvedValue({
+          gid,
+          infoHash: 'a'.repeat(40),
+          status,
+          errorMessage,
+        })
+        await sessionManager.restore()
+        expect(adapter.getTorrentResult).toHaveBeenCalledExactlyOnceWith(gid)
+        expect(adapter.addTorrent).not.toHaveBeenCalled()
+        expect(taskManager.getById('evicted')).toMatchObject({
+          engineTaskId: gid,
+          status: expected,
+          errorMessage,
+          downloadedBytes: status === 'complete' ? 99 : 7,
+          instances: [expect.objectContaining({ status: expected })],
+        })
+        expect(db.persistTaskWithOccurrence).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            task: expect.objectContaining({ aggStatus: expected }),
+          }),
+          expect.objectContaining({
+            cause: 'engine',
+            fromStatus: TaskStatus.Downloading,
+            toStatus: expected,
+          })
+        )
+        taskManager.clear()
+        await sessionManager.restore()
+        expect(db.persistTaskWithOccurrence).toHaveBeenCalledOnce()
+        expect(adapter.getTorrentResult).toHaveBeenCalledOnce()
+      }
+    )
+
+    it.each([null, 'b'.repeat(40), 'a'.repeat(40)] as const)(
+      'holds unidentified receipts and detaches mismatched full v2 hashes (%s)',
+      async (infoHash) => {
+        const gid = 'ab12ab12ab12ab12'
+        seedAsPair(db, {
+          motrixId: 'defer',
+          gid,
+          type: TaskType.Bt,
+          infoHash: 'a'.repeat(64),
+          status: TaskStatus.Downloading,
+          torrentMetaPath: '/missing/file.torrent',
+        })
+        adapter.getTorrentResult = vi.fn().mockResolvedValue({
+          gid,
+          infoHash,
+          status: 'complete',
+          errorMessage: null,
+        })
+        await sessionManager.restore()
+        expect(taskManager.getById('defer')).toMatchObject({
+          status: infoHash === null ? TaskStatus.Paused : TaskStatus.Error,
+          engineTaskId: infoHash === null ? gid : '',
+          infoHash: 'a'.repeat(64),
+        })
+        expect(adapter.addTorrent).not.toHaveBeenCalled()
+        expect(adapter.removeDownloadResult).not.toHaveBeenCalled()
+        expect(db.persistTaskWithOccurrence).toHaveBeenCalledTimes(
+          infoHash === null ? 0 : 1
+        )
+      }
+    )
+
+    it('detaches an unrelated live GID without deleting it or losing replay state', async () => {
+      const gid = 'ab12ab12ab12ab12'
+      const infoHash = 'c'.repeat(40)
+      const payload = {
+        initialBtSelection: 'Ag==',
+        btTransferPolicy: { diskTier: 'ssd' },
+      }
+      seedAsPair(db, {
+        motrixId: 'old',
+        gid,
+        infoHash,
+        type: TaskType.Bt,
+        fileCount: 2,
+        torrentMetaPath: '/tmp/file.torrent',
+        status: TaskStatus.Error,
+        payload,
+      })
+      adapter.getTorrentResult = vi.fn()
+      rpc.tellWaiting = vi.fn(async () => [
+        makeRawStatus({
+          gid,
+          status: 'paused',
+          infoHash: 'b'.repeat(40),
+          dir: '/tmp/another',
+        }),
+      ])
+      await sessionManager.restore()
+      expect(taskManager.getById('old')).toMatchObject({
+        status: TaskStatus.Error,
+        infoHash,
+        engineTaskId: '',
+        bt: { selectedFiles: [1] },
+        instances: [expect.objectContaining({ gid: null, payload })],
+      })
+      expect(taskManager.getByEngineTaskId(gid)?.id).not.toBe('old')
+      expect(adapter.getTorrentResult).not.toHaveBeenCalled()
+      expect(adapter.forceRemoveTask).not.toHaveBeenCalled()
+      expect(adapter.removeDownloadResult).not.toHaveBeenCalled()
+      expect(adapter.addTorrent).not.toHaveBeenCalled()
+    })
+
+    it('does not reassign an evicted GID to a live torrent with the same content and URI', async () => {
+      const gid = 'ab12ab12ab12ab12'
+      const other = 'fe98fe98fe98fe98'
+      const infoHash = 'a'.repeat(64)
+      const uri = 'https://example.org/seed'
+      seedAsPair(db, {
+        motrixId: 'evicted-copy',
+        gid,
+        infoHash,
+        type: TaskType.Bt,
+        uris: [uri],
+        uriHash: computeUriHash([uri]),
+        status: TaskStatus.Downloading,
+        torrentMetaPath: '/missing/file.torrent',
+      })
+      rpc.tellActive = vi.fn(async () => [
+        makeRawStatus({
+          gid: other,
+          infoHash,
+          status: 'active',
+          files: [
+            {
+              index: '1',
+              path: '/tmp/other',
+              length: '100',
+              completedLength: '0',
+              selected: 'true',
+              uris: [{ uri, status: 'used' }],
+            },
+          ],
+        }),
+      ])
+      adapter.getTorrentResult = vi.fn().mockResolvedValue({
+        gid,
+        infoHash,
+        status: 'complete',
+        errorMessage: null,
+      })
+      await sessionManager.restore()
+      expect(taskManager.getById('evicted-copy')).toMatchObject({
+        engineTaskId: gid,
+        status: TaskStatus.Completed,
+      })
+      expect(taskManager.getByEngineTaskId(other)?.id).not.toBe('evicted-copy')
+      expect(adapter.addTorrent).not.toHaveBeenCalled()
+    })
+
+    it('retains the GID on a failed durable BT lookup instead of assuming absence', async () => {
+      const gid = 'ab12ab12ab12ab12'
+      seedAsPair(db, {
+        motrixId: 'lookup',
+        gid,
+        type: TaskType.Bt,
+        status: TaskStatus.Downloading,
+        torrentMetaPath: '/missing/file.torrent',
+      })
+      adapter.getTorrentResult = vi.fn().mockRejectedValue(new Error('timeout'))
+      await sessionManager.restore()
+      expect(taskManager.getById('lookup')).toMatchObject({
+        engineTaskId: gid,
+        status: TaskStatus.Paused,
+      })
+      expect(adapter.addTorrent).not.toHaveBeenCalled()
+      expect(db.persistTaskWithOccurrence).not.toHaveBeenCalled()
+      expect(adapter.forceRemoveTask).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      'file-table',
+      'initial',
+      'empty',
+      'corrupt',
+      'lost-intent',
+    ] as const)(
+      'recovers BT before dispatch from %s state, preserving verified metadata and policy',
+      async (state) => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'motrix-bt-intent-'))
+        try {
+          const torrentMetaPath = path.join(dir, 'info.torrent')
+          const data = Buffer.from('verified-info-only')
+          const gid = 'ab12ab12ab12ab12'
+          const infoHash = 'a'.repeat(64)
+          const files = ['a', 'b', 'c'].map((name, index) => ({
+            components: ['set', name],
+            index,
+            length: 50,
+            padding: false,
+          }))
+          const record = manifestRecord(
+            {
+              infoHash,
+              v1: null,
+              v2: infoHash,
+              name: 'set',
+              multiFile: true,
+              isPrivate: true,
+              verificationReady: false,
+              files,
+            },
+            data
+          )
+          fs.writeFileSync(torrentMetaPath, data)
+          const marker = await persistTorrentManifest(torrentMetaPath, record)
+          const transferPolicy = {
+            scheduler: 'sequential',
+            diskTier: 'hdd',
+            priorities: [[1, 5]],
+          }
+          seedAsPair(db, {
+            motrixId: 'replay',
+            gid,
+            infoHash,
+            status: TaskStatus.Paused,
+            isPrivate: true,
+            torrentMetaPath,
+            diskPath: dir,
+            finalPath: dir,
+            totalBytes: 50,
+            fileCount: 3,
+            payload: {
+              webSeeds: [],
+              verifiedTorrentManifest: marker,
+              btStorageLayout: {
+                version: 2,
+                strategy: 'direct',
+                torrentRootName: 'set',
+                multiFile: true,
+                finalized: false,
+                filePaths: { 1: 'renamed.bin' },
+              },
+              initialBtSelection:
+                state === 'lost-intent'
+                  ? undefined
+                  : state === 'corrupt'
+                    ? 'gA=='
+                    : 'BA==',
+              btTransferPolicy: transferPolicy,
+            },
+          })
+          if (state === 'file-table' || state === 'empty')
+            db.replaceTaskFiles(
+              'replay',
+              files.map((file) => ({
+                fileIndex: file.index,
+                path: file.components.join('/'),
+                size: file.length,
+                selected: state === 'file-table' && file.index === 1,
+              }))
+            )
+          adapter.getTorrentResult = vi.fn().mockResolvedValue(null)
+          await sessionManager.restore()
+          expect(adapter.getTorrentResult).toHaveBeenCalledExactlyOnceWith(gid)
+          if (
+            state === 'empty' ||
+            state === 'corrupt' ||
+            state === 'lost-intent'
+          ) {
+            expect(adapter.addTorrent).not.toHaveBeenCalled()
+            expect(taskManager.getById('replay')?.status).toBe(TaskStatus.Error)
+          } else {
+            const selectedFiles = state === 'file-table' ? [1] : [2]
+            expect(adapter.addTorrent).toHaveBeenCalledExactlyOnceWith(
+              expect.objectContaining({
+                selectedFiles,
+                webSeeds: [],
+                pause: true,
+                isPrivate: true,
+                checkIntegrity: true,
+                preserveExistingFiles: true,
+                transferPolicy,
+                verifiedManifest: record,
+                saveDir: `${torrentMetaPath}.state`,
+                outputRoot: dir,
+                outputFilePaths: files.map((file) => ({
+                  fileIndex: file.index,
+                  relativePath:
+                    file.index === 1 ? 'renamed.bin' : file.components[1],
+                })),
+              })
+            )
+            expect(taskManager.getById('replay')?.bt?.selectedFiles).toEqual(
+              selectedFiles
+            )
+          }
+        } finally {
+          fs.rmSync(dir, { recursive: true, force: true })
+        }
+      }
+    )
 
     it('re-adds BT task via adapter.addTorrent when aria2 has lost it', async () => {
       const tmpDir = fs.mkdtempSync(

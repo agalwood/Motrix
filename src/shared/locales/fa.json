@@ -1150,6 +1150,10 @@
         "metadataReady": "در انتظار انتخاب فایل",
         "paused": "مکث‌شده",
         "queued": "در صف",
+        "checking": "در حال بررسی",
+        "waitingCheck": "در انتظار بررسی",
+        "waitingSeed": "در انتظار اشتراک‌گذاری",
+        "waitingSynthesis": "در انتظار ادغام",
         "seeding": "توزیع"
       },
       "tab": {
@@ -1974,6 +1978,12 @@
         "learnMore": "اطلاعات بیشتر",
         "maxConcurrentDownloads": "دانلودهای هم‌زمان",
         "maxConcurrentDownloadsDesc": "کارهای بیشتر در صف منتظر می‌مانند.",
+        "maxConcurrentSeeds": "اشتراک‌گذاری هم‌زمان",
+        "maxConcurrentSeedsDesc": "برای اشتراک‌گذاری نامحدود عدد 0 را وارد کنید.",
+        "maxConcurrentChecks": "بررسی هم‌زمان فایل‌ها",
+        "maxConcurrentChecksDesc": "برای کاهش فشار روی دیسک این مقدار را کم کنید.",
+        "mediaSynthesisConcurrency": "ادغام هم‌زمان فایل‌های رسانه‌ای",
+        "mediaSynthesisConcurrencyDesc": "تعداد فایل‌های رسانه‌ای را که موتور هم‌زمان پردازش می‌کند محدود می‌کند.",
         "maxConnectionPerServer": "سقف هم‌زمانی هر سرور",
         "maxConnectionPerServerDesc": "سقف درخواست‌های هم‌زمان برای هر فایل و سرور؛ HTTP/2 از جریان‌های هم‌زمان استفاده می‌کند.",
         "metrics": {
@@ -2806,7 +2816,19 @@
         "recoveryOutputConflict": "هم فایل موقت و هم فایل نهایی وجود دارند؛ هر دو برای بررسی دستی حفظ شدند",
         "renameDirFailed": "تغییر نام پوشه ناموفق بود: {{cause}}",
         "sourceHash": "SHA-256 ناشر",
-        "renameFileFailed": "تغییر نام فایل ناموفق بود: {{cause}}"
+        "renameFileFailed": "تغییر نام فایل ناموفق بود: {{cause}}",
+        "sourceMismatch": "اندازهٔ فایل در منابع یکسان نیست",
+        "noSource": "منبعی برای بارگیری در دسترس نیست",
+        "unsafeTarget": "مقصد ناامن مسدود شد",
+        "cookieFile": "خواندن پروندهٔ کوکی ممکن نیست",
+        "pathConflict": "مسیر خروجی در حال استفاده است",
+        "transferStopped": "فرایند بارگیری متوقف شد",
+        "ffmpegMissing": "FFmpeg در دسترس نیست",
+        "stagingQuota": "از حد فضای موقت فراتر رفت",
+        "decryptFailed": "رمزگشایی رسانه ناموفق بود",
+        "mediaUnsupported": "فهرست پخش نامعتبر یا پشتیبانی‌نشده است",
+        "fileTooLarge": "اندازهٔ فایل بیش از حد مجاز است",
+        "resumeUnsupported": "سرور نمی‌تواند بارگیری را با ایمنی ادامه دهد"
       },
       "hint": {
         "btPortBindFailed": "درگاه شنود BT را در تنظیمات BitTorrent تغییر دهید، موتور را دوباره راه‌اندازی کنید و دوباره تلاش کنید",
@@ -2915,6 +2937,22 @@
       "failed": "بارگیری یا به‌روزرسانی منابع ممکن نشد.",
       "webSeeds": "وب‌سیدها",
       "edit": "ویرایش"
+    },
+    "transferPolicy": {
+      "scheduler": "ترتیب قطعه‌ها",
+      "rarest": "کمیاب‌ترین‌ها اول",
+      "sequential": "به‌ترتیب",
+      "streaming": "پخش جریانی",
+      "disk": "دیسک",
+      "auto": "خودکار",
+      "throughput": "توان عملیاتی",
+      "ssd": "محافظت از SSD",
+      "hdd": "نوشتن ترتیبی روی HDD",
+      "priority": "اولویت",
+      "skip": "رد کردن",
+      "normal": "عادی",
+      "high": "بالا +{{level}}",
+      "failed": "به‌روزرسانی تنظیمات دانلود ممکن نشد."
     },
     "fileRename": {
       "title": "تغییر نام پرونده",

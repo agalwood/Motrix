@@ -16,31 +16,14 @@ export interface FsRemover {
 }
 
 export interface FileCleanupService {
-  cleanup(
-    diskPath: string,
-    taskType: TaskType,
-    singleFileBtOutput?: boolean
-  ): Promise<void>
+  cleanup(diskPath: string): Promise<void>
 }
 
 export class FileCleanupServiceImpl implements FileCleanupService {
   constructor(private readonly fs: FsRemover) {}
 
-  async cleanup(
-    diskPath: string,
-    taskType: TaskType,
-    singleFileBtOutput = false
-  ): Promise<void> {
-    // Remove the data file or container directory
-    await this.fs.removePathRecursive(diskPath)
-
-    // For HTTP/FTP tasks that still have a .motrix suffix,
-    // also remove the aria2 sidecar sitting next to it.
-    // Direct single-file BT has an adjacent control file too.
-    // BT container directories keep their sidecars inside and are
-    // gone via recursive removal.
-    if (singleFileBtOutput || isPartialDirectDownload(diskPath, taskType)) {
-      await this.fs.removePathRecursive(`${diskPath}.aria2`)
-    }
+  /** Checkpoints belong to the engine. A sibling file does not belong to this task. */
+  cleanup(diskPath: string): Promise<void> {
+    return this.fs.removePathRecursive(diskPath)
   }
 }

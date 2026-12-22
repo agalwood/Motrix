@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { getLogger } from '@core/logger'
 import type { TaskWithInstances } from '@core/session/motrix-database'
 import type { StartupTaskIndex } from '@core/session/startup-task-index'
+import { TaskInstancePhase } from '@shared/types/task'
 import { z } from 'zod'
 import { isNotFoundError } from '../aria2/error-utils'
 import type {
@@ -85,6 +86,36 @@ export class TaijiStartupGuard implements EngineStartupGuard {
     return undefined
   }
 
+  // A task ID may be reused after deletion. Never release someone else's
+  // payload using the old owner's path authorization.
+  private async authorizeRelease(
+    gid: string,
+    owner: TaskWithInstances | undefined
+  ) {
+    if (
+      owner?.instances.some(
+        (item) =>
+          item.gid === gid && item.phase === TaskInstancePhase.BtDownload
+      )
+    ) {
+      if (!owner.task.infoHash) return false
+      try {
+        const current = await this.deps.rpc.tellStatus(gid, ['gid', 'infoHash'])
+        if (
+          current.gid !== gid ||
+          current.infoHash?.toLowerCase() !== owner.task.infoHash.toLowerCase()
+        )
+          return false
+      } catch (error) {
+        log.warn({ error, gid }, 'BT startup owner could not be confirmed')
+        return false
+      }
+    }
+    return this.deps.authorizeResume
+      ? this.deps.authorizeResume(gid, owner)
+      : true
+  }
+
   // Only disposal is serial. The durable state may change while we await
   // the daemon, so check it again before each destructive operation.
   private async discard(
@@ -140,7 +171,6 @@ export class TaijiStartupGuard implements EngineStartupGuard {
         const cleaned = performance.now()
         // Keep the hold until every mandatory cleanup has succeeded. NAS
         // checks are independent, but release order must match the inventory.
-        const authorize = this.deps.authorizeResume
         let released = 0
         for (
           let offset = 0;
@@ -155,13 +185,25 @@ export class TaijiStartupGuard implements EngineStartupGuard {
               (gid) => !before.completed.has(gid) && !before.held.has(gid)
             )
           const approved: string[] = []
-          if (authorize) {
+          const needsAuthorization =
+            this.deps.authorizeResume ||
+            batch.some((gid) =>
+              before.owners
+                .get(gid)
+                ?.instances.some(
+                  (item) => item.phase === TaskInstancePhase.BtDownload
+                )
+            )
+          if (needsAuthorization) {
             for (let i = 0; i < batch.length; i += AUTHORIZATION_CONCURRENCY) {
               if (isStopping()) return
               const group = batch.slice(i, i + AUTHORIZATION_CONCURRENCY)
               const allowed = await Promise.all(
                 group.map((gid) =>
-                  authorize(gid, before.owners.get(gid) ?? undefined)
+                  this.authorizeRelease(
+                    gid,
+                    before.owners.get(gid) ?? undefined
+                  )
                 )
               )
               for (const [index, gid] of group.entries())
@@ -170,7 +212,7 @@ export class TaijiStartupGuard implements EngineStartupGuard {
           }
           if (isStopping()) return
           const latest = read()
-          const current = (authorize ? approved : batch).filter(
+          const current = (needsAuthorization ? approved : batch).filter(
             (gid) =>
               !latest.completed.has(gid) &&
               !latest.held.has(gid) &&

@@ -22,11 +22,19 @@ const EMPTY: TaskPiecesResult = {
 
 /**
  * Reconstruct the final all-complete map after finalize retires the engine
- * result. The exact piece length was captured from aria2 and persisted on the
+ * result. The exact piece length was recorded by the engine and persisted on the
  * task; trailing bits are ignored by the renderer.
  */
 function synthesizeCompletePieces(task: DownloadTask): TaskPiecesResult {
   if (task.pieceLength <= 0 || task.totalBytes <= 0) return EMPTY
+  // Finishing a subset proves nothing about the other pieces. v2 also
+  // aligns each file independently, so byte totals cannot reconstruct its map.
+  const selected = task.bt?.selectedFiles
+  if (
+    (selected?.length && selected.length !== task.fileCount) ||
+    (task.infoHash?.length === 64 && task.fileCount > 1)
+  )
+    return EMPTY
   const numPieces = Math.ceil(task.totalBytes / task.pieceLength)
   const bitfield = 'f'.repeat(Math.ceil(numPieces / 4))
   return { pieceLength: task.pieceLength, numPieces, bitfield }

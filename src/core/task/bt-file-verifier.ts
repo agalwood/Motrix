@@ -2,13 +2,26 @@ import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
 import { lstat, open, realpath } from 'node:fs/promises'
 import path from 'node:path'
-import { parseEngineTorrent as parseTorrent } from '@shared/lib/engine-torrent'
+import {
+  parseEngineTorrentMetadata,
+  projectEngineTorrent,
+} from '@shared/lib/engine-torrent'
 import type { BtVerificationResult } from '@shared/schemas/bt-storage'
 import type { BtFilePaths } from '@shared/schemas/task-file-rename'
 import { parseBtFileLayout, UnsafeTorrentPathError } from './bt-storage-layout'
+import { BtV2Piece } from './bt-v2-piece'
 
 const READ_BYTES = 1024 * 1024
 const MAX_EXAMPLES = 10
+const ZERO_BYTES = Buffer.alloc(16 * 1024)
+
+function appendZeros(hash: ReturnType<typeof createHash>, length: number) {
+  while (length > 0) {
+    const take = Math.min(length, ZERO_BYTES.length)
+    hash.update(ZERO_BYTES.subarray(0, take))
+    length -= take
+  }
+}
 
 export interface VerifyBtFilesInput {
   metadata: Uint8Array
@@ -20,15 +33,21 @@ export interface VerifyBtFilesInput {
   onProgress?: (checkedPieces: number, totalPieces: number) => void
 }
 
-/** Hashes local v1 torrent pieces without opening a writer or a network session. */
+/** Hashes local v1, v2 and hybrid pieces without opening a writer or a network session. */
 export async function verifyBtFiles(
   input: VerifyBtFilesInput
 ): Promise<BtVerificationResult> {
   input.signal?.throwIfAborted()
-  const [layout, parsed] = await Promise.all([
-    parseBtFileLayout(input.metadata, undefined, undefined, input.filePaths),
-    parseTorrent(input.metadata),
-  ])
+  // Strict parsing checks every piece layer against its file root before any
+  // payload access. An info-only magnet without proofs is not a failed hash.
+  const raw = parseEngineTorrentMetadata(input.metadata)
+  const parsed = projectEngineTorrent(raw)
+  const layout = await parseBtFileLayout(
+    input.metadata,
+    undefined,
+    parsed,
+    input.filePaths
+  )
   const files = parsed.files ?? []
   const pieces = parsed.pieces
   const pieceLength = parsed.pieceLength ?? 0
@@ -38,8 +57,8 @@ export async function verifyBtFiles(
     pieceLength <= 0 ||
     !Number.isSafeInteger(totalLength) ||
     totalLength < 0 ||
-    !pieces ||
-    pieces.length !== Math.ceil(totalLength / pieceLength)
+    (!raw.v2 &&
+      (!pieces || pieces.length !== Math.ceil(totalLength / pieceLength)))
   )
     throw new UnsafeTorrentPathError('Invalid torrent piece table')
 
@@ -50,6 +69,8 @@ export async function verifyBtFiles(
   )
   if ([...selected].some((index) => !Number.isInteger(index) || !files[index]))
     throw new UnsafeTorrentPathError('Invalid torrent file selection')
+  for (const index of selected) if (files[index].padding) selected.delete(index)
+  if (!selected.size) throw new UnsafeTorrentPathError('No data files selected')
   if (!path.isAbsolute(input.payloadPath) || input.payloadPath.includes('\0'))
     throw new UnsafeTorrentPathError('The payload path must be absolute')
 
@@ -63,7 +84,7 @@ export async function verifyBtFiles(
     if (
       !Number.isSafeInteger(file.length) ||
       file.length < 0 ||
-      file.offset !== offset
+      (!raw.v2 && file.offset !== offset)
     )
       throw new UnsafeTorrentPathError('Invalid torrent file lengths')
     offset += file.length
@@ -76,7 +97,7 @@ export async function verifyBtFiles(
     if (!file.padding && names.has(key))
       throw new UnsafeTorrentPathError('Overlapping torrent paths')
     if (!file.padding) names.add(key)
-    if (selected.has(index) && file.length) {
+    if (!raw.v2 && selected.has(index) && file.length) {
       const start = Math.floor(file.offset / pieceLength)
       const end = Math.floor((offset - 1) / pieceLength)
       const last = ranges.at(-1)
@@ -101,10 +122,14 @@ export async function verifyBtFiles(
   const result: BtVerificationResult = {
     complete: false,
     checkedPieces: 0,
-    totalPieces: ranges.reduce(
-      (count, [start, end]) => count + end - start + 1,
-      0
-    ),
+    totalPieces: raw.v2
+      ? files.reduce(
+          (count, file, index) =>
+            count +
+            (selected.has(index) ? Math.ceil(file.length / pieceLength) : 0),
+          0
+        )
+      : ranges.reduce((count, [start, end]) => count + end - start + 1, 0),
     validPieces: 0,
     missingFiles: [],
     invalidFiles: [],
@@ -140,11 +165,12 @@ export async function verifyBtFiles(
     return named
   }
 
-  // aria2 opens existing unselected files too and can truncate oversized ones.
-  // Check the whole declared layout, while only hashing selected pieces.
+  // Check the entire physical layout for unsafe paths, even unselected files.
+  // BEP 47 padding is virtual and never denotes a file to open.
   const inspectLayout = async (initial: boolean) => {
     for (const [index, entry] of entries.entries()) {
       input.signal?.throwIfAborted()
+      if (entry.padding) continue
       const previous = stamps.get(entry.absolute)
       try {
         const current = await inspect(entry)
@@ -177,7 +203,7 @@ export async function verifyBtFiles(
     index: number,
     position: number,
     length: number,
-    hash: ReturnType<typeof createHash>
+    hash: { update(data: Uint8Array): void }
   ) => {
     const entry = entries[index]
     try {
@@ -227,35 +253,89 @@ export async function verifyBtFiles(
   }
 
   let lastProgress = 0
+  const recordPiece = (valid: boolean) => {
+    result.checkedPieces++
+    if (valid) result.validPieces++
+    if (Date.now() - lastProgress >= 200) {
+      input.onProgress?.(result.checkedPieces, result.totalPieces)
+      lastProgress = Date.now()
+    }
+  }
+
   try {
-    for (const [start, end] of ranges) {
-      let fileIndex = entries.findIndex(
-        (entry) => entry.offset + entry.length > start * pieceLength
-      )
-      for (let piece = start; piece <= end; piece++) {
-        input.signal?.throwIfAborted()
-        const hash = createHash('sha1')
-        let position = piece * pieceLength
-        const endOffset = Math.min(position + pieceLength, totalLength)
-        let valid = true
-        while (position < endOffset) {
-          const entry = entries[fileIndex]
-          if (entry.offset + entry.length <= position) {
-            fileIndex++
+    if (raw.v2) {
+      for (const [index, entry] of entries.entries()) {
+        if (!selected.has(index) || !entry.length) continue
+        const root = raw.v2.files[index].piecesRoot
+        if (!root) throw new UnsafeTorrentPathError('Missing torrent file root')
+        const multiPiece = entry.length > pieceLength
+        const layer = multiPiece
+          ? raw.v2.pieceLayers.get(Buffer.from(root).toString('hex'))
+          : undefined
+        if (multiPiece && !layer)
+          throw new UnsafeTorrentPathError('Missing torrent piece layer')
+        for (
+          let position = 0;
+          position < entry.length;
+          position += pieceLength
+        ) {
+          input.signal?.throwIfAborted()
+          const length = Math.min(pieceLength, entry.length - position)
+          const tree = new BtV2Piece()
+          const sha1 = raw.v1 ? createHash('sha1') : undefined
+          const valid = await read(index, position, length, {
+            update(bytes) {
+              tree.update(bytes)
+              sha1?.update(bytes)
+            },
+          })
+          if (!valid) {
+            recordPiece(false)
             continue
           }
-          const length =
-            Math.min(endOffset, entry.offset + entry.length) - position
-          if (!(await read(fileIndex, position - entry.offset, length, hash)))
-            valid = false
-          position += length
+          // Hybrid torrents commit to both views of the same payload. The
+          // implicit v1 padding is excluded from v2 block hashes.
+          let hybridMatches = true
+          if (sha1 && raw.v1) {
+            const absolute = entry.offset + position
+            const remaining = Number(raw.v1.length - BigInt(absolute))
+            appendZeros(sha1, Math.min(pieceLength, remaining) - length)
+            hybridMatches = sha1
+              .digest()
+              .equals(raw.v1.pieces.at(absolute / pieceLength))
+          }
+          const expected = layer?.at(position / pieceLength) ?? root
+          recordPiece(
+            hybridMatches &&
+              tree.digest(pieceLength, multiPiece).equals(expected)
+          )
         }
-        result.checkedPieces++
-        if (valid && hash.digest('hex') === pieces.hex(piece))
-          result.validPieces++
-        if (Date.now() - lastProgress >= 200) {
-          input.onProgress?.(result.checkedPieces, result.totalPieces)
-          lastProgress = Date.now()
+      }
+    } else if (pieces) {
+      let fileIndex = 0
+      for (const [start, end] of ranges) {
+        for (let piece = start; piece <= end; piece++) {
+          input.signal?.throwIfAborted()
+          const hash = createHash('sha1')
+          let position = piece * pieceLength
+          const endOffset = Math.min(position + pieceLength, totalLength)
+          let valid = true
+          while (position < endOffset) {
+            const entry = entries[fileIndex]
+            if (entry.offset + entry.length <= position) {
+              fileIndex++
+              continue
+            }
+            const length =
+              Math.min(endOffset, entry.offset + entry.length) - position
+            if (entry.padding) appendZeros(hash, length)
+            else if (
+              !(await read(fileIndex, position - entry.offset, length, hash))
+            )
+              valid = false
+            position += length
+          }
+          recordPiece(valid && hash.digest().equals(pieces.at(piece)))
         }
       }
     }

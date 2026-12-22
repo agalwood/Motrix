@@ -152,8 +152,7 @@ export function dispatchTaskUpdates(
 }
 
 /** Project the domain `GlobalStats` onto the MDXP `StatsResult` (`$/stats`).
- *  Field-identical today; the explicit reconstruction guards against the domain
- *  type gaining fields that should not cross the wire. */
+ *  Keep the aggregate-only wire format separate from engine pool details. */
 export function toStatsResult(stats: GlobalStats): StatsResult {
   return {
     totalDownloadSpeed: stats.totalDownloadSpeed,

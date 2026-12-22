@@ -25,6 +25,32 @@ async function fixture() {
   return { root, file, change, manager, request }
 }
 describe('Downloads atomic settings save', () => {
+  it('enforces native pool limits and preserves unlimited seeding across reloads', async () => {
+    const { manager, file, request } = await fixture()
+    const save = createSaveDownloadsSettingsHandler(manager)
+    const engine = {
+      maxConcurrentSeeds: 0,
+      maxConcurrentChecks: 16,
+      mediaSynthesisConcurrency: 1,
+    }
+    expect(await save({ ...request(), settings: { engine } })).toMatchObject({
+      ok: true,
+    })
+    for (const invalid of [
+      { maxConcurrentSeeds: 4097 },
+      { maxConcurrentChecks: 0 },
+      { mediaSynthesisConcurrency: 17 },
+    ])
+      expect(
+        await save({ ...request(), settings: { engine: invalid } })
+      ).toMatchObject({ ok: false })
+    const restored = new SettingsManager(file)
+    await restored.load()
+    expect(
+      restored.getDownloadsSettingsSnapshot().settings.engine
+    ).toMatchObject(engine)
+  })
+
   it('persists independent unit preferences across reloads without changing byte limits', async () => {
     const { manager, file, request } = await fixture()
     const limits = structuredClone(manager.get().speedLimit)

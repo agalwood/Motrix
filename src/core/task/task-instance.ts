@@ -118,6 +118,7 @@ export function applyTerminalStatusToTask(
   incoming: TerminalTransitionInput = {},
   now = Date.now()
 ): void {
+  delete task.scheduling
   Object.assign(task, applyTerminalTransition(task, status, incoming, now))
   syncTerminalInstanceStatus(task, status)
 }

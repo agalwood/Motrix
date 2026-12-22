@@ -3,7 +3,10 @@
 // These types are internal to engine/aria2/ — never import from
 // outside this directory.
 
+import type { TaskScheduling } from '@shared/schemas/task-scheduling'
+
 export interface Aria2RawStatus {
+  scheduling?: TaskScheduling
   gid: string
   status: 'active' | 'waiting' | 'paused' | 'error' | 'complete' | 'removed'
   totalLength: string
@@ -21,6 +24,7 @@ export interface Aria2RawStatus {
   http?: { renamePending?: string; hostControlled?: string }
   bittorrent?: Aria2RawBtInfo
   infoHash?: string
+  errorKind?: string
   errorCode?: string
   errorMessage?: string
   followedBy?: string[]
@@ -95,6 +99,9 @@ export interface Aria2RawGlobalStat {
   downloadSpeed: string
   uploadSpeed: string
   numActive: string
+  numSeeding?: string
+  numChecking?: string
+  numSynthesizing?: string
   numWaiting: string
   numStopped: string
   numStoppedTotal: string

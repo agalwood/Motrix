@@ -58,6 +58,29 @@ export async function renameFilesFlow(options: {
       .getByRole('tab', { name: 'Files', exact: true })
       .click()
   }
+  const choosePolicy = async (name: string | RegExp, option: string) => {
+    const page = options.page()
+    const trigger = page.getByRole('combobox', {
+      name,
+      exact: typeof name === 'string',
+    })
+    await trigger.click()
+    const popup = page.locator('[data-slot="select-content"][data-open]')
+    await expect(popup).toBeVisible()
+    await popup
+      .getByRole('option', { name: option, exact: true })
+      .click({ timeout: 12000 })
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(popup).toBeHidden()
+  }
+  const transferSettings = async (id: string) => {
+    const task = (await tasks()).find((entry) => entry.id === id)
+    if (!task) throw new Error('Torrent missing')
+    return await invoke(Queries.GetBtTransferPolicy, {
+      taskId: id,
+      engineTaskId: task.engineTaskId,
+    })
+  }
   const edit = async (old: string, name: string, conflict = false) => {
     const page = options.page()
     await page
@@ -94,7 +117,7 @@ export async function renameFilesFlow(options: {
         ...(multi
           ? {
               files: [
-                { length: payload.length / 2, path: ['first.bin'] },
+                { length: payload.length / 2, path: ['nested', 'first.bin'] },
                 { length: payload.length / 2, path: ['nested', 'second.bin'] },
               ],
             }
@@ -131,7 +154,26 @@ export async function renameFilesFlow(options: {
         )
         .toBe('paused')
       await open(task.id)
-      if (!multi) {
+      if (multi) {
+        await choosePolicy(/Priority · .*nested$/, 'High +7')
+        await expect
+          .poll(async () => (await files(task.id)).map((file) => file.priority))
+          .toEqual([7, 7])
+        await expect(
+          options
+            .page()
+            .getByRole('combobox', { name: /Priority · .*first\.bin$/ })
+        ).toHaveAttribute('title', 'High +7')
+        await choosePolicy(/Priority · .*first\.bin$/, 'Normal')
+        await expect
+          .poll(async () => (await files(task.id)).map((file) => file.priority))
+          .toEqual([0, 7])
+        await choosePolicy('Piece order', 'Sequential')
+        await choosePolicy('Disk', 'Protect SSD')
+        await expect
+          .poll(() => transferSettings(task.id))
+          .toMatchObject({ scheduler: 'sequential', diskTier: 'ssd' })
+      } else {
         await writeFile(path.join(saveDir, 'occupied.bin'), 'foreign bytes')
         await edit('original.bin', 'occupied.bin', true)
         expect(await readFile(path.join(saveDir, 'occupied.bin'), 'utf8')).toBe(
@@ -161,6 +203,19 @@ export async function renameFilesFlow(options: {
       await options.page().keyboard.press('Escape')
     }
     await options.restart()
+    await expect
+      .poll(async () => (await files(ids[1])).map((file) => file.priority))
+      .toEqual([0, 7])
+    await expect
+      .poll(() => transferSettings(ids[1]))
+      .toMatchObject({ scheduler: 'sequential', diskTier: 'ssd' })
+    await open(ids[1])
+    await choosePolicy('Disk', 'Automatic')
+    await choosePolicy('Piece order', 'Rarest first')
+    await expect
+      .poll(() => transferSettings(ids[1]))
+      .toMatchObject({ scheduler: 'rarest', diskTier: 'auto' })
+    await options.page().keyboard.press('Escape')
     blocked = false
     for (const id of ids) {
       await invoke(Commands.ResumeTask, id)
@@ -208,7 +263,56 @@ export async function renameFilesFlow(options: {
         file.path.endsWith('nested/chosen.bin')
       )
     ).toBe(true)
-    await invoke(Commands.StopSeedingTask, ids[1])
+    // Rebind a live, renamed multi-file layout without swapping the GID.
+    // Restart before requesting verification to also exercise the startup hold.
+    const id = ids[1]
+    const seeding = (await tasks()).find((entry) => entry.id === id)
+    if (!seeding) throw new Error('Reseeded task missing')
+    const moved = path.join(saveDir, 'relocated')
+    const result = await invoke(Commands.ChangeBtStorage, {
+      taskId: id,
+      mode: 'move',
+      directory: saveDir,
+      name: 'relocated',
+      resume: false,
+    })
+    expect(result).toMatchObject({
+      taskId: id,
+      verification: { complete: true },
+      resumed: false,
+    })
+    await expect(
+      readFile(path.join(saveDir, 'collection/nested/chosen.bin'))
+    ).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(path.join(moved, 'nested/chosen.bin'))).toEqual(
+      payload.subarray(payload.length / 2)
+    )
+    await options.restart()
+    const paused = (await tasks()).find((entry) => entry.id === id)
+    expect(paused).toMatchObject({
+      status: 'paused',
+      engineTaskId: seeding.engineTaskId,
+    })
+    expect(path.basename(paused?.finalPath ?? '')).toBe('relocated')
+    // Files are presented relative to the selected payload root.
+    expect(
+      (await files(id)).map((file) => file.path.replaceAll('\\', '/'))
+    ).toEqual(['nested/first.bin', 'nested/chosen.bin'])
+    const rechecked = await invoke(Commands.ChangeBtStorage, {
+      taskId: id,
+      mode: 'recheck',
+      resume: true,
+    })
+    expect(rechecked).toMatchObject({
+      taskId: id,
+      verification: { complete: true },
+      resumed: true,
+    })
+    await expect
+      .poll(async () => (await tasks()).find((entry) => entry.id === id))
+      .toMatchObject({ status: 'seeding', engineTaskId: seeding.engineTaskId })
+    expect(requests).toBe(before)
+    await invoke(Commands.StopSeedingTask, id)
   } finally {
     server.closeAllConnections()
     await new Promise<void>((resolve) => server.close(() => resolve()))

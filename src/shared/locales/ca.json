@@ -1160,6 +1160,10 @@
         "metadataReady": "S'espera la selecció de fitxers",
         "paused": "Pausada",
         "queued": "A la cua",
+        "checking": "Verificant",
+        "waitingCheck": "En espera de verificació",
+        "waitingSeed": "En espera per compartir",
+        "waitingSynthesis": "En espera per unir",
         "seeding": "Distribuint"
       },
       "tab": {
@@ -1991,6 +1995,12 @@
         "learnMore": "Més informació",
         "maxConcurrentDownloads": "Baixades simultànies",
         "maxConcurrentDownloadsDesc": "Les tasques addicionals esperen a la cua.",
+        "maxConcurrentSeeds": "Comparticions simultànies",
+        "maxConcurrentSeedsDesc": "Indiqueu 0 per compartir sense límit.",
+        "maxConcurrentChecks": "Verificacions de fitxers simultànies",
+        "maxConcurrentChecksDesc": "Reduïu aquest valor per disminuir l’activitat del disc.",
+        "mediaSynthesisConcurrency": "Unions simultànies de fitxers multimèdia",
+        "mediaSynthesisConcurrencyDesc": "Limita quants fitxers multimèdia processa el motor alhora.",
         "maxConnectionPerServer": "Límit simultani per servidor",
         "maxConnectionPerServerDesc": "Límit de peticions simultànies per fitxer i servidor; HTTP/2 utilitza fluxos simultanis.",
         "metrics": {
@@ -2825,7 +2835,19 @@
         "recoveryOutputConflict": "Existeixen tant el fitxer temporal com el final; s'han conservat tots dos per revisar-los manualment",
         "renameDirFailed": "No s'ha pogut canviar el nom de la carpeta: {{cause}}",
         "sourceHash": "SHA-256 de l’editor",
-        "renameFileFailed": "No s'ha pogut canviar el nom del fitxer: {{cause}}"
+        "renameFileFailed": "No s'ha pogut canviar el nom del fitxer: {{cause}}",
+        "sourceMismatch": "Els miralls indiquen mides diferents",
+        "noSource": "No queden fonts disponibles",
+        "unsafeTarget": "Destinació insegura blocada",
+        "cookieFile": "No es pot llegir el fitxer de galetes",
+        "pathConflict": "El camí de sortida ja està en ús",
+        "transferStopped": "El procés de baixada s’ha aturat",
+        "ffmpegMissing": "FFmpeg no està disponible",
+        "stagingQuota": "S’ha superat el límit d’espai temporal",
+        "decryptFailed": "No s’ha pogut desxifrar el contingut",
+        "mediaUnsupported": "Llista de reproducció no vàlida o incompatible",
+        "fileTooLarge": "El fitxer supera la mida màxima",
+        "resumeUnsupported": "El servidor no pot reprendre la baixada de manera segura"
       },
       "hint": {
         "btPortBindFailed": "Canvieu el port d’escolta BT a la configuració de BitTorrent, reinicieu el motor i torneu-ho a provar",
@@ -2935,6 +2957,22 @@
       "failed": "No s’han pogut carregar o actualitzar les fonts.",
       "webSeeds": "Web seeds",
       "edit": "Editar"
+    },
+    "transferPolicy": {
+      "scheduler": "Ordre dels blocs",
+      "rarest": "Primer els més rars",
+      "sequential": "Seqüencial",
+      "streaming": "En continu",
+      "disk": "Disc",
+      "auto": "Automàtic",
+      "throughput": "Rendiment",
+      "ssd": "Protegir l’SSD",
+      "hdd": "HDD seqüencial",
+      "priority": "Prioritat",
+      "skip": "Omet",
+      "normal": "Normal",
+      "high": "Alta +{{level}}",
+      "failed": "No s’ha pogut actualitzar la configuració de la baixada."
     },
     "fileRename": {
       "title": "Canvia el nom del fitxer",

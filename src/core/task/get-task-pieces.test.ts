@@ -1,5 +1,9 @@
 import type { DownloadTask } from '@shared/types/task'
-import { TaskStatus } from '@shared/types/task'
+import {
+  makeDefaultBtExtension,
+  TaskStatus,
+  TaskType,
+} from '@shared/types/task'
 import { makeDownloadTask } from '@test-utils/task'
 import { describe, expect, it, vi } from 'vitest'
 import { createGetTaskPiecesHandler } from './get-task-pieces'
@@ -50,6 +54,35 @@ describe('getTaskPieces handler', () => {
       bitfield: 'f',
     })
   })
+
+  it.each([
+    ['a'.repeat(40), [1]],
+    ['a'.repeat(64), [0, 1, 2]],
+  ] as const)(
+    'does not infer verified pieces for a partial or v2 layout %s',
+    async (infoHash, selectedFiles) => {
+      const handler = createGetTaskPiecesHandler({
+        engineAdapter: { getTaskPieces: vi.fn().mockResolvedValue(null) },
+        taskManager: {
+          getById: () =>
+            task({
+              type: TaskType.Bt,
+              infoHash,
+              bt: makeDefaultBtExtension({ selectedFiles: [...selectedFiles] }),
+              status: TaskStatus.Completed,
+              fileCount: 3,
+              totalBytes: 100,
+              pieceLength: 30,
+            }),
+        },
+      })
+      expect(await handler({ taskId: 'partial' })).toEqual({
+        pieceLength: 0,
+        numPieces: 0,
+        bitfield: '',
+      })
+    }
+  )
 
   it('synthesizes when a completed engine row has no piece fields', async () => {
     const engineAdapter = {

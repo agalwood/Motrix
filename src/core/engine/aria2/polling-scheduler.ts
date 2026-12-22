@@ -3,6 +3,11 @@ import { Events } from '@shared/protocol/events'
 import type { GlobalStats } from '@shared/types/stats'
 import type { EventBus } from '../../events/event-bus'
 import type { Aria2RpcClient } from './aria2-rpc-client'
+import {
+  mergeLiveStatuses,
+  readStatusPages,
+  STATUS_PAGE_SIZE,
+} from './status-pages'
 import { TaskFileMetadata } from './task-file-metadata'
 import { TASK_STATUS_FIELDS } from './task-status-fields'
 import { translateGlobalStat } from './translate'
@@ -150,10 +155,11 @@ export class PollingScheduler {
   }
 
   private async checkAndSwitchMode(): Promise<void> {
+    const epoch = this.epoch
     try {
       const stats = await this.rpc.getGlobalStat()
-      if (this.stopped) return
-      if (Number(stats.numActive) === 0) {
+      if (this.stopped || epoch !== this.epoch) return
+      if (translateGlobalStat(stats).activeTasks === 0) {
         this.switchMode('idle')
       }
     } catch {
@@ -227,7 +233,10 @@ export class PollingScheduler {
     const results = await this.rpc.multicall([
       { method: 'aria2.getGlobalStat', params: [] },
       { method: 'aria2.tellActive', params: [TASK_STATUS_FIELDS] },
-      { method: 'aria2.tellWaiting', params: [0, 1000, TASK_STATUS_FIELDS] },
+      {
+        method: 'aria2.tellWaiting',
+        params: [0, STATUS_PAGE_SIZE, TASK_STATUS_FIELDS],
+      },
     ])
     if (this.stopped || epoch !== this.epoch) return
 
@@ -239,13 +248,25 @@ export class PollingScheduler {
     // Motrix subscribes (for example after session restore). Reconcile the
     // cadence from every authoritative stats response so an initially active
     // engine cannot remain on the 10-second idle interval indefinitely.
-    const numActive = Number(rawStats.numActive)
+    const stats = translateGlobalStat(rawStats)
+    const numActive = stats.activeTasks
     if (Number.isFinite(numActive)) {
       this.switchMode(numActive > 0 ? 'active' : 'idle')
     }
 
-    this.onStats(translateGlobalStat(rawStats))
-    const statuses = [...rawActive, ...rawWaiting]
+    this.onStats(stats)
+    const cancelled = () => this.stopped || epoch !== this.epoch
+    const waiting =
+      rawWaiting.length < STATUS_PAGE_SIZE
+        ? rawWaiting
+        : await readStatusPages(
+            (offset, count) =>
+              this.rpc.tellWaiting(offset, count, TASK_STATUS_FIELDS),
+            rawWaiting,
+            cancelled
+          )
+    if (cancelled()) return
+    const statuses = mergeLiveStatuses(rawActive, waiting)
     this.metadata.retain(new Set(statuses.map((task) => task.gid)))
     // Bound metadata fan-out during restore; ordinary list polls do no file IO.
     const tasks: Aria2TaskStatus[] = []

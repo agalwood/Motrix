@@ -15,6 +15,19 @@ import type { DownloadTask } from '@shared/types/task'
  * deliberately untouched by this projection.
  */
 export function slimTaskForBroadcast(task: DownloadTask): DownloadTask {
+  // Sparse priorities can still be large for a whole-directory edit. The
+  // inspector reads them with the file table, never on the hot polling path.
+  if (task.instances?.some((item) => item.payload?.btTransferPolicy)) {
+    task = {
+      ...task,
+      instances: task.instances.map((item) => {
+        if (!item.payload.btTransferPolicy) return item
+        const payload = { ...item.payload }
+        delete payload.btTransferPolicy
+        return { ...item, payload }
+      }),
+    }
+  }
   const bt = task.bt
   if (!bt) return task
   if (

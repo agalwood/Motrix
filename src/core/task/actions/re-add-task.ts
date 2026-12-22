@@ -2,14 +2,11 @@ import path from 'node:path'
 import { assertLegacyTaskNotRecreated } from '@core/legacy-import/legacy-task-policy'
 import { newEngineTaskId } from '@core/lib/ids'
 import type { AppliedDownloadProxyPolicyReader } from '@core/proxy/applied-download-proxy-policy'
+import type { TaskFileRow } from '@core/session/motrix-database'
+import { prepareBtReplay } from '@core/task/bt-replay'
 import { admitDownloadSources } from '@core/task/source-admission'
-import { taskWebSeeds } from '@core/task/task-source-state'
-import {
-  refreshTorrentArtifact,
-  verifiedTorrentRecord,
-} from '@core/torrent/verified-torrent-artifact'
+import { refreshTorrentArtifact } from '@core/torrent/verified-torrent-artifact'
 import { AppError, ErrorCode } from '@shared/errors'
-import { manifestToEngineTorrent } from '@shared/lib/torrent-manifest'
 import { parseDirectReplayRecipe } from '@shared/schemas/direct-replay-recipe'
 import type { DownloadTask } from '@shared/types/task'
 import {
@@ -35,16 +32,6 @@ import {
   DirectRecoveryPlanner,
 } from '../../session/direct-recovery-planner'
 import { applyTerminalTransition } from '../apply-terminal-transition'
-import {
-  buildBtDirectOutputPaths,
-  buildFinalOutputFilePaths,
-  buildStagingOutputFilePaths,
-  getBtDirectStorageLayout,
-  getBtStorageLayout,
-  parseBtFileLayout,
-  shouldPrioritizeBtPreviewPieces,
-  shouldPrioritizeBtPreviewPiecesFromMetadata,
-} from '../bt-storage-layout'
 import { settleBtUpload } from '../bt-upload-settlement'
 import { updateDirectReplayRetention } from '../direct-replay-recipe'
 import {
@@ -61,6 +48,7 @@ export interface ReAddTaskDeps extends TaskActionDeps {
   runTaskMutation: NonNullable<TaskActionDeps['runTaskMutation']>
   persistTask: NonNullable<TaskActionDeps['persistTask']>
   torrentMetaStore: TorrentMetaStore
+  getStoredTaskFiles?: (taskId: string) => TaskFileRow[]
   createEngineTaskId?: () => string
   directResourceValidator?: Pick<DirectResourceValidatorService, 'verify'>
   getDirectResourceProxyOptions?: DirectResourceProxyOptionsProvider
@@ -129,103 +117,6 @@ async function readBtMetadata(
     deps.adapter,
     deps.torrentMetaStore
   )
-}
-
-/**
- * Where aria2 should write this re-add.
- *
- * A legacy Completed reseed points at `finalPath`: finalize already renamed
- * the temporary output and that is where the seedable content lives
- * (`diskPath` has been normalized to the same value anyway).
- *
- * A retry of a failed or removed download is the opposite case — finalize
- * never ran, so the partial content is still in the in-flight location that
- * `createTaskHandler` passed as `dir` at add time. Pointing
- * `checkIntegrity` at `finalPath` there would scan an empty directory and
- * restart the download from zero.
- */
-function reAddSaveDir(task: DownloadTask): string {
-  return task.status === TaskStatus.Completed
-    ? task.finalPath || task.diskPath
-    : task.diskPath || task.finalPath
-}
-
-async function reAddBt(
-  task: DownloadTask,
-  deps: ReAddTaskDeps,
-  reservedGid: string,
-  metadata: Uint8Array
-): Promise<string> {
-  const storageLayout = getBtStorageLayout(task)
-  const directLayout = getBtDirectStorageLayout(task)
-  const verifiedManifest = await verifiedTorrentRecord(task, metadata)
-  const parsedLayout =
-    storageLayout || directLayout?.torrentRootName
-      ? await parseBtFileLayout(
-          metadata,
-          undefined,
-          verifiedManifest
-            ? manifestToEngineTorrent(verifiedManifest.manifest)
-            : undefined,
-          directLayout?.filePaths
-        )
-      : null
-  const completed = task.status === TaskStatus.Completed
-  const prioritizePreviewPieces =
-    !completed &&
-    (parsedLayout
-      ? shouldPrioritizeBtPreviewPieces(parsedLayout)
-      : await shouldPrioritizeBtPreviewPiecesFromMetadata(metadata))
-  const selectedFiles = task.bt?.selectedFiles
-  return deps.adapter.addTorrent({
-    metadata,
-    webSeeds: taskWebSeeds(task),
-    ...(verifiedManifest ? { verifiedManifest } : {}),
-    saveDir: directLayout
-      ? buildBtDirectOutputPaths(
-          task.diskPath,
-          parsedLayout,
-          task.torrentMetaPath
-        ).saveDir
-      : storageLayout
-        ? completed
-          ? path.dirname(task.finalPath)
-          : storageLayout.workspacePath
-        : reAddSaveDir(task),
-    outputFilePaths:
-      directLayout && parsedLayout
-        ? buildBtDirectOutputPaths(
-            task.diskPath,
-            parsedLayout,
-            task.torrentMetaPath
-          ).outputFilePaths
-        : storageLayout && parsedLayout
-          ? completed
-            ? buildFinalOutputFilePaths(
-                parsedLayout,
-                task.finalPath,
-                storageLayout
-              )
-            : buildStagingOutputFilePaths(parsedLayout, storageLayout)
-          : undefined,
-    outputRoot: directLayout
-      ? buildBtDirectOutputPaths(
-          task.diskPath,
-          parsedLayout,
-          task.torrentMetaPath
-        ).outputRoot
-      : undefined,
-    gid: reservedGid,
-    // AddTorrentParams is engine-native; the task aggregate stays 0-based.
-    selectedFiles: selectedFiles,
-    checkIntegrity: true,
-    preserveExistingFiles: true,
-    pause: false,
-    isPrivate: task.bt?.isPrivate ?? false,
-    ...(prioritizePreviewPieces ? { prioritizePreviewPieces: true } : {}),
-    // Explicit re-seeding starts a new session using the current defaults.
-    // Never replay a retired GID's seed-time=0 or spent ratio allowance.
-  })
 }
 
 const directResourceValidator = new DirectResourceValidatorService()
@@ -400,6 +291,7 @@ function withReservedGid(
   )
   const primaryPayload = { ...task.instances[primaryIndex]?.payload }
   delete primaryPayload.unconfirmedTorrentCreateGid
+  delete primaryPayload.pendingTorrentSelection
   return {
     ...task,
     engineTaskId,
@@ -664,7 +556,14 @@ async function reAddTaskUnderMutation(
   // installing a durable reservation. From the reservation onward, the only
   // fallible operation before publication is the engine dispatch itself.
   const torrentLike = isTorrentLike(task)
-  const torrentMetadata = torrentLike ? await readBtMetadata(task, deps) : null
+  const torrentParams = torrentLike
+    ? await prepareBtReplay(
+        task,
+        await readBtMetadata(task, deps),
+        'retry',
+        deps.getStoredTaskFiles?.(taskId)
+      )
+    : null
   const directParams = torrentLike
     ? null
     : await buildDirectReAddParams(
@@ -676,8 +575,28 @@ async function reAddTaskUnderMutation(
         canMirrorAria2MetadataHeaders(deps.adapter.getFeatureReport?.()),
         deps.log
       )
-  await bestEffortRemove(deps.adapter, task.engineTaskId, deps.log)
+  // The stored GID can have been retired and reused since startup. A missing
+  // live owner needs no cancellation, and a conflicting one must not be touched.
+  const owner =
+    torrentLike && task.engineTaskId && deps.adapter.getTorrentResult
+      ? await deps.adapter.getTaskStatus(task.engineTaskId)
+      : undefined
+  if (
+    owner &&
+    (owner.engineTaskId !== task.engineTaskId ||
+      !task.infoHash ||
+      owner.infoHash?.toLowerCase() !== task.infoHash.toLowerCase())
+  )
+    throw new AppError(
+      ErrorCode.TaskNotRetryable,
+      'task.recovery.startup.dirtyMetadata'
+    )
+  if (task.engineTaskId && owner !== null)
+    await bestEffortRemove(deps.adapter, task.engineTaskId, deps.log)
   const retired = structuredClone(task)
+  if (retired.bt && torrentParams?.selectedFiles) {
+    retired.bt.selectedFiles = torrentParams.selectedFiles
+  }
   if (directParams) {
     for (const instance of retired.instances) {
       if (instance.phase === TaskInstancePhase.HttpDownload) {
@@ -688,12 +607,14 @@ async function reAddTaskUnderMutation(
       }
     }
   }
-  if (torrentLike) {
-    let upload = 0
-    try {
-      upload = await deps.adapter.getUploadLength(task.engineTaskId)
-    } catch {
-      /* Keep the last observed total. */
+  if (torrentLike && task.engineTaskId) {
+    let upload = owner?.uploadedBytes ?? 0
+    if (owner === undefined) {
+      try {
+        upload = await deps.adapter.getUploadLength(task.engineTaskId)
+      } catch {
+        /* Keep the last observed total. */
+      }
     }
     settleBtUpload(retired, upload, false)
   }
@@ -726,8 +647,8 @@ async function reAddTaskUnderMutation(
   )
 
   try {
-    if (torrentLike && torrentMetadata) {
-      await reAddBt(task, deps, reservedGid, torrentMetadata)
+    if (torrentParams) {
+      await deps.adapter.addTorrent({ ...torrentParams, gid: reservedGid })
     } else if (directParams) {
       assertProxyCurrent?.()
       await deps.adapter.createDownload({ ...directParams, gid: reservedGid })

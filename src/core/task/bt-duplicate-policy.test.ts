@@ -301,14 +301,8 @@ it('reserves all failed magnet targets even outside the original save root', () 
       { finalPath: '/new/current', infoHash: INFO_HASH, multiFile: false },
     ],
   }
-  expect(reservedBtFinalNames([task], '/new')).toEqual([
-    'current',
-    'current.aria2',
-  ])
-  expect(reservedBtFinalNames([task], '/old')).toEqual([
-    'earlier',
-    'earlier.aria2',
-  ])
+  expect(reservedBtFinalNames([task], '/new')).toEqual(['current'])
+  expect(reservedBtFinalNames([task], '/old')).toEqual(['earlier'])
   expect(reservedBtFinalNames([task], '/new', task.id)).toEqual([])
 })
 

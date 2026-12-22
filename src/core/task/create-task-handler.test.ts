@@ -3124,6 +3124,7 @@ describe('handleCreateTask reserved-GID ownership', () => {
       errorMessage: error.message,
       engineTaskId: reservedGid,
     })
+    expect(task.instances[0]?.payload.initialBtSelection).toBe('BQ==')
     expect(task.instances[0]?.payload.unconfirmedTorrentCreateGid).toBe(
       reservedGid
     )
@@ -3510,7 +3511,7 @@ describe('handleCreateTask mux pre-resolve seam', () => {
 
 it.each([
   ['foo', 'foo'],
-  ['foo', 'foo.aria2'],
+  ['foo.aria2', 'foo.aria2'],
   ['foo.motrix', 'foo'],
 ])('isolates a pending BT %s from HTTP %s', async (btName, httpName) => {
   const deps = makeDeps()
@@ -3595,65 +3596,33 @@ describe('verified existing torrent adoption', () => {
     expect(lastAddedTask(deps).finalPath).toBe('/d/public-torrent')
   })
 
-  it.each([
-    {
-      label: 'a directory containing another task output',
-      setup: (deps: ReturnType<typeof makeDeps>) => {
-        vi.mocked(deps.taskManager.getAll).mockReturnValue([
-          makeTestTask({
-            id: 'other',
-            finalPath: '/d/public-torrent/owned.bin',
-          }),
-        ])
-      },
-      reqOverrides: {},
-      checkPersist: false,
-    },
-    {
-      label: 'over another task pending control-file name',
-      setup: (deps: ReturnType<typeof makeDeps>) => {
-        vi.mocked(verifyBtFiles).mockResolvedValue(complete)
-        vi.mocked(deps.taskManager.getAll).mockReturnValue([
-          makeTestTask({
-            id: 'other',
-            finalPath: '/d/public-torrent.aria2',
-            status: TaskStatus.Queued,
-          }),
-        ])
-      },
-      reqOverrides: {},
-      checkPersist: false,
-    },
-    {
-      label: 'files beside an unowned existing control file',
-      setup: () => {
-        fsStub.lstat.mockResolvedValueOnce({})
-      },
-      reqOverrides: {},
-      checkPersist: true,
-    },
-    {
-      label: 'a payload named as another task control file',
-      setup: (deps: ReturnType<typeof makeDeps>) => {
-        vi.mocked(deps.taskManager.getAll).mockReturnValue([
-          makeTestTask({
-            id: 'other',
-            finalPath: '/d/public-torrent',
-            status: TaskStatus.Queued,
-          }),
-        ])
-      },
-      reqOverrides: { displayName: 'public-torrent.aria2' },
-      checkPersist: false,
-    },
-  ])('does not adopt $label', async ({ setup, reqOverrides, checkPersist }) => {
+  it('does not adopt a directory containing another task output', async () => {
     const deps = makeDeps()
-    setup(deps)
-    await expect(
-      handleCreateTask({ ...request(), ...reqOverrides }, deps)
-    ).rejects.toThrow('task.storage.errors.conflict')
+    vi.mocked(deps.taskManager.getAll).mockReturnValue([
+      makeTestTask({ id: 'other', finalPath: '/d/public-torrent/owned.bin' }),
+    ])
+    await expect(handleCreateTask(request(), deps)).rejects.toThrow(
+      'task.storage.errors.conflict'
+    )
     expect(deps.addTorrent).not.toHaveBeenCalled()
-    if (checkPersist) expect(deps.persist).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['public-torrent', 'public-torrent.aria2'],
+    ['public-torrent.aria2', 'public-torrent'],
+  ])('can adopt %s next to an unrelated %s', async (name, other) => {
+    const deps = makeDeps()
+    vi.mocked(verifyBtFiles).mockResolvedValue(complete)
+    vi.mocked(deps.taskManager.getAll).mockReturnValue([
+      makeTestTask({
+        id: 'other',
+        finalPath: `/d/${other}`,
+        status: TaskStatus.Queued,
+      }),
+    ])
+    await handleCreateTask({ ...request(), displayName: name }, deps)
+    expect(lastAddedTask(deps).finalPath).toBe(`/d/${name}`)
+    expect(deps.addTorrent).toHaveBeenCalledOnce()
   })
 
   it('does not create a task or start the engine for damaged existing files', async () => {

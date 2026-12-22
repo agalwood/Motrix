@@ -1140,6 +1140,10 @@
         "metadataReady": "รอเลือกไฟล์",
         "paused": "พักอยู่",
         "queued": "อยู่ในคิว",
+        "checking": "กำลังตรวจสอบ",
+        "waitingCheck": "รอตรวจสอบ",
+        "waitingSeed": "รอปล่อยไฟล์",
+        "waitingSynthesis": "รอรวมไฟล์",
         "seeding": "กำลังปล่อยไฟล์"
       },
       "tab": {
@@ -1957,6 +1961,12 @@
         "learnMore": "เรียนรู้เพิ่มเติม",
         "maxConcurrentDownloads": "ดาวน์โหลดพร้อมกัน",
         "maxConcurrentDownloadsDesc": "งานที่เกินจำนวนนี้จะรอในคิว",
+        "maxConcurrentSeeds": "จำนวนงานปล่อยไฟล์พร้อมกัน",
+        "maxConcurrentSeedsDesc": "ตั้งเป็น 0 เพื่อปล่อยไฟล์ได้ไม่จำกัด",
+        "maxConcurrentChecks": "จำนวนงานตรวจสอบไฟล์พร้อมกัน",
+        "maxConcurrentChecksDesc": "ลดค่านี้เพื่อลดภาระของดิสก์",
+        "mediaSynthesisConcurrency": "จำนวนงานรวมไฟล์สื่อพร้อมกัน",
+        "mediaSynthesisConcurrencyDesc": "จำกัดจำนวนไฟล์สื่อที่เอนจินประมวลผลพร้อมกัน",
         "maxConnectionPerServer": "ขีดจำกัดพร้อมกันต่อเซิร์ฟเวอร์",
         "maxConnectionPerServerDesc": "ขีดจำกัดคำขอพร้อมกันต่อไฟล์และเซิร์ฟเวอร์ โดย HTTP/2 ใช้สตรีมพร้อมกัน",
         "metrics": {
@@ -2787,7 +2797,19 @@
         "recoveryOutputConflict": "มีทั้งไฟล์ชั่วคราวและไฟล์สุดท้าย เก็บทั้งสองไฟล์ไว้เพื่อตรวจสอบด้วยตนเอง",
         "renameDirFailed": "เปลี่ยนชื่อโฟลเดอร์ไม่ได้: {{cause}}",
         "sourceHash": "SHA-256 จากผู้เผยแพร่",
-        "renameFileFailed": "เปลี่ยนชื่อไฟล์ไม่ได้: {{cause}}"
+        "renameFileFailed": "เปลี่ยนชื่อไฟล์ไม่ได้: {{cause}}",
+        "sourceMismatch": "ขนาดไฟล์จากมิเรอร์ไม่ตรงกัน",
+        "noSource": "ไม่มีแหล่งดาวน์โหลดที่ใช้ได้",
+        "unsafeTarget": "บล็อกปลายทางที่ไม่ปลอดภัยแล้ว",
+        "cookieFile": "อ่านไฟล์คุกกี้ไม่ได้",
+        "pathConflict": "เส้นทางเอาต์พุตถูกใช้งานอยู่",
+        "transferStopped": "กระบวนการดาวน์โหลดหยุดแล้ว",
+        "ffmpegMissing": "FFmpeg ไม่พร้อมใช้งาน",
+        "stagingQuota": "เกินขีดจำกัดพื้นที่จัดเก็บชั่วคราว",
+        "decryptFailed": "ถอดรหัสสื่อไม่สำเร็จ",
+        "mediaUnsupported": "รายการเล่นไม่ถูกต้องหรือไม่รองรับ",
+        "fileTooLarge": "ไฟล์มีขนาดเกินขีดจำกัด",
+        "resumeUnsupported": "เซิร์ฟเวอร์ไม่สามารถดาวน์โหลดต่ออย่างปลอดภัยได้"
       },
       "hint": {
         "btPortBindFailed": "เปลี่ยนพอร์ตรับการเชื่อมต่อ BT ในการตั้งค่า BitTorrent แล้วรีสตาร์ตเอนจินและลองอีกครั้ง",
@@ -2895,6 +2917,22 @@
       "failed": "ไม่สามารถโหลดหรืออัปเดตแหล่งดาวน์โหลดได้",
       "webSeeds": "Web seed",
       "edit": "แก้ไข"
+    },
+    "transferPolicy": {
+      "scheduler": "ลำดับชิ้นส่วน",
+      "rarest": "ชิ้นที่หายากก่อน",
+      "sequential": "ตามลำดับ",
+      "streaming": "สตรีมมิง",
+      "disk": "ดิสก์",
+      "auto": "อัตโนมัติ",
+      "throughput": "เน้นอัตราการรับส่งข้อมูล",
+      "ssd": "ปกป้อง SSD",
+      "hdd": "เขียน HDD ตามลำดับ",
+      "priority": "ความสำคัญ",
+      "skip": "ข้าม",
+      "normal": "ปกติ",
+      "high": "สูง +{{level}}",
+      "failed": "อัปเดตการตั้งค่าการดาวน์โหลดไม่ได้"
     },
     "fileRename": {
       "title": "เปลี่ยนชื่อไฟล์",

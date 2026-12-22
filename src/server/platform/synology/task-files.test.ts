@@ -224,7 +224,7 @@ it('keeps directory identity stable across file mutations and legacy birthtime s
   )
 })
 
-it('allows deleting active/paused HTTP .motrix partial and .aria2 sidecar even across trailing writes', async () => {
+it('allows trailing writes to an owned partial without claiming a neighboring .aria2 file', async () => {
   const finalPath = path.join(root, 'archive.zip')
   const tempPath = `${finalPath}.motrix`
   const sidecarPath = `${tempPath}.aria2`
@@ -243,19 +243,18 @@ it('allows deleting active/paused HTTP .motrix partial and .aria2 sidecar even a
   await writeFile(tempPath, 'chunk-1')
   await writeFile(sidecarPath, makeAria2ControlFile())
 
-  // 删除预检应通过并锁定 .motrix 与 .aria2 的物理 inode
+  // Pin the partial inode only.
   await expect(guard.checkRemoval(httpTask, tempPath)).resolves.toBeUndefined()
 
   // 模拟 forceRemoveTask 停止前 aria2 追加写入（size/mtime 改变但 dev:ino 不变）
   await appendFile(tempPath, '-chunk-2')
   const tempInfo = await lstat(tempPath, { bigint: true })
-  const sidecarInfo = await lstat(sidecarPath, { bigint: true })
   await expect(
     guard.removalIdentity(httpTask, tempPath, tempPath)
   ).resolves.toBe(`${tempInfo.dev}:${tempInfo.ino}`)
   await expect(
     guard.removalIdentity(httpTask, sidecarPath, sidecarPath)
-  ).resolves.toBe(`${sidecarInfo.dev}:${sidecarInfo.ino}`)
+  ).rejects.toThrow('Task output changed')
 
   // 若文件被替换成不同 inode，仍必须严格拒绝
   await rename(tempPath, `${tempPath}.old`)
@@ -265,7 +264,7 @@ it('allows deleting active/paused HTTP .motrix partial and .aria2 sidecar even a
   ).rejects.toThrow('Task output changed')
 })
 
-it('allows deleting legacy HTTP partial tasks via live engine or valid aria2 sidecar, while rejecting forged sidecars', async () => {
+it('requires live ownership for an unreserved partial even beside a valid aria2 file', async () => {
   const finalPath = path.join(root, 'legacy.bin')
   const tempPath = `${finalPath}.motrix`
   const sidecarPath = `${tempPath}.aria2`
@@ -294,11 +293,10 @@ it('allows deleting legacy HTTP partial tasks via live engine or valid aria2 sid
     'Task output changed'
   )
 
-  // 写入合法 aria2 v1 控制文件后允许删除
   await writeFile(sidecarPath, makeAria2ControlFile())
-  await expect(
-    guard.checkRemoval(legacyTask, tempPath)
-  ).resolves.toBeUndefined()
+  await expect(guard.checkRemoval(legacyTask, tempPath)).rejects.toThrow(
+    'Task output changed'
+  )
 
   // 验证通过实时引擎归属（无 .aria2 文件也可通过）
   const liveFinal = path.join(root, 'live.bin')
@@ -326,7 +324,7 @@ it('allows deleting legacy HTTP partial tasks via live engine or valid aria2 sid
   await expect(guard.checkRemoval(liveTask, liveTemp)).resolves.toBeUndefined()
 })
 
-it('rejects pre-existing files at create time and validates BT sidecar infoHash strictly', async () => {
+it('rejects unclaimed BT data even with a matching sidecar hash', async () => {
   const preExisting = path.join(root, 'existing.bin.motrix')
   await writeFile(preExisting, 'someone-else-file')
   const hijackedTask = makeDownloadTask({
@@ -345,7 +343,7 @@ it('rejects pre-existing files at create time and validates BT sidecar infoHash 
     'Task output changed'
   )
 
-  // 单文件 BT：仅当 .aria2 中的 20 字节 infoHash 精确匹配时才允许删除
+  // Matching metadata does not certify ownership of a pre-existing file.
   const btPath = path.join(root, 'distro.iso')
   const btSidecar = `${btPath}.aria2`
   const infoHash = '0123456789abcdef0123456789abcdef01234567'
@@ -373,7 +371,9 @@ it('rejects pre-existing files at create time and validates BT sidecar infoHash 
   )
 
   await writeFile(btSidecar, makeAria2ControlFile({ infoHashHex: infoHash }))
-  await expect(guard.checkRemoval(btTask, btPath)).resolves.toBeUndefined()
+  await expect(guard.checkRemoval(btTask, btPath)).rejects.toThrow(
+    'Task output changed'
+  )
 })
 
 it('validates unfinished multi-file BT directories against torrent member whitelist and rejects unrelated files', async () => {
@@ -414,6 +414,8 @@ it('validates unfinished multi-file BT directories against torrent member whitel
     path.join(btDir, 'sub', 'part1.bin.aria2'),
     makeAria2ControlFile({ infoHashHex: infoHash })
   )
+  await expect(guard.checkRemoval(multiBt, btDir)).rejects.toThrow(/Untracked/)
+  await rm(path.join(btDir, 'sub', 'part1.bin.aria2'))
   await expect(guard.checkRemoval(multiBt, btDir)).resolves.toBeUndefined()
 
   // 一旦目录中混入不属于种子的第三方文件，必须拒绝删除

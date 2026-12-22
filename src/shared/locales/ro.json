@@ -1160,6 +1160,10 @@
         "metadataReady": "Se așteaptă selectarea fișierelor",
         "paused": "Pe pauză",
         "queued": "În coadă",
+        "checking": "Se verifică",
+        "waitingCheck": "Așteaptă verificarea",
+        "waitingSeed": "Așteaptă distribuirea",
+        "waitingSynthesis": "Așteaptă îmbinarea",
         "seeding": "Se distribuie"
       },
       "tab": {
@@ -1991,6 +1995,12 @@
         "learnMore": "Află mai multe",
         "maxConcurrentDownloads": "Descărcări simultane",
         "maxConcurrentDownloadsDesc": "Sarcinile suplimentare așteaptă în coadă.",
+        "maxConcurrentSeeds": "Distribuiri simultane",
+        "maxConcurrentSeedsDesc": "Setați 0 pentru distribuire nelimitată.",
+        "maxConcurrentChecks": "Verificări simultane de fișiere",
+        "maxConcurrentChecksDesc": "Reduceți valoarea pentru a diminua activitatea discului.",
+        "mediaSynthesisConcurrency": "Îmbinări simultane de fișiere media",
+        "mediaSynthesisConcurrencyDesc": "Limitează numărul fișierelor media procesate simultan de motor.",
         "maxConnectionPerServer": "Limită simultană per server",
         "maxConnectionPerServerDesc": "Limită de cereri simultane per fișier și server; HTTP/2 utilizează fluxuri simultane.",
         "metrics": {
@@ -2825,7 +2835,19 @@
         "recoveryOutputConflict": "Există atât fișierul temporar, cât și cel final; ambele au fost păstrate pentru verificare manuală",
         "renameDirFailed": "Dosarul nu a putut fi redenumit: {{cause}}",
         "sourceHash": "SHA-256 de la editor",
-        "renameFileFailed": "Fișierul nu a putut fi redenumit: {{cause}}"
+        "renameFileFailed": "Fișierul nu a putut fi redenumit: {{cause}}",
+        "sourceMismatch": "Oglinzile raportează dimensiuni diferite",
+        "noSource": "Nu mai sunt surse disponibile",
+        "unsafeTarget": "Destinație nesigură blocată",
+        "cookieFile": "Fișierul cookie nu poate fi citit",
+        "pathConflict": "Calea de ieșire este deja folosită",
+        "transferStopped": "Procesul de descărcare s-a oprit",
+        "ffmpegMissing": "FFmpeg nu este disponibil",
+        "stagingQuota": "Limita de stocare temporară a fost depășită",
+        "decryptFailed": "Decriptarea a eșuat",
+        "mediaUnsupported": "Listă de redare nevalidă sau neacceptată",
+        "fileTooLarge": "Fișierul depășește dimensiunea maximă",
+        "resumeUnsupported": "Serverul nu poate relua descărcarea în siguranță"
       },
       "hint": {
         "btPortBindFailed": "Schimbați portul de ascultare BT în setările BitTorrent, reporniți motorul și încercați din nou",
@@ -2935,6 +2957,22 @@
       "failed": "Sursele nu au putut fi încărcate sau actualizate.",
       "webSeeds": "Web seed-uri",
       "edit": "Editează"
+    },
+    "transferPolicy": {
+      "scheduler": "Ordinea părților",
+      "rarest": "Cele mai rare întâi",
+      "sequential": "Secvențial",
+      "streaming": "Streaming",
+      "disk": "Disc",
+      "auto": "Automat",
+      "throughput": "Debit",
+      "ssd": "Protejare SSD",
+      "hdd": "HDD secvențial",
+      "priority": "Prioritate",
+      "skip": "Omite",
+      "normal": "Normală",
+      "high": "Ridicată +{{level}}",
+      "failed": "Nu s-au putut actualiza setările de descărcare."
     },
     "fileRename": {
       "title": "Redenumește fișierul",

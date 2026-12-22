@@ -46,6 +46,7 @@ export type BtStorageCommandResult =
   BtStorageResult | { error: BtStorageFailureReason }
 
 export interface BtStorageProgress {
+  cancellable?: boolean
   taskId: string
   phase: 'checking' | 'moving' | 'resuming'
   checkedPieces: number

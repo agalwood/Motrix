@@ -1154,6 +1154,10 @@
         "metadataReady": "Sélection des fichiers en attente",
         "paused": "En pause",
         "queued": "En file d’attente",
+        "checking": "Vérification",
+        "waitingCheck": "En attente de vérification",
+        "waitingSeed": "En attente de partage",
+        "waitingSynthesis": "En attente de fusion",
         "seeding": "Partage"
       },
       "tab": {
@@ -1991,6 +1995,12 @@
         "learnMore": "En savoir plus",
         "maxConcurrentDownloads": "Téléchargements simultanés",
         "maxConcurrentDownloadsDesc": "Les tâches supplémentaires restent dans la file d’attente.",
+        "maxConcurrentSeeds": "Partages simultanés",
+        "maxConcurrentSeedsDesc": "Indiquez 0 pour partager sans limite.",
+        "maxConcurrentChecks": "Vérifications simultanées de fichiers",
+        "maxConcurrentChecksDesc": "Diminuez cette valeur pour réduire les accès au disque.",
+        "mediaSynthesisConcurrency": "Fusions simultanées de médias",
+        "mediaSynthesisConcurrencyDesc": "Limite le nombre de fichiers multimédias traités simultanément par le moteur.",
         "maxConnectionPerServer": "Limite simultanée par serveur",
         "maxConnectionPerServerDesc": "Limite de requêtes simultanées par fichier et serveur ; HTTP/2 utilise des flux simultanés.",
         "metrics": {
@@ -2825,7 +2835,19 @@
         "recoveryOutputConflict": "Le fichier temporaire et le fichier final existent tous deux ; ils ont été conservés pour vérification manuelle",
         "renameDirFailed": "Impossible de renommer le dossier : {{cause}}",
         "sourceHash": "SHA-256 de l’éditeur",
-        "renameFileFailed": "Impossible de renommer le fichier : {{cause}}"
+        "renameFileFailed": "Impossible de renommer le fichier : {{cause}}",
+        "sourceMismatch": "Les miroirs indiquent des tailles différentes",
+        "noSource": "Aucune source de téléchargement disponible",
+        "unsafeTarget": "Destination non sécurisée bloquée",
+        "cookieFile": "Lecture du fichier de cookies impossible",
+        "pathConflict": "Le chemin de sortie est déjà utilisé",
+        "transferStopped": "Le processus de téléchargement s’est arrêté",
+        "ffmpegMissing": "FFmpeg est indisponible",
+        "stagingQuota": "Quota de stockage temporaire dépassé",
+        "decryptFailed": "Échec du déchiffrement du média",
+        "mediaUnsupported": "Liste de lecture invalide ou non prise en charge",
+        "fileTooLarge": "Le fichier dépasse la taille limite",
+        "resumeUnsupported": "Le serveur ne peut pas reprendre ce téléchargement en toute sécurité"
       },
       "hint": {
         "btPortBindFailed": "Modifiez le port d’écoute BT dans les paramètres BitTorrent, redémarrez le moteur, puis réessayez",
@@ -2935,6 +2957,22 @@
       "failed": "Impossible de charger ou de mettre à jour les sources.",
       "webSeeds": "Web seeds",
       "edit": "Modifier"
+    },
+    "transferPolicy": {
+      "scheduler": "Ordre des blocs",
+      "rarest": "Les plus rares d’abord",
+      "sequential": "Séquentiel",
+      "streaming": "En continu",
+      "disk": "Disque",
+      "auto": "Automatique",
+      "throughput": "Débit",
+      "ssd": "Préserver le SSD",
+      "hdd": "HDD séquentiel",
+      "priority": "Priorité",
+      "skip": "Ignorer",
+      "normal": "Normale",
+      "high": "Haute +{{level}}",
+      "failed": "Impossible de mettre à jour les paramètres de téléchargement."
     },
     "fileRename": {
       "title": "Renommer le fichier",

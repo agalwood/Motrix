@@ -232,32 +232,20 @@ async function confirmMagnetSelectionUnderMutation(
     reservation !== undefined &&
     !reservedNames.some(
       (reserved) =>
-        outputNameIdentity(reserved) === outputNameIdentity(desiredName) ||
-        (parsedBtLayout.multiFile === false &&
-          outputNameIdentity(reserved) ===
-            outputNameIdentity(`${desiredName}.aria2`))
+        outputNameIdentity(reserved) === outputNameIdentity(desiredName)
     )
   if (
     parsedBtLayout &&
     duplicatePolicy === 'reuse' &&
     !reuseOutput &&
     finalNamePicker.isTaken &&
-    (await finalNamePicker.isTaken(
-      saveDir,
-      desiredName,
-      parsedBtLayout.multiFile === false
-    ))
+    (await finalNamePicker.isTaken(saveDir, desiredName))
   ) {
     throw existingFilesConflict(parsedBtLayout.infoHash, saveDir)
   }
   const finalName = reuseOutput
     ? desiredName
-    : await finalNamePicker.pick(
-        saveDir,
-        desiredName,
-        reservedNames,
-        parsedBtLayout?.multiFile === false
-      )
+    : await finalNamePicker.pick(saveDir, desiredName, reservedNames)
   const finalPath = path.join(saveDir, finalName)
   // Persist metadata before creating any output or stopping metadata resolution.
   const torrentMetaPath = await torrentMetaStore.persist(taskId, torrentBytes)

@@ -126,3 +126,13 @@ it('holds ephemeral HLS children without making them independent tasks', () => {
   expect(index.held.has(gid)).toBe(true)
   expect(index.owners.has(gid)).toBe(false)
 })
+
+it('holds a paused BT owner while its committed storage binding is pending', () => {
+  const pair = owner(12, TaskStatus.Paused)
+  pair.task.kind = TaskKind.Bt
+  pair.instances[0].phase = TaskInstancePhase.BtDownload
+  pair.instances[0].payload.pendingStorageBinding = {
+    target: pair.task.finalPath,
+  }
+  expect(indexStartupTasks([pair]).held.has(pair.instances[0].gid!)).toBe(true)
+})

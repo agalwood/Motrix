@@ -85,7 +85,7 @@ describe.runIf(process.platform === 'linux' && existsSync(binary))(
       expect(await readdir(f.intents)).toEqual([])
     })
 
-    it('removes a failed download and its control file while preserving an unrelated final file', async () => {
+    it('removes a failed download without touching neighbors or another final file', async () => {
       const f = await fixture()
       const diskPath = `${f.file}.motrix`
       const control = `${diskPath}.aria2`
@@ -106,9 +106,12 @@ describe.runIf(process.platform === 'linux' && existsSync(binary))(
       })
       await f.run(async () => {
         await access.authorizeRemoval(task)
-        await service.cleanup(diskPath, task.type)
+        await service.cleanup(diskPath)
       })
-      expect(await readdir(f.downloads)).toEqual([path.basename(f.file)])
+      expect((await readdir(f.downloads)).sort()).toEqual(
+        [path.basename(f.file), path.basename(control)].sort()
+      )
+      expect(await readFile(control, 'utf8')).toBe('control')
       expect(await readFile(f.file, 'utf8')).toBe('download')
       expect(await readdir(f.intents)).toEqual([])
     })

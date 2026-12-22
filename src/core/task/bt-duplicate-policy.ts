@@ -9,7 +9,6 @@ import { legacyTaskMetadataSchema } from '@shared/schemas/legacy-import'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskInstancePhase, TaskStatus, TaskType } from '@shared/types/task'
 import { getBtOutputReservations } from './bt-output-reservation'
-import { getBtDirectStorageLayout } from './bt-storage-layout'
 import { outputPathIdentity } from './output-path-identity'
 
 const admissionTails = new Map<string, Promise<void>>()
@@ -233,14 +232,12 @@ export function reservedBtFinalNames(
       const names: string[] = []
       if (task.finalName && btTaskTargetDir(task) === targetDir) {
         names.push(task.finalName)
-        if (getBtDirectStorageLayout(task)?.multiFile === false)
-          names.push(`${task.finalName}.aria2`)
       }
       for (const reservation of getBtOutputReservations(task)) {
         if (canonicalBtPath(path.dirname(reservation.finalPath)) !== targetDir)
           continue
         const name = path.basename(reservation.finalPath)
-        names.push(name, `${name}.aria2`)
+        names.push(name)
       }
       return names
     })

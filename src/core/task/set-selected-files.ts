@@ -7,11 +7,18 @@ import type { TaskManager } from '@core/task/task-manager'
 import { AppError, ErrorCode } from '@shared/errors'
 import { Events } from '@shared/protocol/events'
 import { setSelectedFilesPayloadSchema } from '@shared/schemas/task-file-selection'
-import type { DownloadTask } from '@shared/types/task'
+import type { DownloadTask, TaskFile } from '@shared/types/task'
+import { canEditBtTransferPolicy } from '@shared/types/task-actions'
+import { withBtTransferPolicy } from './bt-transfer-policy'
 
 const log = getLogger('SetSelectedFilesHandler')
 
 interface Deps {
+  persistTaskFiles?: (
+    task: DownloadTask,
+    files: readonly TaskFile[]
+  ) => Promise<void>
+  publishTaskUpdate?: () => void
   authorizeTaskWrite?: (task: DownloadTask) => Promise<void>
   taskManager: Pick<TaskManager, 'getById' | 'set'>
   engine: Pick<EngineAdapter, 'setSelectedFiles' | 'getTaskFiles'>
@@ -32,7 +39,7 @@ export function createSetSelectedFilesHandler(deps: Deps) {
         parsed.error.issues[0]?.message ?? 'Invalid file selection'
       )
     }
-    const { taskId, indices } = parsed.data
+    const { taskId, indices, engineTaskId } = parsed.data
 
     await deps.runTaskMutation([taskId], async () => {
       const task = deps.taskManager.getById(taskId)
@@ -45,25 +52,53 @@ export function createSetSelectedFilesHandler(deps: Deps) {
           ErrorCode.InvalidSelection,
           'legacyImport.activationRequired'
         )
+      const gid = task.engineTaskId
+      const current = () => {
+        const latest = deps.taskManager.getById(taskId)
+        if (
+          !latest ||
+          latest.engineTaskId !== gid ||
+          (engineTaskId !== undefined && engineTaskId !== gid)
+        )
+          throw new AppError(
+            ErrorCode.InvalidSelection,
+            'task.transferPolicy.failed'
+          )
+        return latest
+      }
+      current()
       await deps.authorizeTaskWrite?.(task)
-      await deps.engine.setSelectedFiles(task.engineTaskId, indices)
+      current()
+      await deps.engine.setSelectedFiles(gid, indices)
 
-      const live = await deps.engine.getTaskFiles(task.engineTaskId)
-      deps.db.replaceTaskFiles(
-        taskId,
-        live.map((file) => ({
-          fileIndex: file.index,
-          path: file.path,
-          size: file.size,
-          selected: file.selected,
-        }))
-      )
+      const live = await deps.engine.getTaskFiles(gid)
+      const latest = current()
+      if (deps.persistTaskFiles && canEditBtTransferPolicy(latest)) {
+        const updated = withBtTransferPolicy(latest, live)
+        await deps.persistTaskFiles(updated, live)
+        const after = current()
+        deps.taskManager.set(
+          taskId,
+          after === latest ? updated : withBtTransferPolicy(after, live)
+        )
+        deps.publishTaskUpdate?.()
+      } else {
+        deps.db.replaceTaskFiles(
+          taskId,
+          live.map((file) => ({
+            fileIndex: file.index,
+            path: file.path,
+            size: file.size,
+            selected: file.selected,
+          }))
+        )
 
-      if (task.bt) {
-        deps.taskManager.set(taskId, {
-          ...task,
-          bt: { ...task.bt, selectedFiles: indices },
-        })
+        if (latest.bt) {
+          deps.taskManager.set(taskId, {
+            ...latest,
+            bt: { ...latest.bt, selectedFiles: indices },
+          })
+        }
       }
       deps.eventBus.emit(Events.TaskFilesUpdated, { taskId })
       log.info({ taskId, count: indices.length }, 'selected files updated')

@@ -9,6 +9,7 @@ import {
   SegmentDownloader,
 } from '@core/download/segment-downloader'
 import type { SegmentPlan } from '@core/media/segment-plan'
+import { DownloadErrorCode } from '@shared/errors'
 import { Events } from '@shared/protocol/events'
 import { MediaProgressSchema } from '@shared/schemas/media-progress'
 import type { DownloadTask } from '@shared/types/task'
@@ -26,6 +27,7 @@ import type { MediaCoordinatorDeps, MediaJob } from './media-task-coordinator'
 import { MediaTaskCoordinator } from './media-task-coordinator'
 import { getMediaMetaPath } from './media-task-files'
 import { MediaDownloadSpeed } from './media-task-progress'
+import { MediaTransferError } from './media-transfer-error'
 import { TaskManager } from './task-manager'
 
 // The shared directory helper uses fs/promises named imports. Forward these
@@ -1128,6 +1130,34 @@ describe('MediaTaskCoordinator.start', () => {
     const task = taskManager.getById('cancel-dl-test')
     expect(task?.status).toBe(TaskStatus.Error)
     expect(task?.errorMessage).toBe('mux-aborted')
+  })
+
+  it('preserves the sanitized native media failure through the terminal transition', async () => {
+    const { deps, taskManager } = makeDeps({
+      mintTaskId: () => 'hls-failure',
+      makeHlsTransfer: () => ({
+        gid: '1111222233334444',
+        activeGids: () => [],
+        cancel: async () => {},
+        preview: async () => null,
+        async run() {
+          throw new MediaTransferError({
+            errorCode: DownloadErrorCode.Unknown,
+            errorDetailKey: 'task.error.detail.stagingQuota',
+            errorDetailParams: null,
+          })
+        },
+      }),
+    })
+    await expect(
+      new MediaTaskCoordinator(deps).start({ ...baseJob(), kind: 'hls' })
+    ).rejects.toThrow('media-transfer-failed')
+    expect(taskManager.getById('hls-failure')).toMatchObject({
+      status: TaskStatus.Error,
+      errorMessage: null,
+      errorDetailKey: 'task.error.detail.stagingQuota',
+      errorDetailParams: null,
+    })
   })
 
   it('ffmpeg non-cancel failure normalizes errorMessage to mux-failed', async () => {

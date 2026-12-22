@@ -25,6 +25,21 @@ const summaryViewport = dashboardTileViewport('active', { w: 2, h: 1 })
 const detailedViewport = dashboardTileViewport('active', { w: 2, h: 2 })
 
 describe('ActiveTile', () => {
+  it('shows separate native check and synthesis slots in the active total', () => {
+    render(
+      <ActiveTile
+        activeCount={19}
+        viewport={detailedViewport}
+        pools={{ download: 2, check: 5, seed: 9, synthesis: 3 }}
+        waitingCount={7}
+      />
+    )
+    const breakdown = within(screen.getByTestId('active-breakdown'))
+    for (const value of [2, 5, 9, 3, 7])
+      expect(breakdown.getByText(String(value))).toBeInTheDocument()
+    expect(screen.getByText('19')).toBeInTheDocument()
+  })
+
   it('keeps the primary count above the breakdown in summary', () => {
     render(<ActiveTile activeCount={4} viewport={summaryViewport} />)
     // Aggregates surfaced in the tile: Downloading=2, Waiting=2, Seeding=1

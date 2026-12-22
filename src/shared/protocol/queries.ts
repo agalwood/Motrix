@@ -59,6 +59,7 @@ export const Queries = {
   // Spec §10 L2880 — `{rank, total, role}` of a plugin within the sorted
   // hook chain for "rank #2 of 4" UI display.
   GetPluginHookRank: 'query:getPluginHookRank',
+  GetBtTransferPolicy: 'query:getBtTransferPolicy',
   GetTaskFiles: 'query:getTaskFiles',
   GetTaskSources: 'query:getTaskSources',
   GetTaskPieces: 'query:getTaskPieces',

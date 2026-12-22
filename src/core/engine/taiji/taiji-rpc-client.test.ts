@@ -1,3 +1,5 @@
+import { StatsAggregator } from '@core/stats/stats-aggregator'
+import { DEFAULT_ENGINE_SETTINGS } from '@shared/schemas/engine-settings'
 import { describe, expect, it, vi } from 'vitest'
 import type { JsonRpcProtocol } from '../aria2/json-rpc-protocol'
 import { TaskFileMetadata } from '../aria2/task-file-metadata'
@@ -50,6 +52,72 @@ describe('native taiji RPC boundary', () => {
         ).rejects.toThrow(TypeError)
       }
       expect(protocol.call).not.toHaveBeenCalled()
+    } finally {
+      adapter.dispose()
+    }
+  })
+
+  it('bypasses optimistic pauses and waits for a committed recheck receipt', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    try {
+      const paused = { gid: 'gid', infoHash: 'hash', status: 'paused' }
+      await rpc.pause('gid')
+      protocol.call.mockResolvedValueOnce({ ...paused, status: 'active' })
+      await expect(
+        adapter.btStorage.assertPaused('gid', 'hash')
+      ).rejects.toThrow()
+      protocol.call
+        .mockResolvedValueOnce(paused)
+        .mockResolvedValueOnce('gid')
+        .mockResolvedValueOnce({
+          'recheck-status': 'incomplete',
+          'recheck-total': '7',
+          'recheck-verified': '5',
+        })
+        .mockResolvedValueOnce(paused)
+      await expect(
+        adapter.btStorage.recheck('gid', 'hash', vi.fn())
+      ).resolves.toMatchObject({
+        complete: false,
+        totalPieces: 7,
+        validPieces: 5,
+      })
+      protocol.call
+        .mockResolvedValueOnce(paused)
+        .mockResolvedValueOnce('gid')
+        .mockResolvedValueOnce({ 'recheck-status': 'unverified' })
+      await expect(
+        adapter.btStorage.recheck('gid', 'hash', vi.fn())
+      ).rejects.toThrow()
+    } finally {
+      adapter.dispose()
+    }
+  })
+
+  it('does not accept storage acknowledgement with a stale output directory', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    const before = {
+      gid: 'gid',
+      infoHash: 'hash',
+      status: 'paused',
+      dir: '/old',
+    }
+    protocol.call
+      .mockResolvedValueOnce(before)
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(before)
+    const binding = { source: '/old', target: '/new', multiFile: true }
+    try {
+      await expect(
+        adapter.btStorage.bind('gid', 'hash', binding, false)
+      ).rejects.toThrow()
+      expect(protocol.call.mock.calls[1]).toMatchObject([
+        'taiji.moveStorage',
+        ['token:secret', 'gid', { ...binding, preflight: false }],
+        undefined,
+      ])
     } finally {
       adapter.dispose()
     }
@@ -266,6 +334,40 @@ describe('native taiji RPC boundary', () => {
     adapter.dispose()
   })
 
+  it('accepts only an explicit absence or a terminal receipt for the requested GID', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    const gid = 'ab12ab12ab12ab12'
+    try {
+      const complete = {
+        gid,
+        infoHash: 'a'.repeat(64),
+        status: 'complete',
+        errorMessage: null,
+      }
+      protocol.call.mockResolvedValueOnce(complete)
+      expect(await adapter.getTorrentResult(gid)).toMatchObject(complete)
+      expect(protocol.call).toHaveBeenCalledExactlyOnceWith(
+        'taiji.getTorrentResult',
+        ['token:secret', gid],
+        undefined
+      )
+      protocol.call.mockResolvedValueOnce(null)
+      expect(await adapter.getTorrentResult(gid)).toBeNull()
+      for (const invalid of [
+        undefined,
+        { ...complete, gid: '1'.repeat(16) },
+        { ...complete, infoHash: 'a'.repeat(32) },
+        { ...complete, status: 'active' },
+      ]) {
+        protocol.call.mockResolvedValueOnce(invalid)
+        await expect(adapter.getTorrentResult(gid)).rejects.toThrow()
+      }
+    } finally {
+      adapter.dispose()
+    }
+  })
+
   it('reads the synchronized manifest contract directly, including v2 proof readiness', async () => {
     const { rpc, protocol } = fixture()
     const manifest = {
@@ -407,6 +509,165 @@ describe('native taiji RPC boundary', () => {
     )
   })
 
+  it('keeps the parked seed lifecycle and localizes changePosition to its own pool', async () => {
+    const { rpc, protocol } = fixture()
+    const seed = {
+      gid: 'seed',
+      status: 'seeding',
+      bittorrent: {},
+      totalLength: '10',
+      completedLength: '0',
+      scheduling: { pool: 'seed', waiting: true, paused: false },
+    }
+    protocol.call.mockResolvedValueOnce(seed)
+    expect(await rpc.tellStatus('seed')).toMatchObject({
+      status: 'active',
+      seeder: 'true',
+      completedLength: '10',
+      scheduling: seed.scheduling,
+    })
+    protocol.call.mockResolvedValueOnce([
+      {
+        gid: 'download',
+        scheduling: { pool: 'download', waiting: true, paused: false },
+      },
+      {
+        gid: 'check',
+        scheduling: { pool: 'check', waiting: true, paused: false },
+      },
+      seed,
+      { ...seed, gid: 'second' },
+      {
+        gid: 'merge',
+        scheduling: { pool: 'synthesis', waiting: true, paused: false },
+      },
+    ])
+    const adapter = new TaijiAdapter(rpc)
+    expect(await adapter.listWaitingTaskIds('second')).toEqual([
+      'seed',
+      'second',
+    ])
+  })
+
+  it('keeps the completed payload through pause and resume back to the seed queue', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    const seed = {
+      gid: 'seed',
+      status: 'seeding',
+      bittorrent: {},
+      files: [],
+      dir: '/tmp',
+      totalLength: '10',
+      completedLength: '0',
+      uploadLength: '0',
+      scheduling: { pool: 'seed', waiting: true, paused: false },
+    }
+    protocol.call.mockResolvedValueOnce(seed)
+    const task = await adapter.getTaskStatus('seed')
+    expect(task).toMatchObject({
+      status: 'seeding',
+      downloadedBytes: 10,
+      progress: 1,
+    })
+    protocol.call.mockResolvedValueOnce('seed')
+    await rpc.pause('seed')
+    protocol.call.mockResolvedValueOnce({
+      ...seed,
+      status: 'paused',
+      scheduling: { pool: 'download', waiting: true, paused: true },
+    })
+    expect(await adapter.getTaskStatus('seed')).toMatchObject({
+      status: 'paused',
+      scheduling: { paused: true },
+    })
+    protocol.call.mockResolvedValueOnce('seed')
+    await rpc.unpause('seed')
+    protocol.call.mockResolvedValueOnce(seed)
+    expect(await adapter.getTaskStatus('seed')).toMatchObject({
+      status: 'seeding',
+      downloadedBytes: 10,
+      progress: 1,
+      scheduling: seed.scheduling,
+    })
+  })
+
+  it('preserves the paused intent of a running check without publishing scanned bytes as downloaded', async () => {
+    const { rpc, protocol } = fixture()
+    const scheduling = {
+      pool: 'check',
+      waiting: false,
+      paused: true,
+      checkedPieces: 3,
+      totalPieces: 5,
+    }
+    protocol.call.mockResolvedValueOnce({
+      gid: 'check',
+      status: 'active',
+      completedLength: '30',
+      scheduling,
+    })
+    expect(await rpc.tellStatus('check')).toEqual({
+      gid: 'check',
+      status: 'paused',
+      completedLength: '0',
+      scheduling,
+    })
+    protocol.call.mockResolvedValueOnce({
+      gid: 'check',
+      status: 'complete',
+      scheduling,
+    })
+    expect((await rpc.tellStatus('check')).scheduling).toBeUndefined()
+  })
+
+  it('applies hot pool budgets and returns the same complete snapshot on restart', async () => {
+    const { rpc, protocol } = fixture()
+    const adapter = new TaijiAdapter(rpc)
+    const previous = DEFAULT_ENGINE_SETTINGS
+    const current = {
+      ...previous,
+      maxConcurrentChecks: 8,
+      maxConcurrentSeeds: 0,
+      mediaSynthesisConcurrency: 1,
+    }
+    protocol.call.mockResolvedValue('OK')
+    await adapter.applySettings(current, previous)
+    expect(protocol.call.mock.calls.at(-1)?.[0]).toBe(
+      'taiji.changeGlobalOption'
+    )
+    expect(protocol.call.mock.calls.at(-1)?.[1]).toContainEqual({
+      'max-concurrent-checks': '8',
+      'max-concurrent-seeds': '0',
+      'media-synthesis-concurrency': '1',
+    })
+    protocol.call.mockResolvedValue({
+      downloadSpeed: '0',
+      uploadSpeed: '20',
+      numWaiting: '1',
+      numStopped: '0',
+      numActive: '1',
+      numChecking: '2',
+      numSeeding: '3',
+      numSynthesizing: '4',
+    })
+    const stats = await adapter.getGlobalStats()
+    expect(stats).toEqual({
+      totalDownloadSpeed: 0,
+      totalUploadSpeed: 20,
+      activeTasks: 10,
+      waitingTasks: 1,
+      stoppedTasks: 0,
+      pools: { download: 1, check: 2, seed: 3, synthesis: 4 },
+    })
+    const snapshots = new StatsAggregator()
+    snapshots.update(stats)
+    const first = snapshots.getStats()
+    if (first.pools) first.pools.seed = 0
+    expect(snapshots.getStats()).toEqual(stats)
+    expect(snapshots.getStats().pools?.seed).toBe(3)
+  })
+
   it('projects native seed/check status consistently in single and batched replies', async () => {
     const { rpc, protocol } = fixture()
     const seed = { gid: 'seed', status: 'seeding', bittorrent: {} }
@@ -445,7 +706,7 @@ describe('native taiji RPC boundary', () => {
       numSeeding: '3',
       numChecking: '1',
     })
-    expect((await rpc.getGlobalStat()).numActive).toBe('6')
+    expect((await rpc.getGlobalStat()).numActive).toBe('2')
   })
 
   it('uses native methods and authenticates each batch entry', async () => {

@@ -16,11 +16,20 @@ export function getTaskSize(task: DownloadTask): number | null {
   return task.mediaProgress?.download.totalBytes ?? null
 }
 
+function awaitingTransfer(task: DownloadTask) {
+  const schedule = task.scheduling
+  return (
+    schedule?.waiting ||
+    schedule?.pool === 'check' ||
+    schedule?.pool === 'synthesis'
+  )
+}
+
 export function isTaskSpeedApplicable(
   task: DownloadTask,
   field: 'downloadSpeed' | 'uploadSpeed'
 ): boolean {
-  if (mediaSelectionPhase(task)) return false
+  if (mediaSelectionPhase(task) || awaitingTransfer(task)) return false
   if (isMediaTask(task)) {
     return (
       field === 'downloadSpeed' &&
@@ -51,7 +60,11 @@ export function getTaskSpeed(
 }
 
 export function isTaskEtaApplicable(task: DownloadTask): boolean {
-  return task.status === TaskStatus.Downloading && !isMediaProcessing(task)
+  return (
+    task.status === TaskStatus.Downloading &&
+    !awaitingTransfer(task) &&
+    !isMediaProcessing(task)
+  )
 }
 
 export function getTaskEta(task: DownloadTask): number | null {
@@ -60,6 +73,7 @@ export function getTaskEta(task: DownloadTask): number | null {
 }
 
 export function getTaskConnections(task: DownloadTask): number | null {
+  if (awaitingTransfer(task)) return null
   const isBt = task.type === TaskType.Bt || task.type === TaskType.Magnet
   const active =
     task.status === TaskStatus.Downloading ||

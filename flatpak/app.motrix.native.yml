@@ -228,7 +228,7 @@ modules:
       # Generated from the lockfiles in the exact application source commit.
       - type: git
         url: https://github.com/motrixapp/taiji.git
-        commit: ff8c3465e2cee6808ce4ef465b560dd32d7b218a
+        commit: 3039ff1875f2f6d08c3e07002946c248231d44eb
         dest: taiji-source
       - generated-sources.json
       - cargo-sources.json

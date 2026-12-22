@@ -1,4 +1,10 @@
 import type { EnginePerformanceProfile } from '@shared/constants/engine-performance-profiles'
+import type { BtVerificationResult } from '@shared/schemas/bt-storage'
+import type {
+  BtTransferChange,
+  BtTransferPolicy,
+  BtTransferSettings,
+} from '@shared/schemas/bt-transfer-policy'
 import type {
   LegacyCheckpointImport,
   LegacyCheckpointInspection,
@@ -60,6 +66,7 @@ export type DirectResourceMetadataProfile =
   typeof DIRECT_RESOURCE_METADATA_PROFILE
 
 export interface AddTorrentParams {
+  transferPolicy?: BtTransferPolicy
   /** Exact task webseed override; undefined keeps metainfo defaults, [] clears them. */
   webSeeds?: readonly string[]
   /** Bound to the exact stored bytes; used only for an engine-verified replay. */
@@ -224,7 +231,31 @@ export interface LegacyHttpBindingProof {
   >
 }
 
+export interface BtStorageBinding {
+  source: string
+  target: string
+  multiFile: boolean
+}
+
+export interface BtEngineStorage {
+  /** False only for a genuinely absent or terminal engine owner. */
+  pause(gid: string, infoHash: string): Promise<boolean>
+  assertPaused(gid: string, infoHash: string): Promise<void>
+  bind(
+    gid: string,
+    infoHash: string,
+    binding: BtStorageBinding,
+    preflight: boolean
+  ): Promise<void>
+  recheck(
+    gid: string,
+    infoHash: string,
+    onProgress: (checked: number, total: number) => void
+  ): Promise<BtVerificationResult>
+}
+
 export interface EngineAdapter {
+  readonly btStorage?: BtEngineStorage
   canEditMagnetTrackers?(): boolean
   fetchMagnetMetadata(params: {
     discoveryTrackers?: string[]
@@ -236,6 +267,13 @@ export interface EngineAdapter {
   getMagnetTrackers?(engineTaskId: string): Promise<string[]>
   setMagnetTrackers?(input: DiscoveryEdit): Promise<void>
   getMagnetResolution?(engineTaskId: string): Promise<MagnetResolution | null>
+  /** Durable result after the live/stopped task has been evicted. Only null proves absence. */
+  getTorrentResult?(engineTaskId: string): Promise<{
+    gid: string
+    infoHash: string | null
+    status: 'complete' | 'error'
+    errorMessage: string | null
+  } | null>
   getTorrentMetadata(engineTaskId: string): Promise<{
     data: string
     awaitingSelection: boolean
@@ -336,6 +374,11 @@ export interface EngineAdapter {
 
   getTaskStatus(engineTaskId: string): Promise<DownloadTask | null>
   getTaskFiles(engineTaskId: string): Promise<TaskFile[]>
+  getBtTransferSettings?(engineTaskId: string): Promise<BtTransferSettings>
+  changeBtTransferSettings?(
+    engineTaskId: string,
+    change: BtTransferChange
+  ): Promise<void>
   /** Resolve only after the engine has committed its new file view. */
   renameTaskFile?(
     engineTaskId: string,
@@ -449,8 +492,8 @@ export interface EngineAdapter {
    * Used by TaskRecoveryService to match persisted tasks to aria2 state.
    */
   listActiveAndWaiting(): Promise<Array<{ gid: string; infoHash?: string }>>
-  /** Engine task IDs in scheduling order, including paused waiting tasks. */
-  listWaitingTaskIds(): Promise<string[]>
+  /** In engine order, optionally scoped to a member's current FIFO. */
+  listWaitingTaskIds(memberGid?: string): Promise<string[]>
 
   /**
    * List all stopped (completed/errored/removed) tasks.

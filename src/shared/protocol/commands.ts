@@ -59,6 +59,7 @@ export const Commands = {
   // re-add and unresolved magnets to a fresh metadata-resolution attempt.
   RetryTasks: 'command:retryTasks',
   StopSeedingTasks: 'command:stopSeedingTasks',
+  SetBtTransferPolicy: 'command:setBtTransferPolicy',
   SetSelectedFiles: 'command:setSelectedFiles',
   RenameTaskFile: 'command:renameTaskFile',
   SetTaskSources: 'command:setTaskSources',

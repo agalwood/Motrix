@@ -2,6 +2,7 @@ import { lstat, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { sanitizeFinalizeFilename } from '@core/fs/finalize-path'
 import type { DurableFinalizeRuntime } from '@core/session/durable-finalize-runtime'
+import { refreshTorrentArtifact } from '@core/torrent/verified-torrent-artifact'
 import { DownloadErrorCode } from '@shared/errors'
 import { Events } from '@shared/protocol/events'
 import {
@@ -18,7 +19,10 @@ import {
   TaskStatus,
   TransitionPhase,
 } from '@shared/types/task'
-import { canManageBtStorage } from '@shared/types/task-actions'
+import {
+  canManageBtStorage,
+  canRecheckBtStorage,
+} from '@shared/types/task-actions'
 import type { ReAddTaskDeps } from './actions/re-add-task'
 import { reAddTask } from './actions/re-add-task'
 import {
@@ -27,17 +31,16 @@ import {
   withBtOutputAdmissions,
 } from './bt-duplicate-policy'
 import { verifyBtFiles } from './bt-file-verifier'
-import {
-  btOutputPaths,
-  hasBtControlFile,
-  hasReservedTaskOutput,
-} from './bt-output-reservation'
-import {
-  btStoragePayload,
-  getBtDirectStorageLayout,
-  parseBtFileLayout,
-} from './bt-storage-layout'
+import { hasReservedTaskOutput } from './bt-output-reservation'
+import { btStoragePayload, getBtDirectStorageLayout } from './bt-storage-layout'
 import { settleBtUpload } from './bt-upload-settlement'
+import {
+  checkStorageTree,
+  confirmStorageMapping,
+  finishStorageBinding,
+  hasPendingStorage,
+  storageLayout,
+} from './native-bt-storage'
 import { outputPathIdentity } from './output-path-identity'
 import {
   collectTaskGids,
@@ -88,12 +91,15 @@ function overlaps(a: string, b: string): boolean {
   )
 }
 
+interface StorageOperation {
+  controller: AbortController
+  cancellable: boolean
+  ownsTask: boolean
+}
+
 /** Owns one quiesced BT task from verification through durable relocation. */
 export class BtStorageService {
-  private readonly running = new Map<
-    string,
-    { controller: AbortController; cancellable: boolean }
-  >()
+  private readonly running = new Map<string, StorageOperation>()
   constructor(private readonly deps: BtStorageServiceDeps) {}
 
   cancel(taskId: string): void {
@@ -109,11 +115,21 @@ export class BtStorageService {
     if (!parsed.success) return { error: 'destination' }
     const request = parsed.data
     if (this.running.has(request.taskId)) return { error: 'busy' }
-    const running = { controller: new AbortController(), cancellable: true }
+    const running = {
+      controller: new AbortController(),
+      cancellable: true,
+      ownsTask: false,
+    }
     this.running.set(request.taskId, running)
     try {
       const task = this.deps.taskManager.getById(request.taskId)
-      if (!task || !canManageBtStorage(task) || !task.infoHash)
+      if (
+        !task ||
+        !(request.mode === 'recheck'
+          ? canRecheckBtStorage(task)
+          : canManageBtStorage(task)) ||
+        !task.infoHash
+      )
         throw new StorageFault('unavailable')
       const directory = await this.deps.authorizeDirectory(
         request.mode === 'recheck'
@@ -145,7 +161,11 @@ export class BtStorageService {
       return { error: error instanceof StorageFault ? error.reason : 'failed' }
     } finally {
       const current = this.deps.taskManager.getById(request.taskId)
-      if (current?.storageOperation) {
+      if (
+        running.ownsTask &&
+        current?.storageOperation &&
+        !hasPendingStorage(current)
+      ) {
         const settled = { ...current }
         delete settled.storageOperation
         this.deps.taskManager.set(settled.id, settled)
@@ -158,12 +178,18 @@ export class BtStorageService {
   private async execute(
     request: ReturnType<typeof btStorageRequestSchema.parse>,
     directory: string,
-    running: { controller: AbortController; cancellable: boolean },
+    running: StorageOperation,
     expectedPath: string
   ): Promise<BtStorageResult> {
     const deps = this.deps
-    const original = deps.taskManager.getById(request.taskId)
-    if (!original || !canManageBtStorage(original) || !original.torrentMetaPath)
+    const original = structuredClone(deps.taskManager.getById(request.taskId))
+    if (
+      !original ||
+      !(request.mode === 'recheck'
+        ? canRecheckBtStorage(original)
+        : canManageBtStorage(original)) ||
+      !original.torrentMetaPath
+    )
       throw new StorageFault('unavailable')
     if (await deps.runtime.hasPendingFinalization(original.id))
       throw new StorageFault('busy')
@@ -176,13 +202,15 @@ export class BtStorageService {
     if (request.mode === 'move') await deps.authorizeTaskRemoval?.(original)
     if ((await deps.authorizeDirectory(directory)) !== directory)
       throw new StorageFault('destination')
-    const metadata = await deps.torrentMetaStore.read(original.torrentMetaPath)
-    const filePaths = getBtDirectStorageLayout(original)?.filePaths
-    const layout = await parseBtFileLayout(
-      metadata,
-      undefined,
-      undefined,
-      filePaths
+    const metadata = await refreshTorrentArtifact(
+      original,
+      await deps.torrentMetaStore.read(original.torrentMetaPath),
+      deps.adapter,
+      deps.torrentMetaStore
+    )
+    const { layout, filePaths, verificationReady } = await storageLayout(
+      original,
+      metadata
     )
     if (layout.infoHash !== normalizeBtInfoHash(original.infoHash ?? ''))
       throw new StorageFault('unavailable')
@@ -226,20 +254,11 @@ export class BtStorageService {
     if (
       hasReservedTaskOutput(
         deps.taskManager.getAll(),
-        (request.mode === 'move' ? [source, target] : [target]).flatMap(
-          (output) => btOutputPaths(output, layout.multiFile)
-        ),
+        request.mode === 'move' ? [source, target] : [target],
         original.id
       )
     )
       throw new StorageFault('conflict')
-    if (
-      !layout.multiFile &&
-      outputPathIdentity(`${sourcePath}.aria2`) !==
-        outputPathIdentity(`${target}.aria2`) &&
-      (await hasBtControlFile(target))
-    )
-      throw new StorageFault('destination')
     if (request.mode === 'move') {
       const occupied = await lstat(target).catch((error) => {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
@@ -260,54 +279,66 @@ export class BtStorageService {
     if (!pickPrimaryInstance(original.instances))
       throw new StorageFault('unavailable')
     running.controller.signal.throwIfAborted()
+    running.ownsTask = true
     deps.taskManager.set(original.id, { ...original, storageOperation: true })
     deps.publishTaskUpdateNow()
-    let upload = 0
-    try {
-      upload = await deps.adapter.getUploadLength(original.engineTaskId)
-    } catch {
-      /* Retain observed total. */
-    }
-    // Completion alone is not proof that aria2 released its handles.
-    try {
-      for (const gid of gids) {
-        try {
-          await deps.adapter.forceRemoveTask(gid)
-        } catch (error) {
-          // aria2 rejects forceRemove on an already-stopped result. Result
-          // cleanup and the live-owner check below are the absence proof.
-          deps.log.debug(
-            { gid, error },
-            'BT storage stop request was not accepted'
-          )
-        }
-        await deps.adapter.removeDownloadResult(gid)
-      }
-      if (
-        (await deps.adapter.listActiveAndWaiting()).some((entry) =>
-          gids.has(entry.gid)
-        )
+    const gid = original.engineTaskId
+    const native = deps.adapter.btStorage
+    const owners = active.filter((entry) => gids.has(entry.gid))
+    if (
+      owners.some(
+        (entry) =>
+          entry.gid !== gid || entry.infoHash?.toLowerCase() !== layout.infoHash
       )
-        throw new StorageFault('engine')
+    )
+      throw new StorageFault('engine')
+    let live = false
+    try {
+      live = !!gid && !!native && (await native.pause(gid, layout.infoHash))
+      if (!live && owners.length) throw new StorageFault('engine')
     } catch {
       throw new StorageFault('engine')
     }
-
     const stopped = structuredClone(original)
     stopped.storageOperation = true
-    settleBtUpload(stopped, upload, false)
     stopped.downloadSpeed = 0
     stopped.uploadSpeed = 0
-    if (
-      stopped.status === TaskStatus.Seeding ||
-      stopped.status === TaskStatus.Paused
-    ) {
-      stopped.status = TaskStatus.Completed
-      syncTerminalInstanceStatus(stopped, TaskStatus.Completed)
+    const direct = getBtDirectStorageLayout(original)
+    const mapping = { source: sourcePath, target, multiFile: layout.multiFile }
+    if (live && native) {
+      stopped.status = TaskStatus.Paused
+      for (const instance of stopped.instances)
+        if (instance.gid === gid) instance.status = TaskStatus.Paused
+      delete stopped.scheduling
+      await deps.persistStorage(stopped, sourcePath, sourcePath)
+      deps.publishTaskUpdateNow()
+      if (!direct || direct.multiFile !== layout.multiFile)
+        throw new StorageFault('unavailable')
+      try {
+        await native.bind(gid, layout.infoHash, mapping, true)
+        await confirmStorageMapping(deps.adapter, gid, sourcePath, layout)
+      } catch {
+        throw new StorageFault('engine')
+      }
+    } else {
+      // A historical result owns no writer. Leave the row and its proofs
+      // intact until the user explicitly requests a new transfer.
+      const upload = await deps.adapter.getUploadLength(gid).catch(() => 0)
+      settleBtUpload(stopped, upload, false)
     }
-    // Do not emit another download completion or trigger completion plugins.
-    await deps.persistStorage(stopped, sourcePath, sourcePath)
-    deps.publishTaskUpdateNow()
+    const selected = new Set(stopped.bt?.selectedFiles)
+    const subset =
+      selected.size > 0 &&
+      layout.files.some(
+        (file) => !file.padding && !selected.has(file.fileIndex)
+      )
+    const selectedCheck = subset && request.mode === 'recheck'
+    const useEngineCheck = live && request.mode === 'recheck' && !subset
+    // A live binding changes every output path. A selection-only proof can
+    // authorize offline publication, but never a whole-torrent engine rebind.
+    const requireFullProof = live && subset && request.mode !== 'recheck'
+    if (!verificationReady && !useEngineCheck)
+      throw new StorageFault('unavailable')
 
     const progress = (
       phase: BtStorageProgress['phase'],
@@ -317,6 +348,7 @@ export class BtStorageService {
       deps.eventBus.emit(Events.BtStorageProgress, {
         taskId: stopped.id,
         phase,
+        cancellable: running.cancellable,
         checkedPieces,
         totalPieces,
       } satisfies BtStorageProgress)
@@ -327,19 +359,42 @@ export class BtStorageService {
         path.dirname(payloadPath)
       )
         throw new StorageFault('destination')
-      const result = await (deps.verify ?? verifyBtFiles)({
-        metadata,
-        filePaths,
-        payloadPath,
-        selectedFiles: stopped.bt?.selectedFiles,
-        signal: running.controller.signal,
-        onProgress: (checked, total) => progress('checking', checked, total),
-      })
+      if (request.mode === 'move' || useEngineCheck)
+        await checkStorageTree(
+          payloadPath,
+          layout,
+          request.mode === 'move',
+          running.controller.signal
+        )
+      running.controller.signal.throwIfAborted()
+      if (useEngineCheck) {
+        // The native check owns its bitmap transaction once admitted.
+        running.cancellable = false
+        progress('checking')
+      }
+      const result =
+        useEngineCheck && native
+          ? await native.recheck(gid, layout.infoHash, (checked, total) =>
+              progress('checking', checked, total)
+            )
+          : await (deps.verify ?? verifyBtFiles)({
+              metadata,
+              filePaths,
+              payloadPath,
+              selectedFiles: requireFullProof
+                ? undefined
+                : stopped.bt?.selectedFiles,
+              signal: running.controller.signal,
+              onProgress: (checked, total) =>
+                progress('checking', checked, total),
+            })
       if (
         (await deps.authorizeDirectory(path.dirname(payloadPath))) !==
         path.dirname(payloadPath)
       )
         throw new StorageFault('destination')
+      running.controller.signal.throwIfAborted()
+      if (live) await native?.assertPaused(gid, layout.infoHash)
       if (!result.complete) throw new IncompleteFiles(result)
       return result
     }
@@ -350,7 +405,7 @@ export class BtStorageService {
     candidate.finalName = name
     candidate.filename = name
     if (request.mode !== 'recheck') candidate.name = name
-    candidate.status = TaskStatus.Completed
+    candidate.status = live ? TaskStatus.Paused : TaskStatus.Completed
     candidate.progress = 1
     candidate.downloadedBytes = candidate.totalBytes
     candidate.sizeWhenDone = candidate.totalBytes
@@ -360,10 +415,12 @@ export class BtStorageService {
     candidate.errorDetailKey = null
     candidate.errorDetailParams = null
     candidate.updatedAt = Date.now()
-    syncTerminalInstanceStatus(candidate, TaskStatus.Completed)
+    if (!live) syncTerminalInstanceStatus(candidate, TaskStatus.Completed)
     const primary = pickPrimaryInstance(candidate.instances)
     if (!primary) throw new StorageFault('unavailable')
     primary.diskPath = target
+    primary.progress = 100
+    primary.downloadedBytes = primary.totalBytes
     primary.transitionPhase = TransitionPhase.Idle
     primary.payload = {
       ...primary.payload,
@@ -379,16 +436,44 @@ export class BtStorageService {
     // Failed output reservations are not permissions to delete earlier locations.
     delete primary.payload.btOutputReservation
     delete primary.payload.btOutputReservations
+    const pending = live && sourcePath !== target && request.mode !== 'recheck'
+    if (pending) primary.payload.pendingStorageBinding = { gid, ...mapping }
+    const bindEngine = async () => {
+      if (!pending) return
+      const committed = structuredClone(candidate)
+      await deps.authorizeTaskWrite?.(committed)
+      await finishStorageBinding(
+        committed,
+        deps.adapter,
+        deps.torrentMetaStore,
+        layout
+      )
+      await deps.persistStorage(committed, target, target)
+      delete primary.payload.pendingStorageBinding
+    }
     let verification!: BtVerificationResult
     try {
+      if (selectedCheck) {
+        // A local subset check says nothing about the remaining pieces.
+        // Retain the original totals, layout, and completion state.
+        await deps.runtime.withArtifactLease(stopped.id, async () => {
+          verification = await verify(target)
+        })
+        return {
+          taskId: stopped.id,
+          path: sourcePath,
+          verification,
+          resumed: false,
+        }
+      }
       const binding = await deps.prepareStorageBinding?.(
         candidate,
         request.mode,
         layout.files
           .filter(
             (f) =>
-              !candidate.bt?.selectedFiles?.length ||
-              candidate.bt.selectedFiles.includes(f.fileIndex)
+              !f.padding &&
+              (requireFullProof || !selected.size || selected.has(f.fileIndex))
           )
           .map((file) =>
             file.pathInsideRoot
@@ -417,6 +502,8 @@ export class BtStorageService {
             deps.taskManager.set(candidate.id, structuredClone(candidate)),
         })
         await binding?.bindMoved()
+        if (pending)
+          await deps.runtime.withArtifactLease(candidate.id, bindEngine)
       } else {
         await deps.runtime.withArtifactLease(stopped.id, async () => {
           verification = await verify(target)
@@ -424,11 +511,12 @@ export class BtStorageService {
           running.cancellable = false
           await binding?.bindVerified()
           await deps.persistStorage(candidate, sourcePath, target)
+          await bindEngine()
         })
       }
     } catch (error) {
       if (!(error instanceof IncompleteFiles)) throw error
-      if (request.mode === 'recheck') {
+      if (request.mode === 'recheck' && !live && !selectedCheck) {
         const failed = structuredClone(stopped)
         failed.status = TaskStatus.Error
         syncTerminalInstanceStatus(failed, TaskStatus.Error)
@@ -456,7 +544,17 @@ export class BtStorageService {
     if (request.resume) {
       progress('resuming')
       try {
-        await reAddTask(candidate.id, deps)
+        if (live && native) {
+          await deps.authorizeTaskWrite?.(candidate)
+          await native.assertPaused(gid, layout.infoHash)
+          await deps.adapter.resumeTask(gid)
+          candidate.status = TaskStatus.Seeding
+          primary.status = TaskStatus.Seeding
+          await deps.persistStorage(candidate, target, target)
+          deps.publishTaskUpdateNow()
+        } else {
+          await reAddTask(candidate.id, deps)
+        }
         result.resumed = true
       } catch (error) {
         deps.log.warn(

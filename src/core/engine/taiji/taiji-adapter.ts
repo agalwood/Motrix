@@ -10,6 +10,11 @@ import { parseTorrent } from '@motrix/torrent'
 import { isVideoFilePath } from '@shared/constants/file-types'
 import { AppError, ErrorCode } from '@shared/errors'
 import { MAX_TORRENT_FILE_SIZE } from '@shared/lib/torrent-meta'
+import type {
+  BtTransferChange,
+  BtTransferPolicy,
+  BtTransferSettings,
+} from '@shared/schemas/bt-transfer-policy'
 import type { DiscoveryEdit } from '@shared/schemas/magnet-resolution'
 import { torrentManifestRecordSchema } from '@shared/schemas/torrent-manifest'
 import {
@@ -29,6 +34,7 @@ import { encodeFileSelection } from '../aria2/task-options'
 import { translateRawFile } from '../aria2/translate'
 import type { AddTorrentParams, BtTrackerPolicy } from '../engine-adapter'
 import { assertSafeExtraEngineOption } from '../request-validation'
+import { TaijiBtStorage } from './taiji-bt-storage'
 import { taijiFilePadding, toTaijiSelection } from './taiji-file-selection'
 import { taijiDownloadOptions } from './taiji-request-options'
 import type { TaijiRpcClient } from './taiji-rpc-client'
@@ -61,6 +67,13 @@ export class TaijiAdapter extends Aria2Adapter {
     const padding = taijiFilePadding(files)
     return files.map((file, index) => ({
       ...translateRawFile(file),
+      ...('priority' in file &&
+      typeof file.priority === 'number' &&
+      Number.isInteger(file.priority) &&
+      file.priority >= -1 &&
+      file.priority <= 7
+        ? { priority: file.priority }
+        : {}),
       ...(padding[index] ? { padding: true } : {}),
     }))
   }
@@ -159,8 +172,10 @@ export class TaijiAdapter extends Aria2Adapter {
   ) {
     super(taijiRpc, undefined, nativeSeedingDefaults)
     this.trackerLedger = new TaijiTrackers(taijiRpc)
+    this.btStorage = new TaijiBtStorage(taijiRpc)
   }
 
+  readonly btStorage: TaijiBtStorage
   private readonly trackerLedger: TaijiTrackers
   override getTaskBtTracker(gid: string): Promise<string[]> {
     return this.trackerLedger.read(gid)
@@ -369,6 +384,10 @@ export class TaijiAdapter extends Aria2Adapter {
 
   getMagnetResolution(engineTaskId: string) {
     return this.taijiRpc.getMagnetResolution(engineTaskId)
+  }
+
+  getTorrentResult(engineTaskId: string) {
+    return this.taijiRpc.getTorrentResult(engineTaskId)
   }
 
   override getTorrentMetadata(engineTaskId: string) {
@@ -603,7 +622,9 @@ export class TaijiAdapter extends Aria2Adapter {
       .filter(Boolean)
     delete options['bt-tracker']
     const configureBeforeStart =
-      params.webSeeds !== undefined || trackers.length > 0
+      params.webSeeds !== undefined ||
+      trackers.length > 0 ||
+      params.transferPolicy !== undefined
     const restoreRunning = configureBeforeStart && options.pause !== 'true'
     if (configureBeforeStart) options.pause = 'true'
     const gid = await this.taijiRpc.addTorrent(
@@ -621,8 +642,74 @@ export class TaijiAdapter extends Aria2Adapter {
       if (JSON.stringify(current) !== JSON.stringify(params.webSeeds))
         await this.replaceTaskSources(gid, current, params.webSeeds)
     }
+    // Keep the torrent paused until per-file policy and disk allocation
+    // have been restored. Skips are already installed by select-file.
+    if (params.transferPolicy)
+      await this.restoreBtPolicy(gid, params.transferPolicy)
     if (restoreRunning) await this.taijiRpc.unpause(gid)
     return gid
+  }
+
+  async getBtTransferSettings(gid: string): Promise<BtTransferSettings> {
+    const [scheduler, disk] = await Promise.all([
+      this.taijiRpc.getSchedulerPolicy(gid),
+      this.taijiRpc.getDiskTier(gid),
+    ])
+    return { scheduler, ...disk }
+  }
+
+  async changeBtTransferSettings(
+    gid: string,
+    change: BtTransferChange
+  ): Promise<void> {
+    switch (change.kind) {
+      case 'scheduler':
+        return this.taijiRpc.setSchedulerPolicy(gid, change.scheduler)
+      case 'disk':
+        return this.taijiRpc.setDiskTier(gid, change.diskTier)
+      case 'priority': {
+        return this.applyPriorities(
+          gid,
+          new Map(change.indices.map((index) => [index, change.priority])),
+          false
+        )
+      }
+    }
+  }
+
+  private async restoreBtPolicy(gid: string, policy: BtTransferPolicy) {
+    if (policy.diskTier && policy.diskTier !== 'auto')
+      await this.taijiRpc.setDiskTier(gid, policy.diskTier)
+    if (policy.scheduler)
+      await this.taijiRpc.setSchedulerPolicy(gid, policy.scheduler)
+    if (policy.priorities?.length)
+      await this.applyPriorities(gid, new Map(policy.priorities), true)
+  }
+
+  private async applyPriorities(
+    gid: string,
+    updates: Map<number, number>,
+    restoring: boolean
+  ): Promise<void> {
+    const files = await this.getTaskFiles(gid)
+    const pairs: { index: number; priority: number }[] = []
+    let native = 0
+    // RPC priority indices count only payload files, starting at one.
+    // A single pass works even for a directory with 100k descendants.
+    for (const file of files) {
+      if (file.padding) continue
+      native++
+      const priority = updates.get(file.index)
+      if (priority === undefined) continue
+      updates.delete(file.index)
+      if (!restoring || file.selected) pairs.push({ index: native, priority })
+    }
+    if (updates.size)
+      throw new AppError(
+        ErrorCode.InvalidSelection,
+        'task.transferPolicy.failed'
+      )
+    if (pairs.length) await this.taijiRpc.setFilePriority(gid, pairs)
   }
 
   override async setSelectedFiles(
@@ -635,8 +722,10 @@ export class TaijiAdapter extends Aria2Adapter {
     })
   }
 
-  override async getCheckpointStatus(): Promise<null> {
-    return null
+  // Native resume is bound to a retained GID. A missing task cannot
+  // resume from an unrelated aria2 sidecar next to the output.
+  override async getCheckpointStatus(): Promise<'absent'> {
+    return 'absent'
   }
   override async supportsDirectTaskRetry(): Promise<boolean> {
     return true

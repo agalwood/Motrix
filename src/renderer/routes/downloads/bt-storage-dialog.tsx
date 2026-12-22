@@ -191,7 +191,10 @@ export function BtStorageDialog({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={progress?.phase !== 'checking'}
+                  disabled={
+                    progress?.phase !== 'checking' ||
+                    progress.cancellable === false
+                  }
                   onClick={() => {
                     void transport
                       .invoke(Commands.CancelBtStorage, task.id)

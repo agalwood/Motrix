@@ -6,6 +6,7 @@ import type { Aria2RpcClient } from '@core/engine/aria2/aria2-rpc-client'
 import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
 import { TaskTrackerService } from '@core/tracker/task-tracker-service'
 import { ErrorCode } from '@shared/errors'
+import { parseEngineTorrent } from '@shared/lib/engine-torrent'
 import { Events } from '@shared/protocol/events'
 import type { TaskTrackerState } from '@shared/schemas/task-tracker'
 import type { DownloadTask } from '@shared/types/task'
@@ -128,6 +129,119 @@ function makeDeps(task: DownloadTask | undefined) {
 }
 
 describe('reAddTask (BT path)', () => {
+  it('uses the last stored selection on retry and publishes it to the replacement owner', async () => {
+    const task = withPrimaryInstance(makeBtTask({ fileCount: 2 }))
+    const deps = makeDeps(task)
+    await reAddTask(task.id, {
+      ...deps,
+      getStoredTaskFiles: () => [
+        { fileIndex: 0, path: 'a', size: 32, selected: false },
+        { fileIndex: 1, path: 'b', size: 32, selected: true },
+      ],
+    })
+    expect(deps.adapter.addTorrent).toHaveBeenCalledWith(
+      expect.objectContaining({ selectedFiles: [1] })
+    )
+    expect(deps.persistTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bt: expect.objectContaining({ selectedFiles: [1] }),
+      })
+    )
+  })
+
+  it('retries a detached task without issuing engine operations on the former owner', async () => {
+    const task = withPrimaryInstance(
+      makeBtTask({
+        status: TaskStatus.Error,
+        engineTaskId: '',
+        fileCount: 2,
+        bt: makeDefaultBtExtension({ selectedFiles: [1] }),
+      })
+    )
+    task.instances[0].gid = null
+    const transferPolicy = {
+      diskTier: 'hdd',
+      scheduler: 'sequential',
+      priorities: [[1, 7]],
+    }
+    task.instances[0].payload.btTransferPolicy = transferPolicy
+    const deps = makeDeps(task)
+    await reAddTask(task.id, deps)
+    expect(deps.adapter.forceRemoveTask).not.toHaveBeenCalled()
+    expect(deps.adapter.removeDownloadResult).not.toHaveBeenCalled()
+    expect(deps.adapter.addTorrent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        gid: RESERVED_GID,
+        selectedFiles: [1],
+        transferPolicy,
+      })
+    )
+  })
+
+  it('checks the saved identity even without layout metadata before replacing an owner', async () => {
+    const task = withPrimaryInstance(makeBtTask({ infoHash: 'a'.repeat(40) }))
+    const deps = makeDeps(task)
+    vi.mocked(deps.torrentMetaStore.read).mockResolvedValue(
+      buildSingleFileTorrent('another.iso')
+    )
+    await expect(reAddTask(task.id, deps)).rejects.toThrow(/identity/)
+    expect(deps.adapter.forceRemoveTask).not.toHaveBeenCalled()
+    expect(deps.adapter.addTorrent).not.toHaveBeenCalled()
+    expect(deps.persistTask).not.toHaveBeenCalled()
+  })
+
+  it.each(['foreign', 'unknown', 'gone', 'matching'])(
+    'checks the live BT binding before retirement on retry (%s)',
+    async (mode) => {
+      const metadata = buildSingleFileTorrent('original.iso')
+      const infoHash = (await parseEngineTorrent(metadata)).infoHash
+      const task = withPrimaryInstance(makeBtTask({ infoHash }))
+      const deps = makeDeps(task)
+      vi.mocked(deps.torrentMetaStore.read).mockResolvedValue(metadata)
+      deps.adapter.getTorrentResult = vi.fn()
+      deps.adapter.getTaskStatus = vi.fn().mockResolvedValue(
+        mode === 'gone'
+          ? null
+          : {
+              ...task,
+              infoHash:
+                mode === 'matching'
+                  ? infoHash
+                  : mode === 'foreign'
+                    ? 'd'.repeat(40)
+                    : null,
+            }
+      )
+      if (mode === 'foreign' || mode === 'unknown') {
+        await expect(reAddTask(task.id, deps)).rejects.toThrow(/dirtyMetadata/)
+        expect(deps.adapter.addTorrent).not.toHaveBeenCalled()
+        expect(deps.persistTask).not.toHaveBeenCalled()
+      } else {
+        await reAddTask(task.id, deps)
+        expect(deps.adapter.addTorrent).toHaveBeenCalledOnce()
+      }
+      expect(deps.adapter.forceRemoveTask).toHaveBeenCalledTimes(
+        mode === 'matching' ? 1 : 0
+      )
+    }
+  )
+
+  it('rejects an empty persisted selection before retiring the old GID', async () => {
+    const task = withPrimaryInstance(makeBtTask())
+    const deps = makeDeps(task)
+    await expect(
+      reAddTask(task.id, {
+        ...deps,
+        getStoredTaskFiles: () => [
+          { fileIndex: 0, path: 'a', size: 32, selected: false },
+        ],
+      })
+    ).rejects.toThrow(/selection/)
+    expect(deps.adapter.addTorrent).not.toHaveBeenCalled()
+    expect(deps.adapter.forceRemoveTask).not.toHaveBeenCalled()
+    expect(deps.persistTask).not.toHaveBeenCalled()
+  })
+
   it('checks host authorization before retry or reseeding touches the engine', async () => {
     const task = makeBtTask()
     const deps = makeDeps(task)
@@ -164,6 +278,9 @@ describe('reAddTask (BT path)', () => {
     async (status) => {
       const task = withPrimaryInstance(
         makeBtTask({
+          infoHash: (
+            await parseEngineTorrent(buildSingleFileTorrent('original.iso'))
+          ).infoHash,
           status,
           diskPath: '/tmp/chosen.iso',
           finalPath: '/tmp/chosen.iso',
@@ -228,6 +345,9 @@ describe('reAddTask (BT path)', () => {
       const workspacePath = '/tmp/.motrix/0123456789abcdefabcd'
       const task = withPrimaryInstance(
         makeBtTask({
+          infoHash: (
+            await parseEngineTorrent(buildSingleFileTorrent('original.iso'))
+          ).infoHash,
           status,
           diskPath:
             status === TaskStatus.Completed

@@ -1,6 +1,7 @@
 import type { Browser } from '@shared/protocol/bridge'
 import type { DownloadErrorCode } from '../errors'
 import type { MediaProgressSnapshot } from '../schemas/media-progress'
+import type { TaskScheduling } from '../schemas/task-scheduling'
 
 export enum TaskStatus {
   Queued = 'queued',
@@ -74,6 +75,8 @@ export interface TaskInstance {
 }
 
 export interface DownloadTask {
+  /** Current engine phase and queue membership. Never persisted. */
+  scheduling?: TaskScheduling
   /** Transient storage work; never restored as an engine task after restart. */
   storageOperation?: boolean
   id: string
@@ -278,6 +281,8 @@ export interface BridgeSourceMeta {
 export type SourceMeta = BridgeSourceMeta | null
 
 export interface TaskFile {
+  /** BT download priority, -1 skipped, 0 normal, 1 to 7 elevated. */
+  priority?: number
   /** Transfer-only padding is never a user-editable file. */
   padding?: boolean
   /** Engine-neutral 0-based file index. */

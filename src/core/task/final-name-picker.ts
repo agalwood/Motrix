@@ -15,14 +15,9 @@ export interface FinalNamePicker {
   pick(
     saveDir: string,
     desiredName: string,
-    reservedNames?: readonly string[],
-    adjacentControlFile?: boolean
+    reservedNames?: readonly string[]
   ): Promise<string>
-  isTaken?(
-    dir: string,
-    name: string,
-    adjacentControlFile?: boolean
-  ): Promise<boolean>
+  isTaken?(dir: string, name: string): Promise<boolean>
 }
 
 /** Reserve directory entries even when a symlink target is missing. */
@@ -42,18 +37,15 @@ export class FinalNamePickerImpl implements FinalNamePicker {
   async pick(
     saveDir: string,
     desiredName: string,
-    reservedNames: readonly string[] = [],
-    adjacentControlFile = false
+    reservedNames: readonly string[] = []
   ): Promise<string> {
     const reserved = new Set(reservedNames.map(outputNameIdentity))
     const isReserved = (name: string): boolean =>
       reserved.has(outputNameIdentity(name)) ||
-      reserved.has(outputNameIdentity(`${name}${INCOMPLETE_SUFFIX}`)) ||
-      reserved.has(outputNameIdentity(`${name}${INCOMPLETE_SUFFIX}.aria2`)) ||
-      (adjacentControlFile && reserved.has(outputNameIdentity(`${name}.aria2`)))
+      reserved.has(outputNameIdentity(`${name}${INCOMPLETE_SUFFIX}`))
     if (
       !isReserved(desiredName) &&
-      !(await this.isTaken(saveDir, desiredName, adjacentControlFile))
+      !(await this.isTaken(saveDir, desiredName))
     ) {
       return desiredName
     }
@@ -62,10 +54,7 @@ export class FinalNamePickerImpl implements FinalNamePicker {
 
     for (let n = 1; n <= MAX_DEDUP_ATTEMPTS; n++) {
       const candidate = ext ? `${base} (${n})${ext}` : `${base} (${n})`
-      if (
-        !isReserved(candidate) &&
-        !(await this.isTaken(saveDir, candidate, adjacentControlFile))
-      ) {
+      if (!isReserved(candidate) && !(await this.isTaken(saveDir, candidate))) {
         return candidate
       }
     }
@@ -76,18 +65,12 @@ export class FinalNamePickerImpl implements FinalNamePicker {
     )
   }
 
-  async isTaken(
-    dir: string,
-    name: string,
-    adjacentControlFile = false
-  ): Promise<boolean> {
+  async isTaken(dir: string, name: string): Promise<boolean> {
     const finalPath = path.join(dir, name)
     const tempPath = finalPath + INCOMPLETE_SUFFIX
     const entries = await Promise.all([
       this.fs.exists(finalPath),
       this.fs.exists(tempPath),
-      this.fs.exists(`${tempPath}.aria2`),
-      adjacentControlFile ? this.fs.exists(`${finalPath}.aria2`) : false,
     ])
     return entries.some(Boolean)
   }

@@ -45,12 +45,14 @@ it('deleting a new single-file BT preserves another payload named foo.aria2', as
     const other = path.join(root, 'foo.aria2')
     await writeFile(other, 'another completed download')
     const picker = new FinalNamePickerImpl({ exists })
-    const chosen = await picker.pick(root, 'foo', ['foo.aria2'], true)
-    expect(chosen).toBe('foo (1)')
+    const chosen = await picker.pick(root, 'foo', ['foo.aria2'])
+    expect(chosen).toBe('foo')
+    await writeFile(path.join(root, chosen), 'downloaded payload')
     const cleanup = new FileCleanupServiceImpl({
       removePathRecursive: (p) => rm(p, { recursive: true, force: true }),
     })
-    await cleanup.cleanup(path.join(root, chosen), TaskType.Bt, true)
+    await cleanup.cleanup(path.join(root, chosen))
+    expect(await exists(path.join(root, chosen))).toBe(false)
     await expect(readFile(other, 'utf8')).resolves.toBe(
       'another completed download'
     )

@@ -43,6 +43,7 @@ import {
   markBtDirectOutputFinalized,
   parseBtFileLayout,
 } from '../bt-storage-layout'
+import { btReplayPolicy } from '../bt-transfer-policy'
 import { settleBtUpload } from '../bt-upload-settlement'
 import {
   applyDirectMagnetDiskPathToInstances,
@@ -1112,6 +1113,7 @@ async function finalizeBtAfterRename(
           )
         : null
     const actualGid = await deps.adapter.addTorrent({
+      ...btReplayPolicy(task),
       metadata: bytes,
       webSeeds: taskWebSeeds(task),
       ...(verifiedManifest ? { verifiedManifest } : {}),

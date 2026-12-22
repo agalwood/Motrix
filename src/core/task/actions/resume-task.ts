@@ -30,6 +30,13 @@ export async function resumeTask(
 ): Promise<void> {
   const task = getTaskOrWarn(deps, taskId, 'resumeTask')
   if (!task) return
+  if (
+    task.storageOperation ||
+    task.instances.some(
+      (instance) => instance.payload.pendingStorageBinding !== undefined
+    )
+  )
+    throw new AppError(ErrorCode.TaskNotRetryable, 'task.storage.errors.busy')
   assertLegacyTaskNotActivated(task)
   await deps.authorizeTaskWrite?.(task)
   if (task.status === TaskStatus.MetadataReady) {

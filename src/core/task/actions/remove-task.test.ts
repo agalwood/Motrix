@@ -602,8 +602,7 @@ describe('removeTask with deleteWithFiles', () => {
     await removeTask('t1', { deleteWithFiles: true }, deps)
 
     expect(deps.fileCleanupService.cleanup).toHaveBeenCalledWith(
-      '/d/foo.mp4.motrix',
-      TaskType.Http
+      '/d/foo.mp4.motrix'
     )
     expect(deps.torrentMetaStore.remove).not.toHaveBeenCalled()
     expect(deps.taskManager.remove).toHaveBeenCalledWith('t1')
@@ -626,8 +625,7 @@ describe('removeTask with deleteWithFiles', () => {
     await removeTask('t2', { deleteWithFiles: true }, deps)
 
     expect(deps.fileCleanupService.cleanup).toHaveBeenCalledWith(
-      '/d/tor.motrix',
-      TaskType.Bt
+      '/d/tor.motrix'
     )
     expect(deps.torrentMetaStore.remove).toHaveBeenCalledWith(
       '/u/torrents/t2.torrent'
@@ -955,9 +953,7 @@ describe('direct BT output ownership during removal', () => {
       vi.mocked(deps.taskManager.getById).mockReturnValue(task)
       await removeTask(task.id, { deleteWithFiles: true }, deps)
       expect(deps.fileCleanupService.cleanup).toHaveBeenCalledWith(
-        '/downloads/partial',
-        TaskType.Magnet,
-        !multiFile
+        '/downloads/partial'
       )
       expect(deps.torrentMetaStore.remove).toHaveBeenCalledWith(
         task.torrentMetaPath
@@ -1098,8 +1094,7 @@ it('holds native HTTP publication and persists its actual owned path before dele
     expect.objectContaining({ diskPath: '/downloads/file (1)' })
   )
   expect(deps.fileCleanupService.cleanup).toHaveBeenCalledWith(
-    '/downloads/file (1)',
-    TaskType.Http
+    '/downloads/file (1)'
   )
   expect(deps.adapter.holdHttpOutput).toHaveBeenCalledBefore(
     vi.mocked(deps.adapter.forceRemoveTask)

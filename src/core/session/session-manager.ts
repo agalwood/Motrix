@@ -20,11 +20,15 @@ import {
   reconcileBtFilePaths,
   trackedBtFilePaths,
 } from '@core/task/bt-file-paths'
+import { prepareBtReplay, replaySelection } from '@core/task/bt-replay'
+import {
+  finishStorageBinding,
+  hasPendingStorage,
+} from '@core/task/native-bt-storage'
 import {
   admitDownloadSources,
   DownloadSourceError,
 } from '@core/task/source-admission'
-import { taskWebSeeds } from '@core/task/task-source-state'
 import {
   confirmPendingTorrentSelection,
   hasPendingTorrentSelection,
@@ -54,10 +58,10 @@ import {
 import type { TaskOccurrence } from '@shared/types/task-occurrence'
 import type { Aria2RpcClient } from '../engine/aria2/aria2-rpc-client'
 import {
-  classifyTerminalError,
   computeEta,
   derivePathsFromRaw,
   extractUris,
+  terminalErrorFields,
   translateBtExtension,
   translateRawToTask,
   translateStatus,
@@ -81,13 +85,8 @@ import {
   terminalFieldsFromRow,
 } from '../task/apply-terminal-transition'
 import {
-  buildBtDirectOutputPaths,
-  buildFinalOutputFilePaths,
-  buildStagingOutputFilePaths,
-  getBtDirectStorageLayout,
   getBtStorageLayout,
-  parseBtFileLayout,
-  shouldPrioritizeBtPreviewPiecesFromMetadata,
+  markBtDirectOutputFinalized,
 } from '../task/bt-storage-layout'
 import { unsettledBtUpload } from '../task/bt-upload-settlement'
 import { isCompletedDirectOutput } from '../task/completed-direct-task-policy'
@@ -887,6 +886,42 @@ export class SessionManager {
     const persisted: TaskWithInstances[] = []
     for (const pair of this.db.getAllTasks()) {
       const owner = pair.instances[0]
+      const binding = pair.instances.find(
+        (instance) => instance.payload.pendingStorageBinding !== undefined
+      )
+      if (binding) {
+        // The host transaction has already moved the payload. Only the
+        // matching paused engine row can finish it. Never rebuild/download
+        // against either path while the ownership check is uncertain.
+        try {
+          if (
+            pair.task.kind !== TaskKind.Bt ||
+            pair.task.aggStatus !== TaskStatus.Paused ||
+            !binding.gid ||
+            !(await this.canRecoverWrite(pair))
+          )
+            throw new Error('Storage recovery not authorized')
+          const task = structuredClone(
+            taskRowToDownloadTask(pair.task, pair.instances)
+          )
+          await finishStorageBinding(task, this.adapter, {
+            read: (metaPath) => fs.promises.readFile(metaPath),
+          })
+          const updated = structuredClone(pair)
+          for (const instance of updated.instances)
+            if (instance.gid === binding.gid)
+              delete instance.payload.pendingStorageBinding
+          this.db.saveTaskWithInstances(updated)
+          persisted.push(updated)
+        } catch (error) {
+          log.warn(
+            { taskId: pair.task.motrixId, error },
+            'BT storage binding remains pending'
+          )
+          unconfirmed.set(binding.gid || pair.task.motrixId, pair)
+        }
+        continue
+      }
       if (
         pair.task.kind === TaskKind.Bt &&
         pair.task.aggStatus === TaskStatus.Error &&
@@ -944,6 +979,18 @@ export class SessionManager {
       )
         continue
       try {
+        if (this.adapter.getTorrentResult) {
+          const current = await this.rpc.tellStatus(task.engineTaskId, [
+            'gid',
+            'infoHash',
+          ])
+          if (
+            current.gid !== task.engineTaskId ||
+            !task.infoHash ||
+            current.infoHash?.toLowerCase() !== task.infoHash.toLowerCase()
+          )
+            continue
+        }
         const confirmed = await confirmPendingTorrentSelection(
           task,
           this.adapter
@@ -987,7 +1034,11 @@ export class SessionManager {
       byMotrixId.set(pair.task.motrixId, pair)
       for (const gid of getLegacyQuarantinedGids(pair)) migrationGids.add(gid)
       if (isInactiveLegacyTask(pair)) continue
-      if (pair.task.infoHash && !hasLegacyImport(pair)) {
+      // Native torrent ownership is bound to a reserved GID. A second task
+      // with identical content can have a different path and selection.
+      const strictTorrentOwner =
+        this.adapter.getTorrentResult && pair.task.kind === TaskKind.Bt
+      if (pair.task.infoHash && !hasLegacyImport(pair) && !strictTorrentOwner) {
         const infoHash = pair.task.infoHash.toLowerCase()
         const candidates = tasksByInfoHash.get(infoHash) ?? []
         candidates.push(pair)
@@ -1000,7 +1051,7 @@ export class SessionManager {
             instance: inst,
           })
         }
-        if (inst.uriHash && !hasLegacyImport(pair)) {
+        if (inst.uriHash && !hasLegacyImport(pair) && !strictTorrentOwner) {
           const candidates = instancesByUriHash.get(inst.uriHash) ?? []
           candidates.push({
             motrixId: pair.task.motrixId,
@@ -1058,7 +1109,9 @@ export class SessionManager {
 
     this.taskManager.clear()
     for (const pair of unconfirmed.values()) {
-      this.taskManager.add(taskRowToDownloadTask(pair.task, pair.instances))
+      const task = taskRowToDownloadTask(pair.task, pair.instances)
+      if (hasPendingStorage(task)) task.storageOperation = true
+      this.taskManager.add(task)
     }
     // The outbox owns activation. Generic orphan recovery must not issue a second GET.
     for (const [id, pair] of isolatedHandoffs) {
@@ -1116,6 +1169,33 @@ export class SessionManager {
         parent = byMotrixId.get(direct.motrixId)
         matchedInstance = direct.instance
       }
+      if (
+        parent &&
+        this.adapter.getTorrentResult &&
+        !hasLegacyImport(parent) &&
+        matchedInstance?.phase === TaskInstancePhase.BtDownload &&
+        matchedInstance === parent.instances[0]
+      ) {
+        const expected = parent.task.infoHash?.toLowerCase()
+        const actual = aria2.infoHash?.toLowerCase()
+        if (!actual || !expected) {
+          this.taskManager.set(
+            parent.task.motrixId,
+            this.holdTorrentOwner(parent, aria2.gid)
+          )
+          consumedMotrixIds.add(parent.task.motrixId)
+          continue
+        }
+        if (expected !== actual) {
+          const previous = await this.detachReusedTorrentGid(parent)
+          this.taskManager.set(previous.id, previous)
+          consumedMotrixIds.add(previous.id)
+          // Keep the unrelated engine row independent and untouched. Its
+          // startup hold has not been released for the previous owner.
+          this.taskManager.add(this.adoptTask(aria2))
+          continue
+        }
+      }
       if (!parent && aria2.infoHash) {
         const candidates =
           tasksByInfoHash.get(aria2.infoHash.toLowerCase()) ?? []
@@ -1139,7 +1219,7 @@ export class SessionManager {
           }
         }
       }
-      if (!parent) {
+      if (!parent && !(this.adapter.getTorrentResult && aria2.infoHash)) {
         const ariaUris = extractUris(aria2)
         const uh = computeUriHash(ariaUris)
         if (uh) {
@@ -1505,16 +1585,15 @@ export class SessionManager {
       this.taskManager.set(task.id, task)
     }
 
-    // Pass 3 — reseed bt.selectedFiles from persisted task_files. aria2
-    // only reports selected[] when files metadata has been fetched; this
-    // preserves user edits made in a prior session, including for tasks
-    // that are paused or whose engine view hasn't fully recovered yet.
+    // Restore edits for already-live and terminal tasks, too. A create intent
+    // may predate the first task_files snapshot.
     for (const task of this.taskManager.getAll()) {
-      const fileRows = this.db.getTaskFiles(task.id)
-      if (fileRows.length > 0 && task.bt) {
-        task.bt.selectedFiles = fileRows
-          .filter((r) => r.selected)
-          .map((r) => r.fileIndex)
+      if (!task.bt) continue
+      try {
+        task.bt.selectedFiles =
+          replaySelection(task, this.db.getTaskFiles(task.id)) ?? []
+      } catch (error) {
+        log.warn({ error, taskId: task.id }, 'Invalid persisted BT selection')
       }
     }
 
@@ -1813,8 +1892,7 @@ export class SessionManager {
       status,
       {
         finishedAt: aria2.status === 'complete' ? now : null,
-        errorMessage: aria2.errorMessage ?? null,
-        ...classifyTerminalError(aria2.errorCode, aria2.errorMessage),
+        ...terminalErrorFields(aria2),
       },
       now
     )
@@ -2007,10 +2085,113 @@ export class SessionManager {
     })
   }
 
+  private holdTorrentOwner(pair: TaskWithInstances, gid: string) {
+    const status = pair.task.aggStatus
+    return this.adoptByPair(
+      pair,
+      gid,
+      status === TaskStatus.Completed || status === TaskStatus.Error
+        ? status
+        : TaskStatus.Paused
+    )
+  }
+
+  /** An explicit identity conflict disqualifies the old GID for every future
+   * remove, retry and resume. Keep the user's independent storage and policy. */
+  private async detachReusedTorrentGid(
+    pair: TaskWithInstances
+  ): Promise<DownloadTask> {
+    const previous = this.adoptByPair(pair, '')
+    previous.instances[0].gid = null
+    if (
+      previous.status === TaskStatus.Completed ||
+      previous.status === TaskStatus.Error
+    ) {
+      await this.persistTask(previous)
+      return previous
+    }
+    return this.markRecoverErrorTask(
+      previous,
+      pair.task.aggStatus,
+      'task.recovery.startup.dirtyMetadata'
+    )
+  }
+
+  /** A stopped-list eviction need not mean that the download was interrupted. */
+  private async recoverTorrentResult(
+    pair: TaskWithInstances
+  ): Promise<DownloadTask | null> {
+    const primary = pair.instances[0]
+    if (
+      primary?.phase !== TaskInstancePhase.BtDownload ||
+      !primary.gid ||
+      !this.adapter.getTorrentResult
+    )
+      return null
+
+    const gid = primary.gid
+    let result: Awaited<
+      ReturnType<NonNullable<EngineAdapter['getTorrentResult']>>
+    >
+    try {
+      result = await this.adapter.getTorrentResult(gid)
+    } catch (error) {
+      // Retain the original identity for another lookup on restart. Replaying
+      // after a timeout could overwrite a successfully completed download.
+      log.warn({ error, gid }, 'BT result unavailable, deferring recovery')
+      return this.adoptByPair(pair, gid, TaskStatus.Paused)
+    }
+    if (result === null) return null
+    if (
+      result.gid !== gid.toLowerCase() ||
+      !result.infoHash ||
+      !pair.task.infoHash
+    ) {
+      log.warn(
+        { gid },
+        'BT result identity is unavailable or differs, deferring recovery'
+      )
+      return this.adoptByPair(pair, gid, TaskStatus.Paused)
+    }
+
+    if (result.infoHash !== pair.task.infoHash.toLowerCase())
+      return this.detachReusedTorrentGid(pair)
+    const completed = result.status === 'complete'
+    const status = completed ? TaskStatus.Completed : TaskStatus.Error
+    const task = this.adoptByPair(pair, gid, status)
+    const now = Date.now()
+    task.updatedAt = now
+    if (completed) {
+      // Indexed staging still owes the user a rename. The ordinary startup
+      // recovery service owns that transaction and its terminal occurrence.
+      if (getBtStorageLayout(task) && task.diskPath !== task.finalPath)
+        return this.promoteFinalizationCandidate(pair)
+      markBtDirectOutputFinalized(task)
+      task.downloadedBytes = task.totalBytes
+      for (const instance of task.instances) {
+        if (instance.gid !== gid) continue
+        instance.progress = 100
+        instance.downloadedBytes = instance.totalBytes
+        instance.updatedAt = now
+      }
+    } else {
+      task.errorMessage = result.errorMessage
+    }
+    const occurrence = buildTerminalOccurrence(
+      terminalSnapshotFromTask(task),
+      pair.task.aggStatus,
+      'engine'
+    )
+    await this.persistRecoveredTerminalOccurrence(task, occurrence)
+    return task
+  }
+
   private async reAddOrMarkErrorFromPair(
     pair: TaskWithInstances,
     assertProxyCurrent?: () => void
   ): Promise<DownloadTask> {
+    const recovered = await this.recoverTorrentResult(pair)
+    if (recovered) return recovered
     if (!(await this.canRecoverWrite(pair)))
       return this.markRecoverErrorFromPair(
         pair,
@@ -2030,71 +2211,17 @@ export class SessionManager {
         )
       }
       try {
-        const bytes = fs.readFileSync(taskPart.torrentMetaPath)
-        const prioritizePreviewPieces =
-          await shouldPrioritizeBtPreviewPiecesFromMetadata(bytes)
         const restored = taskRowToDownloadTask(taskPart, pair.instances)
-        const layout = getBtStorageLayout(restored)
-        const directLayout = getBtDirectStorageLayout(restored)
-        const parsed =
-          layout || directLayout?.torrentRootName
-            ? await parseBtFileLayout(
-                bytes,
-                undefined,
-                undefined,
-                directLayout?.filePaths
-              )
-            : null
-        const alreadyRenamed = restored.diskPath === restored.finalPath
-        return this.dispatchRecoveryCandidate(pair, (gid) =>
-          this.adapter.addTorrent({
-            metadata: bytes,
-            webSeeds: taskWebSeeds(restored),
-            gid,
-            saveDir: directLayout
-              ? buildBtDirectOutputPaths(
-                  restored.diskPath,
-                  parsed,
-                  restored.torrentMetaPath
-                ).saveDir
-              : layout
-                ? alreadyRenamed
-                  ? path.dirname(restored.finalPath)
-                  : layout.workspacePath
-                : primary?.diskPath || restored.saveDir || '/',
-            ...(directLayout && parsed
-              ? {
-                  outputFilePaths: buildBtDirectOutputPaths(
-                    restored.diskPath,
-                    parsed,
-                    restored.torrentMetaPath
-                  ).outputFilePaths,
-                }
-              : layout && parsed
-                ? {
-                    outputFilePaths: alreadyRenamed
-                      ? buildFinalOutputFilePaths(
-                          parsed,
-                          restored.finalPath,
-                          layout
-                        )
-                      : buildStagingOutputFilePaths(parsed, layout),
-                  }
-                : {}),
-            outputRoot: directLayout
-              ? buildBtDirectOutputPaths(
-                  restored.diskPath,
-                  parsed,
-                  restored.torrentMetaPath
-                ).outputRoot
-              : undefined,
-            pause: taskPart.aggStatus === TaskStatus.Paused,
-            checkIntegrity: true,
-            preserveExistingFiles: true,
-            ...(prioritizePreviewPieces
-              ? { prioritizePreviewPieces: true }
-              : {}),
-          })
+        const params = await prepareBtReplay(
+          restored,
+          await fs.promises.readFile(taskPart.torrentMetaPath),
+          'restore',
+          this.db.getTaskFiles(restored.id)
+        )
+        return this.dispatchRecoveryCandidate(
+          pair,
+          (gid) => this.adapter.addTorrent({ ...params, gid }),
+          params.selectedFiles
         )
       } catch (err) {
         log.warn(
@@ -2134,7 +2261,7 @@ export class SessionManager {
         finalPath: taskPart.finalPath,
       })
       if (plan.kind === 'finalization-candidate') {
-        return this.promoteDirectFinalizationCandidate(pair)
+        return this.promoteFinalizationCandidate(pair)
       }
       if (plan.kind === 'blocked') {
         return this.markRecoverErrorFromPair(
@@ -2274,12 +2401,10 @@ export class SessionManager {
   }
 
   /**
-   * A final output with no remaining temporary file means the prior process
-   * crossed the filesystem boundary but crashed before persisting completion.
-   * Recreate the durable rename intent so TaskRecoveryService can reconcile
-   * it instead of dispatching a second download.
+   * Recover a completed transfer whose final publication has not yet been
+   * committed. TaskRecoveryService will reconcile the durable rename intent.
    */
-  private async promoteDirectFinalizationCandidate(
+  private async promoteFinalizationCandidate(
     pair: TaskWithInstances
   ): Promise<DownloadTask> {
     const now = Date.now()
@@ -2302,11 +2427,22 @@ export class SessionManager {
    */
   private async dispatchRecoveryCandidate(
     pair: TaskWithInstances,
-    dispatch: (gid: string) => Promise<string>
+    dispatch: (gid: string) => Promise<string>,
+    selectedFiles?: number[]
   ): Promise<DownloadTask> {
     const gid = newEngineTaskId(undefined, 'SessionManager recovery')
     const nextStatus = this.statusAfterSuccessfulReAdd(pair)
     const candidate = this.adoptByPair(pair, gid, nextStatus)
+    if (candidate.bt) {
+      if (selectedFiles) candidate.bt.selectedFiles = selectedFiles
+      // The replacement uses addTorrent with the already committed selection,
+      // never a confirmation request intended for the lost magnet owner.
+      for (const instance of candidate.instances) {
+        if (instance.gid !== gid) continue
+        instance.payload = { ...instance.payload }
+        delete instance.payload.pendingTorrentSelection
+      }
+    }
     await this.persistTask(candidate)
 
     try {

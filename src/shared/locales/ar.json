@@ -1190,6 +1190,10 @@
         "metadataReady": "بانتظار اختيار الملفات",
         "paused": "متوقفة مؤقتًا",
         "queued": "في قائمة الانتظار",
+        "checking": "جارٍ التحقق",
+        "waitingCheck": "بانتظار التحقق",
+        "waitingSeed": "بانتظار المشاركة",
+        "waitingSynthesis": "بانتظار الدمج",
         "seeding": "التوزيع"
       },
       "tab": {
@@ -2042,6 +2046,12 @@
         "learnMore": "معرفة المزيد",
         "maxConcurrentDownloads": "التنزيلات المتزامنة",
         "maxConcurrentDownloadsDesc": "تنتظر المهام الإضافية في قائمة الانتظار.",
+        "maxConcurrentSeeds": "مهام المشاركة المتزامنة",
+        "maxConcurrentSeedsDesc": "اضبط القيمة على 0 للمشاركة بلا حدود.",
+        "maxConcurrentChecks": "عمليات التحقق المتزامنة من الملفات",
+        "maxConcurrentChecksDesc": "اخفض هذه القيمة لتقليل الحمل على القرص.",
+        "mediaSynthesisConcurrency": "عمليات دمج الوسائط المتزامنة",
+        "mediaSynthesisConcurrencyDesc": "يحدّد عدد ملفات الوسائط التي يعالجها المحرّك في الوقت نفسه.",
         "maxConnectionPerServer": "حد التزامن لكل خادم",
         "maxConnectionPerServerDesc": "حد الطلبات المتزامنة لكل ملف وخادم؛ يستخدم HTTP/2 تدفقات متزامنة.",
         "metrics": {
@@ -2882,7 +2892,19 @@
         "recoveryOutputConflict": "يوجد الملف المؤقت والنهائي معًا؛ حُفظ كلاهما للمراجعة اليدوية",
         "renameDirFailed": "تعذّرت إعادة تسمية المجلد: {{cause}}",
         "sourceHash": "SHA-256 من الناشر",
-        "renameFileFailed": "تعذّرت إعادة تسمية الملف: {{cause}}"
+        "renameFileFailed": "تعذّرت إعادة تسمية الملف: {{cause}}",
+        "sourceMismatch": "تختلف أحجام الملفات بين المرايا",
+        "noSource": "لا توجد مصادر تنزيل متاحة",
+        "unsafeTarget": "تم حظر وجهة غير آمنة",
+        "cookieFile": "تعذرت قراءة ملف تعريف الارتباط",
+        "pathConflict": "مسار الإخراج قيد الاستخدام",
+        "transferStopped": "توقفت عملية التنزيل",
+        "ffmpegMissing": "FFmpeg غير متاح",
+        "stagingQuota": "تم تجاوز حد التخزين المؤقت",
+        "decryptFailed": "تعذر فك تشفير الوسائط",
+        "mediaUnsupported": "قائمة التشغيل غير صالحة أو غير مدعومة",
+        "fileTooLarge": "حجم الملف يتجاوز الحد",
+        "resumeUnsupported": "يتعذر على الخادم استئناف التنزيل بأمان"
       },
       "hint": {
         "btPortBindFailed": "غيّر منفذ استماع BT في إعدادات BitTorrent، ثم أعد تشغيل المحرك وحاول مجددًا",
@@ -2995,6 +3017,22 @@
       "failed": "تعذر تحميل المصادر أو تحديثها.",
       "webSeeds": "البذور الشبكية",
       "edit": "تحرير"
+    },
+    "transferPolicy": {
+      "scheduler": "ترتيب الأجزاء",
+      "rarest": "الأندر أولًا",
+      "sequential": "بالتسلسل",
+      "streaming": "البث",
+      "disk": "القرص",
+      "auto": "تلقائي",
+      "throughput": "معدل النقل",
+      "ssd": "حماية SSD",
+      "hdd": "كتابة تسلسلية على HDD",
+      "priority": "الأولوية",
+      "skip": "تخطٍّ",
+      "normal": "عادية",
+      "high": "عالية +{{level}}",
+      "failed": "تعذر تحديث إعدادات التنزيل."
     },
     "fileRename": {
       "title": "إعادة تسمية الملف",

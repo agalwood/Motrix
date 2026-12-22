@@ -41,6 +41,43 @@ The automatic engine migration reads `aria2.db` schemas 1–6. It does not activ
 Motrix 1.x `.aria2` control-file imports: those remain quarantined. SFTP is not
 supported by this taiji build; unsupported operations fail without engine fallback.
 
+## Restoring and checking torrents
+
+If an engine entry disappears, Motrix checks for a saved terminal result before
+recreating it. Recovery and retry reuse the selection, renamed paths and transfer
+preferences. If result lookup fails, the original task stays paused. A partial
+selection should never silently expand to all files. For ordinary downloads,
+removing the payload leaves neighboring `.aria2` files alone. An actual download
+named `example.aria2` is treated like any other file.
+
+Use **Recheck** to verify existing data. A running download pauses for the check.
+Scanned pieces can include bad data, so check progress and download progress are
+shown separately. A full live torrent uses taiji’s verification queue. Selected
+subsets and saved history can be checked locally using v1, v2 or hybrid
+metadata. Padding takes no space on disk. Without the required piece hashes,
+Motrix cannot certify a file as complete.
+
+For complete payloads, use **Move files** to choose a new destination or **Find
+existing files** to point to data moved outside Motrix. Keep the task directory
+free of unrelated files. Motrix checks ownership and paths before moving files
+and confirms the new mapping with taiji for a live task. If the operation is
+interrupted, retain both the profile and the files for recovery.
+
+## Task queues and file priorities
+
+Desktop and Server have separate limits for downloads, checks, seeding and
+native media merges. The defaults for checks, seeds and merges are 2, 16 and 2.
+Set the seed limit to 0 for unlimited seeding. Queue order applies within a
+pool. A task waiting to seed has finished downloading.
+
+In a torrent’s **Files** tab, set a priority on a file or directory. Skip
+excludes the files, normal selects them, and levels +1 through +7 raise their
+priority. At least one real file must stay selected. Apply pending checkbox
+edits before changing priorities. Choose rarest first or sequential piece order.
+Disk policies can favor throughput, SSD protection or sequential HDD access.
+Automatic clears the task override. Allocation changes only affect future
+allocations.
+
 ## Magnet connectivity
 
 Fetching uses TCP and uTP, accepts incoming metadata connections, and supports

@@ -70,6 +70,44 @@ async function sourceServer(
 describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
   'native source ledgers',
   () => {
+    it('surfaces the native mirror mismatch without retaining signed source URLs in the diagnosis', async () => {
+      const directory = await mkdtemp(
+        path.join(tmpdir(), 'taiji-source-failure-')
+      )
+      const first = await sourceServer(Buffer.alloc(65536))
+      const second = await sourceServer(Buffer.alloc(32768))
+      let engine: Awaited<ReturnType<typeof start>> | undefined
+      try {
+        engine = await start(directory)
+        const gid = await engine.adapter.createDownload({
+          uris: [`${first.base}/data?token=secret`, `${second.base}/data`],
+          saveDir: directory,
+          filename: 'test.bin',
+        })
+        await expect
+          .poll(
+            async () =>
+              (await engine!.rpc.tellStatus(gid, ['status', 'errorKind']))
+                .status,
+            { timeout: 8000 }
+          )
+          .toBe('error')
+        expect(
+          (await engine.rpc.tellStatus(gid, ['errorKind'])).errorKind
+        ).toBe('taiji.http.mirror_mismatch')
+        expect(await engine.adapter.getTaskStatus(gid)).toMatchObject({
+          status: TaskStatus.Error,
+          errorDetailKey: 'task.error.detail.sourceMismatch',
+          errorMessage: null,
+        })
+      } finally {
+        await engine?.close()
+        await first.close()
+        await second.close()
+        await rm(directory, { recursive: true, force: true })
+      }
+    }, 15000)
+
     it('edits HTTP sources with the same GID and resumes retained data after restart', async () => {
       const directory = await mkdtemp(
         path.join(tmpdir(), 'taiji-http-sources-')

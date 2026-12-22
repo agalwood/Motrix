@@ -4,6 +4,9 @@ import type { EngineSettings } from '@shared/types/settings'
 /** Taiji's supported settings contract. Wire names and units live only here. */
 const runtimeFields = {
   maxConcurrentDownloads: 'max-concurrent-downloads',
+  maxConcurrentSeeds: 'max-concurrent-seeds',
+  maxConcurrentChecks: 'max-concurrent-checks',
+  mediaSynthesisConcurrency: 'media-synthesis-concurrency',
   maxConnectionPerServer: 'max-connection-per-server',
   split: 'split',
   minSplitSize: 'min-split-size',

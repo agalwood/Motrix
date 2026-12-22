@@ -1,5 +1,4 @@
-import { constants } from 'node:fs'
-import { lstat, open, readdir, realpath } from 'node:fs/promises'
+import { lstat, readdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import {
   listSubtitleFiles,
@@ -13,10 +12,7 @@ import {
 } from '@core/plugin/finalize/artifact-identity'
 import type { MotrixDatabase } from '@core/session/motrix-database'
 import { verifyBtFiles } from '@core/task/bt-file-verifier'
-import {
-  getBtDirectStorageLayout,
-  parseBtFileLayout,
-} from '@core/task/bt-storage-layout'
+import { storageLayout } from '@core/task/native-bt-storage'
 import { isTempPath } from '@core/task/paths'
 import { restoreTaskSaveDirectory } from '@core/task/task-save-directory'
 import { type DownloadTask, TaskStatus, TaskType } from '@shared/types/task'
@@ -88,65 +84,9 @@ export interface SynologyTaskFilesDeps {
   readTorrentMeta?: (metaPath: string) => Promise<Uint8Array>
 }
 
-// aria2 控制文件（.aria2）头部最小为 34 字节，限制读取上限防止异常大文件
-const MAX_ARIA2_CONTROL_FILE_BYTES = 16n * 1024n * 1024n
-const MIN_ARIA2_CONTROL_FILE_BYTES = 34n
-
 function ownedByCurrentProcess(info: { uid: bigint }): boolean {
   if (typeof process.getuid !== 'function') return true
   return info.uid === BigInt(process.getuid())
-}
-
-// 严格校验 aria2 v1 二进制控制文件头（对应 aria2 DefaultBtProgressInfoFile.cc）：
-// version(2B=1) | extension(4B) | infoHashLen(4B) | infoHash(N) | pieceLen(4B>0) | totalLen(8B) | uploadLen(8B) | bitfieldLen(4B)
-async function verifyAria2ControlFile(
-  filePath: string,
-  expectedInfoHash?: string
-): Promise<{ dev: bigint; ino: bigint } | null> {
-  const named = await existing(filePath)
-  if (!named?.isFile() || !ownedByCurrentProcess(named)) return null
-  if ((await realpath(filePath)) !== filePath) return null
-  let handle: Awaited<ReturnType<typeof open>>
-  try {
-    handle = await open(filePath, constants.O_RDONLY | constants.O_NOFOLLOW)
-  } catch {
-    return null
-  }
-  try {
-    const info = await handle.stat({ bigint: true })
-    if (
-      !info.isFile() ||
-      info.dev !== named.dev ||
-      info.ino !== named.ino ||
-      !ownedByCurrentProcess(info) ||
-      info.size < MIN_ARIA2_CONTROL_FILE_BYTES ||
-      info.size > MAX_ARIA2_CONTROL_FILE_BYTES
-    )
-      return null
-    const headerSize = Math.min(64, Number(info.size))
-    const header = Buffer.alloc(headerSize)
-    const { bytesRead } = await handle.read(header, 0, headerSize, 0)
-    if (bytesRead < Number(MIN_ARIA2_CONTROL_FILE_BYTES)) return null
-    const version = header.readUInt16BE(0)
-    if (version !== 1) return null
-    const infoHashLength = header.readUInt32BE(6)
-    if (expectedInfoHash) {
-      if (infoHashLength !== 20 || bytesRead < 54) return null
-      const savedHash = header.subarray(10, 30).toString('hex')
-      if (savedHash !== expectedInfoHash.toLowerCase()) return null
-    } else if (infoHashLength !== 0) {
-      return null
-    }
-    const base = 10 + infoHashLength
-    if (bytesRead < base + 24) return null
-    const pieceLength = header.readUInt32BE(base)
-    if (pieceLength === 0) return null
-    const bitfieldLength = header.readUInt32BE(base + 20)
-    if (BigInt(base + 24) + BigInt(bitfieldLength) > info.size) return null
-    return { dev: info.dev, ino: info.ino }
-  } finally {
-    await handle.close()
-  }
 }
 
 async function verifyPartialMembers(
@@ -344,8 +284,7 @@ export class SynologyTaskFiles {
       task.status !== TaskStatus.Completed &&
       task.status !== TaskStatus.Seeding &&
       inside(task.saveDir, task.diskPath) &&
-      (await existing(task.diskPath)) === null &&
-      (await existing(`${task.diskPath}.aria2`)) === null
+      (await existing(task.diskPath)) === null
     ) {
       reservePartialPath = task.diskPath
     }
@@ -421,13 +360,18 @@ export class SynologyTaskFiles {
 
   async recordOutput(task: DownloadTask, metadata: Uint8Array) {
     await this.checkDirectory(task)
-    const layout = await parseBtFileLayout(metadata)
+    const { layout, filePaths, verificationReady } = await storageLayout(
+      task,
+      metadata
+    )
     if (task.infoHash && layout.infoHash !== task.infoHash.toLowerCase())
       throw Error('Torrent identity changed')
     const target = task.finalPath || task.diskPath
+    if (!verificationReady) return
     const selected = task.bt?.selectedFiles
+    const selection = selected?.length ? new Set(selected) : null
     const members = layout.files
-      .filter((f) => !selected?.length || selected.includes(f.fileIndex))
+      .filter((f) => !f.padding && (!selection || selection.has(f.fileIndex)))
       .map((f) =>
         f.pathInsideRoot ? path.join(target, f.pathInsideRoot) : target
       )
@@ -439,6 +383,7 @@ export class SynologyTaskFiles {
       metadata,
       payloadPath: target,
       selectedFiles: selected,
+      filePaths,
     })
     // Partial torrents may no longer have boundary pieces from unselected files.
     // Keep the download; only verifiable payloads can acquire a destructive claim.
@@ -569,20 +514,10 @@ export class SynologyTaskFiles {
     if (!ownedByCurrentProcess(info)) return
     if ((await realpath(candidate)) !== candidate) return
 
-    // 校验强归属证明（三选一）：创建期独占预留 / 引擎实时持有 / 伴生合法 aria2 控制文件
-    const reserved = this.partialClaim(task.id, candidate) !== undefined
-    const engineOwned = reserved
-      ? false
-      : await this.hasEngineOwnership(task, candidate)
-    const sidecarProof =
-      reserved || engineOwned
-        ? null
-        : isHttpTemp
-          ? await verifyAria2ControlFile(`${candidate}.aria2`)
-          : isBt && task.infoHash
-            ? await verifyAria2ControlFile(`${candidate}.aria2`, task.infoHash)
-            : null
-    if (!reserved && !engineOwned && !sidecarProof) return
+    const claim = this.partialClaim(task.id, candidate)
+    if (claim?.identity && claim.identity !== fileId(info))
+      throw Error('Task output changed')
+    if (!claim && !(await this.hasEngineOwnership(task, candidate))) return
 
     let allowedTree: string[] | null = null
     if (info.isDirectory()) {
@@ -591,11 +526,12 @@ export class SynologyTaskFiles {
       const metadata = await this.runtimeDeps.readTorrentMeta(
         task.torrentMetaPath
       )
-      const layout = await parseBtFileLayout(metadata)
+      const { layout } = await storageLayout(task, metadata)
       if (task.infoHash && layout.infoHash !== task.infoHash.toLowerCase())
         throw Error('Torrent identity changed')
       const names = new Set<string>()
       for (const member of layout.files) {
+        if (member.padding) continue
         const full = member.pathInsideRoot
           ? path.join(candidate, member.pathInsideRoot)
           : candidate
@@ -605,38 +541,10 @@ export class SynologyTaskFiles {
           relative = path.dirname(relative)
         }
       }
-      // 多文件 BT 的 aria2 控制文件通常位于首个成员同级，仅当校验其 20 字节 infoHash 匹配时放行
-      const firstMemberRel = layout.files[0]?.pathInsideRoot
-      if (firstMemberRel && task.infoHash) {
-        const internalCtrlRel = `${firstMemberRel}.aria2`
-        const internalCtrlPath = path.join(candidate, internalCtrlRel)
-        if (
-          inside(candidate, internalCtrlPath) &&
-          (await verifyAria2ControlFile(internalCtrlPath, task.infoHash))
-        ) {
-          names.add(internalCtrlRel)
-        }
-      }
       await verifyPartialMembers(candidate, names)
       allowedTree = [...names].sort()
     }
     this.writePartialClaim(task.id, candidate, fileId(info), allowedTree)
-  }
-
-  private async certifySidecarRemoval(
-    task: DownloadTask,
-    candidate: string,
-    sidecar: string
-  ): Promise<void> {
-    if (!inside(task.saveDir, sidecar)) return
-    const isBt = task.type === TaskType.Bt || task.type === TaskType.Magnet
-    const expectedInfoHash = isBt ? (task.infoHash ?? undefined) : undefined
-    if (isBt && !expectedInfoHash) return
-    const verified = await verifyAria2ControlFile(sidecar, expectedInfoHash)
-    if (!verified) return
-    // 确认边车对应的主路径属于当前任务
-    if (candidate !== task.diskPath) return
-    this.writePartialClaim(task.id, sidecar, fileId(verified), null)
   }
 
   async checkRemoval(task: DownloadTask, candidate: string) {
@@ -657,18 +565,6 @@ export class SynologyTaskFiles {
       }
     }
     await this.removalIdentity(task, candidate, candidate)
-    if (
-      candidate === task.diskPath &&
-      (getBtDirectStorageLayout(task)?.multiFile === false ||
-        ((task.type === TaskType.Http || task.type === TaskType.Ftp) &&
-          isTempPath(candidate)))
-    ) {
-      const sidecar = `${candidate}.aria2`
-      if ((await existing(sidecar)) !== null) {
-        await this.certifySidecarRemoval(task, candidate, sidecar)
-      }
-      await this.removalIdentity(task, sidecar, sidecar)
-    }
   }
 
   async removalIdentity(
@@ -698,7 +594,8 @@ export class SynologyTaskFiles {
       }
       return expected
     }
-    // 校验已通过删除预检锁定的未完成临时文件或 .aria2 边车（按物理 dev:ino 匹配，容忍停止前追加写入）
+    if (candidate !== task.diskPath) throw Error('Task output changed')
+    // A partial may grow during teardown, but its inode must remain the same.
     const partial = this.partialClaim(task.id, candidate)
     if (
       !partial?.identity ||

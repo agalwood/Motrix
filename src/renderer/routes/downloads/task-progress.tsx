@@ -23,7 +23,10 @@ export function TaskProgress({
     progress === null
       ? '—'
       : `${formatProgressPercent(progress, 1).toFixed(1)}%`
-  const phase = getMediaPhaseLabel(task)
+  const phase =
+    task.scheduling?.pool === 'check' && !task.scheduling.waiting
+      ? 'panel.downloads.status.checking'
+      : getMediaPhaseLabel(task)
   const label = phase ? `${t(phase)} ${percent}` : percent
   return (
     <div className="flex items-center gap-2" title={label}>

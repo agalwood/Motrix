@@ -77,11 +77,8 @@ import {
   withBtOutputAdmission,
 } from './bt-duplicate-policy'
 import { verifyBtFiles } from './bt-file-verifier'
-import {
-  btOutputPaths,
-  hasBtControlFile,
-  hasReservedTaskOutput,
-} from './bt-output-reservation'
+import { hasReservedTaskOutput } from './bt-output-reservation'
+import { initialBtSelection } from './bt-replay'
 import {
   btStoragePayload,
   createBtDirectStoragePlan,
@@ -577,11 +574,7 @@ async function handleCreateTaskUnderAdmission(
     btInfoHash &&
     req.duplicatePolicy === 'reuse' &&
     deps.finalNamePicker.isTaken &&
-    (await deps.finalNamePicker.isTaken(
-      effectiveSaveDir,
-      desiredName,
-      parsedBtLayout?.multiFile === false
-    ))
+    (await deps.finalNamePicker.isTaken(effectiveSaveDir, desiredName))
   ) {
     throw existingFilesConflict(btInfoHash, effectiveSaveDir)
   }
@@ -604,8 +597,7 @@ async function handleCreateTaskUnderAdmission(
         ? await deps.finalNamePicker.pick(
             effectiveSaveDir,
             desiredName,
-            reservedNames,
-            parsedBtLayout?.multiFile === false
+            reservedNames
           )
         : await pickHttpFinalName(desiredName)
   if (!isUnresolvedMagnet) assertOutputName(finalName)
@@ -617,13 +609,7 @@ async function handleCreateTaskUnderAdmission(
         'task.storage.errors.unavailable'
       )
     const output = path.join(effectiveSaveDir, existingName)
-    if (
-      hasReservedTaskOutput(
-        deps.taskManager.getAll(),
-        btOutputPaths(output, parsedBtLayout.multiFile)
-      ) ||
-      (!parsedBtLayout.multiFile && (await hasBtControlFile(output)))
-    )
+    if (hasReservedTaskOutput(deps.taskManager.getAll(), [output]))
       throw new AppError(
         ErrorCode.TorrentDuplicateConflict,
         'task.storage.errors.conflict'
@@ -718,11 +704,7 @@ async function handleCreateTaskUnderAdmission(
     if (
       !isUnresolvedMagnet &&
       (!deps.finalNamePicker.isTaken ||
-        (await deps.finalNamePicker.isTaken(
-          effectiveSaveDir,
-          finalName,
-          parsedBtLayout?.multiFile === false
-        )))
+        (await deps.finalNamePicker.isTaken(effectiveSaveDir, finalName)))
     ) {
       throw new AppError(
         ErrorCode.TaskCreateFailed,
@@ -1321,6 +1303,14 @@ async function handleCreateTaskUnderAdmission(
         : {},
     createdAt: now,
     updatedAt: now,
+  }
+
+  if (req.type === 'bt' && parsedBtLayout && req.selectedFiles.length) {
+    const selected = initialBtSelection(
+      req.selectedFiles,
+      parsedBtLayout.files.length
+    )
+    if (selected) primaryInstance.payload.initialBtSelection = selected
   }
 
   // Keep user-selected names authoritative after a restart as well as on

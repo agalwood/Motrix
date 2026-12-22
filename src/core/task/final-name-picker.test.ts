@@ -45,11 +45,11 @@ describe('FinalNamePicker.pick', () => {
     expect(await picker.pick('/d', 'foo.mp4')).toBe('foo (1).mp4')
   })
 
-  it('reserves an existing HTTP progress file even when the payload is absent', async () => {
+  it('ignores an unrelated adjacent aria2 file when choosing an HTTP output', async () => {
     const picker = new FinalNamePickerImpl(
       makeFs(new Set(['/d/f.bin.motrix.aria2']))
     )
-    expect(await picker.pick('/d', 'f.bin')).toBe('f (1).bin')
+    expect(await picker.pick('/d', 'f.bin')).toBe('f.bin')
   })
 
   it('reserves names owned by tasks whose payload is still staged elsewhere', async () => {
@@ -118,8 +118,9 @@ it.each(['darwin', 'win32'])(
       const picker = new FinalNamePickerImpl(makeFs(new Set()))
       expect(await picker.pick('/d', 'bundle', ['Bundle'])).toBe('bundle (1)')
       expect(await picker.pick('/d', 'Café', ['Cafe\u0301'])).toBe('Café (1)')
-      expect(await picker.pick('/d', 'foo', ['FOO.ARIA2'], true)).toBe(
-        'foo (1)'
+      expect(await picker.pick('/d', 'foo', ['FOO.ARIA2'])).toBe('foo')
+      expect(await picker.pick('/d', 'foo.aria2', ['FOO.ARIA2'])).toBe(
+        'foo (1).aria2'
       )
     } finally {
       vi.unstubAllGlobals()
@@ -127,7 +128,8 @@ it.each(['darwin', 'win32'])(
   }
 )
 
-it('avoids an adjacent control path even when it is not a registered task', async () => {
+it('reserves literal .aria2 filenames without inventing a second path', async () => {
   const picker = new FinalNamePickerImpl(makeFs(new Set(['/d/foo.aria2'])))
-  expect(await picker.pick('/d', 'foo', [], true)).toBe('foo (1)')
+  expect(await picker.pick('/d', 'foo')).toBe('foo')
+  expect(await picker.pick('/d', 'foo.aria2')).toBe('foo (1).aria2')
 })

@@ -13,6 +13,7 @@ import {
 } from '@renderer/components/ui/tooltip'
 import { useTaskList } from '@renderer/hooks/use-task-list'
 import { cn } from '@renderer/lib/utils'
+import type { GlobalStats } from '@shared/types/stats'
 import { TaskStatus } from '@shared/types/task'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +24,8 @@ import type { DashboardTileViewport } from '../layout/dashboard-registry'
 
 export interface ActiveTileProps {
   activeCount: number
+  pools?: GlobalStats['pools']
+  waitingCount?: number
   engineOnline?: boolean
   viewport: DashboardTileViewport
   className?: string
@@ -30,6 +33,8 @@ export interface ActiveTileProps {
 
 export function ActiveTile({
   activeCount,
+  pools,
+  waitingCount,
   engineOnline = true,
   viewport,
   className,
@@ -37,7 +42,7 @@ export function ActiveTile({
   const { t } = useTranslation()
   const { tasks } = useTaskList()
 
-  const counts = useMemo(() => {
+  const fallback = useMemo(() => {
     const c = { downloading: 0, seeding: 0, waiting: 0, error: 0 }
     for (const task of tasks) {
       switch (task.status) {
@@ -61,30 +66,50 @@ export function ActiveTile({
     return c
   }, [tasks])
 
+  const counts = pools
+    ? {
+        downloading: pools.download,
+        seeding: pools.seed,
+        waiting: waitingCount ?? fallback.waiting,
+        error: fallback.error,
+      }
+    : fallback
+  const showPhases = pools && (pools.check > 0 || pools.synthesis > 0)
   const dotColor =
-    engineOnline && counts.downloading > 0
+    engineOnline && activeCount > 0
       ? 'bg-emerald-500'
       : 'bg-muted-foreground/40'
   const compact = viewport.contentLevel === 'compact'
   const detailed =
     viewport.contentLevel === 'detailed' || viewport.contentLevel === 'focus'
   const focus = viewport.contentLevel === 'focus'
-  const subItems = [
-    ['downloading', counts.downloading],
-    ['waiting', counts.waiting],
-    ['seeding', counts.seeding],
-    ['error', counts.error, true],
-  ] as const
-  const visibleSubItems = subItems.filter(
-    ([, , detailedOnly]) => detailed || !detailedOnly
-  )
+  const visibleSubItems: Array<[string, number]> = [
+    ['panel.dashboard.active.downloading', counts.downloading],
+    ['panel.dashboard.active.seeding', counts.seeding],
+  ]
+  if (showPhases) {
+    visibleSubItems.push(
+      ['panel.downloads.status.checking', pools.check],
+      ['panel.downloads.media.muxing', pools.synthesis]
+    )
+  }
+  if (detailed || !showPhases)
+    visibleSubItems.splice(1, 0, [
+      'panel.dashboard.active.waiting',
+      counts.waiting,
+    ])
+  if (detailed)
+    visibleSubItems.push(['panel.dashboard.active.error', counts.error])
+  const details = showPhases
+    ? visibleSubItems.map(([key, count]) => `${t(key)} ${count}`).join(' · ')
+    : undefined
 
   return (
     <TileShell
       label={t('panel.dashboard.active.title')}
       action={
         <StatusDot
-          pulse={engineOnline && counts.downloading > 0}
+          pulse={engineOnline && activeCount > 0}
           className={cn(dotColor)}
         />
       }
@@ -94,7 +119,12 @@ export function ActiveTile({
         data-testid="active-content"
         className="flex min-h-0 flex-1 flex-col justify-between gap-3"
       >
-        <TileTitle value={activeCount} />
+        <TileTitle
+          value={activeCount}
+          title={
+            engineOnline ? details : t('panel.dashboard.active.engineOffline')
+          }
+        />
         {compact ? (
           <dl
             data-testid="active-compact-breakdown"
@@ -121,11 +151,15 @@ export function ActiveTile({
             data-testid="active-breakdown"
             className={cn(
               'mt-auto grid min-w-0 text-muted-foreground',
-              focus
-                ? 'grid-cols-4'
-                : detailed
-                  ? 'grid-cols-2 gap-y-4'
-                  : 'grid-cols-3'
+              showPhases
+                ? detailed
+                  ? 'grid-cols-3 gap-y-4'
+                  : 'grid-cols-4'
+                : focus
+                  ? 'grid-cols-4'
+                  : detailed
+                    ? 'grid-cols-2 gap-y-4'
+                    : 'grid-cols-3'
             )}
           >
             {visibleSubItems.map(([key, count]) => (
@@ -137,7 +171,7 @@ export function ActiveTile({
                   {count}
                 </span>
                 <span className="block truncate text-[10px] uppercase leading-none">
-                  {t(`panel.dashboard.active.${key}`)}
+                  {t(key)}
                 </span>
               </div>
             ))}

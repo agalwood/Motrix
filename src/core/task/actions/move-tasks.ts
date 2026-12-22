@@ -3,7 +3,8 @@ import type {
   MoveTasksPayload,
   MoveTasksResult,
 } from '@shared/schemas/move-tasks'
-import { canMoveInQueue } from '@shared/types/task-actions'
+import type { DownloadTask } from '@shared/types/task'
+import { canMoveInQueue, isMediaKind } from '@shared/types/task-actions'
 import type { EngineAdapter } from '../../engine/engine-adapter'
 import type { TaskActionDeps } from './shared'
 
@@ -33,14 +34,22 @@ async function moveBatch(
 ): Promise<MoveTasksResult> {
   const ids = [...new Set(taskIds)]
   const result: MoveTasksResult = { moved: [], unchanged: [], failed: [] }
+  const queueGid = (task: DownloadTask) => {
+    if (!isMediaKind(task.kind)) return task.engineTaskId
+    // Native HLS owns one live task through download and synthesis.
+    // A multi-segment media coordinator has no single position to move.
+    const gids = deps.getMediaSegmentGids?.(task.id)
+    return gids?.length === 1 ? gids[0] : undefined
+  }
   const tasks = ids
     .map((id) => {
       const task = deps.taskManager.getById(id)
-      if (!task || !canMoveInQueue(task)) {
+      const gid = task && canMoveInQueue(task) && queueGid(task)
+      if (!gid) {
         result.failed.push({ taskId: id, reason: 'not-waiting' })
         return null
       }
-      return task
+      return { id, engineTaskId: gid }
     })
     .filter((task) => task !== null)
   if (!tasks.length) return result
@@ -62,13 +71,13 @@ async function moveBatch(
       if (
         !current ||
         !canMoveInQueue(current) ||
-        current.engineTaskId !== task.engineTaskId
+        queueGid(current) !== task.engineTaskId
       )
         throw new AppError(ErrorCode.InvalidSelection, 'not-waiting')
       // Refresh before each move: downloads may start while the menu is open
       // or while earlier members of this batch are being moved.
-      const queue = await deps.adapter.listWaitingTaskIds()
-      const index = queue.indexOf(current.engineTaskId)
+      const queue = await deps.adapter.listWaitingTaskIds(task.engineTaskId)
+      const index = queue.indexOf(task.engineTaskId)
       if (index < 0)
         throw new AppError(ErrorCode.InvalidSelection, 'not-waiting')
       let destination = index + shift
@@ -91,7 +100,7 @@ async function moveBatch(
         return
       }
       const position = await deps.adapter.changePosition(
-        current.engineTaskId,
+        task.engineTaskId,
         toEdge ? destination : shift,
         toEdge ? 'POS_SET' : 'POS_CUR'
       )

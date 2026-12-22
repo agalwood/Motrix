@@ -21,6 +21,29 @@ describe('useGlobalStats', () => {
     listeners.clear()
   })
 
+  it('keeps the new engine pool sample when an earlier snapshot arrives late', async () => {
+    let resolve!: (value: unknown) => void
+    mockInvoke.mockReturnValue(
+      new Promise((done) => {
+        resolve = done
+      })
+    )
+    const { result } = renderHook(() => useGlobalStats())
+    const live = {
+      totalDownloadSpeed: 0,
+      totalUploadSpeed: 0,
+      activeTasks: 3,
+      waitingTasks: 1,
+      stoppedTasks: 0,
+      pools: { download: 0, check: 1, seed: 0, synthesis: 2 },
+    }
+    await act(async () => {
+      listeners.get(Events.StatsUpdated)?.(live)
+      resolve({ ...live, activeTasks: 0, pools: undefined })
+    })
+    expect(result.current.stats).toEqual(live)
+  })
+
   it('loads initial stats and updates on StatsUpdated event', async () => {
     mockInvoke.mockResolvedValue({
       totalDownloadSpeed: 100,

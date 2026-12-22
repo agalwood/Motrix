@@ -546,3 +546,41 @@ it('preserves the ordered single-file source ledger, including repeated URLs', (
   raw.files[0].uris = uris.map((uri) => ({ uri, status: 'waiting' }))
   expect(translateRawToTask(raw).uris).toEqual(uris)
 })
+
+describe('native engine failures', () => {
+  it.each([
+    ['taiji.http.mirror_mismatch', 'sourceMismatch'],
+    ['taiji.http.no_source', 'noSource'],
+    ['taiji.http.insecure_redirect', 'unsafeTarget'],
+    ['taiji.http.path_conflict', 'pathConflict'],
+    ['taiji.media.staging_quota_exceeded', 'stagingQuota'],
+    ['taiji.media.ssrf_blocked', 'unsafeTarget'],
+    ['taiji.media.segment_decrypt_failed', 'decryptFailed'],
+  ])('uses %s without publishing the driver message', (errorKind, leaf) => {
+    const task = translateRawToTask(
+      makeRaw({
+        status: 'error',
+        errorCode: '1',
+        errorKind,
+        errorMessage: 'https://host/file?token=private',
+      })
+    )
+    expect(task.errorDetailKey).toBe(`task.error.detail.${leaf}`)
+    expect(task.errorMessage).toBeNull()
+    expect(task.errorDetailParams).toBeNull()
+  })
+
+  it('keeps numeric status refinement for optional and unrecognised kinds', () => {
+    for (const errorKind of [
+      undefined,
+      'taiji.http.unexpected_response',
+      '__proto__',
+    ]) {
+      const task = translateRawToTask(
+        makeRaw({ status: 'error', errorCode: '3', errorKind })
+      )
+      expect(task.errorCode).toBe(DownloadErrorCode.NotFound)
+      expect(task.errorDetailKey).toBeNull()
+    }
+  })
+})

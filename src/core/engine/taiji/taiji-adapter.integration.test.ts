@@ -68,6 +68,11 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
         const files = await wired.adapter.getTaskFiles(gid)
         expect(files).toHaveLength(count)
         expect(files.every((f) => f.selected)).toBe(true)
+        await wired.adapter.changeBtTransferSettings(gid, {
+          kind: 'priority',
+          indices: files.map((file) => file.index),
+          priority: 3,
+        })
         expect(files.at(-1)?.path).toBe(
           path.join(
             output,
@@ -84,6 +89,7 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
         expect(restored.length).toBe(count)
         expect(restored.at(-1)?.path).toBe(files.at(-1)?.path)
         expect(restored.every((file) => file.selected)).toBe(true)
+        expect(restored.every((file) => file.priority === 3)).toBe(true)
       } finally {
         await wired?.close()
         await rm(root, { recursive: true, force: true })
@@ -618,7 +624,30 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
           saveDir: directory,
           selectedFiles: [2],
           pause: true,
+          transferPolicy: {
+            diskTier: 'ssd',
+            scheduler: 'sequential',
+            // A stale priority on an unselected file must never select it.
+            priorities: [
+              [0, 2],
+              [2, 7],
+            ],
+          },
         })
+        const policy = {
+          scheduler: 'sequential',
+          diskTier: 'ssd',
+          canResetDisk: true,
+        }
+        expect(await handle.adapter.getBtTransferSettings(gid)).toEqual(policy)
+        expect(
+          (await handle.adapter.getTaskFiles(gid)).map((file) =>
+            file.padding ? null : file.priority
+          )
+        ).toEqual([-1, null, 7])
+        await handle.close()
+        handle = await start(directory)
+        expect(await handle.adapter.getBtTransferSettings(gid)).toEqual(policy)
         expect(
           (await handle.adapter.getTaskFiles(gid)).map((file) => [
             file.index,
@@ -629,10 +658,43 @@ describe.skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))(
           [1, false],
           [2, true],
         ])
+        await expect(
+          handle.adapter.changeBtTransferSettings(gid, {
+            kind: 'priority',
+            indices: [1],
+            priority: 2,
+          })
+        ).rejects.toThrow()
+        await handle.adapter.changeBtTransferSettings(gid, {
+          kind: 'priority',
+          indices: [0, 2],
+          priority: 4,
+        })
+        expect(
+          (await handle.adapter.getTaskFiles(gid)).map((file) =>
+            file.padding ? null : file.priority
+          )
+        ).toEqual([4, null, 4])
         await handle.adapter.setSelectedFiles(gid, [0])
         expect(
           (await handle.adapter.getTaskFiles(gid)).map((file) => file.selected)
         ).toEqual([true, false, false])
+        expect((await handle.adapter.getTaskFiles(gid))[0].priority).toBe(4)
+        await handle.adapter.changeBtTransferSettings(gid, {
+          kind: 'disk',
+          diskTier: 'auto',
+        })
+        await handle.adapter.changeBtTransferSettings(gid, {
+          kind: 'scheduler',
+          scheduler: 'rarest',
+        })
+        await handle.close()
+        handle = await start(directory)
+        expect(await handle.adapter.getBtTransferSettings(gid)).toEqual({
+          scheduler: 'rarest',
+          diskTier: 'auto',
+          canResetDisk: true,
+        })
       } finally {
         await handle?.close()
         await rm(directory, { recursive: true, force: true })

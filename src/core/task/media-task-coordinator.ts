@@ -42,6 +42,7 @@ import { applyTerminalTransition } from './apply-terminal-transition'
 import type { CreateRequestReceipt } from './create-request-id'
 import type { MediaManifest, MediaMetaStore } from './media-meta-store'
 import { MediaDownloadSpeed, setMediaProgress } from './media-task-progress'
+import { MediaTransferError } from './media-transfer-error'
 import type { OccurrenceDispatcher } from './occurrences/occurrence-dispatcher'
 import { toTempPath } from './paths'
 import { admitHttpSource } from './source-admission'
@@ -85,6 +86,7 @@ export interface HlsTransfer {
   readonly gid: string
   run(
     publish: (progress: {
+      scheduling?: DownloadTask['scheduling']
       video: number
       audio: number
       bytes: number
@@ -638,16 +640,30 @@ export class MediaTaskCoordinator {
           )
           this.updateTask(taskId, (current) => {
             if (!current.mediaProgress) return
+            current.scheduling = progress.completed
+              ? undefined
+              : progress.scheduling
             const received = Math.max(
               0,
               progress.bytes - current.downloadedBytes
             )
             current.downloadSpeed =
-              progress.completed || current.status === TaskStatus.Paused
+              progress.completed ||
+              progress.scheduling?.waiting ||
+              progress.scheduling?.pool === 'synthesis' ||
+              current.status === TaskStatus.Paused
                 ? 0
                 : speed.sample(clock(), received, progress.speed)
-            current.downloadedBytes = progress.bytes
-            current.connections = progress.completed ? 0 : 1
+            current.downloadedBytes = Math.max(
+              current.downloadedBytes,
+              progress.bytes
+            )
+            current.connections =
+              progress.completed ||
+              progress.scheduling?.waiting ||
+              progress.scheduling?.pool === 'synthesis'
+                ? 0
+                : 1
             setInstanceProgress(
               current.instances,
               TaskInstancePhase.HlsSegment,
@@ -1007,6 +1023,13 @@ export class MediaTaskCoordinator {
         await this.transition(
           taskId,
           (t) => {
+            if (err instanceof MediaTransferError) {
+              applyTerminalStatusToTask(t, TaskStatus.Error, {
+                ...err.fields,
+                errorMessage: null,
+              })
+              return
+            }
             applyTerminalStatusToTask(t, TaskStatus.Error, {
               errorMessage: mapError(err as Error),
               errorDetailKey: 'task.error.detail.muxFailed',

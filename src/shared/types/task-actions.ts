@@ -80,7 +80,11 @@ export function canPause(t: DownloadTask): boolean {
 }
 
 export function canResume(t: DownloadTask): boolean {
-  return t.status === TaskStatus.Paused && !isLegacyImportInactive(t)
+  return (
+    t.status === TaskStatus.Paused &&
+    !t.storageOperation &&
+    !isLegacyImportInactive(t)
+  )
 }
 
 /** A completed task whose published output is a single file. */
@@ -114,11 +118,18 @@ export function canSelectTaskFiles(t: DownloadTask): boolean {
   )
 }
 
-/** Waiting queue only; coordinator-managed tasks have no single queue slot. */
+/** Only entries in a waiting FIFO have a position, including native HLS. */
 export function canMoveInQueue(t: DownloadTask): boolean {
+  if (t.scheduling && !t.scheduling.waiting) return false
+  if (t.status === TaskStatus.Seeding)
+    return Boolean(t.engineTaskId) && t.scheduling?.pool === 'seed'
+  if (isMediaKind(t.kind))
+    return (
+      Boolean(t.scheduling?.waiting) &&
+      (t.status === TaskStatus.Downloading || t.status === TaskStatus.Paused)
+    )
   return (
     Boolean(t.engineTaskId) &&
-    !isMediaKind(t.kind) &&
     (t.status === TaskStatus.Queued || t.status === TaskStatus.Paused)
   )
 }
@@ -140,6 +151,7 @@ export function canReseed(t: DownloadTask): boolean {
 export function canManageBtStorage(t: DownloadTask): boolean {
   return (
     !t.storageOperation &&
+    t.scheduling?.pool !== 'check' &&
     !hasLegacyImport(t) &&
     isTorrentLikeType(t.type) &&
     t.torrentMetaPath != null &&
@@ -148,6 +160,34 @@ export function canManageBtStorage(t: DownloadTask): boolean {
       t.status
     ) ||
       (t.status === TaskStatus.Paused && t.progress === 1))
+  )
+}
+
+export function canRecheckBtStorage(t: DownloadTask): boolean {
+  return (
+    canManageBtStorage(t) ||
+    (t.kind === TaskKind.Bt &&
+      t.type === TaskType.Bt &&
+      !!t.engineTaskId &&
+      !t.storageOperation &&
+      !hasLegacyImport(t) &&
+      t.scheduling?.pool !== 'check' &&
+      t.torrentMetaPath != null &&
+      t.transitionPhase === TransitionPhase.Idle &&
+      [TaskStatus.Paused, TaskStatus.Downloading, TaskStatus.Queued].includes(
+        t.status
+      ) &&
+      t.instances.some((instance) => {
+        const layout = instance.payload.btStorageLayout
+        return (
+          instance.gid === t.engineTaskId &&
+          instance.phase === TaskInstancePhase.BtDownload &&
+          !!layout &&
+          typeof layout === 'object' &&
+          'strategy' in layout &&
+          layout.strategy === 'direct'
+        )
+      }))
   )
 }
 
@@ -379,6 +419,32 @@ export function isLegacyImportInactive(
         activation.data.selectedFiles.join(',')
     )
   })
+}
+
+export function canEditBtTransferPolicy(task: DownloadTask): boolean {
+  // A direct magnet keeps its source type after taiji upgrades the same GID
+  // to a torrent. Wait for its real payload paths and file list.
+  const resolvedMagnet =
+    task.type === TaskType.Magnet &&
+    task.fileCount > 0 &&
+    !!task.diskPath &&
+    !!task.finalName
+  return (
+    task.kind === TaskKind.Bt &&
+    (task.type === TaskType.Bt || resolvedMagnet) &&
+    !!task.engineTaskId &&
+    !hasLegacyImport(task) &&
+    !task.storageOperation &&
+    task.transitionPhase === TransitionPhase.Idle &&
+    [TaskStatus.Queued, TaskStatus.Paused, TaskStatus.Downloading].includes(
+      task.status
+    ) &&
+    task.instances.some(
+      (instance) =>
+        instance.gid === task.engineTaskId &&
+        instance.phase === TaskInstancePhase.BtDownload
+    )
+  )
 }
 
 /** Native file renaming is available once direct BT metadata has been selected. */

@@ -940,6 +940,10 @@ describe('server plural task commands', () => {
 describe('server Commands.ReAddTask', () => {
   it('is registered and drives reAddTask through the mutation lock', async () => {
     const ctx = makeFakeCtx()
+    ctx.motrixDatabase.getTaskFiles = vi.fn(() => [
+      { fileIndex: 0, path: '/downloads/retry-me/a', size: 5, selected: false },
+      { fileIndex: 1, path: '/downloads/retry-me/b', size: 7, selected: true },
+    ])
     ctx.taskManager = {
       getById: vi.fn(() => ({
         id: 'retry-me',
@@ -984,7 +988,11 @@ describe('server Commands.ReAddTask', () => {
       ['retry-me'],
       expect.any(Function)
     )
+    expect(ctx.motrixDatabase.getTaskFiles).toHaveBeenCalledWith('retry-me')
     expect(ctx.adapter.addTorrent).toHaveBeenCalledOnce()
+    expect(ctx.adapter.addTorrent).toHaveBeenCalledWith(
+      expect.objectContaining({ selectedFiles: [1] })
+    )
   })
 })
 

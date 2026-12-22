@@ -20,6 +20,7 @@ export function indexStartupTasks(pairs: readonly TaskWithInstances[]) {
       )
         held.add(payload.nativeMediaGid)
       if (!gid) continue
+      if (payload.pendingStorageBinding !== undefined) held.add(gid)
       const previous = owners.get(gid)
       if (previous === undefined) owners.set(gid, pair)
       else if (previous !== pair) {

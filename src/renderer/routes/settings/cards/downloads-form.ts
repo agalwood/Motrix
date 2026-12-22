@@ -36,6 +36,9 @@ export const MBPS = 125_000
 export const ENGINE_DEFAULTS: EngineFields = {
   performanceProfile: DEFAULT_ENGINE_SETTINGS.performanceProfile,
   maxConcurrentDownloads: DEFAULT_ENGINE_SETTINGS.maxConcurrentDownloads,
+  maxConcurrentSeeds: DEFAULT_ENGINE_SETTINGS.maxConcurrentSeeds,
+  maxConcurrentChecks: DEFAULT_ENGINE_SETTINGS.maxConcurrentChecks,
+  mediaSynthesisConcurrency: DEFAULT_ENGINE_SETTINGS.mediaSynthesisConcurrency,
   maxConnectionPerServer: DEFAULT_ENGINE_SETTINGS.maxConnectionPerServer,
   split: DEFAULT_ENGINE_SETTINGS.split,
   minSplitSize: DEFAULT_ENGINE_SETTINGS.minSplitSize,

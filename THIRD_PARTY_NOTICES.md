@@ -104,7 +104,7 @@ Desktop and Server builds use taiji as their sole download engine.
 pins the canonical upstream commit and Cargo lock digest.
 
 - **Version:** 0.9.4
-- **Upstream source:** <https://github.com/motrixapp/taiji/tree/ff8c3465e2cee6808ce4ef465b560dd32d7b218a>
+- **Upstream source:** <https://github.com/motrixapp/taiji/tree/3039ff1875f2f6d08c3e07002946c248231d44eb>
 - **License:** GNU General Public License v2.0 or later (`GPL-2.0-or-later`)
 - **Full license text:** `THIRD_PARTY_LICENSES/taiji-COPYING`
 - **Linked dependency notices:** `taiji-licenses.txt`, installed beside the engine.

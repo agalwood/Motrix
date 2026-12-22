@@ -10,7 +10,9 @@ export class StatsAggregator {
   }
 
   getStats(): GlobalStats {
-    return { ...this.currentStats }
+    const stats = { ...this.currentStats }
+    if (stats.pools) stats.pools = { ...stats.pools }
+    return stats
   }
 
   update(stats: GlobalStats): void {

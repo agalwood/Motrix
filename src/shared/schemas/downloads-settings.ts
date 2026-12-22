@@ -4,7 +4,10 @@ import {
   DIRECTORY_PREFERENCES_PATH_LIMIT,
   DirectoryPreferencesSchema,
 } from './directory-preferences'
-import { engineSettingsInputSchema } from './engine-settings'
+import {
+  DEFAULT_ENGINE_SETTINGS,
+  engineSettingsInputSchema,
+} from './engine-settings'
 import {
   GeneralSettingsErrorCodeSchema,
   SaveGeneralSettingsRequestSchema,
@@ -24,6 +27,9 @@ export const downloadsSettingsSchema = z.object({
   engine: engineSettingsInputSchema.pick({
     performanceProfile: true,
     maxConcurrentDownloads: true,
+    maxConcurrentSeeds: true,
+    maxConcurrentChecks: true,
+    mediaSynthesisConcurrency: true,
     maxConnectionPerServer: true,
     split: true,
     minSplitSize: true,
@@ -98,6 +104,20 @@ export const downloadsSettingsSnapshotSchema = z
     revision: z.string().uuid(),
     // Older hosts omit the opening view. Keep defaults out of write patches.
     settings: downloadsSettingsSchema.extend({
+      engine: downloadsSettingsSchema.shape.engine.extend({
+        maxConcurrentSeeds:
+          downloadsSettingsSchema.shape.engine.shape.maxConcurrentSeeds.default(
+            DEFAULT_ENGINE_SETTINGS.maxConcurrentSeeds
+          ),
+        maxConcurrentChecks:
+          downloadsSettingsSchema.shape.engine.shape.maxConcurrentChecks.default(
+            DEFAULT_ENGINE_SETTINGS.maxConcurrentChecks
+          ),
+        mediaSynthesisConcurrency:
+          downloadsSettingsSchema.shape.engine.shape.mediaSynthesisConcurrency.default(
+            DEFAULT_ENGINE_SETTINGS.mediaSynthesisConcurrency
+          ),
+      }),
       app: downloadsSettingsSchema.shape.app.extend({
         downloadsOpeningView:
           downloadsSettingsSchema.shape.app.shape.downloadsOpeningView.default(

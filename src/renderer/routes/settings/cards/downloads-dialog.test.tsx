@@ -117,6 +117,50 @@ describe('<DownloadsDialog>', () => {
     })
   })
 
+  it.each(['darwin', 'web'])(
+    'saves independent scheduler budgets on %s',
+    async (platform) => {
+      runtime.platform = platform
+      render(
+        <DownloadsDialog
+          open
+          onClose={vi.fn()}
+          labelKey="settings.cards.downloads.title"
+          descKey="settings.cards.downloads.desc"
+        />
+      )
+      const seeds = await screen.findByLabelText(/simultaneous seeds/i)
+      const checks = screen.getByLabelText(/simultaneous file checks/i)
+      const media = screen.getByLabelText(/simultaneous media merges/i)
+      await waitFor(() => expect(seeds).toHaveValue(16))
+      expect(seeds).toHaveAttribute('min', '0')
+      expect(seeds).toHaveAttribute('max', '4096')
+      for (const input of [checks, media]) {
+        expect(input).toHaveValue(2)
+        expect(input).toHaveAttribute('min', '1')
+        expect(input).toHaveAttribute('max', '16')
+      }
+      fireEvent.change(seeds, { target: { value: '0' } })
+      fireEvent.change(checks, { target: { value: '4' } })
+      fireEvent.change(media, { target: { value: '1' } })
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: /save/i }))
+      expect(transport.invoke).toHaveBeenCalledWith(
+        Commands.SaveDownloadsSettings,
+        expect.objectContaining({
+          settings: {
+            engine: {
+              maxConcurrentSeeds: 0,
+              maxConcurrentChecks: 4,
+              mediaSynthesisConcurrency: 1,
+            },
+          },
+        })
+      )
+    }
+  )
+
   it('defaults desktop deletion to trash and saves only the chosen mode with a warning', async () => {
     // A previous host omits openingView. Other saves must still send only dirty fields.
     const snapshot = downloadsSettingsResult(FIXTURE)
@@ -426,7 +470,8 @@ describe('<DownloadsDialog>', () => {
     await user.click(
       await screen.findByRole('option', { name: /^high speed$/i })
     )
-    expect(screen.getAllByText('32')).toHaveLength(2)
+    // The independent seed limit also offers a 32 preset.
+    expect(screen.getAllByText('32', { selector: 'p' })).toHaveLength(2)
     expect(screen.getByText('Per-server cap')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',

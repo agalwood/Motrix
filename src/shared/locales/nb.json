@@ -1150,6 +1150,10 @@
         "metadataReady": "Venter på filvalg",
         "paused": "På pause",
         "queued": "I kø",
+        "checking": "Kontrollerer",
+        "waitingCheck": "Venter på kontroll",
+        "waitingSeed": "Venter på deling",
+        "waitingSynthesis": "Venter på sammenslåing",
         "seeding": "Deler"
       },
       "tab": {
@@ -1974,6 +1978,12 @@
         "learnMore": "Les mer",
         "maxConcurrentDownloads": "Samtidige nedlastinger",
         "maxConcurrentDownloadsDesc": "Oppgaver utover denne grensen venter i køen.",
+        "maxConcurrentSeeds": "Samtidige delinger",
+        "maxConcurrentSeedsDesc": "Angi 0 for ubegrenset deling.",
+        "maxConcurrentChecks": "Samtidige filkontroller",
+        "maxConcurrentChecksDesc": "Senk verdien for å redusere diskbelastningen.",
+        "mediaSynthesisConcurrency": "Samtidige sammenslåinger av mediefiler",
+        "mediaSynthesisConcurrencyDesc": "Begrenser antall mediefiler motoren behandler samtidig.",
         "maxConnectionPerServer": "Samtidighetsgrense per server",
         "maxConnectionPerServerDesc": "Grense for samtidige forespørsler per fil og server; HTTP/2 bruker parallelle strømmer.",
         "metrics": {
@@ -2806,7 +2816,19 @@
         "recoveryOutputConflict": "Både den midlertidige og den endelige filen finnes; begge er beholdt for manuell gjennomgang",
         "renameDirFailed": "Kunne ikke endre mappenavnet: {{cause}}",
         "sourceHash": "Utgiverens SHA-256",
-        "renameFileFailed": "Kunne ikke endre filnavnet: {{cause}}"
+        "renameFileFailed": "Kunne ikke endre filnavnet: {{cause}}",
+        "sourceMismatch": "Speilene oppgir ulike filstørrelser",
+        "noSource": "Ingen tilgjengelige nedlastingskilder",
+        "unsafeTarget": "Utrygt mål blokkert",
+        "cookieFile": "Kan ikke lese filen med informasjonskapsler",
+        "pathConflict": "Utdatabanen er allerede i bruk",
+        "transferStopped": "Nedlastingsprosessen stoppet",
+        "ffmpegMissing": "FFmpeg er ikke tilgjengelig",
+        "stagingQuota": "Grensen for midlertidig lagring er overskredet",
+        "decryptFailed": "Dekryptering av mediet mislyktes",
+        "mediaUnsupported": "Ugyldig eller ustøttet spilleliste",
+        "fileTooLarge": "Filen overskrider størrelsesgrensen",
+        "resumeUnsupported": "Serveren kan ikke gjenoppta nedlastingen trygt"
       },
       "hint": {
         "btPortBindFailed": "Endre BT-lytteporten i BitTorrent-innstillingene, start motoren på nytt og prøv igjen",
@@ -2915,6 +2937,22 @@
       "failed": "Kunne ikke laste inn eller oppdatere kildene.",
       "webSeeds": "Web-frø",
       "edit": "Rediger"
+    },
+    "transferPolicy": {
+      "scheduler": "Rekkefølge",
+      "rarest": "Sjeldneste først",
+      "sequential": "Sekvensielt",
+      "streaming": "Strømming",
+      "disk": "Disk",
+      "auto": "Automatisk",
+      "throughput": "Gjennomstrømning",
+      "ssd": "Skån SSD",
+      "hdd": "Sekvensiell HDD",
+      "priority": "Prioritet",
+      "skip": "Hopp over",
+      "normal": "Normal",
+      "high": "Høy +{{level}}",
+      "failed": "Kunne ikke oppdatere nedlastingsinnstillingene."
     },
     "fileRename": {
       "title": "Gi filen nytt navn",

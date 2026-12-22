@@ -1,3 +1,4 @@
+import { toStatsResult } from '@core/bridge-receiver/progress-mapping'
 import {
   DownloadDirectoriesParamsSchema,
   type DownloadDirectoriesResult,
@@ -87,7 +88,7 @@ export function registerReadHandlers(
   dispatcher.register(
     Methods.StatsGet,
     StatsGetParamsSchema,
-    (): StatsResult => deps.statsAggregator.getStats()
+    (): StatsResult => toStatsResult(deps.statsAggregator.getStats())
   )
 
   dispatcher.register(

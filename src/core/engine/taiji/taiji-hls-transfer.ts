@@ -7,10 +7,13 @@ import type {
   HlsTransfer,
   MediaCoordinatorDeps,
 } from '@core/task/media-task-coordinator'
+import { MediaTransferError } from '@core/task/media-transfer-error'
 import { admitHttpSource } from '@core/task/source-admission'
 import { assertValidHttpHeader } from '@shared/lib/http-header-validation'
+import { taskSchedulingSchema } from '@shared/schemas/task-scheduling'
 import type { EngineSettings } from '@shared/types/settings'
 import { z } from 'zod'
+import { taijiFailure } from './taiji-failure'
 import type { TaijiRpcClient } from './taiji-rpc-client'
 
 const transferStatus = z.object({
@@ -22,8 +25,10 @@ const transferStatus = z.object({
     'removed',
     'error',
   ]),
+  errorKind: z.string().optional(),
   completedLength: z.coerce.number().int().nonnegative(),
   downloadSpeed: z.coerce.number().nonnegative(),
+  scheduling: taskSchedulingSchema.optional(),
   media: z
     .object({
       tracks: z.array(
@@ -117,17 +122,23 @@ export function createTaijiHlsTransfer(
           const view = transferStatus.parse(
             await rpc.tellStatus(gid, [
               'status',
+              'errorKind',
               'completedLength',
               'downloadSpeed',
               'media',
+              'scheduling',
             ])
           )
           signal.throwIfAborted()
+          const failure =
+            view.status === 'error' && taijiFailure(view.errorKind)
+          if (failure) throw new MediaTransferError(failure)
           if (view.status === 'error' || view.status === 'removed')
             throw new Error('Media transfer failed')
           completed = view.status === 'complete'
           const tracks = view.media?.tracks ?? []
           publish({
+            scheduling: view.scheduling,
             video: tracks.find((t) => t.kind === 'video')?.segmentsDone ?? 0,
             audio: tracks.find((t) => t.kind === 'audio')?.segmentsDone ?? 0,
             bytes: view.completedLength,
@@ -141,7 +152,8 @@ export function createTaijiHlsTransfer(
           }
           await delay(500, undefined, { signal })
         }
-      } catch {
+      } catch (error) {
+        if (!signal.aborted && error instanceof MediaTransferError) throw error
         // Native errors may echo a signed URL or request credentials.
         throw new Error(signal.aborted ? 'mux-aborted' : 'mux-failed')
       } finally {

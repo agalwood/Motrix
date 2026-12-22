@@ -2,7 +2,7 @@ import { transport } from '@renderer/lib/transport'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
 import type { GlobalStats } from '@shared/types/stats'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export interface UseGlobalStatsResult {
   stats: GlobalStats | null
@@ -11,25 +11,28 @@ export interface UseGlobalStatsResult {
 export function useGlobalStats(): UseGlobalStatsResult {
   const [stats, setStats] = useState<GlobalStats | null>(null)
 
-  const refresh = useCallback(async () => {
-    try {
-      const data = (await transport.invoke(Queries.GetStats)) as GlobalStats
-      setStats(data)
-    } catch {
-      /* next event will retry */
-    }
-  }, [])
-
   useEffect(() => {
-    refresh()
+    let acceptSnapshot = true
     const onUpdate = (...args: unknown[]) => {
+      acceptSnapshot = false
       setStats(args[0] as GlobalStats)
     }
+    // Subscribe before querying. A delayed startup snapshot must not replace
+    // a newer pool sample after the engine restarts.
     transport.on(Events.StatsUpdated, onUpdate)
+    void transport.invoke(Queries.GetStats).then(
+      (data) => {
+        if (acceptSnapshot) setStats(data as GlobalStats)
+      },
+      () => {
+        /* the next live sample will refresh the view */
+      }
+    )
     return () => {
+      acceptSnapshot = false
       transport.off(Events.StatsUpdated, onUpdate)
     }
-  }, [refresh])
+  }, [])
 
   return { stats }
 }

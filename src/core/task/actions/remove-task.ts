@@ -36,10 +36,7 @@ import {
 } from '../../torrent/magnet-cleanup-quarantine'
 import type { MagnetTracker } from '../../torrent/magnet-tracker'
 import { getBtOutputReservations } from '../bt-output-reservation'
-import {
-  getBtDirectStorageLayout,
-  parseBtFileLayout,
-} from '../bt-storage-layout'
+import { parseBtFileLayout } from '../bt-storage-layout'
 import type { FileCleanupService } from '../file-cleanup-service'
 import type { MediaMetaStore } from '../media-meta-store'
 import { getMediaMetaPath } from '../media-task-files'
@@ -87,10 +84,8 @@ export interface RemoveTaskDeps extends TaskActionDeps {
  *   dance on BT completion) the call is rejected — allowing removal at
  *   that moment would race the finalize worker and can corrupt the
  *   TorrentMetaStore.
- * - When `deleteWithFiles=true`, the on-disk container (data file or
- *   BT container dir) plus any `.aria2` sidecar and torrent metadata
- *   are cleaned up. `FileCleanupService` already knows the sidecar rule;
- *   we delegate cleanup there.
+ * - With deleteWithFiles, remove only the task payload, certified subtitles,
+ *   reserved outputs and internal torrent metadata.
  * - When `deleteWithFiles=false`, files are intentionally preserved and
  *   a toast is emitted so the renderer can surface the orphan path.
  */
@@ -402,14 +397,11 @@ async function removeTaskUnderMutation(
         !isClaimedByOtherTask(file.path, taskId, deps) &&
         (await matchesSubtitleFile(file))
       ) {
-        await deps.fileCleanupService.cleanup(file.path, TaskType.Http)
+        await deps.fileCleanupService.cleanup(file.path)
       }
     }
     await cleanupReservedOutputs(task, deps)
-    await (getBtDirectStorageLayout(task)?.multiFile === false &&
-    !isClaimedByOtherTask(`${task.diskPath}.aria2`, task.id, deps)
-      ? deps.fileCleanupService.cleanup(task.diskPath, task.type, true)
-      : deps.fileCleanupService.cleanup(task.diskPath, task.type))
+    await deps.fileCleanupService.cleanup(task.diskPath)
     // Keep metadata with a retryable task if file cleanup (including trash)
     // fails. Removing both concurrently can orphan the retained BT task.
     if (task.torrentMetaPath)
@@ -516,13 +508,7 @@ async function cleanupReservedOutputs(
       )
   }
   for (const reservation of reservations) {
-    const singleFile = (reservation.multiFile ?? parsed?.multiFile) === false
-    await deps.fileCleanupService.cleanup(
-      reservation.finalPath,
-      task.type,
-      singleFile &&
-        !isClaimedByOtherTask(`${reservation.finalPath}.aria2`, task.id, deps)
-    )
+    await deps.fileCleanupService.cleanup(reservation.finalPath)
   }
 }
 

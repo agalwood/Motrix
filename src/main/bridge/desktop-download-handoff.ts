@@ -17,7 +17,6 @@ import {
   type CreateTaskDeps,
   handleCreateTask,
 } from '@core/task/create-task-handler'
-import { toTempPath } from '@core/task/paths'
 import { admitTaskCookies } from '@core/task/task-cookie-admission'
 import { taskRowToDownloadTask } from '@core/task/task-row-to-download-task'
 import {
@@ -26,6 +25,7 @@ import {
   ErrorCodes,
   makeMdxpError,
 } from '@motrix/mdxp'
+import { INCOMPLETE_SUFFIX } from '@shared/constants/incomplete'
 import {
   TaskInstancePhase,
   TaskKind,
@@ -79,17 +79,14 @@ export async function activateDesktopHandoff(
             ? row.task.finalPath
             : row.instances[0]?.diskPath) ||
         (request.deferFilePublication &&
-          row.instances[0]?.diskPath !== toTempPath(row.task.finalPath)) ||
+          row.instances[0]?.diskPath !==
+            `${row.task.finalPath}${INCOMPLETE_SUFFIX}`) ||
         (await resolveDirectory(intent.saveDir)) !== intent.saveDir
       )
         throw new Error('Invalid desktop handoff activation')
       // A pending intent has never been dispatched. Files appearing here
       // after commit may belong to another application, including symlinks.
-      for (const file of [
-        row.task.finalPath,
-        row.instances[0].diskPath,
-        row.instances[0].diskPath + '.aria2',
-      ]) {
+      for (const file of [row.task.finalPath, row.instances[0].diskPath]) {
         const occupied = await lstat(file).then(
           () => true,
           (error: NodeJS.ErrnoException) => {

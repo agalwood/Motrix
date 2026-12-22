@@ -28,12 +28,10 @@ describe('read-only torrent verification', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it('verifies physical padding files required by the current v1 engine', async () => {
+  it('synthesizes v1 padding without requiring or touching pad files', async () => {
     await writeFile(path.join(root, 'a'), 'a')
     await writeFile(path.join(root, 'b'), 'b')
     await writeFile(path.join(root, 'c'), 'c')
-    await mkdir(path.join(root, '.pad'))
-    await writeFile(path.join(root, '.pad', '3'), Buffer.alloc(3))
     const pieces = Buffer.concat(
       ['a\0\0\0', 'b\0\0\0', 'c'].map((data) =>
         createHash('sha1').update(data).digest()
@@ -58,9 +56,166 @@ describe('read-only torrent verification', () => {
       validPieces: 3,
       missingFiles: [],
     })
-    expect(await readFile(path.join(root, '.pad', '3'))).toEqual(
-      Buffer.alloc(3)
+    await expect(readFile(path.join(root, '.pad', '3'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    })
+    await mkdir(path.join(root, '.pad'))
+    await writeFile(path.join(root, '.pad', '3'), 'unrelated')
+    expect(
+      (await verifyBtFiles({ metadata, payloadPath: root })).complete
+    ).toBe(true)
+    expect(await readFile(path.join(root, '.pad', '3'), 'utf8')).toBe(
+      'unrelated'
     )
+  })
+
+  const block = 16 * 1024
+  const sha256 = (...parts: Uint8Array[]) =>
+    createHash('sha256').update(Buffer.concat(parts)).digest()
+  const leaf = (data: Buffer) => ({
+    '': { length: data.length, 'pieces root': sha256(data) },
+  })
+
+  it('checks selected v2 files by aligned offset, including empty files', async () => {
+    const selected = Buffer.from('selected')
+    const metadata = encode({
+      info: {
+        name: 'set',
+        'meta version': 2,
+        'piece length': 4 * block,
+        'file tree': {
+          a: leaf(Buffer.from('missing')),
+          b: leaf(selected),
+          c: { '': { length: 0 } },
+        },
+      },
+    })
+    await writeFile(path.join(root, 'b'), selected)
+    await writeFile(path.join(root, 'c'), '')
+    expect(
+      await verifyBtFiles({
+        metadata,
+        payloadPath: root,
+        selectedFiles: [1, 2],
+      })
+    ).toMatchObject({ complete: true, validPieces: 1, totalPieces: 1 })
+  })
+
+  it('verifies a short v2 file at its own root, independently of piece size', async () => {
+    const data = Buffer.alloc(block * 2 + 9, 0x41)
+    const full = sha256(data.subarray(0, block))
+    const tail = sha256(data.subarray(2 * block))
+    const piecesRoot = sha256(
+      sha256(full, full),
+      sha256(tail, Buffer.alloc(32))
+    )
+    const metadata = encode({
+      info: {
+        name: 'file',
+        'meta version': 2,
+        'piece length': 8 * block,
+        'file tree': {
+          file: { '': { length: data.length, 'pieces root': piecesRoot } },
+        },
+      },
+    })
+    const payloadPath = path.join(root, 'file')
+    await writeFile(payloadPath, data)
+    expect(await verifyBtFiles({ metadata, payloadPath })).toMatchObject({
+      complete: true,
+      validPieces: 1,
+    })
+  })
+
+  it('checks authenticated v2 layers, zero-hash padding and corruption of the last block', async () => {
+    const data = Buffer.alloc(block * 4 + 3, 0x41)
+    const full = sha256(data.subarray(0, block))
+    const tail = sha256(data.subarray(4 * block))
+    const zero = Buffer.alloc(32)
+    const first = sha256(sha256(full, full), sha256(full, full))
+    const last = sha256(sha256(tail, zero), sha256(zero, zero))
+    const piecesRoot = sha256(first, last)
+    const info = {
+      name: 'file',
+      'meta version': 2,
+      'piece length': 4 * block,
+      'file tree': {
+        file: { '': { length: data.length, 'pieces root': piecesRoot } },
+      },
+    }
+    const metadata = encode({
+      info,
+      'piece layers': new Map([[piecesRoot, Buffer.concat([first, last])]]),
+    })
+    const payloadPath = path.join(root, 'file')
+    await writeFile(payloadPath, data)
+    expect(await verifyBtFiles({ metadata, payloadPath })).toMatchObject({
+      complete: true,
+      validPieces: 2,
+      totalPieces: 2,
+    })
+    data[data.length - 1] ^= 1
+    await writeFile(payloadPath, data)
+    expect(await verifyBtFiles({ metadata, payloadPath })).toMatchObject({
+      complete: false,
+      validPieces: 1,
+      checkedPieces: 2,
+    })
+    await expect(
+      verifyBtFiles({ metadata: encode({ info }), payloadPath })
+    ).rejects.toThrow(/layer/)
+    expect(await readFile(payloadPath)).toEqual(data)
+  })
+
+  it('checks both hash tables for hybrid torrents with virtual padding', async () => {
+    const a = Buffer.from('first')
+    const b = Buffer.from('second')
+    const first = createHash('sha1')
+      .update(a)
+      .update(Buffer.alloc(block - a.length))
+      .digest()
+    const last = createHash('sha1').update(b).digest()
+    const hybrid = () =>
+      encode({
+        info: {
+          name: 'set',
+          'meta version': 2,
+          'piece length': block,
+          'file tree': { a: leaf(a), b: leaf(b) },
+          files: [
+            { length: a.length, path: ['a'] },
+            { length: block - a.length, path: ['.pad', 'pad'], attr: 'p' },
+            { length: b.length, path: ['b'] },
+          ],
+          pieces: Buffer.concat([first, last]),
+        },
+      })
+    await writeFile(path.join(root, 'a'), a)
+    await writeFile(path.join(root, 'b'), b)
+    expect(
+      await verifyBtFiles({ metadata: hybrid(), payloadPath: root })
+    ).toMatchObject({
+      complete: true,
+      validPieces: 2,
+      totalPieces: 2,
+    })
+    first[0] ^= 1
+    expect(
+      await verifyBtFiles({ metadata: hybrid(), payloadPath: root })
+    ).toMatchObject({
+      complete: false,
+      validPieces: 1,
+    })
+    expect(
+      await verifyBtFiles({
+        metadata: hybrid(),
+        payloadPath: root,
+        selectedFiles: [1],
+      })
+    ).toMatchObject({
+      complete: true,
+      validPieces: 1,
+    })
   })
 
   it.each(['abcdefghij', 'x', ''])(

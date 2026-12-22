@@ -136,7 +136,11 @@ export interface ParsedBtFileLayout {
   torrentRootName: string
   multiFile: boolean
   isPrivate: boolean
-  files: Array<{ fileIndex: number; pathInsideRoot: string | null }>
+  files: Array<{
+    fileIndex: number
+    pathInsideRoot: string | null
+    padding?: true
+  }>
 }
 
 export class UnsafeTorrentPathError extends Error {
@@ -195,7 +199,11 @@ export async function parseBtFileLayout(
           `Single-file torrent ${fileIndex} has a nested path`
         )
       }
-      return { fileIndex, pathInsideRoot: null }
+      return {
+        fileIndex,
+        pathInsideRoot: null,
+        ...(file.padding ? { padding: true as const } : {}),
+      }
     }
     if (components.length < 2) {
       throw new UnsafeTorrentPathError(
@@ -205,6 +213,7 @@ export async function parseBtFileLayout(
     return {
       fileIndex,
       pathInsideRoot: path.join(...components.slice(1)),
+      ...(file.padding ? { padding: true as const } : {}),
     }
   })
 

@@ -48,6 +48,18 @@ export function getDownloadProgress(task: DownloadTask): number | null {
 }
 
 export function getStageProgress(task: DownloadTask): number | null {
+  const state = task.scheduling
+  if (
+    state?.pool === 'check' &&
+    !state.waiting &&
+    (task.status === TaskStatus.Downloading ||
+      task.status === TaskStatus.Paused)
+  )
+    return state.totalPieces && state.checkedPieces != null
+      ? finiteProgress(state.checkedPieces / state.totalPieces)
+      : null
+  if (state?.pool === 'synthesis' && task.status === TaskStatus.Downloading)
+    return null
   if (!isMediaTask(task) || !getMediaPhaseLabel(task))
     return getDownloadProgress(task)
   const media = task.mediaProgress
@@ -62,11 +74,23 @@ export function isMediaProcessing(task: DownloadTask): boolean {
     (task.status === TaskStatus.Downloading ||
       task.status === TaskStatus.Finalizing) &&
     task.mediaProgress !== undefined &&
-    !['preparing', 'downloading'].includes(task.mediaProgress.phase)
+    (task.scheduling?.pool === 'synthesis' ||
+      !['preparing', 'downloading'].includes(task.mediaProgress.phase))
   )
 }
 
 export function getMediaPhaseLabel(task: DownloadTask): string | null {
+  if (
+    isMediaTask(task) &&
+    task.status === TaskStatus.Downloading &&
+    task.scheduling
+  ) {
+    if (task.scheduling.pool === 'synthesis')
+      return task.scheduling.waiting
+        ? 'panel.downloads.status.waitingSynthesis'
+        : MEDIA_PHASE_LABELS.muxing
+    if (task.scheduling.waiting) return 'panel.downloads.status.queued'
+  }
   return isMediaTask(task) &&
     task.mediaProgress &&
     (task.status === TaskStatus.Downloading ||

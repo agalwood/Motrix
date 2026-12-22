@@ -4,7 +4,10 @@ import {
   TransitionPhase,
 } from '@shared/types/task'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CompletionShutdownController } from './completion-shutdown-controller'
+import {
+  CompletionShutdownController,
+  onlyFinishedSeedsRemain,
+} from './completion-shutdown-controller'
 
 function task(
   id: string,
@@ -13,6 +16,78 @@ function task(
 ): DownloadTask {
   return { id, status, transitionPhase } as DownloadTask
 }
+
+describe('completion shutdown under native scheduling', () => {
+  const active = {
+    gid: 'a',
+    scheduling: { pool: 'seed' as const, paused: false, waiting: false },
+  }
+  const parked = {
+    gid: 'p',
+    scheduling: { pool: 'seed' as const, paused: false, waiting: true },
+  }
+  const local = [active, parked].map((row) => ({
+    ...task(row.gid, TaskStatus.Seeding),
+    engineTaskId: row.gid,
+    scheduling: row.scheduling,
+  }))
+  const stats = {
+    activeTasks: 1,
+    waitingTasks: 1,
+    pools: { seed: 1, check: 0, synthesis: 0, download: 0 },
+    totalDownloadSpeed: 0,
+    totalUploadSpeed: 0,
+    stoppedTasks: 0,
+  }
+  const snapshot = { active: [active], waiting: [parked] }
+  it('allows only confirmed completed seeds, including those in the seed FIFO', () => {
+    expect(onlyFinishedSeedsRemain(stats, snapshot, local)).toBe(true)
+    expect(onlyFinishedSeedsRemain(stats, snapshot, local.slice(0, 1))).toBe(
+      false
+    )
+    expect(
+      onlyFinishedSeedsRemain(stats, { ...snapshot, waiting: [] }, local)
+    ).toBe(false)
+    expect(
+      onlyFinishedSeedsRemain(
+        { ...stats, pools: { ...stats.pools, check: 1 } },
+        snapshot,
+        local
+      )
+    ).toBe(false)
+    expect(
+      onlyFinishedSeedsRemain(
+        stats,
+        { ...snapshot, waiting: [{ gid: 'p' }] },
+        local
+      )
+    ).toBe(false)
+    expect(
+      onlyFinishedSeedsRemain(
+        stats,
+        {
+          ...snapshot,
+          waiting: [
+            { ...parked, scheduling: { ...parked.scheduling, paused: true } },
+          ],
+        },
+        local
+      )
+    ).toBe(false)
+    expect(
+      onlyFinishedSeedsRemain(
+        stats,
+        {
+          ...snapshot,
+          waiting: [
+            { ...parked, scheduling: { ...parked.scheduling, pool: 'check' } },
+          ],
+        },
+        local
+      )
+    ).toBe(false)
+  })
+})
 
 function fixture(initial = [task('one')]) {
   let tasks = initial

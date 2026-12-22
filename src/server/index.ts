@@ -946,6 +946,16 @@ async function main() {
           })
         if (output?.state === 'ready' || output?.state === 'published') return
       }
+      if (
+        task.storageOperation &&
+        task.status === TaskStatus.Paused &&
+        task.type === TaskType.Bt &&
+        task.infoHash &&
+        adapter.btStorage
+      ) {
+        await adapter.btStorage.assertPaused(task.engineTaskId, task.infoHash)
+        return
+      }
       const active = await adapter.listActiveAndWaiting()
       if (active.some((entry) => entry.gid === task.engineTaskId)) {
         throw new Error(`engine writer is still active for task ${taskId}`)

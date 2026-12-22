@@ -5,6 +5,7 @@ import type { Aria2RawStatus } from './types'
 export const TASK_STATUS_FIELDS = [
   'gid',
   'status',
+  'scheduling',
   'http',
   'totalLength',
   'completedLength',
@@ -19,6 +20,7 @@ export const TASK_STATUS_FIELDS = [
   'dir',
   'bittorrent',
   'infoHash',
+  'errorKind',
   'errorCode',
   'errorMessage',
   'followedBy',

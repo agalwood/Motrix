@@ -117,6 +117,8 @@ export function DashboardPage() {
             <TileErrorBoundary tile="Active" className="h-full min-h-0">
               <ActiveTile
                 activeCount={stats?.activeTasks ?? 0}
+                pools={stats?.pools}
+                waitingCount={stats?.waitingTasks}
                 engineOnline={engineOnline}
                 viewport={viewport}
               />
@@ -171,6 +173,8 @@ export function DashboardPage() {
       history,
       speedLimit,
       stats?.activeTasks,
+      stats?.pools,
+      stats?.waitingTasks,
       transfer,
     ]
   )

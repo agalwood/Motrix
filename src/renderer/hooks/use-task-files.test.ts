@@ -47,6 +47,53 @@ afterEach(() => {
 })
 
 describe('useTaskFiles', () => {
+  it('refreshes when the priority alone changes on a paused task', async () => {
+    const file = {
+      index: 0,
+      path: 'a',
+      size: 1,
+      completedBytes: 0,
+      selected: true,
+    }
+    transportMock.invoke
+      .mockResolvedValueOnce([{ ...file, priority: 0 }])
+      .mockResolvedValueOnce([{ ...file, priority: 5 }])
+    const { result } = renderHook(() => useTaskFiles('t1'))
+    await waitFor(() => expect(result.current.files[0]?.priority).toBe(0))
+    await act(async () => result.current.refetch())
+    expect(result.current.files[0].priority).toBe(5)
+  })
+  it('keeps a concurrent priority change pending until the fresh response arrives', async () => {
+    const stale = Promise.withResolvers<unknown>()
+    const fresh = Promise.withResolvers<unknown>()
+    transportMock.invoke
+      .mockReturnValueOnce(stale.promise)
+      .mockReturnValueOnce(fresh.promise)
+    const { result } = renderHook(() => useTaskFiles('t1'))
+    const finished = vi.fn()
+    const changed = result.current.refetch().then(finished)
+    await act(async () => {
+      stale.resolve([])
+    })
+    expect(transportMock.invoke).toHaveBeenCalledTimes(2)
+    expect(finished).not.toHaveBeenCalled()
+    await act(async () => {
+      fresh.resolve([
+        {
+          index: 0,
+          path: 'a',
+          size: 1,
+          completedBytes: 0,
+          selected: true,
+          priority: 7,
+        },
+      ])
+      await changed
+    })
+    expect(finished).toHaveBeenCalledOnce()
+    expect(result.current.files[0].priority).toBe(7)
+  })
+
   it('does not fetch for a disabled panel', async () => {
     const { result } = renderHook(() => useTaskFiles(null, true))
     await act(async () => {})

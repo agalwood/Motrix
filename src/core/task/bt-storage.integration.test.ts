@@ -28,9 +28,13 @@ import {
   TransitionPhase,
 } from '@shared/types/task'
 import { storageTorrent } from '@test-utils/bt-storage'
+import { bundled, start } from '@test-utils/taiji'
 import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseBtFileLayout } from './bt-storage-layout'
+import {
+  createBtDirectStoragePlan,
+  parseBtFileLayout,
+} from './bt-storage-layout'
 import { authorizeBtDirectory, BtStorageService } from './bt-storage-service'
 import { TaskManager } from './task-manager'
 import { TorrentMetaStoreImpl } from './torrent-meta-store'
@@ -48,7 +52,7 @@ describe.skipIf(!existsSync(binary))(
       for (const cleanup of cleanups.splice(0)) await cleanup()
     })
 
-    async function setup(multiFile: boolean) {
+    async function setup(multiFile: boolean, withEngine = false) {
       const root = await realpath(
         await mkdtemp(path.join(tmpdir(), 'motrix-bt-native-'))
       )
@@ -63,7 +67,7 @@ describe.skipIf(!existsSync(binary))(
             { name: 'second', data: data.slice(5) },
           ]
         : [{ name: 'original', data }]
-      const metadata = storageTorrent(files, multiFile)
+      const metadata = storageTorrent(files, multiFile, withEngine ? 16384 : 4)
       if (multiFile) {
         await mkdir(source)
         for (const file of files)
@@ -112,19 +116,38 @@ describe.skipIf(!existsSync(binary))(
           },
         ],
       })
+      const engine = withEngine ? await start(root) : undefined
+      if (engine) {
+        cleanups.push(() => engine.close())
+        const plan = createBtDirectStoragePlan(
+          source,
+          await parseBtFileLayout(metadata),
+          task.torrentMetaPath
+        )
+        await engine.adapter.addTorrent({
+          metadata,
+          ...plan,
+          pause: true,
+          gid: task.engineTaskId,
+        })
+        task.instances[0].payload.btStorageLayout = plan.layout
+        task.status = task.instances[0].status = TaskStatus.Paused
+      }
       const taskManager = new TaskManager()
       taskManager.add(task)
-      const adapter = {
-        listActiveAndWaiting: async () => [],
-        forceRemoveTask: async () => {},
-        removeDownloadResult: async () => {},
-        getUploadLength: async () => 0,
-      } as unknown as EngineAdapter
+      const adapter =
+        engine?.adapter ??
+        ({
+          listActiveAndWaiting: async () => [],
+          forceRemoveTask: async () => {},
+          removeDownloadResult: async () => {},
+          getUploadLength: async () => 0,
+        } as unknown as EngineAdapter)
       const db = new MotrixDatabase(path.join(root, 'motrix.db'))
       db.init()
       const session = new SessionManager(
         taskManager,
-        {} as Aria2RpcClient,
+        engine?.rpc ?? ({} as Aria2RpcClient),
         db,
         adapter
       )
@@ -176,6 +199,7 @@ describe.skipIf(!existsSync(binary))(
         source,
         target,
         task,
+        adapter,
         files,
         data,
         db,
@@ -186,6 +210,49 @@ describe.skipIf(!existsSync(binary))(
         taskManager,
       }
     }
+
+    it
+      .skipIf(!process.env.MOTRIX_TAIJI_BIN && !existsSync(bundled))
+      .each([false, true])(
+      'keeps the same paused GID through native publication and recheck (multi-file=%s)',
+      async (multiFile) => {
+        const f = await setup(multiFile, true)
+        const gid = f.task.engineTaskId
+        expect(
+          await f.service.run({
+            taskId: f.task.id,
+            mode: 'move',
+            directory: path.dirname(f.target),
+            name: 'payload',
+          })
+        ).toMatchObject({
+          path: f.target,
+          verification: { complete: true },
+          resumed: false,
+        })
+        expect(f.db.getTask(f.task.id)?.instances[0]).toMatchObject({
+          gid,
+          diskPath: f.target,
+          status: TaskStatus.Paused,
+          progress: 100,
+        })
+        expect(
+          f.db.getTask(f.task.id)?.instances[0].payload.pendingStorageBinding
+        ).toBeUndefined()
+        expect(
+          (await f.adapter.getTaskFiles(gid)).every((file) =>
+            file.path.startsWith(f.target)
+          )
+        ).toBe(true)
+        expect(
+          await f.service.run({ taskId: f.task.id, mode: 'recheck' })
+        ).toMatchObject({
+          path: f.target,
+          verification: { complete: true },
+          resumed: false,
+        })
+      }
+    )
 
     it.each([false, true])(
       'publishes the payload and file-cache paths atomically (multi-file=%s)',
@@ -212,7 +279,10 @@ describe.skipIf(!existsSync(binary))(
           createdAt: 100,
           finishedAt: 200,
         })
-        expect(f.db.getTask('task')?.instances[0].diskPath).toBe(f.target)
+        expect(f.db.getTask('task')?.instances[0]).toMatchObject({
+          diskPath: f.target,
+          progress: 100,
+        })
         expect(
           f.db
             .getTaskFiles('task')

@@ -4,6 +4,7 @@ import {
   parseMagnet,
   parseTorrent,
   type TorrentIdentity,
+  type TorrentMetadata,
 } from '@motrix/torrent'
 import { AppError, ErrorCode } from '@shared/errors'
 import { MAX_TORRENT_FILE_SIZE } from './torrent-meta'
@@ -60,12 +61,20 @@ export async function parseEngineTorrent(
       announce: magnet.trackers,
     }
   }
+  return projectEngineTorrent(parseEngineTorrentMetadata(input))
+}
+
+/** Keep the checked Merkle proofs available to read-only verification. */
+export function parseEngineTorrentMetadata(input: Uint8Array): TorrentMetadata {
   // Local torrent imports remain fully validated. Info-only engine manifests
   // use their separate verified projection and do not relax this parser.
-  const parsed = parseTorrent(input, {
+  return parseTorrent(input, {
     maxBytes: MAX_TORRENT_FILE_SIZE,
     allowUnsortedKeys: true,
   })
+}
+
+export function projectEngineTorrent(parsed: TorrentMetadata): EngineTorrent {
   if (!parsed.infoCanonical)
     throw new UnsupportedTorrentError('Imported torrent info must be canonical')
   if (parsed.pieceLength > 0x7fffffff)

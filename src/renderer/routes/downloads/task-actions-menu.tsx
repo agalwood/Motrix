@@ -50,6 +50,7 @@ import {
   type BulkTaskCommandResult,
   canManageBtStorage,
   canOpenTaskFile,
+  canRecheckBtStorage,
   canSelectTaskFiles,
 } from '@shared/types/task-actions'
 import {
@@ -169,7 +170,7 @@ export function TaskActionsMenu({
       0 ||
     single?.status === TaskStatus.MetadataReady ||
     canChooseFiles ||
-    (single && canManageBtStorage(single)) ||
+    (single && canRecheckBtStorage(single)) ||
     actions.moveCount > 0
   const { open: inspectorVisible } = useTaskInspectorState(selection, tasks)
   const macOS =
@@ -400,15 +401,19 @@ export function TaskActionsMenu({
             </DropdownMenuItem>
           )}
           {single &&
-            canManageBtStorage(single) &&
-            (['move', 'locate', 'recheck'] as const).map((mode) => (
-              <DropdownMenuItem
-                key={mode}
-                onClick={() => setStorageDialog({ task: single, mode })}
-              >
-                {t(`task.storage.${mode}`)}
-              </DropdownMenuItem>
-            ))}
+            canRecheckBtStorage(single) &&
+            (['move', 'locate', 'recheck'] as const)
+              .filter(
+                (mode) => mode === 'recheck' || canManageBtStorage(single)
+              )
+              .map((mode) => (
+                <DropdownMenuItem
+                  key={mode}
+                  onClick={() => setStorageDialog({ task: single, mode })}
+                >
+                  {t(`task.storage.${mode}`)}
+                </DropdownMenuItem>
+              ))}
           {single?.status === TaskStatus.MetadataReady && (
             <DropdownMenuItem
               disabled={pending}

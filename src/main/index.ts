@@ -107,6 +107,7 @@ import { finalizeTask } from '@core/task/actions/finalize-task'
 import { removeTask } from '@core/task/actions/remove-task'
 import { countActiveDownloads } from '@core/task/active-downloads'
 import { CompletedEngineTaskCleanup } from '@core/task/completed-engine-task-cleanup'
+import { onlyFinishedSeedsRemain } from '@core/task/completion-shutdown-controller'
 import { handleCreateTask } from '@core/task/create-task-handler'
 import { DirectResourceValidatorService } from '@core/task/direct-resource-validator'
 import { FileCleanupServiceImpl } from '@core/task/file-cleanup-service'
@@ -2166,6 +2167,16 @@ async function initializeMainProcess(): Promise<void> {
           })
         if (output?.state === 'ready' || output?.state === 'published') return
       }
+      if (
+        task.storageOperation &&
+        task.status === TaskStatus.Paused &&
+        task.type === TaskType.Bt &&
+        task.infoHash &&
+        adapter.btStorage
+      ) {
+        await adapter.btStorage.assertPaused(task.engineTaskId, task.infoHash)
+        return
+      }
       const active = await adapter.listActiveAndWaiting()
       if (active.some((entry) => entry.gid === task.engineTaskId)) {
         throw new Error(`engine writer is still active for task ${taskId}`)
@@ -3096,10 +3107,8 @@ async function initializeMainProcess(): Promise<void> {
     save: async () => {
       // Check the engine too: an in-flight or external add may not yet have a parent row.
       const stats = await adapter.getGlobalStats()
-      const seeding = taskManager
-        .getAll()
-        .filter((task) => task.status === TaskStatus.Seeding).length
-      if (stats.waitingTasks > 0 || stats.activeTasks > seeding)
+      const snapshot = await adapter.listScheduledTasks()
+      if (!onlyFinishedSeedsRemain(stats, snapshot, taskManager.getAll()))
         throw new Error('Engine still has unfinished downloads')
       await sessionManager.save()
     },

@@ -266,6 +266,30 @@ export function PerformanceSection({
           { label: '30', value: 30 },
         ]}
       />
+      <EngineNumberSettingRow
+        form={form}
+        name="maxConcurrentSeeds"
+        labelKey="settings.downloads.performance.maxConcurrentSeeds"
+        descKey="settings.downloads.performance.maxConcurrentSeedsDesc"
+        presets={[0, 4, 8, 16, 32].map((value) => ({
+          label: String(value),
+          value,
+        }))}
+      />
+      <EngineNumberSettingRow
+        form={form}
+        name="maxConcurrentChecks"
+        labelKey="settings.downloads.performance.maxConcurrentChecks"
+        descKey="settings.downloads.performance.maxConcurrentChecksDesc"
+        presets={[1, 2, 4, 8].map((value) => ({ label: String(value), value }))}
+      />
+      <EngineNumberSettingRow
+        form={form}
+        name="mediaSynthesisConcurrency"
+        labelKey="settings.downloads.performance.mediaSynthesisConcurrency"
+        descKey="settings.downloads.performance.mediaSynthesisConcurrencyDesc"
+        presets={[1, 2, 4, 8].map((value) => ({ label: String(value), value }))}
+      />
     </>
   )
 }

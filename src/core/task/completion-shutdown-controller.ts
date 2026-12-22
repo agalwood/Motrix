@@ -1,4 +1,6 @@
 import type { CompletionShutdownState } from '@shared/schemas/completion-shutdown'
+import type { TaskScheduling } from '@shared/schemas/task-scheduling'
+import type { GlobalStats } from '@shared/types/stats'
 import {
   type DownloadTask,
   TaskStatus,
@@ -31,6 +33,63 @@ function isFinished(task: DownloadTask): boolean {
     (task.status === TaskStatus.Completed ||
       task.status === TaskStatus.Seeding) &&
     task.transitionPhase === TransitionPhase.Idle
+  )
+}
+
+interface ScheduledTask {
+  gid: string
+  scheduling?: TaskScheduling
+}
+
+/** The native seed queue contains completed payloads. Permit these only
+ * when live membership, pool counts and finalized local ownership agree.
+ * A changed queue or an unrecognized row fails the shutdown check. */
+export function onlyFinishedSeedsRemain(
+  stats: GlobalStats,
+  snapshot: { active: ScheduledTask[]; waiting: ScheduledTask[] },
+  tasks: readonly DownloadTask[]
+): boolean {
+  const { active, waiting } = snapshot
+  if (
+    stats.activeTasks !== active.length ||
+    stats.waitingTasks !== waiting.length
+  )
+    return false
+  if (
+    stats.pools &&
+    (stats.pools.download ||
+      stats.pools.check ||
+      stats.pools.synthesis ||
+      stats.pools.seed !== active.length)
+  )
+    return false
+  const localSeeds = tasks.filter((t) => t.status === TaskStatus.Seeding)
+  if (localSeeds.length !== active.length + waiting.length) return false
+  const known = new Map(
+    localSeeds
+      .filter(
+        (t) =>
+          isFinished(t) &&
+          t.engineTaskId &&
+          t.scheduling?.pool === 'seed' &&
+          !t.scheduling.paused
+      )
+      .map((t) => [t.engineTaskId, t.scheduling?.waiting])
+  )
+  const matches = (row: ScheduledTask, queued: boolean) => {
+    if (
+      !row.gid ||
+      known.get(row.gid) !== queued ||
+      row.scheduling?.pool !== 'seed' ||
+      row.scheduling.paused ||
+      row.scheduling.waiting !== queued
+    )
+      return false
+    return known.delete(row.gid)
+  }
+  return (
+    active.every((row) => matches(row, false)) &&
+    waiting.every((row) => matches(row, true))
   )
 }
 

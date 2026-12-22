@@ -17,6 +17,7 @@ function filesEqual(a: TaskFile[], b: TaskFile[]): boolean {
         file.size === other.size &&
         file.completedBytes === other.completedBytes &&
         file.selected === other.selected &&
+        file.priority === other.priority &&
         file.progress === other.progress &&
         file.padding === other.padding
       )
@@ -92,18 +93,20 @@ export function useTaskFiles(
           if (!disposed) setLoading(false)
         }
       })()
-      inFlight = request
-      void request.finally(() => {
+      // A write can race the invalidation broadcast for the same task.
+      // Keep the control disabled until the latest read, including a
+      // coalesced follow-up, has published the new file priorities.
+      inFlight = request.finally(() => {
         inFlight = null
         if (disposed) return
         if (queued) {
           queued = false
-          void load()
+          return load()
         } else if (live) {
           timer = setTimeout(() => void load(), REFRESH_INTERVAL_MS)
         }
       })
-      return request
+      return inFlight
     }
     const onUpdated = (...args: unknown[]) => {
       const payload = args[0] as { taskId?: string } | undefined

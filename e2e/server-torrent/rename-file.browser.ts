@@ -61,13 +61,15 @@ test('renames files through the authenticated Web UI and preserves them after se
           MOTRIX_REMOTE_EXTENSION_ENABLED: 'false',
           MOTRIX_PUBLIC_URL: base,
           MOTRIX_OPERATOR_TOKEN: token,
-          MOTRIX_TAIJI_BIN: path.join(
-            repo,
-            'extra',
-            process.platform,
-            process.arch,
-            process.platform === 'win32' ? 'taiji.exe' : 'taiji'
-          ),
+          MOTRIX_TAIJI_BIN:
+            process.env.MOTRIX_TAIJI_BIN ??
+            path.join(
+              repo,
+              'extra',
+              process.platform,
+              process.arch,
+              process.platform === 'win32' ? 'taiji.exe' : 'taiji'
+            ),
           MOTRIX_RENDERER_DIR: path.join(repo, 'dist/renderer-web'),
           MOTRIX_BUILTIN_PLUGIN_DIR: path.join(repo, 'dist/builtin-plugins'),
           NODE_ENV: 'production',
@@ -108,15 +110,21 @@ test('renames files through the authenticated Web UI and preserves them after se
   }
   try {
     await launch()
-    const denied = await fetch(
-      `${base}/rpc/command/${encodeURIComponent(Commands.RenameTaskFile)}`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ args: [{ taskId: 'not-authorized' }] }),
-      }
-    )
-    expect(denied.status).toBe(401)
+    for (const command of [
+      Commands.RenameTaskFile,
+      Commands.SetBtTransferPolicy,
+      Commands.ChangeBtStorage,
+    ]) {
+      const denied = await fetch(
+        `${base}/rpc/command/${encodeURIComponent(command)}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ args: [{ taskId: 'not-authorized' }] }),
+        }
+      )
+      expect(denied.status).toBe(401)
+    }
     await renameFilesFlow({
       page: () => page,
       saveDir: downloads,

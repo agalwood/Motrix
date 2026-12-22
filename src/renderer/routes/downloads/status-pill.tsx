@@ -11,6 +11,7 @@ import {
   mediaSelectionPhase,
 } from '@shared/types/media-selection-task'
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
+import { isStoppedTaskStatus } from '@shared/types/task-actions'
 import {
   getMediaPhaseLabel,
   isMediaProcessing,
@@ -28,6 +29,29 @@ const LABEL_KEY: Record<TaskStatus, string> = {
   [TaskStatus.Completed]: 'panel.downloads.status.completed',
   [TaskStatus.Error]: 'panel.downloads.status.error',
   [TaskStatus.Removed]: 'panel.downloads.status.error',
+}
+
+function scheduledStatus(task: DownloadTask, status: TaskStatus) {
+  const scheduling = task.scheduling
+  if (
+    !scheduling ||
+    isStoppedTaskStatus(status) ||
+    status === TaskStatus.Finalizing
+  )
+    return undefined
+  if (scheduling.pool === 'check')
+    return scheduling.waiting
+      ? 'panel.downloads.status.waitingCheck'
+      : 'panel.downloads.status.checking'
+  if (status === TaskStatus.Paused) return undefined
+  if (scheduling.pool === 'seed' && scheduling.waiting)
+    return 'panel.downloads.status.waitingSeed'
+  if (scheduling.pool === 'synthesis')
+    return scheduling.waiting
+      ? 'panel.downloads.status.waitingSynthesis'
+      : 'panel.downloads.media.muxing'
+  if (scheduling.waiting) return 'panel.downloads.status.queued'
+  return undefined
 }
 
 export function StatusPill({
@@ -53,18 +77,29 @@ export function StatusPill({
       : false
   )
   const isOutputMissing = outputMissing ?? storeMissing
+  const schedule = task && scheduledStatus(task, status)
   const tone = getStatusTone(
     isOutputMissing
       ? TaskStatus.Paused
-      : task && isMediaProcessing(task)
+      : task &&
+          (isMediaProcessing(task) ||
+            schedule === 'panel.downloads.media.muxing')
         ? TaskStatus.Finalizing
         : status
   )
   const phase = task && mediaSelectionPhase(task)
   const label = isOutputMissing
     ? 'panel.downloads.status.outputMissing'
-    : (task && (mediaSelectionLabel(task) || getMediaPhaseLabel(task))) ||
+    : (task &&
+        (mediaSelectionLabel(task) || schedule || getMediaPhaseLabel(task))) ||
       LABEL_KEY[status]
+  let text = t(label)
+  const checked = task?.scheduling?.checkedPieces
+  const total = task?.scheduling?.totalPieces
+  if (label === 'panel.downloads.status.checking' && total && checked != null)
+    text += ` ${Math.min(100, Math.floor((checked * 100) / total))}%`
+  if (schedule && label === schedule && status === TaskStatus.Paused)
+    text += ` · ${t('panel.downloads.status.paused')}`
   const clickable =
     !isOutputMissing &&
     actionable &&
@@ -84,7 +119,7 @@ export function StatusPill({
           }
         : {})}
       data-testid="task-status-pill"
-      title={t(label)}
+      title={text}
       className={cn(
         compact
           ? 'inline-flex w-fit max-w-full items-center rounded px-1.5 py-0.5 text-[11px] leading-4'
@@ -96,7 +131,7 @@ export function StatusPill({
         className
       )}
     >
-      <span className="truncate">{t(label)}</span>
+      <span className="truncate">{text}</span>
     </Tag>
   )
 }

@@ -31,6 +31,7 @@ import type {
   TaskSpeedHistoryStore,
   TransferStatsRuntime,
 } from '@core/stats'
+import { createGetBtTransferPolicyHandler } from '@core/task/bt-transfer-policy'
 import { createGetTaskHttpRetryAvailabilityHandler } from '@core/task/direct-task-retry'
 import { createGetTaskFilesHandler } from '@core/task/get-task-files'
 import { createGetTaskPeersHandler } from '@core/task/get-task-peers'
@@ -185,6 +186,10 @@ export function buildCoreQueryHandlers(ctx: CoreQueryContext): QueryHandlerMap {
       taskManager,
       engine: engineAdapter,
     }).get,
+    [Queries.GetBtTransferPolicy]: createGetBtTransferPolicyHandler({
+      taskManager,
+      engine: engineAdapter,
+    }),
     [Queries.GetTaskFiles]: createGetTaskFilesHandler({
       reconcileTaskFiles: ctx.reconcileTaskFiles,
       mediaMetaStore,

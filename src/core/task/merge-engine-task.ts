@@ -2,7 +2,10 @@ import { hasLegacyImport } from '@core/legacy-import/legacy-task-policy'
 import { computeUriHash } from '@core/session/content-key'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus, TaskType, TransitionPhase } from '@shared/types/task'
-import { hasRetainedHttpRequestContext } from '@shared/types/task-actions'
+import {
+  hasRetainedHttpRequestContext,
+  isStoppedTaskStatus,
+} from '@shared/types/task-actions'
 import { shareRatio } from '@shared/utils/share-ratio'
 import { applyTerminalTransition } from './apply-terminal-transition'
 import { unsettledBtUpload } from './bt-upload-settlement'
@@ -63,6 +66,14 @@ export function mergeEngineTask(
     return existing
   }
   const protected_ = nonZeroMerge(existing, engineTask)
+  // A check measures scanned pieces, including invalid data. Keep the
+  // last known payload position until a verified transfer view replaces it.
+  if (
+    engineTask.scheduling?.pool === 'check' &&
+    !isStoppedTaskStatus(engineTask.status) &&
+    existing.engineTaskId === engineTask.engineTaskId
+  )
+    protected_.downloadedBytes = existing.downloadedBytes
   // progress is a derived value, not an independent field. Recomputing
   // from the already-protected mirror keeps progress consistent with
   // totalBytes/downloadedBytes — and prevents engine zeros from
@@ -126,6 +137,11 @@ export function mergeEngineTask(
     ...existing,
     ...(directMagnetIdentityPatch ?? {}),
     ...terminalFields,
+    scheduling:
+      existing.transitionPhase === TransitionPhase.Idle &&
+      !isStoppedTaskStatus(nextStatus)
+        ? protected_.scheduling
+        : undefined,
     progress,
     totalBytes: protected_.totalBytes,
     sizeWhenDone: protected_.sizeWhenDone,
@@ -216,6 +232,11 @@ export function hasEngineTaskDelta(
     before.diskPath !== after.diskPath ||
     before.finalPath !== after.finalPath ||
     before.status !== after.status ||
+    before.scheduling?.pool !== after.scheduling?.pool ||
+    before.scheduling?.waiting !== after.scheduling?.waiting ||
+    before.scheduling?.paused !== after.scheduling?.paused ||
+    before.scheduling?.checkedPieces !== after.scheduling?.checkedPieces ||
+    before.scheduling?.totalPieces !== after.scheduling?.totalPieces ||
     before.progress !== after.progress ||
     before.totalBytes !== after.totalBytes ||
     before.sizeWhenDone !== after.sizeWhenDone ||

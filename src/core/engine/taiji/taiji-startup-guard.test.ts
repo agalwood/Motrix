@@ -1,3 +1,5 @@
+import { TaskInstancePhase, TaskKind } from '@shared/types/task'
+import { makeInstanceRow, makeTaskRow } from '@test-utils/task-rows'
 import { describe, expect, it, vi } from 'vitest'
 import { TaijiStartupGuard } from './taiji-startup-guard'
 
@@ -38,6 +40,54 @@ function fixture() {
   }
 }
 describe('taiji startup authorization', () => {
+  it.each(['different', 'missing', 'wrong-gid', 'timeout', 'matching'])(
+    'checks native BT ownership before thawing a held queue (%s)',
+    async (mode) => {
+      const f = fixture()
+      const task = makeTaskRow('original', TaskKind.Bt)
+      task.infoHash = 'a'.repeat(64)
+      const instance = makeInstanceRow(
+        'primary',
+        'original',
+        first,
+        TaskInstancePhase.BtDownload
+      )
+      const owners = new Map([[first, { task, instances: [instance] }]])
+      if (mode === 'timeout')
+        f.rpc.tellStatus.mockRejectedValue(new Error('timeout'))
+      else
+        f.rpc.tellStatus.mockResolvedValue({
+          gid: mode === 'wrong-gid' ? second : first,
+          infoHash:
+            mode === 'missing'
+              ? undefined
+              : mode === 'different'
+                ? 'a'.repeat(40)
+                : task.infoHash,
+        })
+      const guard = new TaijiStartupGuard({
+        rpc: f.rpc,
+        removeResult: f.removeResult,
+        createTaskReader: () => () => ({
+          completed: f.completed,
+          held: f.held,
+          owners,
+        }),
+      })
+      await (await guard.prepare([])).reconcile(() => false)
+      expect(f.rpc.tellStatus).toHaveBeenCalledExactlyOnceWith(first, [
+        'gid',
+        'infoHash',
+      ])
+      expect(f.rpc.changeGlobalOption).toHaveBeenCalledWith({
+        'motrix-release-startup': JSON.stringify(
+          mode === 'matching' ? [first, second] : [second]
+        ),
+      })
+      expect(f.removeResult).not.toHaveBeenCalled()
+    }
+  )
+
   it('keeps every remaining task frozen if a completed-task purge fails', async () => {
     const f = fixture()
     f.completed.add(first)
