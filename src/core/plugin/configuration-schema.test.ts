@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { pluginSecretFields } from './configuration-schema'
+import { pluginConfigurationFields } from './configuration-schema'
 
-describe('pluginSecretFields', () => {
-  it('returns only top-level fields marked secret', () => {
-    const fields = pluginSecretFields({
+describe('pluginConfigurationFields', () => {
+  it('collects explicit defaults and secrets only from top-level properties', () => {
+    const { schemaDefaults, secretFields } = pluginConfigurationFields({
       contributes: {
         configuration: {
           schema: {
@@ -11,21 +11,32 @@ describe('pluginSecretFields', () => {
             properties: {
               apiKey: { type: 'string', secret: true },
               quality: { type: 'string' },
+              retries: { type: 'integer', default: 0 },
+              custom: { type: 'array', default: [] },
+              category: { type: 'null', default: null },
+              nested: {
+                type: 'object',
+                properties: {
+                  key: { type: 'string', secret: true, default: '' },
+                },
+              },
             },
           },
         },
       },
-    } as never)
+    })
 
-    expect([...fields]).toEqual(['apiKey'])
+    expect([...secretFields]).toEqual(['apiKey'])
+    expect(schemaDefaults).toEqual({ retries: 0, custom: [], category: null })
   })
 
   it('is empty for a missing or malformed configuration schema', () => {
-    expect(pluginSecretFields(undefined).size).toBe(0)
+    const empty = { schemaDefaults: {}, secretFields: new Set() }
+    expect(pluginConfigurationFields(undefined)).toEqual(empty)
     expect(
-      pluginSecretFields({
+      pluginConfigurationFields({
         contributes: { configuration: { schema: null } },
-      } as never).size
-    ).toBe(0)
+      })
+    ).toEqual(empty)
   })
 })

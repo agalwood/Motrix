@@ -540,13 +540,7 @@ test.describe('add task', () => {
     })
   }
 
-  test('previews and saves numbered files in link order ahead of the global template', async ({
-    electronApp,
-    mainWindow,
-    httpFixture,
-    userDataDir,
-  }, testInfo) => {
-    await waitForEngineReady(mainWindow)
+  async function setGlobalTemplate(mainWindow: Page) {
     await mainWindow.evaluate(
       (command) =>
         window.motrix.invoke(command, {
@@ -555,6 +549,35 @@ test.describe('add task', () => {
         }),
       Commands.UpdatePluginConfig
     )
+  }
+
+  test('applies the saved plugin template when no filename is specified', async ({
+    electronApp,
+    mainWindow,
+    httpFixture,
+    userDataDir,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    await setGlobalTemplate(mainWindow)
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const page = await findAddTaskWindow(electronApp)
+    await page.getByRole('textbox', { name: 'URLs' }).fill(httpFixture.fileUrl)
+    await page.getByRole('button', { name: 'Download', exact: true }).click()
+
+    const output = path.join(userDataDir, 'downloads', 'global-test.bin')
+    await expect(async () => {
+      expect(await httpFixture.verifyFile(output)).toBe(true)
+    }).toPass({ timeout: 30_000 })
+  })
+
+  test('previews and saves numbered files in link order ahead of the global template', async ({
+    electronApp,
+    mainWindow,
+    httpFixture,
+    userDataDir,
+  }, testInfo) => {
+    await waitForEngineReady(mainWindow)
+    await setGlobalTemplate(mainWindow)
     const second = await startHttpFixture({ pathname: '/other.bin' })
     try {
       await mainWindow.getByRole('button', { name: 'New task' }).click()
