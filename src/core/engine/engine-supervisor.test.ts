@@ -96,6 +96,7 @@ function createMockProcessManager(): Aria2ProcessManager {
     probe: vi.fn().mockResolvedValue(FEATURE_REPORT),
     spawn: vi.fn().mockResolvedValue(undefined),
     gracefulStop: vi.fn().mockResolvedValue(undefined),
+    waitForExit: vi.fn().mockResolvedValue(true),
     kill: vi.fn(),
     isRunning: vi.fn(() => true),
     getPid: vi.fn(() => 12345),
@@ -177,6 +178,12 @@ describe('EngineSupervisor', () => {
   let proxyBridge: ReturnType<typeof createMockProxyBridge>
   let supervisor: EngineSupervisor
 
+  // The stop path depends on the OS. A test that needs a fixed OS sets it itself.
+  const realPlatform = process.platform
+  const setHostPlatform = (value: NodeJS.Platform) => {
+    Object.defineProperty(process, 'platform', { value, configurable: true })
+  }
+
   beforeEach(() => {
     vi.useFakeTimers()
     probePreciseMock.mockReset()
@@ -213,6 +220,7 @@ describe('EngineSupervisor', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    setHostPlatform(realPlatform)
     vi.restoreAllMocks()
   })
 
@@ -1129,13 +1137,43 @@ describe('EngineSupervisor', () => {
   })
 
   describe('stop', () => {
-    it('on stop: SIGTERMs aria2 with 30s graceful timeout, no RPC chatter', async () => {
+    it('on stop (not Windows): SIGTERMs aria2 with 30s graceful timeout, no RPC chatter', async () => {
       await supervisor.start('/usr/bin/aria2c')
+      setHostPlatform('linux')
+
+      await supervisor.stop()
+      expect(rpcClient.saveSession).not.toHaveBeenCalled()
+      expect(rpcClient.shutdown).not.toHaveBeenCalled()
+      expect(processManager.gracefulStop).toHaveBeenCalledWith(30_000)
+      expect(supervisor.getState()).toBe(EngineState.Stopped)
+    })
+
+    it('on stop (Windows): asks aria2 to shut down over RPC, waits for it, keeps the signal as backup', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      setHostPlatform('win32')
 
       await supervisor.stop()
 
-      expect(rpcClient.saveSession).not.toHaveBeenCalled()
-      expect(rpcClient.shutdown).not.toHaveBeenCalled()
+      expect(rpcClient.shutdown).toHaveBeenCalledOnce()
+      expect(processManager.waitForExit).toHaveBeenCalledWith(8_000)
+      expect(processManager.gracefulStop).toHaveBeenCalledWith(30_000)
+      expect(
+        vi.mocked(rpcClient.shutdown).mock.invocationCallOrder[0]
+      ).toBeLessThan(
+        vi.mocked(processManager.waitForExit).mock.invocationCallOrder[0]
+      )
+      expect(supervisor.getState()).toBe(EngineState.Stopped)
+    })
+
+    it('on stop (Windows): still ends the process when the RPC shutdown fails', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      setHostPlatform('win32')
+      vi.mocked(rpcClient.shutdown).mockRejectedValueOnce(
+        new Error('connection closed')
+      )
+
+      await supervisor.stop()
+
       expect(processManager.gracefulStop).toHaveBeenCalledWith(30_000)
       expect(supervisor.getState()).toBe(EngineState.Stopped)
     })
@@ -1317,6 +1355,7 @@ describe('EngineSupervisor', () => {
 
     it('coalesces concurrent restart requests into one stop/start cycle', async () => {
       await supervisor.start('/usr/bin/aria2c')
+      setHostPlatform('linux')
       const stopStarted = vi.fn()
       let releaseStop!: () => void
       const stopGate = new Promise<void>((resolve) => {

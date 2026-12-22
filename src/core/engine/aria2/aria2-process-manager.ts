@@ -369,6 +369,29 @@ export class Aria2ProcessManager {
     }
   }
 
+  /**
+   * Wait for the process to exit by itself. Returns false when it is still
+   * running after the timeout. It never ends the process.
+   */
+  waitForExit(timeoutMs: number): Promise<boolean> {
+    if (!this.process || !this.running) {
+      return Promise.resolve(true)
+    }
+    return new Promise<boolean>((resolve) => {
+      const originalOnExit = this.onExit
+      const timeout = setTimeout(() => {
+        this.onExit = originalOnExit
+        resolve(false)
+      }, timeoutMs)
+      this.onExit = (code, signal) => {
+        clearTimeout(timeout)
+        this.onExit = originalOnExit
+        originalOnExit?.(code, signal)
+        resolve(true)
+      }
+    })
+  }
+
   gracefulStop(timeoutMs = 5000): Promise<void> {
     const child = this.process
     if (!child || !this.running) {

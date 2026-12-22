@@ -665,8 +665,10 @@ function performCleanup(): Promise<void> {
     await Promise.all([
       cancellationDrain,
       safely('session', () => sessionManager?.stopAndDrain()),
-      safely('engine', () => supervisor?.stop()),
     ])
+    // Stop the engine last. The media cancel removes aria2 rows, and the
+    // session save talks to aria2. Both must finish while aria2 still runs.
+    await safely('engine', () => supervisor?.stop())
     await safely('finalize-filesystem', async () => {
       const adapter = finalizeFilesystemAdapter
       finalizeFilesystemAdapter = null

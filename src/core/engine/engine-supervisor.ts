@@ -440,20 +440,25 @@ export class EngineSupervisor {
     this.prepareForShutdown()
 
     if (this.processManager.isRunning()) {
-      // SIGTERM aria2 directly. Its signal handler sets
-      // globalHaltRequested, afterEachIteration() calls requestHalt(), the
-      // run loop exits, onEndOfRun() flushes piece progress to the SQLite
-      // DB (WAL fsync) and getResult() writes the final session — both the
-      // text backend (--save-session=) and the DB backend
-      // (--enable-sqlite3-persistence=true) when configured.
-      //
-      // We do NOT call aria2.shutdown (adds 3s scheduling delay; SIGTERM
-      // is equivalent and immediate). We do NOT preemptively call
-      // saveSession either — the signal handler covers both backends and
-      // calling it from here would race the run-loop teardown.
-      //
-      // Timeout is 30s, up from 5s, to cover SQLite WAL commit + fsync
-      // for the active task table on large queues.
+      // On Windows, Node ends a process at once when it is sent SIGTERM, so
+      // aria2 would never get to save its download progress. So ask aria2 to
+      // shut itself down over RPC first. It saves its progress to the SQLite
+      // DB (and the session file) and then exits. The signal below stays as
+      // the backup, and returns at once when aria2 has already exited.
+      if (process.platform === 'win32') {
+        try {
+          await Promise.race([
+            // aria2 may close the connection before it answers.
+            this.rpcClient.shutdown().catch(() => undefined),
+            new Promise((resolve) => setTimeout(resolve, 1_500)),
+          ])
+        } catch {
+          // Fall through to the signal below.
+        }
+        await this.processManager.waitForExit(8_000)
+      }
+      // Backup: end the process if it is still running. Other systems only
+      // use this, because aria2.shutdown adds about 3 seconds of delay there.
       await this.processManager.gracefulStop(30_000)
     }
     this.rpcClient.disconnect()
