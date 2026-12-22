@@ -1138,6 +1138,8 @@ describe('SessionManager', () => {
       const clear = clearStoppedTasks({
         taskManager,
         adapter: {
+          getTaskStatus: vi.fn(async () => null),
+          forceRemoveTask: vi.fn(async () => undefined),
           removeDownloadResults: vi
             .fn()
             .mockImplementation(async (gids: readonly string[]) =>
