@@ -1763,6 +1763,12 @@
     "integration": {
       "clientPairingUnavailable": "当前安装版本暂不支持客户端配对。",
       "extensionPairingUnavailable": "当前安装版本暂不支持浏览器扩展配对。",
+      "fnos": {
+        "setup": "请在飞牛的 Motrix 应用设置中启用浏览器扩展连接，填写扩展连接地址和 Motrix 网页地址，保存后重启 Motrix。",
+        "invalidConfiguration": "扩展配置无效。请检查 WS/WSS 和网页地址。仅在受信任的网络中显式允许 HTTP。",
+        "listenerUnavailable": "客户端服务未运行。请检查客户端连接端口是否被占用，然后重启 Motrix。",
+        "originMismatch": "请通过配置的 Motrix 网页地址打开应用，领取配对码。"
+      },
       "clients": {
         "masterSwitch": "允许外部客户端连接",
         "masterSwitchDesc": "客户端须经批准后才能管理下载。"

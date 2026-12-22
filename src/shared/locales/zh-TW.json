@@ -1763,6 +1763,12 @@
     "integration": {
       "clientPairingUnavailable": "目前安裝版本暫不支援用戶端配對。",
       "extensionPairingUnavailable": "目前安裝版本暫不支援瀏覽器擴充功能配對。",
+      "fnos": {
+        "setup": "請在飛牛的 Motrix 應用程式設定中啟用瀏覽器擴充功能連線，填寫擴充功能連線位址與 Motrix 網頁位址，儲存後重新啟動 Motrix。",
+        "invalidConfiguration": "擴充功能設定無效。請檢查 WS/WSS 與網頁位址。僅在可信任的網路中明確允許 HTTP。",
+        "listenerUnavailable": "用戶端服務未執行。請檢查用戶端連接埠是否已被占用，再重新啟動 Motrix。",
+        "originMismatch": "請從設定的 Motrix 網頁位址開啟應用程式以領取配對碼。"
+      },
       "clients": {
         "masterSwitch": "允許外部用戶端連線",
         "masterSwitchDesc": "用戶端須經核准後才能管理下載。"

@@ -25,6 +25,24 @@ beforeEach(() => {
   })
 })
 afterEach(() => vi.unstubAllGlobals())
+it('ignores unknown pairing diagnostics without losing the fnOS session or capabilities', async () => {
+  const clientPairing = { cli: true, extension: false }
+  fetchMock.mockResolvedValueOnce(
+    Response.json({
+      authed: true,
+      mode: 'fnosGateway',
+      canLogout: false,
+      clientPairing,
+      extensionPairingIssue: 'futureReason',
+    })
+  )
+  await refreshOperatorSession()
+  const { state, status } = useOperatorSession.getState()
+  expect(state).toBe('authenticated')
+  expect(status).toMatchObject({ mode: 'fnosGateway', clientPairing })
+  expect(status?.extensionPairingIssue).toBeUndefined()
+})
+
 it('locks a revoked fnOS session while retaining its host login mode', async () => {
   useOperatorSession.setState({
     status: {
