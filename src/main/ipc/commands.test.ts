@@ -85,7 +85,11 @@ const openPathMock = vi.fn()
 const showItemInFolderMock = vi.fn()
 const showOpenDialogMock = vi.fn()
 const showSaveDialogMock = vi.fn()
+const getDisplayMatchingMock = vi.fn()
 vi.mock('electron', () => ({
+  screen: {
+    getDisplayMatching: (...args: unknown[]) => getDisplayMatchingMock(...args),
+  },
   BrowserWindow: {
     fromWebContents: (...args: unknown[]) => fromWebContentsMock(...args),
   },
@@ -709,6 +713,41 @@ describe('buildCommandHandlers', () => {
     expect(fromWebContentsMock).toHaveBeenCalledWith(fakeSender)
     expect(setBounds).toHaveBeenCalledWith({ width: 400, height: 300 }, true)
     expect(result).toEqual({ ok: true })
+  })
+
+  it('ResizeWindow moves New Task up when it has no room below', async () => {
+    const setBounds = vi.fn()
+    fromWebContentsMock.mockReturnValueOnce({
+      isDestroyed: vi.fn(() => false),
+      getSize: vi.fn(() => [600, 300]),
+      getPosition: vi.fn(() => [300, 400]),
+      getBounds: vi.fn(() => ({ x: 300, y: 400, width: 600, height: 300 })),
+      setBounds,
+    })
+    getDisplayMatchingMock.mockReturnValueOnce({
+      workArea: { x: 0, y: 0, width: 1920, height: 1000 },
+    })
+    const ctx = fakeCtx()
+    ctx.windowManager = {
+      ...ctx.windowManager,
+      getWindowIdBySender: vi.fn(() => 'add-task'),
+      get: vi.fn(() => ({
+        isDestroyed: () => false,
+        isVisible: () => true,
+        getBounds: () => ({ x: 100, y: 100, width: 1000, height: 700 }),
+      })),
+    } as any
+    // @ts-expect-error partial ctx
+    const handlers = buildCommandHandlers(ctx)
+    await handlers[Commands.ResizeWindow]?.({} as never, {
+      width: 600,
+      height: 500,
+    })
+    // Main window bottom is 800. Minus the 90 gap is 710, so y = 710 - 500.
+    expect(setBounds).toHaveBeenCalledWith(
+      { x: 300, y: 210, width: 600, height: 500 },
+      true
+    )
   })
 
   it('MinimizeCurrentWindow minimizes only its sender window', async () => {
