@@ -1,3 +1,4 @@
+import type { EnginePerformanceProfile } from '@shared/constants/engine-performance-profiles'
 import { describe, expect, it, vi } from 'vitest'
 import { Aria2SegmentClient } from './aria2-segment-client'
 
@@ -258,4 +259,69 @@ describe('Aria2SegmentClient', () => {
 
     expect(result).toBeNull()
   })
+})
+
+describe('Aria2SegmentClient split options', () => {
+  const MIB = 1024 * 1024
+
+  async function optionsFor(
+    profile: EnginePerformanceProfile,
+    running: () => Promise<Record<string, string>>,
+    header?: string[]
+  ) {
+    const { rpc, addUriCalls } = makeFakeRpc()
+    const client = new Aria2SegmentClient(
+      { ...rpc, getGlobalOption: running },
+      rpc,
+      () => profile
+    )
+    await client.addUri(['https://example.com/a.seg'], {
+      dir: '/tmp/x',
+      out: 'a.seg',
+      header,
+    })
+    return addUriCalls[0]?.options
+  }
+
+  const engineUses = (bytes: number) => () =>
+    Promise.resolve({ 'min-split-size': String(bytes) })
+
+  it('lowers the split size on the Auto profile', async () => {
+    const options = await optionsFor('auto', engineUses(4 * MIB))
+    expect(options?.['min-split-size']).toBe('1M')
+    expect(options?.split).toBeUndefined()
+  })
+
+  it.each(['balanced', 'high', 'maximum', 'custom'] as const)(
+    'keeps the configured split settings on the %s profile',
+    async (profile) => {
+      const options = await optionsFor(profile, engineUses(4 * MIB))
+      expect(options?.['min-split-size']).toBeUndefined()
+      expect(options?.split).toBeUndefined()
+    }
+  )
+
+  it('keeps the larger split size Auto picks for HDD and network drives', async () => {
+    const options = await optionsFor('auto', engineUses(20 * MIB))
+    expect(options?.['min-split-size']).toBeUndefined()
+  })
+
+  it('leaves the split size alone when the engine cannot be read', async () => {
+    const options = await optionsFor('auto', () =>
+      Promise.reject(new Error('rpc down'))
+    )
+    expect(options?.['min-split-size']).toBeUndefined()
+  })
+
+  it.each(['auto', 'maximum', 'custom'] as const)(
+    'does not split a byte-range segment on the %s profile',
+    async (profile) => {
+      const options = await optionsFor(profile, engineUses(4 * MIB), [
+        'Referer: https://example.com/',
+        'Range: bytes=0-99',
+      ])
+      expect(options?.split).toBe('1')
+      expect(options?.['min-split-size']).toBeUndefined()
+    }
+  )
 })

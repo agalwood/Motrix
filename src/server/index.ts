@@ -808,6 +808,8 @@ async function main() {
     rpcClient,
     adapter,
     tempDir: runtimeDirectories.tempDir,
+    getPerformanceProfile: () =>
+      settingsManager.get().engine.performanceProfile,
     detectFfmpeg: detectServerFfmpeg,
   })
   const sessionManager = new SessionManager(

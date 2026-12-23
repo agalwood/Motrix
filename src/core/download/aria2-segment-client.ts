@@ -1,5 +1,10 @@
 import { admitDownloadSources } from '@core/task/source-admission'
+import type { EnginePerformanceProfile } from '@shared/constants/engine-performance-profiles'
 import type { SegmentAria2 } from './segment-downloader'
+
+// Auto uses 20 MiB on HDDs and network drives to limit splitting. Only lower
+// the split size when the running engine uses the SSD value or less.
+const MAX_LOWERABLE_MIN_SPLIT_SIZE = 4 * 1024 * 1024
 
 interface Aria2Event {
   gid: string
@@ -22,6 +27,7 @@ interface Aria2Rpc {
     totalLength?: string
     downloadSpeed?: string
   }>
+  getGlobalOption?(): Promise<Record<string, string>>
   onDownloadComplete(handler: (event: Aria2Event) => void): void
   onDownloadError(handler: (event: Aria2Event) => void): void
 }
@@ -37,8 +43,15 @@ export class Aria2SegmentClient implements SegmentAria2 {
   private readonly completeCallbacks: Array<(gid: string) => void> = []
   private readonly errorCallbacks: Array<(gid: string) => void> = []
   private readonly active = new Set<string>()
+  private readonly getPerformanceProfile: () => EnginePerformanceProfile
 
-  constructor(rpc: Aria2Rpc, resultLifecycle: SegmentResultLifecycle) {
+  constructor(
+    rpc: Aria2Rpc,
+    resultLifecycle: SegmentResultLifecycle,
+    // Without a profile the split size is never lowered.
+    getPerformanceProfile: () => EnginePerformanceProfile = () => 'custom'
+  ) {
+    this.getPerformanceProfile = getPerformanceProfile
     this.rpc = rpc
     this.resultLifecycle = resultLifecycle
     rpc.onDownloadComplete((event) => {
@@ -109,9 +122,27 @@ export class Aria2SegmentClient implements SegmentAria2 {
     if (opts['retry-wait'] !== undefined) {
       options['retry-wait'] = String(opts['retry-wait'])
     }
+    if (opts.header?.some((line) => /^range:/i.test(line))) {
+      // A fixed Range header is repeated on every connection, so a split
+      // fetches the same bytes again and can write them at the wrong offset.
+      options.split = '1'
+    } else if (await this.canLowerMinSplitSize()) {
+      options['min-split-size'] = '1M'
+    }
     const gid = await this.rpc.addUri(uris, options)
     this.active.add(gid)
     return gid
+  }
+
+  /** Manually configured split settings always win. */
+  private async canLowerMinSplitSize(): Promise<boolean> {
+    if (this.getPerformanceProfile() !== 'auto') return false
+    try {
+      const running = await this.rpc.getGlobalOption?.()
+      return Number(running?.['min-split-size']) <= MAX_LOWERABLE_MIN_SPLIT_SIZE
+    } catch {
+      return false
+    }
   }
 
   /**
