@@ -457,6 +457,40 @@ function withPrimaryInstance(task: DownloadTask): DownloadTask {
 }
 
 describe('reAddTask (HTTP path)', () => {
+  it.each([
+    { modifiers: [], known: true, inherit: true },
+    { modifiers: ['cookies', 'headers'], known: true, inherit: true },
+    { modifiers: ['proxy'], known: true, inherit: false },
+    { modifiers: ['extraEngineOptions'], known: true, inherit: false },
+    { modifiers: ['engineGlobalOptions'], known: true, inherit: false },
+    { modifiers: [], known: false, inherit: false },
+  ])(
+    'selects a retry route from the recorded request and applied proxy: %j',
+    async ({ modifiers, known, inherit }) => {
+      const task = makeHttpTask()
+      task.instances[0].payload.directReplay = {
+        version: 1,
+        engineContextVersion: 1,
+        requestModifiers: modifiers,
+        replayability: modifiers.length ? 'requires-credentials' : 'uri-only',
+      }
+      const deps = makeDeps(task)
+      deps.adapter.canRetryDirectTask = vi.fn().mockResolvedValue(true)
+      deps.adapter.retryDirectTask = vi.fn().mockResolvedValue(undefined)
+      const policy = new AppliedDownloadProxyPolicy(
+        known ? { noProxy: '', proxy: 'http://127.0.0.1:8888' } : null
+      )
+      await reAddTask(task.id, { ...deps, directResourceProxyPolicy: policy })
+      expect(deps.adapter.retryDirectTask).toHaveBeenCalledExactlyOnceWith({
+        engineTaskId: task.engineTaskId,
+        uri: task.uris[0],
+        outputPath: task.diskPath,
+        ...(inherit ? { useGlobalProxy: true } : {}),
+      })
+      expect(deps.adapter.createDownload).not.toHaveBeenCalled()
+    }
+  )
+
   it.each([true, false])(
     'recomputes retention when falling back to a safe request rebuild: supported=%s',
     async (supported) => {

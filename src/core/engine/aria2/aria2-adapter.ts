@@ -1213,6 +1213,7 @@ export class Aria2Adapter implements EngineAdapter {
     engineTaskId: string
     uri: string
     outputPath: string
+    useGlobalProxy?: boolean
   }): Promise<void> {
     if (!(await this.supportsDirectTaskRetry()))
       throw new AppError(
@@ -1222,7 +1223,8 @@ export class Aria2Adapter implements EngineAdapter {
     const gid = await this.rpc.retryHttpDownloadV1(
       input.engineTaskId,
       input.uri,
-      input.outputPath
+      input.outputPath,
+      input.useGlobalProxy === true
     )
     if (gid !== input.engineTaskId)
       throw new Error('HTTP continuation changed the engine task identity')

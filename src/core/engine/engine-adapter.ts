@@ -242,6 +242,8 @@ export interface EngineAdapter {
     engineTaskId: string
     uri: string
     outputPath: string
+    /** Use the active download proxy policy for an inherited route. */
+    useGlobalProxy?: boolean
   }): Promise<void>
   removeTask(engineTaskId: string): Promise<void>
 
