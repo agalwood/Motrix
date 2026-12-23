@@ -232,7 +232,12 @@ describe('Aria2SegmentClient', () => {
     expect(tellStatusCalls).toEqual([
       {
         gid: 'gid-7',
-        keys: ['completedLength', 'totalLength', 'downloadSpeed'],
+        keys: [
+          'completedLength',
+          'totalLength',
+          'connections',
+          'downloadSpeed',
+        ],
       },
     ])
   })

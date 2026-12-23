@@ -20,6 +20,7 @@ interface Aria2Rpc {
   ): Promise<{
     completedLength?: string
     totalLength?: string
+    connections?: string
     downloadSpeed?: string
   }>
   onDownloadComplete(handler: (event: Aria2Event) => void): void
@@ -124,12 +125,14 @@ export class Aria2SegmentClient implements SegmentAria2 {
   async tellStatus(gid: string): Promise<{
     completedLength: number
     totalLength: number
+    connections?: number
     downloadSpeed?: number
   } | null> {
     try {
       const raw = await this.rpc.tellStatus(gid, [
         'completedLength',
         'totalLength',
+        'connections',
         'downloadSpeed',
       ])
       const completedLength = Number(raw.completedLength)
@@ -137,10 +140,12 @@ export class Aria2SegmentClient implements SegmentAria2 {
       if (!Number.isFinite(completedLength) || !Number.isFinite(totalLength)) {
         return null
       }
+      const connections = Number(raw.connections)
       const speed = Number(raw.downloadSpeed)
       return {
         completedLength,
         totalLength,
+        ...(Number.isFinite(connections) ? { connections } : {}),
         ...(Number.isFinite(speed) && speed >= 0
           ? { downloadSpeed: speed }
           : {}),
