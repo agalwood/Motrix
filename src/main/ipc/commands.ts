@@ -96,6 +96,7 @@ import {
   dialog,
   ipcMain,
   type OpenDialogOptions,
+  screen,
   shell,
 } from 'electron'
 import { z } from 'zod'
@@ -831,7 +832,34 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       if (win && !win.isDestroyed()) {
         const [currentWidth, currentHeight] = win.getSize()
         if (currentWidth !== params.width || currentHeight !== params.height) {
-          win.setBounds({ width: params.width, height: params.height }, true)
+          if (windowManager.getWindowIdBySender(sender) === 'add-task') {
+            // New Task: keep the top where it is. Stop the bottom edge just
+            // above the footer of the main window. Past that, grow upward.
+            const BOTTOM_GAP = 90
+            const [currentX, currentY] = win.getPosition()
+            const area = screen.getDisplayMatching(win.getBounds()).workArea
+            const mainWin = windowManager.get('main')
+            const box =
+              mainWin && !mainWin.isDestroyed() && mainWin.isVisible()
+                ? mainWin.getBounds()
+                : area
+            const lowestBottom = Math.min(
+              box.y + box.height - BOTTOM_GAP,
+              area.y + area.height
+            )
+            const y = Math.max(
+              area.y,
+              Math.min(currentY, lowestBottom - params.height)
+            )
+            win.setBounds(
+              { x: currentX, y, width: params.width, height: params.height },
+              true
+            )
+          } else {
+            // Electron #42258: setSize cannot shrink non-resizable windows on
+            // Windows and Linux. Partial bounds preserve the window position.
+            win.setBounds({ width: params.width, height: params.height }, true)
+          }
         }
       }
       return { ok: true }
