@@ -89,11 +89,13 @@ export function projectEngineTorrent(parsed: TorrentMetadata): EngineTorrent {
         throw new UnsupportedTorrentError('Unsupported v2 file attributes')
       return file.path.map((part) => pathDecoder.decode(part))
     })
-    const nativeMulti = parsed.v1?.multiFile ?? view.files.length > 1
-    const rootName = nativeMulti ? name : (paths[0]?.[0] ?? name)
-    const multiFile = nativeMulti || (paths[0]?.length ?? 0) > 1
+    // A sole leaf below a directory still belongs beneath info.name.
+    const multiFile =
+      parsed.v1?.multiFile ??
+      (view.files.length > 1 || (paths[0]?.length ?? 0) > 1)
+    const rootName = multiFile ? name : (paths[0]?.[0] ?? name)
     const files = view.files.map((file, index) => {
-      const pathComponents = nativeMulti
+      const pathComponents = multiFile
         ? [rootName, ...paths[index]]
         : paths[index]
       return {

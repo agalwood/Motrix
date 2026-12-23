@@ -41,6 +41,7 @@ import {
   createTorrentResultSchema,
   pickedTorrentSourceSchema,
   saveTorrentFileResultSchema,
+  type TorrentFormat,
 } from '@shared/schemas/create-torrent'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -50,6 +51,7 @@ import {
   type SourceKind,
   SourcePicker,
   ToggleRow,
+  TorrentFormatPicker,
   TorrentSummary,
 } from './creator-sections'
 import type { ServerTorrentClient } from './server-torrent-client'
@@ -60,7 +62,7 @@ const listField = cn(
   textField,
   'field-sizing-fixed h-[3.25rem] min-h-0 resize-y py-1.5'
 )
-const pieceSizes = [32, 128, 512, 1024, 2048, 4096, 8192, 16384]
+const pieceSizes = [16, 32, 128, 512, 1024, 2048, 4096, 8192, 16384]
 const lines = (text: string) =>
   text
     .split('\n')
@@ -84,6 +86,7 @@ export function CreateTorrentForm({
   const [webSeeds, setWebSeeds] = useState('')
   const [comment, setComment] = useState('')
   const [isPrivate, setPrivate] = useState(false)
+  const [format, setFormat] = useState<TorrentFormat>('v1')
   const [piece, setPiece] = useState('auto')
   const [seed, setSeed] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -155,6 +158,7 @@ export function CreateTorrentForm({
   const create = async () => {
     if (busy.current || status !== 'draft' || !source) return
     const parsed = createTorrentRequestSchema.safeParse({
+      format,
       trackers: lines(trackers),
       webSeeds: lines(webSeeds),
       comment: comment.trim() || undefined,
@@ -278,6 +282,11 @@ export function CreateTorrentForm({
                 aria-label={t('createTorrent.options')}
                 className="flex min-w-0 flex-1 flex-col"
               >
+                <TorrentFormatPicker
+                  value={format}
+                  onChange={setFormat}
+                  disabled={locked}
+                />
                 <ControlRow
                   stretch
                   id="creator-trackers"

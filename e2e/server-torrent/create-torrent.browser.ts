@@ -224,6 +224,69 @@ test('create on the server, download in the browser, and seed the original folde
       .getByRole('button', { name: 'Close', exact: true })
       .last()
       .click()
+    // Seed independent original paths so the v1, v2 and hybrid jobs coexist.
+    for (const format of ['v2', 'hybrid'] as const) {
+      const name = `share-${format}`
+      const folder = path.join(allowed, name)
+      await mkdir(path.join(folder, 'nested'), { recursive: true })
+      await writeFile(path.join(folder, 'nested', 'video.bin'), payload)
+      await writeFile(path.join(folder, 'cover.txt'), 'art')
+      await openFileMenu('Create Torrent File…')
+      await maker
+        .getByRole('radio', {
+          name: format === 'v2' ? 'v2' : 'Hybrid (v1 + v2)',
+          exact: true,
+        })
+        .click()
+      await maker
+        .getByRole('button', { name: 'Select folder', exact: true })
+        .click()
+      await picker.getByRole('option', { name: new RegExp(name) }).click()
+      await picker
+        .getByRole('button', { name: 'Select folder', exact: true })
+        .click()
+      await maker
+        .getByRole('switch', { name: 'Start seeding after saving' })
+        .click()
+      await maker.getByRole('button', { name: 'Create', exact: true }).click()
+      await expect(maker.locator('code')).toHaveCount(
+        format === 'hybrid' ? 2 : 1
+      )
+      const hashes = await maker.locator('code').allTextContents()
+      const waiting = page.waitForEvent('download')
+      await maker
+        .getByRole('button', { name: 'Save .torrent', exact: true })
+        .click()
+      const saved = await waiting
+      expect(saved.suggestedFilename()).toBe(`${name}.torrent`)
+      const filePath = await saved.path()
+      if (!filePath) throw new Error('Missing downloaded torrent')
+      const result = parseTorrent(new Uint8Array(await readFile(filePath)))
+      expect(result.identity.kind).toBe(format)
+      if (result.identity.kind === 'v1') throw new Error('Missing v2 metadata')
+      expect(hashes).toEqual(
+        result.identity.kind === 'v2'
+          ? [result.identity.sha256]
+          : [result.identity.sha1, result.identity.sha256]
+      )
+      await expect(maker.getByRole('status')).toContainText(
+        'The seeding task was submitted.'
+      )
+      await expect
+        .poll(
+          async () =>
+            (await tasks()).find((task) => task.infoHash === hashes[0]),
+          { timeout: 30000 }
+        )
+        .toMatchObject({ status: 'seeding', finalPath: folder })
+      expect(await readFile(path.join(folder, 'nested', 'video.bin'))).toEqual(
+        payload
+      )
+      await maker
+        .getByRole('button', { name: 'Close', exact: true })
+        .last()
+        .click()
+    }
     const nativePeer = await startV2MetadataPeer({
       pieceLength: 32768,
       pieces: 2,

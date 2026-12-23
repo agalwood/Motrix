@@ -41,6 +41,15 @@ The automatic engine migration reads `aria2.db` schemas 1–6. It does not activ
 Motrix 1.x `.aria2` control-file imports: those remain quarantined. SFTP is not
 supported by this taiji build; unsupported operations fail without engine fallback.
 
+## Creating torrents
+
+Use **File → Create Torrent File…** on Desktop or in the Web UI. Choose a file
+or folder on the host, then pick **v1** (default), **v2** or **Hybrid (v1 + v2)**.
+Hybrid creates one torrent with both identities. You can copy either info hash
+from the summary. Size and file count exclude virtual padding. Enable **Start
+seeding after saving** to verify and share the original data. Export alone
+does not start a task.
+
 ## Restoring and checking torrents
 
 If an engine entry disappears, Motrix checks for a saved terminal result before

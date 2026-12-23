@@ -28,8 +28,11 @@ const url = (protocols: string[]) =>
 export const trackerUrlSchema = url(['http:', 'https:', 'udp:'])
 export const webSeedUrlSchema = url(['http:', 'https:'])
 export const pickTorrentSourceSchema = z.enum(['file', 'directory'])
+export const torrentFormatSchema = z.enum(['v1', 'v2', 'hybrid'])
+export type TorrentFormat = z.infer<typeof torrentFormatSchema>
 export const createTorrentRequestSchema = z
   .object({
+    format: torrentFormatSchema.default('v1'),
     trackers: z
       .array(trackerUrlSchema)
       .max(CREATE_TORRENT_URL_LIMIT)
@@ -46,10 +49,9 @@ export const createTorrentRequestSchema = z
   .refine((value) => !value.private || value.trackers.length > 0, {
     path: ['trackers'],
   })
-export const createTorrentResultSchema = z
+const summary = z
   .object({
     id: z.string().uuid(),
-    infoHash: z.string().regex(/^[a-f0-9]{40}$/),
     name: z.string().min(1),
     totalSize: z.number().int().nonnegative(),
     fileCount: z.number().int().positive(),
@@ -57,6 +59,17 @@ export const createTorrentResultSchema = z
     pieceLength: z.number().refine(isValidPieceLength),
   })
   .strict()
+const sha1 = z.string().regex(/^[a-f0-9]{40}$/)
+const sha256 = z.string().regex(/^[a-f0-9]{64}$/)
+export const createTorrentResultSchema = z.discriminatedUnion('format', [
+  summary.extend({ format: z.literal('v1'), infoHash: sha1 }),
+  summary.extend({ format: z.literal('v2'), infoHash: sha256 }),
+  summary.extend({
+    format: z.literal('hybrid'),
+    infoHash: sha1,
+    infoHashV2: sha256,
+  }),
+])
 export const saveTorrentFileRequestSchema = z
   .object({
     id: z.string().uuid(),

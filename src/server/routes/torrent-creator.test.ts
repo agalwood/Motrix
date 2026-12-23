@@ -253,3 +253,52 @@ it('does not let abandoned, failed jobs deny a different operator a creation slo
   })
   expect(next.statusCode).toBe(202)
 })
+
+it.each(['v2', 'hybrid'] as const)(
+  'exports %s, reports its full identity and seeds only real files',
+  async (format) => {
+    const folder = path.join(allowed, 'media')
+    await mkdir(folder)
+    await writeFile(path.join(folder, 'first'), Buffer.alloc(32769, 22))
+    await writeFile(path.join(folder, 'second'), 'test')
+    const response = await app.inject({
+      method: 'POST',
+      url: TORRENT_CREATOR_API,
+      headers,
+      payload: {
+        source: { path: folder, kind: 'directory' },
+        options: { format, pieceLength: 16384 },
+      },
+    })
+    expect(response.statusCode).toBe(202)
+    const { id } = response.json()
+    const { result } = await wait(id)
+    expect(result).toMatchObject({
+      format,
+      fileCount: 2,
+      pieceCount: 4,
+      totalSize: 32773,
+    })
+    expect(result).not.toHaveProperty('seedDir')
+    expect(result).not.toHaveProperty('bytes')
+    seed.mockResolvedValue({ outcome: 'created' })
+    const exported = await exp(id, true)
+    const parsed = parseTorrent(new Uint8Array(exported.rawPayload))
+    expect(parsed.identity.kind).toBe(format)
+    if (parsed.identity.kind === 'hybrid') {
+      expect(result.infoHash).toBe(parsed.identity.sha1)
+      expect(result.infoHashV2).toBe(parsed.identity.sha256)
+    } else if (parsed.identity.kind === 'v2')
+      expect(result.infoHash).toBe(parsed.identity.sha256)
+    expect(seed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        saveDir: allowed,
+        selectedFiles: [0, 1],
+        payload: {
+          kind: 'torrent-base64',
+          base64: exported.rawPayload.toString('base64'),
+        },
+      })
+    )
+  }
+)

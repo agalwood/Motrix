@@ -6,11 +6,16 @@ import {
 } from '@renderer/components/icons'
 import { Button } from '@renderer/components/ui/button'
 import { Label } from '@renderer/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@renderer/components/ui/radio-group'
 import { Separator } from '@renderer/components/ui/separator'
 import { Switch } from '@renderer/components/ui/switch'
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { cn } from '@renderer/lib/utils'
-import type { CreateTorrentResultPayload } from '@shared/schemas/create-torrent'
+import {
+  type CreateTorrentResultPayload,
+  type TorrentFormat,
+  torrentFormatSchema,
+} from '@shared/schemas/create-torrent'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -128,6 +133,48 @@ export function ControlRow({
   )
 }
 
+export function TorrentFormatPicker({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: TorrentFormat
+  disabled: boolean
+  onChange: (format: TorrentFormat) => void
+}) {
+  const { t } = useTranslation()
+  const labels = {
+    v1: t('createTorrent.v1'),
+    v2: t('createTorrent.v2'),
+    hybrid: t('createTorrent.hybrid'),
+  }
+  return (
+    <div className={cn(fieldGrid, 'items-center py-2')}>
+      <span className={controlLabel} id="creator-format-label">
+        {t('createTorrent.format')}
+      </span>
+      <RadioGroup<TorrentFormat>
+        aria-labelledby="creator-format-label"
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        className="flex flex-wrap items-center gap-x-5 gap-y-2"
+      >
+        {torrentFormatSchema.options.map((format) => (
+          <Label
+            key={format}
+            htmlFor={`creator-format-${format}`}
+            className="flex items-center gap-1.5 text-[13px] font-normal"
+          >
+            <RadioGroupItem value={format} id={`creator-format-${format}`} />
+            {labels[format]}
+          </Label>
+        ))}
+      </RadioGroup>
+    </div>
+  )
+}
+
 export function ToggleRow({
   id,
   label,
@@ -185,7 +232,13 @@ export function TorrentSummary({
   const { t } = useTranslation()
   const { formatBytes } = useByteFormat()
   const filename = `${result.name}.torrent`
-  const copyLabel = `${t('menu.edit.copy')} · ${t('createTorrent.resultInfoHash')}`
+  const hashes =
+    result.format === 'hybrid'
+      ? [
+          ['v1', result.infoHash],
+          ['v2', result.infoHashV2],
+        ]
+      : [[result.format, result.infoHash]]
   return (
     <section aria-label={filename} className="min-w-0">
       <div className="flex min-w-0 items-center gap-3 pb-3">
@@ -215,26 +268,30 @@ export function TorrentSummary({
         ))}
       </dl>
       <Separator />
-      <div className="flex min-w-0 items-center gap-3 py-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">
-            {t('createTorrent.resultInfoHash')}
-          </p>
-          <code
-            dir="ltr"
-            className="mt-1 block select-all break-all font-mono text-xs leading-4"
-          >
-            {result.infoHash}
-          </code>
-        </div>
-        <CopyButton
-          variant="ghost"
-          size="icon-sm"
-          content={result.infoHash}
-          aria-label={copyLabel}
-          title={copyLabel}
-        />
-      </div>
+      {hashes.map(([version, hash]) => {
+        const label = `${t('createTorrent.resultInfoHash')} · ${version}`
+        const copyLabel = `${t('menu.edit.copy')} · ${label}`
+        return (
+          <div key={version} className="flex min-w-0 items-center gap-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <code
+                dir="ltr"
+                className="mt-1 block select-all break-all font-mono text-xs leading-4"
+              >
+                {hash}
+              </code>
+            </div>
+            <CopyButton
+              variant="ghost"
+              size="icon-sm"
+              content={hash}
+              aria-label={copyLabel}
+              title={copyLabel}
+            />
+          </div>
+        )
+      })}
       {children && (
         <>
           <Separator />

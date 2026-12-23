@@ -28,7 +28,6 @@ type Principal = { id: string; eligible: () => boolean }
 interface Job {
   id: string
   owner: string
-  source: string
   touched: number
   abort: AbortController
   progress: number
@@ -178,7 +177,6 @@ export function registerTorrentCreator(
     const job: Job = {
       id: randomUUID(),
       owner: user.id,
-      source: source.path,
       touched: Date.now(),
       progress: 0,
       abort: new AbortController(),
@@ -207,8 +205,6 @@ export function registerTorrentCreator(
         { ...options, sourcePath: canonical },
         hooks
       )
-      // The torrent root name is the canonical basename, including when picked through an alias.
-      job.source = canonical
     }
     running = run()
       .catch(() => {
@@ -231,7 +227,12 @@ export function registerTorrentCreator(
       req,
       reply,
       job,
-      ({ bytes: _bytes, directory: _directory, ...summary }) => {
+      ({
+        bytes: _bytes,
+        directory: _directory,
+        seedDir: _seedDir,
+        ...summary
+      }) => {
         reply.send({ state: 'ready', result: { id: job.id, ...summary } })
       }
     )
@@ -259,7 +260,7 @@ export function registerTorrentCreator(
                 base64: Buffer.from(t.bytes).toString('base64'),
               },
               selectedFiles: Array.from({ length: t.fileCount }, (_, i) => i),
-              saveDir: path.dirname(job.source),
+              saveDir: t.seedDir,
               duplicatePolicy: 'use-existing',
             })
             .then((result) =>

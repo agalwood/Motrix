@@ -174,3 +174,33 @@ it.each([false, true])(
     expect(seed).not.toHaveBeenCalled()
   }
 )
+
+it.each(['v2', 'hybrid'] as const)(
+  'seeds the original single-leaf directory for %s and exposes only the summary',
+  async (format) => {
+    const folder = await source('directory')
+    const result = await handlers[Commands.CreateTorrent](owner, { format })
+    expect(result).not.toHaveProperty('seedDir')
+    expect(result).not.toHaveProperty('bytes')
+    expect(result.format).toBe(format)
+    const target = path.join(dir, 'created.torrent')
+    save.mockResolvedValue({ canceled: false, filePath: target })
+    seed.mockResolvedValue({ outcome: 'created' })
+    expect(
+      await handlers[Commands.SaveTorrentFile](owner, {
+        id: result.id,
+        seed: true,
+      })
+    ).toMatchObject({ seeding: 'submitted' })
+    const bytes = new Uint8Array(await readFile(target))
+    expect(parseTorrent(bytes).identity.kind).toBe(format)
+    expect(seed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        saveDir: format === 'v2' ? folder : dir,
+        selectedFiles: [0],
+        torrentBytes: bytes,
+        duplicatePolicy: 'use-existing',
+      })
+    )
+  }
+)

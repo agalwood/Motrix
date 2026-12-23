@@ -525,9 +525,10 @@ Left Arrow, or Escape to return to the parent level.
   browser, supports multiple files, and lets you review each before submitting.
   The download destination is a path on the Server. See [torrent upload
   size](#torrent-upload-size) for the configurable request limit.
-- **File → Create Torrent File…** creates a BitTorrent v1 torrent from a file
-  or folder on the Server. Choose a source inside the configured download roots
-  that your account can read, then select **Create**. **Save .torrent** downloads
+- **File → Create Torrent File…** creates a torrent from a file or folder on
+  the Server. Choose a readable source inside the configured download roots
+  and select **v1** (default), **v2** or **Hybrid (v1 + v2)**. Select **Create**
+  to review the size, piece count and info hashes. **Save .torrent** downloads
   the metainfo to your browser. Enable **Start seeding after saving** to verify
   and seed the original files on the Server; otherwise no download task is added.
 - Pause, resume, remove, and queue commands apply to the committed selection

@@ -8,6 +8,7 @@ import {
   type CreateTorrentRequest,
   createTorrentRequestSchema,
 } from '@shared/schemas/create-torrent'
+import { TorrentHasher } from './torrent-hasher'
 
 export { isValidPieceLength } from '@shared/schemas/create-torrent'
 export interface CreateTorrentOptions extends Partial<CreateTorrentRequest> {
@@ -109,19 +110,9 @@ export async function createTorrent(
     await collectSourceFiles(sourcePath, hooks)
   if (!files.length) throw new Error('Source contains no regular files')
   const pieceLength = settings.pieceLength ?? suggestPieceLength(totalSize)
-  const pieceCount = Math.ceil(totalSize / pieceLength)
-  if (pieceCount * 20 > MAX_TORRENT_FILE_SIZE)
-    throw new Error('Piece table exceeds the metainfo size limit')
-  const pieces = Buffer.alloc(pieceCount * 20)
-  let hash = createHash('sha1')
-  let filled = 0
-  let index = 0
+  const { format } = settings
+  const hasher = new TorrentHasher(format, pieceLength, files, totalSize)
   let processed = 0
-  const finishPiece = () => {
-    pieces.set(hash.digest(), index++ * 20)
-    hash = createHash('sha1')
-    filled = 0
-  }
   const scratch = Buffer.allocUnsafe(1024 ** 2)
   const changed = () => new Error('Torrent source changed while hashing')
   for (const file of files) {
@@ -137,6 +128,7 @@ export async function createTorrent(
     try {
       if (!unchanged(file.stat, await fd.stat())) throw changed()
       let remaining = file.stat.size
+      hasher.beginFile(remaining)
       while (remaining > 0) {
         hooks.signal?.throwIfAborted()
         const { bytesRead } = await fd.read(
@@ -147,17 +139,12 @@ export async function createTorrent(
         )
         if (!bytesRead) throw changed()
         remaining -= bytesRead
-        for (let offset = 0; offset < bytesRead; ) {
-          const length = Math.min(pieceLength - filled, bytesRead - offset)
-          hash.update(scratch.subarray(offset, offset + length))
-          filled += length
-          offset += length
-          if (filled === pieceLength) finishPiece()
-        }
+        hasher.update(scratch.subarray(0, bytesRead))
         processed += bytesRead
         hooks.onProgress?.(processed, totalSize)
       }
       if (!unchanged(file.stat, await fd.stat())) throw changed()
+      hasher.endFile(file, file === files.at(-1))
     } finally {
       await fd.close()
     }
@@ -170,25 +157,29 @@ export async function createTorrent(
     )
       throw changed()
   }
-  if (filled) finishPiece()
-  const info: Record<string, BInput> = {
-    name,
-    'piece length': pieceLength,
-    pieces,
-  }
-  if (directory)
-    info.files = files.map((file) => ({
-      length: file.stat.size,
-      path: file.segments,
-    }))
-  else info.length = totalSize
+  // BEP 52 has no single/multi flag. A tree with one top-level leaf
+  // describes that file, even if the user picked its containing directory.
+  const flatFile =
+    format === 'v2' &&
+    directory &&
+    files.length === 1 &&
+    files[0].segments.length === 1
+  const info = hasher.info(
+    flatFile ? files[0].segments[0] : name,
+    directory,
+    totalSize
+  )
   if (settings.private) info.private = 1
   const limits = { maxBytes: MAX_TORRENT_FILE_SIZE }
-  const infoHash = createHash('sha1').update(encode(info, limits)).digest('hex')
+  const canonical = encode(info, limits)
+  const digest = (algorithm: 'sha1' | 'sha256') =>
+    createHash(algorithm).update(canonical).digest('hex')
+  const infoHash = digest(format === 'v2' ? 'sha256' : 'sha1')
   const meta: Record<string, BInput> = {
     info,
     'creation date': Math.floor(Date.now() / 1000),
   }
+  if (hasher.layers) meta['piece layers'] = hasher.layers
   if (settings.trackers.length) {
     meta.announce = settings.trackers[0]
     meta['announce-list'] = settings.trackers.map((url) => [url])
@@ -199,12 +190,15 @@ export async function createTorrent(
   hooks.onProgress?.(totalSize, totalSize)
   return {
     bytes,
+    format,
     infoHash,
+    ...(format === 'hybrid' ? { infoHashV2: digest('sha256') } : {}),
+    seedDir: flatFile ? sourcePath : path.dirname(sourcePath),
     name,
     totalSize,
     directory,
     fileCount: files.length,
-    pieceCount,
+    pieceCount: hasher.pieceCount,
     pieceLength,
   }
 }

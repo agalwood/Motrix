@@ -135,7 +135,12 @@ export function torrentCreatorHandlers(
           abort.signal.throwIfAborted()
           const id = randomUUID()
           selection.result = { id, torrent }
-          const { bytes: _bytes, directory: _directory, ...summary } = torrent
+          const {
+            bytes: _bytes,
+            directory: _directory,
+            seedDir: _seedDir,
+            ...summary
+          } = torrent
           return { ...summary, id }
         } finally {
           sender.removeListener('destroyed', cancel)
@@ -227,7 +232,7 @@ export function torrentCreatorHandlers(
               { length: torrent.fileCount },
               (_, index) => index
             ),
-            saveDir: path.dirname(selection.path),
+            saveDir: torrent.seedDir,
             duplicatePolicy: 'use-existing',
           })
           if (

@@ -15,151 +15,183 @@ import {
   waitForEngineReady,
 } from './fixtures/electron-app'
 
-test('File → Create Torrent saves and seeds the selected original folder', async ({
-  electronApp,
-  mainWindow,
-  userDataDir,
-}, testInfo) => {
-  test.setTimeout(90_000)
-  await waitForEngineReady(mainWindow)
-  await mainWindow.evaluate(
-    (channel) =>
-      window.motrix.invoke(channel, { engine: { seedRatio: 0, seedTime: 0 } }),
-    Commands.UpdateSettings
-  )
-  await electronApp.evaluate(({ Menu, BrowserWindow }) => {
-    const main = BrowserWindow.getAllWindows().find((w) =>
-      w.webContents.getURL().includes('w=main')
+for (const format of ['v1', 'v2', 'hybrid'] as const)
+  test(`File → Create Torrent saves and seeds the selected original folder (${format})`, async ({
+    electronApp,
+    mainWindow,
+    userDataDir,
+  }, testInfo) => {
+    test.setTimeout(90_000)
+    await waitForEngineReady(mainWindow)
+    await mainWindow.evaluate(
+      (channel) =>
+        window.motrix.invoke(channel, {
+          engine: { seedRatio: 0, seedTime: 0 },
+        }),
+      Commands.UpdateSettings
     )
-    const item = Menu.getApplicationMenu()?.getMenuItemById('menubar.task.new')
-    if (!main || !item) throw Error('New Task menu unavailable')
-    item.click({}, main, main.webContents)
-  })
-  const add = await findAddTaskWindow(electronApp)
-  const cancel = add.getByRole('button', { name: 'Cancel', exact: true })
-  await expect(cancel).toBeVisible()
-  await expect
-    .poll(() => add.evaluate(() => [innerWidth, innerHeight]))
-    .toEqual([TASK_FORM_WIDTH, ADD_TASK_COLLAPSED_HEIGHT])
-  const taskSize = await add.evaluate(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight,
-  }))
-  const taskAdvanced = await add
-    .getByRole('button', { name: 'Advanced', exact: true })
-    .boundingBox()
-  const taskFooter = await add
-    .locator('[data-slot="add-task-form-footer"]')
-    .boundingBox()
-  await cancel.click()
-  const source = path.join(await realpath(userDataDir), 'shared')
-  const payload = Buffer.concat([
-    Buffer.alloc(32768, 1),
-    Buffer.alloc(32768, 2),
-    Buffer.from('tail'),
-  ])
-  await mkdir(path.join(source, 'nested'), { recursive: true })
-  await writeFile(path.join(source, 'nested', 'payload.bin'), payload)
-  const output = path.join(userDataDir, 'shared.torrent')
-  const nextWindow = electronApp.waitForEvent('window', {
-    predicate: async (win) => {
-      await win.waitForLoadState('domcontentloaded')
-      return win.url().includes('w=create-torrent')
-    },
-  })
-  await electronApp.evaluate(
-    ({ Menu, BrowserWindow, dialog }, { source, output }) => {
-      dialog.showOpenDialog = async (
-        arg: Electron.BaseWindow | Electron.OpenDialogOptions,
-        options?: Electron.OpenDialogOptions
-      ) => {
-        const opts = options ?? (arg as Electron.OpenDialogOptions)
-        if (opts.properties?.join() !== 'openDirectory')
-          throw new Error('Expected directory-only picker')
-        return { canceled: false, filePaths: [source] }
-      }
-      dialog.showSaveDialog = async () => ({
-        canceled: false,
-        filePath: output,
-      })
+    await electronApp.evaluate(({ Menu, BrowserWindow }) => {
       const main = BrowserWindow.getAllWindows().find((w) =>
         w.webContents.getURL().includes('w=main')
       )
-      const menu = Menu.getApplicationMenu()?.getMenuItemById(
-        'menubar.file.createTorrent'
+      const item =
+        Menu.getApplicationMenu()?.getMenuItemById('menubar.task.new')
+      if (!main || !item) throw Error('New Task menu unavailable')
+      item.click({}, main, main.webContents)
+    })
+    const add = await findAddTaskWindow(electronApp)
+    const cancel = add.getByRole('button', { name: 'Cancel', exact: true })
+    await expect(cancel).toBeVisible()
+    await expect
+      .poll(() => add.evaluate(() => [innerWidth, innerHeight]))
+      .toEqual([TASK_FORM_WIDTH, ADD_TASK_COLLAPSED_HEIGHT])
+    const taskSize = await add.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }))
+    const taskAdvanced = await add
+      .getByRole('button', { name: 'Advanced', exact: true })
+      .boundingBox()
+    const taskFooter = await add
+      .locator('[data-slot="add-task-form-footer"]')
+      .boundingBox()
+    await cancel.click()
+    const source = path.join(await realpath(userDataDir), 'shared')
+    const payload = Buffer.concat([
+      Buffer.alloc(32768, 1),
+      Buffer.alloc(32768, 2),
+      Buffer.from('tail'),
+    ])
+    await mkdir(path.join(source, 'nested'), { recursive: true })
+    await writeFile(path.join(source, 'nested', 'payload.bin'), payload)
+    if (format === 'hybrid')
+      await writeFile(path.join(source, 'extra.txt'), 'extra')
+    const output = path.join(userDataDir, 'shared.torrent')
+    const nextWindow = electronApp.waitForEvent('window', {
+      predicate: async (win) => {
+        await win.waitForLoadState('domcontentloaded')
+        return win.url().includes('w=create-torrent')
+      },
+    })
+    await electronApp.evaluate(
+      ({ Menu, BrowserWindow, dialog }, { source, output }) => {
+        dialog.showOpenDialog = async (
+          arg: Electron.BaseWindow | Electron.OpenDialogOptions,
+          options?: Electron.OpenDialogOptions
+        ) => {
+          const opts = options ?? (arg as Electron.OpenDialogOptions)
+          if (opts.properties?.join() !== 'openDirectory')
+            throw new Error('Expected directory-only picker')
+          return { canceled: false, filePaths: [source] }
+        }
+        dialog.showSaveDialog = async () => ({
+          canceled: false,
+          filePath: output,
+        })
+        const main = BrowserWindow.getAllWindows().find((w) =>
+          w.webContents.getURL().includes('w=main')
+        )
+        const menu = Menu.getApplicationMenu()?.getMenuItemById(
+          'menubar.file.createTorrent'
+        )
+        if (!main || !menu?.enabled)
+          throw new Error('Create torrent menu is unavailable')
+        menu.click({}, main, main.webContents)
+      },
+      { source, output }
+    )
+    const creator = await nextWindow
+    await creator.getByRole('button', { name: 'Select folder' }).waitFor()
+    await expect
+      .poll(() =>
+        creator.evaluate(() => ({
+          width: window.innerWidth,
+          height: window.innerHeight,
+        }))
       )
-      if (!main || !menu?.enabled)
-        throw new Error('Create torrent menu is unavailable')
-      menu.click({}, main, main.webContents)
-    },
-    { source, output }
-  )
-  const creator = await nextWindow
-  await creator.getByRole('button', { name: 'Select folder' }).waitFor()
-  await expect
-    .poll(() =>
-      creator.evaluate(() => ({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }))
+      .toEqual(taskSize)
+    expect(
+      (
+        await creator
+          .getByRole('button', { name: 'Advanced', exact: true })
+          .boundingBox()
+      )?.height
+    ).toBe(taskAdvanced?.height)
+    expect((await creator.locator('footer').boundingBox())?.height).toBe(
+      taskFooter?.height
     )
-    .toEqual(taskSize)
-  expect(
-    (
+    await creator.screenshot({
+      path: testInfo.outputPath('creator-form.png'),
+      scale: 'css',
+    })
+    await expect(
+      creator.getByRole('radio', { name: 'v1', exact: true })
+    ).toBeChecked()
+    if (format !== 'v1')
       await creator
-        .getByRole('button', { name: 'Advanced', exact: true })
-        .boundingBox()
-    )?.height
-  ).toBe(taskAdvanced?.height)
-  expect((await creator.locator('footer').boundingBox())?.height).toBe(
-    taskFooter?.height
-  )
-  await creator.screenshot({
-    path: testInfo.outputPath('creator-form.png'),
-    scale: 'css',
+        .getByRole('radio', {
+          name: format === 'v2' ? 'v2' : 'Hybrid (v1 + v2)',
+          exact: true,
+        })
+        .click()
+    await creator.getByRole('button', { name: 'Select folder' }).click()
+    await creator
+      .getByLabel('Trackers', { exact: true })
+      .fill('http://127.0.0.1:1/announce')
+    await creator.getByRole('switch', { name: 'Private torrent' }).click()
+    await creator
+      .getByRole('switch', { name: 'Start seeding after saving' })
+      .click()
+    await creator.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(
+      creator.getByRole('textbox', { name: 'Trackers' })
+    ).toHaveCount(0)
+    const hashes = creator.locator('code')
+    await expect(hashes).toHaveCount(format === 'hybrid' ? 2 : 1)
+    const displayed = await hashes.allTextContents()
+    await creator.screenshot({
+      path: testInfo.outputPath('summary.png'),
+      scale: 'css',
+    })
+    await creator.getByRole('button', { name: 'Save .torrent' }).click()
+    await expect(creator.getByRole('status')).toContainText(
+      'The seeding task was submitted.'
+    )
+    const parsed = parseTorrent(new Uint8Array(await readFile(output)))
+    expect(parsed.private).toBe(true)
+    expect(parsed.identity.kind).toBe(format)
+    if (parsed.v1) {
+      expect(parsed.v1.multiFile).toBe(true)
+      expect(parsed.v1.pieces.length).toBe(format === 'hybrid' ? 4 : 3)
+    }
+    const expected =
+      parsed.identity.kind === 'v2'
+        ? [parsed.identity.sha256]
+        : parsed.identity.kind === 'hybrid'
+          ? [parsed.identity.sha1, parsed.identity.sha256]
+          : [parsed.identity.sha1]
+    expect(displayed).toEqual(expected)
+    const infoHash = expected[0]
+    const getTasks = () =>
+      mainWindow.evaluate(
+        async (channel) =>
+          (await window.motrix.invoke(channel)) as DownloadTask[],
+        Queries.ListTasks
+      )
+    await expect
+      .poll(
+        async () =>
+          (await getTasks()).find((task) => task.infoHash === infoHash)?.status,
+        { timeout: 30_000 }
+      )
+      .toBe('seeding')
+    expect(
+      (await getTasks()).find((task) => task.infoHash === infoHash)?.finalPath
+    ).toBe(source)
+    expect(await readFile(path.join(source, 'nested', 'payload.bin'))).toEqual(
+      payload
+    )
   })
-  await creator.getByRole('button', { name: 'Select folder' }).click()
-  await creator
-    .getByLabel('Trackers', { exact: true })
-    .fill('http://127.0.0.1:1/announce')
-  await creator.getByRole('switch', { name: 'Private torrent' }).click()
-  await creator
-    .getByRole('switch', { name: 'Start seeding after saving' })
-    .click()
-  await creator.getByRole('button', { name: 'Create', exact: true }).click()
-  await expect(creator.getByRole('textbox', { name: 'Trackers' })).toHaveCount(
-    0
-  )
-  await creator.getByRole('button', { name: 'Save .torrent' }).click()
-  await expect(creator.getByRole('status')).toContainText(
-    'The seeding task was submitted.'
-  )
-  const parsed = parseTorrent(new Uint8Array(await readFile(output)))
-  expect(parsed.private).toBe(true)
-  expect(parsed.v1?.multiFile).toBe(true)
-  expect(parsed.v1?.pieces.length).toBe(3)
-  if (parsed.identity.kind === 'v2') throw new Error('Expected a v1 torrent')
-  const infoHash = parsed.identity.sha1
-  const getTasks = () =>
-    mainWindow.evaluate(
-      async (channel) =>
-        (await window.motrix.invoke(channel)) as DownloadTask[],
-      Queries.ListTasks
-    )
-  await expect
-    .poll(
-      async () =>
-        (await getTasks()).find((task) => task.infoHash === infoHash)?.status,
-      { timeout: 30_000 }
-    )
-    .toBe('seeding')
-  expect(
-    (await getTasks()).find((task) => task.infoHash === infoHash)?.finalPath
-  ).toBe(source)
-  expect(await readFile(path.join(source, 'nested', 'payload.bin'))).toEqual(
-    payload
-  )
-})
 
 test('cancelled export can be edited and saved without creating a task', async ({
   electronApp,
