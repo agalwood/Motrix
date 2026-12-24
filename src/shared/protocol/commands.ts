@@ -163,6 +163,8 @@ export const Commands = {
   InstallYtdlp: 'command:installYtdlp',
   CancelYtdlpInstall: 'command:cancelYtdlpInstall',
   InstallFfmpeg: 'command:installFfmpeg',
+  YtdlpSearch: 'command:ytdlpSearch',
+  YtdlpDownload: 'command:ytdlpDownload',
   CancelFfmpegInstall: 'command:cancelFfmpegInstall',
 } as const
 

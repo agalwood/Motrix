@@ -53,7 +53,7 @@ const publicLookup: LookupFunction = (host, options, callback) => {
   })
 }
 
-async function fetchCover(
+export async function fetchCover(
   source: URL,
   proxy: string | undefined,
   signal: AbortSignal

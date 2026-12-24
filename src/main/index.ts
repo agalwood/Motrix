@@ -2926,6 +2926,10 @@ async function initializeMainProcess(): Promise<void> {
       createSelectedTask = fn
     },
     ytdlpInstaller: ytdlpInstallation.installer,
+    ytdlpSearchTool: {
+      location: shellYtdlpResolver.location,
+      spawn: ytdlpInstallation.spawn,
+    },
     btStorageRuntime: pluginRuntime.finalize,
     persistBtStorage: (task, source, target) =>
       sessionManager.persistBtStorage(task, source, target),

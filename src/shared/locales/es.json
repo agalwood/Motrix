@@ -1112,7 +1112,31 @@
       "submissionUnconfirmed": "El resultado no está confirmado. Al reintentar, se comprobará la solicitud original antes de crear otra tarea.",
       "urlsCount_many": "{{count}} URL",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Permita las ventanas emergentes de este sitio y vuelva a seleccionar la carpeta."
+      "fnosAuthorizationPopupBlocked": "Permita las ventanas emergentes de este sitio y vuelva a seleccionar la carpeta.",
+      "ytdlp": {
+        "tab": "Yt-dlp",
+        "linkPlaceholder": "Paste a video link",
+        "search": "Search",
+        "searching": "Searching…",
+        "errors": {
+          "noPath": "Set the yt-dlp path first: Settings > Integration.",
+          "notFound": "yt-dlp was not found at the path you set.",
+          "badUrl": "Only http and https links work here.",
+          "timeout": "yt-dlp took too long. Try again.",
+          "failed": "yt-dlp could not read this link.",
+          "proxy": "La búsqueda con yt-dlp no admite un proxy con contraseña o lista de exclusiones.",
+          "expired": "This search is too old. Please search again."
+        },
+        "columns": {
+          "quality": "Quality",
+          "codec": "Codec",
+          "size": "Size"
+        },
+        "switchCodec": "Switch between mp4 and webm",
+        "audioOnly": "Audio only",
+        "bestAvailable": "Best available",
+        "select": "Select"
+      }
     },
     "torrent": {
       "column": {
