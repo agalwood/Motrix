@@ -2881,7 +2881,8 @@
           "badUrl": "Only http and https links work here.",
           "timeout": "yt-dlp took too long. Try again.",
           "failed": "yt-dlp could not read this link.",
-          "proxy": "Пошук yt-dlp не підтримує проксі з паролем або списком винятків."
+          "proxy": "Пошук yt-dlp не підтримує проксі з паролем або списком винятків.",
+          "expired": "This search is too old. Please search again."
         },
         "columns": {
           "quality": "Quality",
@@ -2890,7 +2891,8 @@
         },
         "switchCodec": "Switch between mp4 and webm",
         "audioOnly": "Audio only",
-        "bestAvailable": "Best available"
+        "bestAvailable": "Best available",
+        "select": "Select"
       }
     },
     "error": {

@@ -2843,7 +2843,8 @@
           "badUrl": "Only http and https links work here.",
           "timeout": "yt-dlp took too long. Try again.",
           "failed": "yt-dlp could not read this link.",
-          "proxy": "Søk med yt-dlp støtter ikke en proxy med passord eller unntaksliste."
+          "proxy": "Søk med yt-dlp støtter ikke en proxy med passord eller unntaksliste.",
+          "expired": "This search is too old. Please search again."
         },
         "columns": {
           "quality": "Quality",
@@ -2852,7 +2853,8 @@
         },
         "switchCodec": "Switch between mp4 and webm",
         "audioOnly": "Audio only",
-        "bestAvailable": "Best available"
+        "bestAvailable": "Best available",
+        "select": "Select"
       }
     },
     "error": {

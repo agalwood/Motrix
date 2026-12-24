@@ -1102,7 +1102,8 @@
           "badUrl": "Only http and https links work here.",
           "timeout": "yt-dlp took too long. Try again.",
           "failed": "yt-dlp could not read this link.",
-          "proxy": "yt-dlp 검색은 암호 또는 우회 목록이 있는 프록시를 지원하지 않습니다."
+          "proxy": "yt-dlp 검색은 암호 또는 우회 목록이 있는 프록시를 지원하지 않습니다.",
+          "expired": "This search is too old. Please search again."
         },
         "columns": {
           "quality": "Quality",
@@ -1111,7 +1112,8 @@
         },
         "switchCodec": "Switch between mp4 and webm",
         "audioOnly": "Audio only",
-        "bestAvailable": "Best available"
+        "bestAvailable": "Best available",
+        "select": "Select"
       }
     },
     "torrent": {

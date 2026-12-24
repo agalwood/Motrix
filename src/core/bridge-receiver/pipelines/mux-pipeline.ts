@@ -1,3 +1,5 @@
+import { parseHlsMedia } from '@core/media/hls-parser'
+import type { MediaManifest } from '@core/task/media-meta-store'
 import type {
   MediaJob,
   MediaTaskCoordinator,
@@ -72,6 +74,86 @@ export class MuxPipeline {
       ...(adapted.receipt ? { receipt: adapted.receipt } : {}),
       ...(adapted.durationSec !== undefined
         ? { durationSec: adapted.durationSec }
+        : {}),
+    }
+    return this.deps.coordinator.submit(job)
+  }
+
+  /** One audio stream only (the yt-dlp opus row). Sent as the video slot, no audio plan. */
+  async dispatchAudioOnly(input: {
+    taskId: string
+    saveDir: string
+    finalName: string
+    url: string
+    headers: Record<string, string>
+    durationSec?: number
+  }): Promise<{ taskId: string }> {
+    await this.deps.assertFfmpegAvailable?.()
+    const job: MediaJob = {
+      taskId: input.taskId,
+      kind: 'mux',
+      video: {
+        container: 'single',
+        segments: [{ url: input.url, index: 0 }],
+        isComplete: true,
+      },
+      headers: input.headers,
+      saveDir: input.saveDir,
+      finalName: ensureMediaExtension(input.finalName, 'mp4'),
+      sourceMeta: null,
+      ...(input.durationSec !== undefined
+        ? { durationSec: input.durationSec }
+        : {}),
+    }
+    return this.deps.coordinator.submit(job)
+  }
+
+  /**
+   * HLS from the yt-dlp tab. yt-dlp has already picked the quality, so the
+   * caller gives the text of one video playlist and, for a video-only stream,
+   * one audio playlist. A playlist the engine cannot read (live, encrypted
+   * with an unsupported method, no segments) throws BEFORE any task is made,
+   * so the caller can fall back to yt-dlp itself.
+   */
+  async dispatchHlsPlaylists(input: {
+    taskId: string
+    saveDir: string
+    finalName: string
+    video: { url: string; text: string }
+    audio?: { url: string; text: string }
+    headers: Record<string, string>
+    durationSec?: number
+  }): Promise<{ taskId: string }> {
+    await this.deps.assertFfmpegAvailable?.()
+    const video = parseHlsMedia(input.video.text, input.video.url)
+    const audio = input.audio
+      ? parseHlsMedia(input.audio.text, input.audio.url)
+      : undefined
+    if (video.segments.length === 0 || audio?.segments.length === 0) {
+      throw new Error('The HLS playlist has no segments.')
+    }
+    const manifests: MediaManifest[] = [
+      { name: 'video.m3u8', url: input.video.url, text: input.video.text },
+    ]
+    if (input.audio) {
+      manifests.push({
+        name: 'audio.m3u8',
+        url: input.audio.url,
+        text: input.audio.text,
+      })
+    }
+    const job: MediaJob = {
+      taskId: input.taskId,
+      kind: 'hls',
+      manifests,
+      video,
+      ...(audio ? { audio } : {}),
+      headers: input.headers,
+      saveDir: input.saveDir,
+      finalName: ensureMediaExtension(input.finalName, 'mp4'),
+      sourceMeta: null,
+      ...(input.durationSec !== undefined
+        ? { durationSec: input.durationSec }
         : {}),
     }
     return this.deps.coordinator.submit(job)

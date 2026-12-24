@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/useSemanticElements: the keyboard grid needs role="grid" on its scroll box
 import { RetryIcon } from '@renderer/components/icons'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Button } from '@renderer/components/ui/button'
@@ -6,13 +7,20 @@ import { cn } from '@renderer/lib/utils'
 import { searchYtdlp } from '@renderer/lib/ytdlp-search'
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
 import type { YtdlpRow, YtdlpSearchResult } from '@shared/schemas/ytdlp'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { YtdlpSummary } from './ytdlp-summary'
 
 // Temporary until the form schema gets a real 'ytdlp' tab value.
 export const isYtdlpTab = (tab: unknown): boolean => tab === 'ytdlp'
+
+/** What is ticked now. The form sends this to the download command. */
+export interface YtdlpSelection {
+  searchId: string
+  mode: 'mp4' | 'webm'
+  rowIds: string[]
+}
 
 const ERROR_KEYS = {
   'no-path': 'task.add.ytdlp.errors.noPath',
@@ -58,7 +66,11 @@ function formatSize1024(bytes: number): string {
   return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`
 }
 
-export function YtdlpTabPanel() {
+export function YtdlpTabPanel({
+  onSelectionChange,
+}: {
+  onSelectionChange?: (selection: YtdlpSelection | null) => void
+}) {
   const { t } = useTranslation()
   const tab = useWatch<AddTaskFormValues, 'tab'>({ name: 'tab' })
   const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
@@ -66,8 +78,12 @@ export function YtdlpTabPanel() {
   const [draft, setDraft] = useState('')
   const [phase, setPhase] = useState<Phase>({ name: 'idle' })
   const [mode, setMode] = useState<'mp4' | 'webm'>('mp4')
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set())
+  const [activeId, setActiveId] = useState<string | null>(null)
   const requestRef = useRef(0)
   const autoLinkRef = useRef('')
+  const tableRef = useRef<HTMLDivElement>(null)
+  const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
 
   const runSearch = useCallback(async (url: string) => {
     const id = ++requestRef.current
@@ -79,6 +95,8 @@ export function YtdlpTabPanel() {
         setMode(
           result.mp4.length === 0 && result.webm.length > 0 ? 'webm' : 'mp4'
         )
+        setTicked(new Set())
+        setActiveId(result.mp4[0]?.id ?? result.audio[0]?.id ?? null)
         setPhase({ name: 'done', data: result })
       } else {
         setPhase({
@@ -104,15 +122,90 @@ export function YtdlpTabPanel() {
   const done = phase.name === 'done' ? phase.data : null
   const videoRows = done ? (mode === 'webm' ? done.webm : done.mp4) : NO_ROWS
   const audioRows = done ? done.audio : NO_ROWS
+  const navRows = useMemo(
+    () => [...videoRows, ...audioRows],
+    [videoRows, audioRows]
+  )
+  const activeRowId = navRows.some((r) => r.id === activeId)
+    ? activeId
+    : (navRows[0]?.id ?? null)
   const showSize = Boolean(done?.youtube)
   const canSwitch = Boolean(
     done?.youtube && done.mp4.length > 0 && done.webm.length > 0
   )
 
+  // Tell the form what is ticked (null when nothing is).
+  useEffect(() => {
+    if (!done) {
+      onSelectionChange?.(null)
+      return
+    }
+    const rowIds = navRows.filter((r) => ticked.has(r.id)).map((r) => r.id)
+    onSelectionChange?.(
+      rowIds.length > 0 ? { searchId: done.searchId, mode, rowIds } : null
+    )
+  }, [done, navRows, ticked, mode, onSelectionChange])
+
+  // Put the keyboard on the table when a search ends or the tab opens.
+  // preventScroll: while the window is still growing, a normal focus would
+  // scroll the whole form and the user would see it slide.
+  useEffect(() => {
+    if (isYtdlpTab(tab) && phase.name === 'done')
+      tableRef.current?.focus({ preventScroll: true })
+  }, [tab, phase])
+  useEffect(() => {
+    if (phase.name === 'done') tableRef.current?.focus({ preventScroll: true })
+  }, [phase])
+
+  // Keep the active row inside the table box. This moves only the table box.
+  // scrollIntoView would also move the whole form while the window grows.
+  useEffect(() => {
+    if (!activeRowId) return
+    const box = tableRef.current
+    const row = rowRefs.current.get(activeRowId)
+    if (!box || !row) return
+    const boxRect = box.getBoundingClientRect()
+    const rowRect = row.getBoundingClientRect()
+    const headerHeight = 36
+    if (rowRect.top < boxRect.top + headerHeight) {
+      box.scrollTop -= boxRect.top + headerHeight - rowRect.top
+    } else if (rowRect.bottom > boxRect.bottom) {
+      box.scrollTop += rowRect.bottom - boxRect.bottom
+    }
+  }, [activeRowId])
+
   const searching = phase.name === 'searching'
   const startSearch = () => {
     const value = draft.trim()
     if (value && !searching) void runSearch(value)
+  }
+
+  const toggle = (id: string) =>
+    setTicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const onTableKeyDown = (e: React.KeyboardEvent) => {
+    // Ctrl+Enter belongs to the download.
+    if (e.ctrlKey || e.metaKey || e.altKey || navRows.length === 0) return
+    const index = Math.max(
+      0,
+      navRows.findIndex((r) => r.id === activeRowId)
+    )
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveId(navRows[Math.min(index + 1, navRows.length - 1)]?.id ?? null)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveId(navRows[Math.max(index - 1, 0)]?.id ?? null)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      const row = navRows[index]
+      if (row) toggle(row.id)
+    }
   }
 
   const qualityText = (row: YtdlpRow) =>
@@ -125,19 +218,66 @@ export function YtdlpTabPanel() {
   const sizeText = (row: YtdlpRow) =>
     row.size ? `${row.sizeExact ? '' : '~'}${formatSize1024(row.size)}` : '—'
 
-  const renderRow = (row: YtdlpRow) => (
-    <tr key={row.id} className="border-b border-border/50 text-xs">
-      <td className="px-2 py-1.5">{qualityText(row)}</td>
-      <td className="px-2 py-1.5">{row.codec}</td>
-      {showSize && (
-        <td className="px-2 py-1.5 text-right tabular-nums">{sizeText(row)}</td>
-      )}
-    </tr>
-  )
+  const renderRow = (row: YtdlpRow) => {
+    const isTicked = ticked.has(row.id)
+    return (
+      <tr
+        key={row.id}
+        id={`ytdlp-row-${row.id}`}
+        ref={(el) => {
+          if (el) rowRefs.current.set(row.id, el)
+          else rowRefs.current.delete(row.id)
+        }}
+        aria-selected={isTicked}
+        onClick={() => {
+          setActiveId(row.id)
+          toggle(row.id)
+          tableRef.current?.focus()
+        }}
+        className={cn(
+          'scroll-mt-9 cursor-pointer border-b border-border/50 text-xs',
+          row.id === activeRowId && 'bg-accent'
+        )}
+      >
+        <td className="w-8 px-2 py-1.5">
+          <span
+            className={cn(
+              'flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input',
+              isTicked && 'border-primary bg-primary text-primary-foreground'
+            )}
+          >
+            <span className="sr-only">{t('task.add.ytdlp.select')}</span>
+            {isTicked && (
+              <svg
+                viewBox="0 0 16 16"
+                className="size-3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <title>{t('task.add.ytdlp.select')}</title>
+                <path d="M3 8.5l3.2 3.2L13 4.5" />
+              </svg>
+            )}
+          </span>
+        </td>
+        <td className="px-2 py-1.5">{qualityText(row)}</td>
+        <td className="px-2 py-1.5">{row.codec}</td>
+        {showSize && (
+          <td className="px-2 py-1.5 text-right tabular-nums">
+            {sizeText(row)}
+          </td>
+        )}
+      </tr>
+    )
+  }
 
   // Same column widths in the video box and the audio box.
   const columns = (
     <colgroup>
+      <col className="w-8" />
       <col className="w-[28%]" />
       <col />
       {showSize && <col className="w-24" />}
@@ -176,10 +316,18 @@ export function YtdlpTabPanel() {
         </Button>
       </div>
       {done && <YtdlpSummary key={done.searchId} data={done} />}
-      {done && videoRows.length + audioRows.length > 0 && (
+      {done && navRows.length > 0 && (
         <div
+          ref={tableRef}
+          role="grid"
+          aria-multiselectable="true"
+          aria-activedescendant={
+            activeRowId ? `ytdlp-row-${activeRowId}` : undefined
+          }
+          tabIndex={0}
+          onKeyDown={onTableKeyDown}
           data-testid="ytdlp-table"
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto outline-none"
         >
           {videoRows.length > 0 && (
             <div className="rounded-md border border-border">
@@ -187,6 +335,7 @@ export function YtdlpTabPanel() {
                 {columns}
                 <thead className="sticky top-0 z-10 bg-background text-xs text-muted-foreground">
                   <tr className="border-b border-border">
+                    <th className="px-2 py-1" />
                     <th className="px-2 py-1 text-left font-medium">
                       {t('task.add.ytdlp.columns.quality')}
                     </th>
@@ -196,9 +345,19 @@ export function YtdlpTabPanel() {
                         {canSwitch && (
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
                               setMode((m) => (m === 'mp4' ? 'webm' : 'mp4'))
-                            }
+                              // One download per quality: video ticks do not carry over.
+                              setTicked(
+                                (prev) =>
+                                  new Set(
+                                    [...prev].filter(
+                                      (id) => !id.startsWith('v-')
+                                    )
+                                  )
+                              )
+                              tableRef.current?.focus()
+                            }}
                             aria-label={t('task.add.ytdlp.switchCodec')}
                             title={t('task.add.ytdlp.switchCodec')}
                             data-testid="ytdlp-codec-switch"

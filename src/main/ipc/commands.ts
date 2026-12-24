@@ -62,7 +62,12 @@ import { MagnetSelectionTimeout } from '@core/torrent/magnet-selection-timeout'
 import type { MagnetTracker } from '@core/torrent/magnet-tracker'
 import type { TorrentParser } from '@core/torrent/torrent-parser'
 import type { TrackerManager } from '@core/tracker'
+import {
+  startYtdlpDownloads,
+  type YtdlpDownloadDeps,
+} from '@core/ytdlp/ytdlp-download'
 import { searchYtdlp } from '@core/ytdlp/ytdlp-runner'
+import { getYtdlpSearch } from '@core/ytdlp/ytdlp-session-store'
 import type { NatManager } from '@motrix/nat'
 import nativeMessagingExtensions from '@shared/config/native-messaging-extensions.json'
 import { AppError, ErrorCode } from '@shared/errors'
@@ -86,7 +91,10 @@ import { filePickerOptionsSchema } from '@shared/schemas/file-picker'
 import { REGISTRY_PLUGIN_ID_RE } from '@shared/schemas/registry'
 import { rendererSubmissionSchema } from '@shared/schemas/renderer-submission'
 import { showAddTaskWindowSchema } from '@shared/schemas/show-add-task-window'
-import { ytdlpSearchRequestSchema } from '@shared/schemas/ytdlp'
+import {
+  ytdlpDownloadRequestSchema,
+  ytdlpSearchRequestSchema,
+} from '@shared/schemas/ytdlp'
 import {
   CLI_INSTALL_PACKAGE_MANAGERS,
   type CliInstallRequest,
@@ -567,6 +575,70 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       return res.response === 1
     },
   })
+  const buildYtdlpDownloadDeps = (saveDir: string): YtdlpDownloadDeps => ({
+    saveDir,
+    proxySet: Boolean(
+      publicExtractorProxyOptions(settingsManager.getProxy()).proxy
+    ),
+    pickName: (dir, desired) => ctx.finalNamePicker.pick(dir, desired),
+    dispatch: async (adapted) => {
+      const mux = bridgeManager.current?.muxPipeline
+      if (!mux) {
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      }
+      try {
+        return await mux.dispatch(adapted)
+      } catch (error) {
+        if (
+          error instanceof BridgeReceiverError &&
+          error.code === 'unsupported-kind'
+        ) {
+          throw new AppError(
+            ErrorCode.EngineFeatureUnavailable,
+            i18n.t('settings.integration.media.ffmpegRequired')
+          )
+        }
+        throw error
+      }
+    },
+    dispatchAudio: async (job) => {
+      const mux = bridgeManager.current?.muxPipeline
+      if (!mux) {
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      }
+      try {
+        return await mux.dispatchAudioOnly(job)
+      } catch (error) {
+        if (
+          error instanceof BridgeReceiverError &&
+          error.code === 'unsupported-kind'
+        ) {
+          throw new AppError(
+            ErrorCode.EngineFeatureUnavailable,
+            i18n.t('settings.integration.media.ffmpegRequired')
+          )
+        }
+        throw error
+      }
+    },
+    dispatchHls: async (job) => {
+      const mux = bridgeManager.current?.muxPipeline
+      if (!mux) {
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      }
+      return await mux.dispatchHlsPlaylists(job)
+    },
+  })
+
   const saveDirPickersInFlight = new WeakSet<WebContents>()
 
   return {
@@ -644,6 +716,31 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
         proxy.proxy,
         ctx.ytdlpSearchTool.spawn
       )
+    },
+
+    [Commands.YtdlpDownload]: async (payload: unknown) => {
+      const req = ytdlpDownloadRequestSchema.parse(payload)
+      const search = getYtdlpSearch(req.searchId)
+      if (!search) return { ok: false, reason: 'expired' }
+      await ctx.supervisor.waitUntilReady()
+      await ctx.waitForTasksReady?.()
+      const saveDir = await canonicalizeSaveDir(
+        req.saveDir || settingsManager.getApp().defaultSaveDir
+      )
+      const result = await startYtdlpDownloads(
+        search,
+        req.mode,
+        req.rowIds,
+        buildYtdlpDownloadDeps(saveDir)
+      )
+      // Nothing started: show the real reason (for example "ffmpeg required").
+      if (result.started === 0 && result.firstError) throw result.firstError
+      return {
+        ok: true,
+        started: result.started,
+        failed: result.failed,
+        firstTaskId: result.firstTaskId,
+      }
     },
 
     [Commands.InstallYtdlp]: async (payload: unknown) => {
