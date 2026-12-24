@@ -31,6 +31,11 @@ import {
 } from '@shared/types/task'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import type { TaskOccurrence } from '@shared/types/task-occurrence'
+import {
+  isResumeDirName,
+  readYtdlpRestart,
+  type YtdlpRestartInfo,
+} from '@shared/types/ytdlp-restart'
 import { finiteProgress } from '@shared/utils/media-progress'
 import {
   buildTerminalOccurrence,
@@ -73,6 +78,7 @@ export interface MediaJob {
   durationSec?: number
   /** Pipeline kind — used to set the correct TaskKind on the DownloadTask. */
   kind?: 'hls' | 'dash' | 'mux'
+  ytdlpRestart?: YtdlpRestartInfo
   /**
    * MP3 extraction instead of a copy-remux: `video` carries the downloaded
    * best-audio stream, there is no `audio` leg, and the mux phase re-encodes
@@ -106,6 +112,15 @@ export interface MediaCoordinatorDeps {
   assemble: typeof assembleSegments
   makeFfmpeg: () => FfmpegService
   mkdtemp?: () => Promise<string>
+  /**
+   * Parent folder for the fixed "resume-<id>" piece folders of yt-dlp restart
+   * tasks. Without it, every task uses a random mkdtemp folder as before.
+   */
+  resumeTmpRoot?: string
+  /** Asks the engine if it holds saved progress for a piece file. */
+  checkpointStatus?: (
+    outputPath: string
+  ) => Promise<'present' | 'absent' | null>
   mintTaskId?: () => string
   /** Wall clock for task timestamps and update throttling. */
   now?: () => number
@@ -160,6 +175,10 @@ interface RunState {
   ffmpeg: FfmpegService | null
   tmpDir: string
   cancelled: boolean
+  /** True when tmpDir is a fixed resume- folder whose pieces can be reused. */
+  resumable: boolean
+  /** Set by cancel() on quit: leave the resume folder on disk. */
+  keepTmp: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -371,6 +390,30 @@ export class MediaTaskCoordinator {
       )
     )
 
+    // A restart passes in the old folder name. Its pieces must survive a
+    // start that fails, because the old task is still there.
+    const reusesPieces = isResumeDirName(job.ytdlpRestart?.tmpDirName)
+
+    // yt-dlp restart tasks keep their pieces in a fixed folder, so a restart
+    // can continue them. The folder name is saved with the task
+    // (payload.ytdlpRestart.tmpDirName). A restart passes the old name in.
+    if (
+      job.ytdlpRestart &&
+      this.deps.resumeTmpRoot &&
+      !isResumeDirName(job.ytdlpRestart.tmpDirName)
+    ) {
+      const safeId = taskId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40)
+      job = {
+        ...job,
+        ytdlpRestart: { ...job.ytdlpRestart, tmpDirName: `resume-${safeId}` },
+      }
+    }
+    const resumeName = job.ytdlpRestart?.tmpDirName
+    const resumeDir =
+      this.deps.resumeTmpRoot && isResumeDirName(resumeName)
+        ? path.join(this.deps.resumeTmpRoot, resumeName)
+        : null
+
     let mediaMetaPath: string
     try {
       mediaMetaPath = await this.deps.mediaMetaStore.persist(taskId, job)
@@ -379,6 +422,7 @@ export class MediaTaskCoordinator {
       throw error
     }
     instances[0].payload.mediaMetaPath = mediaMetaPath
+    if (job.ytdlpRestart) instances[0].payload.ytdlpRestart = job.ytdlpRestart
 
     const task = this.makeTask(
       taskId,
@@ -412,10 +456,15 @@ export class MediaTaskCoordinator {
     const mkdtemp = this.deps.mkdtemp ?? defaultMkdtemp
     let tmpDir: string | undefined
     try {
-      tmpDir = await mkdtemp()
+      tmpDir = resumeDir ?? (await mkdtemp())
       await fs.promises.mkdir(path.join(tmpDir, 'video'), { recursive: true })
       if (job.audio) {
         await fs.promises.mkdir(path.join(tmpDir, 'audio'), { recursive: true })
+      }
+      if (resumeDir) {
+        const check = this.deps.checkpointStatus
+        await dropLostPieces(path.join(tmpDir, 'video'), check)
+        if (job.audio) await dropLostPieces(path.join(tmpDir, 'audio'), check)
       }
       if (this.deps.parentTaskCreated) {
         await this.deps.parentTaskCreated(task, () => this.deps.persist(task))
@@ -423,7 +472,7 @@ export class MediaTaskCoordinator {
     } catch (error) {
       await this.deps.mediaMetaStore.remove(mediaMetaPath).catch(() => {})
       await fs.promises.unlink(diskPath).catch(() => {})
-      if (tmpDir) await cleanDir(tmpDir).catch(() => {})
+      if (tmpDir && !reusesPieces) await cleanDir(tmpDir).catch(() => {})
       throw error
     }
 
@@ -438,6 +487,8 @@ export class MediaTaskCoordinator {
       ffmpeg: null,
       tmpDir,
       cancelled: false,
+      resumable: resumeDir !== null,
+      keepTmp: false,
     }
     this.running.set(taskId, state)
     this.deps.taskManager.add(task)
@@ -452,7 +503,7 @@ export class MediaTaskCoordinator {
     // registration barrier. Once cancellation ownership exists, honor the
     // already-closed gate before starting any segment transfer.
     if (!this.acceptingSubmissions) {
-      await this.cancel(taskId)
+      await this.cancel(taskId, { keepTmp: true })
       throw new Error('MediaTaskCoordinator stopped during submit')
     }
 
@@ -896,7 +947,7 @@ export class MediaTaskCoordinator {
       throw err
     } finally {
       await this.releaseMetadata(mediaMetaPath)
-      if (!keepTmp) {
+      if (!keepTmp && !state.keepTmp) {
         await cleanDir(tmpDir).catch(() => {})
       }
       this.running.delete(taskId)
@@ -924,17 +975,26 @@ export class MediaTaskCoordinator {
 
   private async cancelAndDrain(): Promise<void> {
     await Promise.allSettled(
-      [...this.running.keys()].map((taskId) => this.cancel(taskId))
+      [...this.running.keys()].map((taskId) =>
+        this.cancel(taskId, { keepTmp: true })
+      )
     )
     while (this.backgroundRuns.size > 0) {
       await Promise.allSettled([...this.backgroundRuns])
     }
   }
 
-  async cancel(taskId: string): Promise<void> {
+  async cancel(taskId: string, opts?: { keepTmp?: boolean }): Promise<void> {
     const state = this.running.get(taskId)
-    if (!state) return
+    if (!state) {
+      // Not running (for example a paused task after a restart): removing it
+      // must still delete its saved resume folder.
+      if (!opts?.keepTmp) await this.discardResumeDir(taskId)
+      return
+    }
     state.cancelled = true
+    // Quit keeps a resume folder so the next start can continue the pieces.
+    if (opts?.keepTmp && state.resumable) state.keepTmp = true
 
     // Cancel all active downloaders
     await Promise.allSettled(state.downloaders.map((d) => d.cancel()))
@@ -958,7 +1018,22 @@ export class MediaTaskCoordinator {
       () => this.persistBestEffort(taskId, 'cancellation')
     )
 
-    await cleanDir(state.tmpDir).catch(() => {})
+    if (!state.keepTmp) await cleanDir(state.tmpDir).catch(() => {})
+  }
+
+  /** Delete the saved resume folder of a task that is not running. */
+  private async discardResumeDir(taskId: string): Promise<void> {
+    const root = this.deps.resumeTmpRoot
+    if (!root) return
+    const task = this.deps.taskManager.getById(taskId)
+    const name = task ? readYtdlpRestart(task)?.tmpDirName : undefined
+    if (!isResumeDirName(name)) return
+    // A resumed task may share the folder with the old one for a moment.
+    const shared = this.deps.taskManager
+      .getAll()
+      .some((t) => t.id !== taskId && readYtdlpRestart(t)?.tmpDirName === name)
+    if (shared) return
+    await cleanDir(path.join(root, name)).catch(() => {})
   }
 
   /**
@@ -1297,6 +1372,45 @@ async function defaultMkdtemp(): Promise<string> {
 
 async function cleanDir(dir: string): Promise<void> {
   await fs.promises.rm(dir, { recursive: true, force: true })
+}
+
+/**
+ * Keep a leftover piece only when the engine still holds saved progress for it.
+ * The Motrix aria2 fork keeps progress in its database, not in ".aria2" files.
+ * A piece without saved progress is finished, or lost it in a crash, and aria2
+ * refuses to touch it ("control file does not exist"). So delete it and let
+ * that piece start over.
+ */
+async function dropLostPieces(
+  dir: string,
+  checkpointStatus:
+    | ((outputPath: string) => Promise<'present' | 'absent' | null>)
+    | undefined
+): Promise<void> {
+  let names: string[]
+  try {
+    names = await fs.promises.readdir(dir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const file = path.join(dir, name)
+    let keep = false
+    if (checkpointStatus) {
+      try {
+        // The engine may key the saved progress by either slash style.
+        for (const form of [file, file.replace(/\\/g, '/')]) {
+          if ((await checkpointStatus(form)) === 'present') {
+            keep = true
+            break
+          }
+        }
+      } catch {
+        keep = false
+      }
+    }
+    if (!keep) await fs.promises.rm(file, { force: true }).catch(() => {})
+  }
 }
 
 /** Best-effort: size + first-bytes signature of an assembled media input,

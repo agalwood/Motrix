@@ -16,11 +16,21 @@ import { SegmentDecryptor } from './segment-decryptor'
 export function createPageTransfers(
   deps: Omit<
     MediaCoordinatorDeps,
-    'makeDownloader' | 'decryptor' | 'assemble' | 'makeFfmpeg'
+    | 'makeDownloader'
+    | 'decryptor'
+    | 'assemble'
+    | 'makeFfmpeg'
+    | 'resumeTmpRoot'
+    | 'checkpointStatus'
   > & { segmentAria2: SegmentAria2; tmpRoot: string }
 ) {
   const coordinator = new MediaTaskCoordinator({
     ...deps,
+    // Pieces of an engine yt-dlp download live here, so Resume can find them.
+    resumeTmpRoot: deps.tmpRoot,
+    checkpointStatus: (outputPath: string) =>
+      deps.segmentAria2.getCheckpointStatus?.(outputPath) ??
+      Promise.resolve(null),
     makeDownloader: (tmpDir) =>
       new SegmentDownloader({ aria2: deps.segmentAria2, tmpDir }),
     decryptor: new SegmentDecryptor(),

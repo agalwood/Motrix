@@ -28,6 +28,11 @@ export interface SegmentAria2 {
   /** Purge a terminal segment from aria2's stopped result and durable store. */
   removeDownloadResult(gid: string): Promise<void>
   /**
+   * Whether the engine holds saved progress for this output file. Used to
+   * decide if a leftover piece can continue. Null means the engine cannot tell.
+   */
+  getCheckpointStatus?(outputPath: string): Promise<'present' | 'absent' | null>
+  /**
    * Register a single callback to receive completion notifications.
    * Important: onComplete and onError register a SINGLE callback each.
    * A fresh SegmentAria2 instance (or a fan-out adapter) MUST be used per

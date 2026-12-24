@@ -5,6 +5,7 @@ import {
 } from '@core/bridge-receiver/submit-download-adapter'
 import { newTaskId } from '@core/lib/ids'
 import { admitHttpSource } from '@core/task/source-admission'
+import type { YtdlpRestartInfo } from '@shared/types/ytdlp-restart'
 import type { YtdlpDirectJob } from './ytdlp-direct-coordinator'
 import { fetchPlaylistText } from './ytdlp-playlist'
 import type { StoredSearch } from './ytdlp-session-store'
@@ -16,6 +17,7 @@ export interface YtdlpAudioJob {
   url: string
   headers: Record<string, string>
   durationSec?: number
+  ytdlpRestart?: YtdlpRestartInfo
 }
 
 /** An HLS download for the engine: the text of the playlists yt-dlp found. */
@@ -27,6 +29,7 @@ export interface YtdlpHlsJob {
   audio?: { url: string; text: string }
   headers: Record<string, string>
   durationSec?: number
+  ytdlpRestart?: YtdlpRestartInfo
 }
 
 /** A download that yt-dlp.exe runs itself, because the engine cannot. */
@@ -40,6 +43,8 @@ export interface YtdlpDownloadDeps {
   pickName: (saveDir: string, desired: string) => Promise<string>
   dispatch: (adapted: AdaptedMux) => Promise<{ taskId: string }>
   dispatchAudio?: (job: YtdlpAudioJob) => Promise<{ taskId: string }>
+  /** Resume folder of the task being restarted, so its pieces are reused. */
+  resumeTmpDirName?: string
   dispatchDirect?: (job: YtdlpDirectRequest) => Promise<{ taskId: string }>
   /** HLS rows (other sites): the engine, with many connections. */
   dispatchHls?: (job: YtdlpHlsJob) => Promise<{ taskId: string }>
@@ -71,6 +76,20 @@ export async function startYtdlpDownloads(
   const base = sanitizeFilename(
     [...search.title].slice(0, MAX_TITLE_CHARS).join('')
   ).trim()
+  // Saved with each engine download, so Resume can search the page again.
+  const restartFor = (rowId: string) =>
+    search.url
+      ? {
+          ytdlpRestart: {
+            pageUrl: search.url,
+            mode,
+            rowId,
+            ...(deps.resumeTmpDirName
+              ? { tmpDirName: deps.resumeTmpDirName }
+              : {}),
+          },
+        }
+      : {}
   const outcome: YtdlpDownloadOutcome = {
     started: 0,
     failed: 0,
@@ -124,6 +143,7 @@ export async function startYtdlpDownloads(
           finalName: audioName,
           url: admitHttpSource(stream.url),
           headers: stripHopByHopHeaders(stream.http_headers ?? {}),
+          ...restartFor(id),
           ...(search.durationSec !== undefined
             ? { durationSec: search.durationSec }
             : {}),
@@ -172,6 +192,7 @@ export async function startYtdlpDownloads(
               ? { audio: { url: audioUrl, text: audioText } }
               : {}),
             headers: videoHeaders,
+            ...restartFor(id),
             ...(search.durationSec !== undefined
               ? { durationSec: search.durationSec }
               : {}),
@@ -224,6 +245,7 @@ export async function startYtdlpDownloads(
           finalName,
           url: admitHttpSource(only.url),
           headers: stripHopByHopHeaders(only.http_headers ?? {}),
+          ...restartFor(id),
           ...(search.durationSec !== undefined
             ? { durationSec: search.durationSec }
             : {}),
@@ -246,6 +268,7 @@ export async function startYtdlpDownloads(
         // The name already ends in .webm or .mp4, so this value is not used for the name.
         container: mode === 'webm' ? 'mkv' : 'mp4',
         sourceMeta: null,
+        ...restartFor(id),
         ...(search.durationSec !== undefined
           ? { durationSec: search.durationSec }
           : {}),

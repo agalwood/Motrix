@@ -30,3 +30,16 @@ export async function resumeYtdlpDirect(taskId: string): Promise<boolean> {
   }
   return false
 }
+
+let restartHandler: ((taskId: string) => Promise<boolean>) | null = null
+
+export function registerYtdlpRestartHandler(
+  handler: (taskId: string) => Promise<boolean>
+): void {
+  restartHandler = handler
+}
+
+/** True when a restart-stopped engine download was searched again and started anew. */
+export async function resumeYtdlpRestart(taskId: string): Promise<boolean> {
+  return restartHandler ? restartHandler(taskId) : false
+}

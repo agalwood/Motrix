@@ -1,7 +1,11 @@
 import { assertLegacyTaskNotActivated } from '@core/legacy-import/legacy-task-policy'
-import { resumeYtdlpDirect } from '@core/ytdlp/ytdlp-direct-registry'
+import {
+  resumeYtdlpDirect,
+  resumeYtdlpRestart,
+} from '@core/ytdlp/ytdlp-direct-registry'
 import { TaskStatus } from '@shared/types/task'
 import { isYtdlpDirectTask } from '@shared/types/task-actions'
+import { readYtdlpRestart } from '@shared/types/ytdlp-restart'
 import {
   commitTaskUpdate,
   getTaskOrWarn,
@@ -51,6 +55,16 @@ export async function resumeTask(
   if (!task.engineTaskId) {
     const gids = deps.getMediaSegmentGids?.(taskId) ?? []
     if (gids.length === 0) {
+      // Stopped by closing the app: search the page again, start a new download.
+      if (task.status === TaskStatus.Paused && readYtdlpRestart(task)) {
+        if (!(await resumeYtdlpRestart(taskId))) {
+          throw new Error(
+            'This download cannot be resumed. Remove it and download again.'
+          )
+        }
+        // No commitTaskUpdate here: the old task was removed.
+        return
+      }
       // Nothing in flight to resume (mux phase / transient window). No-op
       // rather than a spurious error — see the same guard in pauseTask.
       deps.log.debug(

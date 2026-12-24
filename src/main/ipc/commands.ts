@@ -1,11 +1,11 @@
-import { realpath } from 'node:fs/promises'
+import { realpath, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { BridgeReceiverError } from '@core/bridge-receiver/errors'
 import type { AdaptedMux } from '@core/bridge-receiver/submit-download-adapter'
 import type { DnsFallbackConsumer } from '@core/engine/aria2/dns-fallback'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
-import type { EventBus } from '@core/events/event-bus'
+import { EventBus } from '@core/events/event-bus'
 import { canonicalizeSaveDir } from '@core/fs/canonicalize-save-dir'
 import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { buildCoreCommandHandlers } from '@core/host/commands'
@@ -63,6 +63,7 @@ import type { MagnetTracker } from '@core/torrent/magnet-tracker'
 import type { TorrentParser } from '@core/torrent/torrent-parser'
 import type { TrackerManager } from '@core/tracker'
 import { YtdlpDirectCoordinator } from '@core/ytdlp/ytdlp-direct-coordinator'
+import { registerYtdlpRestartHandler } from '@core/ytdlp/ytdlp-direct-registry'
 import {
   startYtdlpDownloads,
   type YtdlpDownloadDeps,
@@ -71,6 +72,7 @@ import { searchYtdlp } from '@core/ytdlp/ytdlp-runner'
 import { getYtdlpSearch } from '@core/ytdlp/ytdlp-session-store'
 import type { NatManager } from '@motrix/nat'
 import nativeMessagingExtensions from '@shared/config/native-messaging-extensions.json'
+import { INCOMPLETE_SUFFIX } from '@shared/constants/incomplete'
 import { AppError, ErrorCode } from '@shared/errors'
 import { EXTERNAL_URLS } from '@shared/external-urls'
 import { Commands } from '@shared/protocol/commands'
@@ -104,6 +106,7 @@ import { EngineState } from '@shared/types/engine'
 import type { DownloadTask } from '@shared/types/task'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import type { TaskOccurrence } from '@shared/types/task-occurrence'
+import { readYtdlpRestart } from '@shared/types/ytdlp-restart'
 import {
   BrowserWindow,
   dialog,
@@ -676,6 +679,80 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
     },
     dispatchDirect: async (job) =>
       ytdlpDirect.start({ ...job, ...(await resolveYtdlpTools()) }),
+  })
+
+  // Resume of an engine yt-dlp download that closing the app stopped: search
+  // the page again, start a new task on the saved pieces, then remove the old
+  // one. If the new one does not start, the old task stays.
+  const restarting = new Set<string>()
+  registerYtdlpRestartHandler(async (taskId) => {
+    const task = ctx.taskManager.getById(taskId)
+    const info = task ? readYtdlpRestart(task) : null
+    if (!task || !info) return false
+    // A second click must not start two downloads on the same pieces.
+    if (restarting.has(taskId)) return true
+    restarting.add(taskId)
+    try {
+      const tools = await resolveYtdlpTools()
+      const found = await searchYtdlp(
+        tools.exe,
+        info.pageUrl,
+        tools.proxy,
+        ctx.ytdlpSearchTool.spawn
+      )
+      if (!found.ok) {
+        const why =
+          'message' in found && found.message ? found.message : found.reason
+        throw new Error(
+          `Could not search the page again (${why}). Try Resume later.`
+        )
+      }
+      const search = getYtdlpSearch(found.searchId)
+      if (!search) return false
+      const list = info.rowId.startsWith('a-')
+        ? (search.audio ?? [])
+        : info.mode === 'webm'
+          ? search.webm
+          : search.mp4
+      if (!list.some((c) => c.row.id === info.rowId)) {
+        throw new Error(
+          'This quality is no longer available. Remove the task and download again.'
+        )
+      }
+      const saveDir = await canonicalizeSaveDir(task.saveDir)
+      await ctx.supervisor.waitUntilReady()
+      await ctx.waitForTasksReady?.()
+      // The old task holds its file name with a ".motrix" file. Free it, so
+      // the new task gets the same name.
+      if (task.diskPath.endsWith(INCOMPLETE_SUFFIX)) {
+        await rm(task.diskPath, { force: true })
+      }
+      const result = await startYtdlpDownloads(
+        search,
+        info.mode,
+        [info.rowId],
+        {
+          ...buildYtdlpDownloadDeps(saveDir),
+          ...(info.tmpDirName ? { resumeTmpDirName: info.tmpDirName } : {}),
+        }
+      )
+      if (result.started === 0) {
+        throw result.firstError ?? new Error('The download did not start.')
+      }
+      // The new task now uses the old name and pieces: remove only the old row.
+      await coreCommands.removeTaskWith(
+        taskId,
+        { deleteWithFiles: false },
+        {
+          cancelMedia: () => Promise.resolve(),
+          // A bus nobody listens to: no "file left behind" message.
+          eventBus: new EventBus(),
+        }
+      )
+      return true
+    } finally {
+      restarting.delete(taskId)
+    }
   })
 
   const saveDirPickersInFlight = new WeakSet<WebContents>()

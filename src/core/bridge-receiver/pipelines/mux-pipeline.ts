@@ -5,6 +5,7 @@ import type {
   MediaTaskCoordinator,
 } from '@core/task/media-task-coordinator'
 import type { SourceMeta } from '@shared/types/task'
+import type { YtdlpRestartInfo } from '@shared/types/ytdlp-restart'
 import type { AdaptedMux } from '../submit-download-adapter'
 import { ensureMediaExtension } from './media-final-name'
 
@@ -75,6 +76,7 @@ export class MuxPipeline {
       ...(adapted.durationSec !== undefined
         ? { durationSec: adapted.durationSec }
         : {}),
+      ...(adapted.ytdlpRestart ? { ytdlpRestart: adapted.ytdlpRestart } : {}),
     }
     return this.deps.coordinator.submit(job)
   }
@@ -87,6 +89,7 @@ export class MuxPipeline {
     url: string
     headers: Record<string, string>
     durationSec?: number
+    ytdlpRestart?: YtdlpRestartInfo
   }): Promise<{ taskId: string }> {
     await this.deps.assertFfmpegAvailable?.()
     const job: MediaJob = {
@@ -104,6 +107,7 @@ export class MuxPipeline {
       ...(input.durationSec !== undefined
         ? { durationSec: input.durationSec }
         : {}),
+      ...(input.ytdlpRestart ? { ytdlpRestart: input.ytdlpRestart } : {}),
     }
     return this.deps.coordinator.submit(job)
   }
@@ -123,6 +127,7 @@ export class MuxPipeline {
     audio?: { url: string; text: string }
     headers: Record<string, string>
     durationSec?: number
+    ytdlpRestart?: YtdlpRestartInfo
   }): Promise<{ taskId: string }> {
     await this.deps.assertFfmpegAvailable?.()
     const video = parseHlsMedia(input.video.text, input.video.url)
@@ -155,6 +160,7 @@ export class MuxPipeline {
       ...(input.durationSec !== undefined
         ? { durationSec: input.durationSec }
         : {}),
+      ...(input.ytdlpRestart ? { ytdlpRestart: input.ytdlpRestart } : {}),
     }
     return this.deps.coordinator.submit(job)
   }

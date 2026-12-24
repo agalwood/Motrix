@@ -48,6 +48,7 @@ import { StatusTitleMenu } from './status-title-menu'
 import { useDownloadsSelection } from './store'
 import { TaskInspectorDrawer } from './task-inspector-drawer'
 import { TaskListPanel } from './task-list-panel'
+import { useFollowResumedTask } from './use-follow-resumed-task'
 import { useDownloadsView } from './view-preferences'
 
 interface ActiveDeepLink {
@@ -134,6 +135,7 @@ export function DownloadsPage() {
   }, [rawFilter, navigate])
 
   const { tasks, status, hasReadySnapshot, retry } = useTaskList()
+  useFollowResumedTask(tasks)
   const types = useMemo(
     () => parseTypeParam(searchParams.get('type')),
     [searchParams]

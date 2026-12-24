@@ -29,6 +29,7 @@ interface Aria2Rpc {
 interface SegmentResultLifecycle {
   forceRemoveTask(gid: string): Promise<void>
   removeDownloadResult(gid: string): Promise<void>
+  getCheckpointStatus?(outputPath: string): Promise<'present' | 'absent' | null>
 }
 
 export class Aria2SegmentClient implements SegmentAria2 {
@@ -148,6 +149,15 @@ export class Aria2SegmentClient implements SegmentAria2 {
     } catch {
       return null
     }
+  }
+
+  /** Whether the engine holds saved progress for this output file (null = cannot tell). */
+  async getCheckpointStatus(
+    outputPath: string
+  ): Promise<'present' | 'absent' | null> {
+    return (
+      (await this.resultLifecycle.getCheckpointStatus?.(outputPath)) ?? null
+    )
   }
 
   async forceRemove(gid: string): Promise<void> {

@@ -7,6 +7,7 @@ import {
   type BulkTaskCommandResult,
   isStoppedTaskStatus,
 } from '@shared/types/task-actions'
+import { readYtdlpRestart } from '@shared/types/ytdlp-restart'
 import type { Logger } from '../../logger'
 import { stopRestoredHttpRetry } from '../direct-task-retry'
 import type { MediaMetaStore } from '../media-meta-store'
@@ -21,6 +22,7 @@ interface Candidate {
 
 export interface ClearStoppedTasksDeps {
   mediaMetaStore?: Pick<MediaMetaStore, 'remove'>
+  cancelMedia?: (taskId: string) => Promise<void>
   taskManager: Pick<TaskManager, 'getAll' | 'getById' | 'remove'>
   adapter: Pick<
     EngineAdapter,
@@ -158,6 +160,16 @@ async function clearUnderMutation(
         'clearStoppedTasks engine cleanup failed'
       )
     }
+  }
+
+  // A paused yt-dlp task keeps a resume folder on disk. cancelMedia deletes it,
+  // and the task must still be in the task list when it runs.
+  for (const candidate of cleaned) {
+    const task = currentCandidate(deps, candidate)
+    if (!task || !readYtdlpRestart(task)?.tmpDirName) continue
+    await deps.cancelMedia?.(task.id).catch((err) => {
+      deps.log.warn({ err, taskId: task.id }, 'Failed to remove resume folder')
+    })
   }
 
   const count = await deps.taskPersistence.runExclusivePersistence(async () => {

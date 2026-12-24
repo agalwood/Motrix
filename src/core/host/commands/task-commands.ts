@@ -172,6 +172,12 @@ export interface CoreTaskCommandsResult {
     options?: Parameters<typeof handleCreateTask>[2]
   ) => Promise<TaskCreateCommandResult>
   directoryHistory: ReturnType<typeof createTaskDirectoryHistory>
+  /** Remove a task with the shared deps. `overrides` lets a caller skip a step. */
+  removeTaskWith: (
+    taskId: string,
+    options: Parameters<typeof removeTask>[1],
+    overrides?: Partial<Parameters<typeof removeTask>[2]>
+  ) => Promise<void>
 }
 
 /** 构建双端共用的任务创建、控制、BT 存储、目录历史等命令处理器。 */
@@ -760,5 +766,7 @@ export function buildCoreTaskCommands(
     activatePluginsForTask,
     createAndPersist,
     directoryHistory,
+    removeTaskWith: (taskId, options, overrides = {}) =>
+      removeTask(taskId, options, { ...removeDeps, ...overrides }),
   }
 }

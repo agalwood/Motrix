@@ -254,6 +254,7 @@ const REQUEST_SAVE_DEBOUNCE_MS = 50
 
 export class SessionManager {
   private autoSaveTimer: ReturnType<typeof setInterval> | null = null
+  private earlySaveTimer: ReturnType<typeof setTimeout> | null = null
   /**
    * Serializes every task persistence mutation. The tail is deliberately
    * converted back to a resolved promise after each operation so one failed
@@ -1276,6 +1277,19 @@ export class SessionManager {
         continue
       }
 
+      // An engine yt-dlp download stopped by closing the app (the quit can
+      // leave it Error). Its pieces are gone: wait Paused, Resume starts it again.
+      if (
+        pair.task.aggStatus !== TaskStatus.Completed &&
+        pair.task.aggStatus !== TaskStatus.Removed &&
+        isMediaKind(pair.task.kind) &&
+        pair.instances.some((i) => i.payload?.ytdlpRestart != null)
+      ) {
+        const task = await this.pauseYtdlpDirectFromPair(pair)
+        this.taskManager.set(task.id, task)
+        continue
+      }
+
       if (
         pair.task.aggStatus === TaskStatus.Completed ||
         pair.task.aggStatus === TaskStatus.Error
@@ -1478,6 +1492,14 @@ export class SessionManager {
     this.engineActive = active
     if (active) {
       this.armAutoSaveTimer()
+      // One early save: a task just started or resumed gets real numbers
+      // on disk before the first 10 s tick.
+      this.earlySaveTimer = setTimeout(() => {
+        this.earlySaveTimer = null
+        void this.save().catch((err) => {
+          log.error({ err }, 'early save failed')
+        })
+      }, 1000)
     } else {
       void this.save().catch((err) => {
         log.error({ err }, 'idle-flush save failed')
@@ -1500,6 +1522,10 @@ export class SessionManager {
     if (this.autoSaveTimer !== null) {
       clearInterval(this.autoSaveTimer)
       this.autoSaveTimer = null
+    }
+    if (this.earlySaveTimer !== null) {
+      clearTimeout(this.earlySaveTimer)
+      this.earlySaveTimer = null
     }
   }
 
