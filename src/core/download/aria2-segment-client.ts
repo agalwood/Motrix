@@ -109,6 +109,7 @@ export class Aria2SegmentClient implements SegmentAria2 {
     if (opts['retry-wait'] !== undefined) {
       options['retry-wait'] = String(opts['retry-wait'])
     }
+    options['min-split-size'] = '1M'
     const gid = await this.rpc.addUri(uris, options)
     this.active.add(gid)
     return gid
