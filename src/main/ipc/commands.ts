@@ -11,8 +11,10 @@ import type { GeoIPManager } from '@core/geoip/geo-ip-manager'
 import { buildCoreCommandHandlers } from '@core/host/commands'
 import { getLogger } from '@core/logger'
 import { withMediaToolFetch } from '@core/media/media-tool-fetch'
+import { publicExtractorProxyOptions } from '@core/media/ytdlp/host-resolver'
 import type { ManagedYtdlp } from '@core/media/ytdlp/managed-ytdlp'
 import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
+import type { SpawnLike, YtdlpLocation } from '@core/media/ytdlp/ytdlp-locator'
 import type { NotificationCenter } from '@core/notifications/notification-center'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
 import type { GrantsManager } from '@core/plugin/grants/grants-manager'
@@ -60,6 +62,13 @@ import { MagnetSelectionTimeout } from '@core/torrent/magnet-selection-timeout'
 import type { MagnetTracker } from '@core/torrent/magnet-tracker'
 import type { TorrentParser } from '@core/torrent/torrent-parser'
 import type { TrackerManager } from '@core/tracker'
+import { YtdlpDirectCoordinator } from '@core/ytdlp/ytdlp-direct-coordinator'
+import {
+  startYtdlpDownloads,
+  type YtdlpDownloadDeps,
+} from '@core/ytdlp/ytdlp-download'
+import { searchYtdlp } from '@core/ytdlp/ytdlp-runner'
+import { getYtdlpSearch } from '@core/ytdlp/ytdlp-session-store'
 import type { NatManager } from '@motrix/nat'
 import nativeMessagingExtensions from '@shared/config/native-messaging-extensions.json'
 import { AppError, ErrorCode } from '@shared/errors'
@@ -83,6 +92,10 @@ import { filePickerOptionsSchema } from '@shared/schemas/file-picker'
 import { REGISTRY_PLUGIN_ID_RE } from '@shared/schemas/registry'
 import { rendererSubmissionSchema } from '@shared/schemas/renderer-submission'
 import { showAddTaskWindowSchema } from '@shared/schemas/show-add-task-window'
+import {
+  ytdlpDownloadRequestSchema,
+  ytdlpSearchRequestSchema,
+} from '@shared/schemas/ytdlp'
 import {
   CLI_INSTALL_PACKAGE_MANAGERS,
   type CliInstallRequest,
@@ -166,6 +179,12 @@ export interface CommandContext {
     fn: (req: TaskCreateRequest) => Promise<TaskCreateCommandResult>
   ) => void
   ytdlpInstaller: Pick<ManagedYtdlp, 'install' | 'cancel'>
+  /** The yt-dlp binary and spawner the Yt-dlp tab searches with. */
+  ytdlpSearchTool: {
+    location: () => Promise<YtdlpLocation>
+    spawn: SpawnLike
+    ffmpegPath: () => Promise<string | null>
+  }
   btStorageRuntime?: Pick<
     DurableFinalizeRuntime,
     'commit' | 'withArtifactLease' | 'hasPendingFinalization'
@@ -558,6 +577,107 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       return res.response === 1
     },
   })
+  // For downloads that yt-dlp.exe runs itself. It must get the proxy or not run.
+  const resolveYtdlpTools = async () => {
+    const ffmpegPath = await ctx.ytdlpSearchTool.ffmpegPath()
+    if (!ffmpegPath) {
+      throw new AppError(
+        ErrorCode.EngineFeatureUnavailable,
+        i18n.t('settings.integration.media.ffmpegRequired')
+      )
+    }
+    const found = await ctx.ytdlpSearchTool.location()
+    const proxy = publicExtractorProxyOptions(settingsManager.getProxy())
+    if (!found.available || !found.binaryPath || proxy.proxyUnsupportedReason) {
+      throw new AppError(
+        ErrorCode.EngineFeatureUnavailable,
+        i18n.t('settings.integration.media.pipelineUnavailable')
+      )
+    }
+    return { exe: found.binaryPath, ffmpegPath, proxy: proxy.proxy ?? '' }
+  }
+  const ytdlpDirect = new YtdlpDirectCoordinator({
+    taskManager: ctx.taskManager,
+    activityRecorder: ctx.activityRecorder,
+    persistTask: ctx.persistTask,
+    persistTaskWithOccurrence: ctx.persistTaskWithOccurrence,
+    occurrenceDispatcher: ctx.occurrenceDispatcher,
+    recordTransition: ctx.recordTransition,
+    runTaskMutation: ctx.runTaskMutation,
+    parentTaskCreated: ctx.parentTaskCreated,
+    publishTaskUpdate: ctx.publishTaskUpdate,
+    publishTaskUpdateNow: ctx.publishTaskUpdateNow,
+    spawn: (command, args, options) =>
+      ctx.ytdlpSearchTool.spawn(command, args, options),
+    resolveTools: resolveYtdlpTools,
+  })
+  process.once('exit', () => ytdlpDirect.stopAll())
+  const buildYtdlpDownloadDeps = (saveDir: string): YtdlpDownloadDeps => ({
+    saveDir,
+    proxySet: Boolean(
+      publicExtractorProxyOptions(settingsManager.getProxy()).proxy
+    ),
+    pickName: (dir, desired) => ctx.finalNamePicker.pick(dir, desired),
+    dispatch: async (adapted) => {
+      const mux = bridgeManager.current?.muxPipeline
+      if (!mux) {
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      }
+      try {
+        return await mux.dispatch(adapted)
+      } catch (error) {
+        if (
+          error instanceof BridgeReceiverError &&
+          error.code === 'unsupported-kind'
+        ) {
+          throw new AppError(
+            ErrorCode.EngineFeatureUnavailable,
+            i18n.t('settings.integration.media.ffmpegRequired')
+          )
+        }
+        throw error
+      }
+    },
+    dispatchAudio: async (job) => {
+      const mux = bridgeManager.current?.muxPipeline
+      if (!mux) {
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      }
+      try {
+        return await mux.dispatchAudioOnly(job)
+      } catch (error) {
+        if (
+          error instanceof BridgeReceiverError &&
+          error.code === 'unsupported-kind'
+        ) {
+          throw new AppError(
+            ErrorCode.EngineFeatureUnavailable,
+            i18n.t('settings.integration.media.ffmpegRequired')
+          )
+        }
+        throw error
+      }
+    },
+    dispatchHls: async (job) => {
+      const mux = bridgeManager.current?.muxPipeline
+      if (!mux) {
+        throw new AppError(
+          ErrorCode.EngineFeatureUnavailable,
+          i18n.t('settings.integration.media.pipelineUnavailable')
+        )
+      }
+      return await mux.dispatchHlsPlaylists(job)
+    },
+    dispatchDirect: async (job) =>
+      ytdlpDirect.start({ ...job, ...(await resolveYtdlpTools()) }),
+  })
+
   const saveDirPickersInFlight = new WeakSet<WebContents>()
 
   return {
@@ -616,6 +736,51 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       cliToolService.install(
         cliInstallRequestSchema.parse(payload) as CliInstallRequest
       ),
+
+    [Commands.YtdlpSearch]: async (payload: unknown) => {
+      const { url } = ytdlpSearchRequestSchema.parse(payload)
+      const media = settingsManager.getMedia()
+      if (!media.ytdlpEnabled) return { ok: false, reason: 'failed' }
+      const found = await ctx.ytdlpSearchTool.location()
+      if (!found.available || !found.binaryPath)
+        return {
+          ok: false,
+          reason: media.ytdlpBinaryPath.trim() ? 'not-found' : 'no-path',
+        }
+      const proxy = publicExtractorProxyOptions(settingsManager.getProxy())
+      if (proxy.proxyUnsupportedReason) return { ok: false, reason: 'proxy' }
+      return searchYtdlp(
+        found.binaryPath,
+        url,
+        proxy.proxy,
+        ctx.ytdlpSearchTool.spawn
+      )
+    },
+
+    [Commands.YtdlpDownload]: async (payload: unknown) => {
+      const req = ytdlpDownloadRequestSchema.parse(payload)
+      const search = getYtdlpSearch(req.searchId)
+      if (!search) return { ok: false, reason: 'expired' }
+      await ctx.supervisor.waitUntilReady()
+      await ctx.waitForTasksReady?.()
+      const saveDir = await canonicalizeSaveDir(
+        req.saveDir || settingsManager.getApp().defaultSaveDir
+      )
+      const result = await startYtdlpDownloads(
+        search,
+        req.mode,
+        req.rowIds,
+        buildYtdlpDownloadDeps(saveDir)
+      )
+      // Nothing started: show the real reason (for example "ffmpeg required").
+      if (result.started === 0 && result.firstError) throw result.firstError
+      return {
+        ok: true,
+        started: result.started,
+        failed: result.failed,
+        firstTaskId: result.firstTaskId,
+      }
+    },
 
     [Commands.InstallYtdlp]: async (payload: unknown) => {
       z.undefined().parse(payload)

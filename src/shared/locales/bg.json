@@ -2831,7 +2831,31 @@
       "userAgent": "User-Agent",
       "validUrlCount": "Валидни: {{count}}",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "Разрешете изскачащите прозорци за този сайт и изберете папката отново."
+      "fnosAuthorizationPopupBlocked": "Разрешете изскачащите прозорци за този сайт и изберете папката отново.",
+      "ytdlp": {
+        "tab": "Yt-dlp",
+        "linkPlaceholder": "Paste a video link",
+        "search": "Search",
+        "searching": "Searching…",
+        "errors": {
+          "noPath": "Set the yt-dlp path first: Settings > Integration.",
+          "notFound": "yt-dlp was not found at the path you set.",
+          "badUrl": "Only http and https links work here.",
+          "timeout": "yt-dlp took too long. Try again.",
+          "failed": "yt-dlp could not read this link.",
+          "proxy": "Търсенето с yt-dlp не поддържа прокси с парола или списък за заобикаляне.",
+          "expired": "This search is too old. Please search again."
+        },
+        "columns": {
+          "quality": "Quality",
+          "codec": "Codec",
+          "size": "Size"
+        },
+        "switchCodec": "Switch between mp4 and webm",
+        "audioOnly": "Audio only",
+        "bestAvailable": "Best available",
+        "select": "Select"
+      }
     },
     "error": {
       "detail": {

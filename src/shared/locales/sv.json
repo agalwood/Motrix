@@ -1101,7 +1101,31 @@
       "undoCorrection": "Ångra rättningen av URL:en",
       "submissionUnconfirmed": "Resultatet har inte bekräftats. Om du försöker igen kontrolleras den ursprungliga begäran innan en ny uppgift skapas.",
       "selectNasTorrent": "Välj en torrent på NAS-enheten",
-      "fnosAuthorizationPopupBlocked": "Tillåt popupfönster för den här webbplatsen och välj sedan mappen igen."
+      "fnosAuthorizationPopupBlocked": "Tillåt popupfönster för den här webbplatsen och välj sedan mappen igen.",
+      "ytdlp": {
+        "tab": "Yt-dlp",
+        "linkPlaceholder": "Klistra in en videolänk",
+        "search": "Sök",
+        "searching": "Söker…",
+        "errors": {
+          "noPath": "Ange sökvägen till yt-dlp först: Inställningar > Integration.",
+          "notFound": "yt-dlp hittades inte på den sökväg du angav.",
+          "badUrl": "Bara http- och https-länkar fungerar här.",
+          "timeout": "yt-dlp tog för lång tid. Försök igen.",
+          "failed": "yt-dlp kunde inte läsa den här länken.",
+          "proxy": "Sökning med yt-dlp stöder inte en proxy med lösenord eller undantagslista.",
+          "expired": "Den här sökningen är för gammal. Sök igen."
+        },
+        "columns": {
+          "quality": "Kvalitet",
+          "codec": "Kodek",
+          "size": "Storlek"
+        },
+        "switchCodec": "Växla mellan mp4 och webm",
+        "audioOnly": "Endast ljud",
+        "bestAvailable": "Bästa tillgängliga",
+        "select": "Välj"
+      }
     },
     "torrent": {
       "column": {

@@ -1090,7 +1090,31 @@
       "undoCorrection": "復原 URL 修正",
       "submissionUnconfirmed": "結果尚未確認。再次提交時會先核對原請求，避免重複建立任務。",
       "selectNasTorrent": "從 NAS 選擇種子檔案",
-      "fnosAuthorizationPopupBlocked": "請允許此網站開啟彈出視窗，然後重新選擇資料夾。"
+      "fnosAuthorizationPopupBlocked": "請允許此網站開啟彈出視窗，然後重新選擇資料夾。",
+      "ytdlp": {
+        "tab": "Yt-dlp",
+        "linkPlaceholder": "Paste a video link",
+        "search": "Search",
+        "searching": "Searching…",
+        "errors": {
+          "noPath": "Set the yt-dlp path first: Settings > Integration.",
+          "notFound": "yt-dlp was not found at the path you set.",
+          "badUrl": "Only http and https links work here.",
+          "timeout": "yt-dlp took too long. Try again.",
+          "failed": "yt-dlp could not read this link.",
+          "proxy": "yt-dlp 搜尋不支援需要密碼或設有略過清單的代理伺服器。",
+          "expired": "This search is too old. Please search again."
+        },
+        "columns": {
+          "quality": "Quality",
+          "codec": "Codec",
+          "size": "Size"
+        },
+        "switchCodec": "Switch between mp4 and webm",
+        "audioOnly": "Audio only",
+        "bestAvailable": "Best available",
+        "select": "Select"
+      }
     },
     "torrent": {
       "column": {
