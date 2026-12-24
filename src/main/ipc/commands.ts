@@ -62,6 +62,7 @@ import { MagnetSelectionTimeout } from '@core/torrent/magnet-selection-timeout'
 import type { MagnetTracker } from '@core/torrent/magnet-tracker'
 import type { TorrentParser } from '@core/torrent/torrent-parser'
 import type { TrackerManager } from '@core/tracker'
+import { YtdlpDirectCoordinator } from '@core/ytdlp/ytdlp-direct-coordinator'
 import {
   startYtdlpDownloads,
   type YtdlpDownloadDeps,
@@ -182,6 +183,7 @@ export interface CommandContext {
   ytdlpSearchTool: {
     location: () => Promise<YtdlpLocation>
     spawn: SpawnLike
+    ffmpegPath: () => Promise<string | null>
   }
   btStorageRuntime?: Pick<
     DurableFinalizeRuntime,
@@ -575,6 +577,41 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       return res.response === 1
     },
   })
+  // For downloads that yt-dlp.exe runs itself. It must get the proxy or not run.
+  const resolveYtdlpTools = async () => {
+    const ffmpegPath = await ctx.ytdlpSearchTool.ffmpegPath()
+    if (!ffmpegPath) {
+      throw new AppError(
+        ErrorCode.EngineFeatureUnavailable,
+        i18n.t('settings.integration.media.ffmpegRequired')
+      )
+    }
+    const found = await ctx.ytdlpSearchTool.location()
+    const proxy = publicExtractorProxyOptions(settingsManager.getProxy())
+    if (!found.available || !found.binaryPath || proxy.proxyUnsupportedReason) {
+      throw new AppError(
+        ErrorCode.EngineFeatureUnavailable,
+        i18n.t('settings.integration.media.pipelineUnavailable')
+      )
+    }
+    return { exe: found.binaryPath, ffmpegPath, proxy: proxy.proxy ?? '' }
+  }
+  const ytdlpDirect = new YtdlpDirectCoordinator({
+    taskManager: ctx.taskManager,
+    activityRecorder: ctx.activityRecorder,
+    persistTask: ctx.persistTask,
+    persistTaskWithOccurrence: ctx.persistTaskWithOccurrence,
+    occurrenceDispatcher: ctx.occurrenceDispatcher,
+    recordTransition: ctx.recordTransition,
+    runTaskMutation: ctx.runTaskMutation,
+    parentTaskCreated: ctx.parentTaskCreated,
+    publishTaskUpdate: ctx.publishTaskUpdate,
+    publishTaskUpdateNow: ctx.publishTaskUpdateNow,
+    spawn: (command, args, options) =>
+      ctx.ytdlpSearchTool.spawn(command, args, options),
+    resolveTools: resolveYtdlpTools,
+  })
+  process.once('exit', () => ytdlpDirect.stopAll())
   const buildYtdlpDownloadDeps = (saveDir: string): YtdlpDownloadDeps => ({
     saveDir,
     proxySet: Boolean(
@@ -637,6 +674,8 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       }
       return await mux.dispatchHlsPlaylists(job)
     },
+    dispatchDirect: async (job) =>
+      ytdlpDirect.start({ ...job, ...(await resolveYtdlpTools()) }),
   })
 
   const saveDirPickersInFlight = new WeakSet<WebContents>()

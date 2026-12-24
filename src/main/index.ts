@@ -2929,6 +2929,7 @@ async function initializeMainProcess(): Promise<void> {
     ytdlpSearchTool: {
       location: shellYtdlpResolver.location,
       spawn: ytdlpInstallation.spawn,
+      ffmpegPath: async () => (await resolveFfmpegLocation()).binaryPath,
     },
     btStorageRuntime: pluginRuntime.finalize,
     persistBtStorage: (task, source, target) =>

@@ -15,7 +15,6 @@ import {
 } from './ytdlp-choices'
 import { pickCover } from './ytdlp-cover'
 import { buildDetails, formatDuration } from './ytdlp-details'
-import { canEngineDownload } from './ytdlp-download'
 import { saveYtdlpSearch } from './ytdlp-session-store'
 import { refineSizes } from './ytdlp-sizes'
 
@@ -90,19 +89,15 @@ async function buildResult(
     typeof info.extractor_key === 'string' &&
     info.extractor_key.toLowerCase().startsWith('youtube')
   const other = youtube ? null : buildOtherChoices(info)
-  // Only choices that Motrix's engine can download are shown.
-  const engine = (c: Choice) => canEngineDownload(c, Boolean(proxy))
-  const mp4 = (other ? other.video : buildVideoChoices(info, 'mp4', true))
-    .filter(isDownloadable)
-    .filter(engine)
+  const mp4 = (
+    other ? other.video : buildVideoChoices(info, 'mp4', true)
+  ).filter(isDownloadable)
   const webm = youtube
-    ? buildVideoChoices(info, 'webm', youtube)
-        .filter(isDownloadable)
-        .filter(engine)
+    ? buildVideoChoices(info, 'webm', youtube).filter(isDownloadable)
     : []
-  const audio = (other ? other.audio : buildAudioChoices(info, true))
-    .filter(isDownloadableAudio)
-    .filter(engine)
+  const audio = (other ? other.audio : buildAudioChoices(info, true)).filter(
+    isDownloadableAudio
+  )
   const all: Choice[] = [...mp4, ...webm, ...audio]
   // The size check and the picture run at the same time.
   const [refined, thumbnail] = await Promise.all([

@@ -42,16 +42,19 @@ export function getDownloadProgress(task: DownloadTask): number | null {
     task.status === TaskStatus.Seeding
   )
     return 1
-  return isMediaTask(task)
-    ? (task.mediaProgress?.download.progress ?? null)
-    : finiteProgress(task.progress)
+  if (!isMediaTask(task)) return finiteProgress(task.progress)
+  const download = task.mediaProgress?.download
+  // A yt-dlp.exe download with no reliable total: no percent.
+  if (!download || download.progressUnknown) return null
+  return download.progress
 }
 
 export function getStageProgress(task: DownloadTask): number | null {
   if (!isMediaTask(task) || !getMediaPhaseLabel(task))
     return getDownloadProgress(task)
   const media = task.mediaProgress
-  if (media?.phase === 'downloading') return media.download.progress
+  if (media?.phase === 'downloading')
+    return media.download.progressUnknown ? null : media.download.progress
   if (media?.phase === 'muxing') return media.muxProgress
   return null
 }

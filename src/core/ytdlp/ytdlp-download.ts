@@ -5,6 +5,7 @@ import {
 } from '@core/bridge-receiver/submit-download-adapter'
 import { newTaskId } from '@core/lib/ids'
 import { admitHttpSource } from '@core/task/source-admission'
+import type { YtdlpDirectJob } from './ytdlp-direct-coordinator'
 import { fetchPlaylistText } from './ytdlp-playlist'
 import type { StoredSearch } from './ytdlp-session-store'
 
@@ -28,11 +29,18 @@ export interface YtdlpHlsJob {
   durationSec?: number
 }
 
+/** A download that yt-dlp.exe runs itself, because the engine cannot. */
+export type YtdlpDirectRequest = Omit<
+  YtdlpDirectJob,
+  'exe' | 'ffmpegPath' | 'proxy'
+>
+
 export interface YtdlpDownloadDeps {
   saveDir: string
   pickName: (saveDir: string, desired: string) => Promise<string>
   dispatch: (adapted: AdaptedMux) => Promise<{ taskId: string }>
   dispatchAudio?: (job: YtdlpAudioJob) => Promise<{ taskId: string }>
+  dispatchDirect?: (job: YtdlpDirectRequest) => Promise<{ taskId: string }>
   /** HLS rows (other sites): the engine, with many connections. */
   dispatchHls?: (job: YtdlpHlsJob) => Promise<{ taskId: string }>
   /** Fetch the text of a playlist. Default: fetchPlaylistText. */
@@ -52,21 +60,6 @@ export interface YtdlpDownloadOutcome {
 }
 
 const MAX_TITLE_CHARS = 60
-type StoredChoice = StoredSearch['mp4'][number]
-
-/**
- * True when Motrix's engine can download this choice. Other choices need
- * yt-dlp to download by itself, which is not supported here.
- */
-export function canEngineDownload(
-  choice: StoredChoice,
-  proxySet: boolean
-): boolean {
-  const streams = choice.streams ?? []
-  const plainFiles = streams.length > 0 && streams.every((s) => s.url)
-  if (choice.row.kind === 'audio') return !choice.direct && plainFiles
-  return plainFiles || (!proxySet && Boolean(choice.hls?.video.url))
-}
 
 export async function startYtdlpDownloads(
   search: StoredSearch,
@@ -88,6 +81,35 @@ export async function startYtdlpDownloads(
     try {
       if (id.startsWith('a-')) {
         const audioChoice = (search.audio ?? []).find((c) => c.row.id === id)
+        const audioPlan = audioChoice?.direct
+        if (audioPlan) {
+          // Converted audio (mp3): yt-dlp.exe downloads and ffmpeg converts.
+          if (!deps.dispatchDirect || !search.url) {
+            throw new Error('This row cannot be downloaded.')
+          }
+          const directName = await deps.pickName(
+            deps.saveDir,
+            `${base} [${audioPlan.audioFormat ?? 'audio'}].${audioPlan.ext}`
+          )
+          const directJob = await deps.dispatchDirect({
+            taskId: newTaskId(),
+            saveDir: deps.saveDir,
+            finalName: directName,
+            pageUrl: search.url,
+            formatSpec: audioPlan.formatSpec,
+            audioOnly: true,
+            mode,
+            expectedBytes: audioChoice?.row.size ?? 0,
+            rowId: id,
+            ...(audioPlan.audioFormat
+              ? { audioFormat: audioPlan.audioFormat }
+              : {}),
+            ...(audioPlan.fragments ? { fragments: audioPlan.fragments } : {}),
+          })
+          outcome.started += 1
+          outcome.firstTaskId ??= directJob.taskId
+          continue
+        }
         const stream = audioChoice?.streams?.[0]
         if (!stream?.url || !deps.dispatchAudio) {
           throw new Error('This row cannot be downloaded.')
@@ -123,7 +145,7 @@ export async function startYtdlpDownloads(
       )
       // HLS (other sites): the engine downloads the pieces with many connections
       // and knows the real progress. If it cannot take the playlist (live, an
-      // unsupported encryption, a fetch problem), plain files are tried below.
+      // unsupported encryption, a fetch problem), it is tried another way below.
       const hlsRow = choice.hls
       if (hlsRow?.video.url && deps.dispatchHls && !deps.proxySet) {
         try {
@@ -158,9 +180,37 @@ export async function startYtdlpDownloads(
           outcome.firstTaskId ??= hlsJob.taskId
           continue
         } catch (error) {
-          // With plain files too, try those. Otherwise report this error.
-          if (streams.length === 0) throw error
+          // Try plain files or yt-dlp.exe. Otherwise report this error.
+          if (streams.length === 0 && !choice.direct) throw error
         }
+      }
+      // The engine cannot take it (no plain files): yt-dlp.exe does it.
+      const plainFiles = streams.length > 0 && streams.every((v) => v.url)
+      if (!plainFiles) {
+        const plan = choice.direct
+        const formatSpec =
+          plan?.formatSpec ??
+          (video?.format_id && audio?.format_id
+            ? `${video.format_id}+${audio.format_id}`
+            : '')
+        if (!deps.dispatchDirect || !search.url || !formatSpec) {
+          throw new Error('This row cannot be downloaded.')
+        }
+        const direct = await deps.dispatchDirect({
+          taskId: newTaskId(),
+          saveDir: deps.saveDir,
+          finalName,
+          pageUrl: search.url,
+          formatSpec,
+          audioOnly: false,
+          mode: plan ? 'mp4' : mode,
+          expectedBytes: choice.row.size ?? 0,
+          rowId: id,
+          ...(plan?.fragments ? { fragments: plan.fragments } : {}),
+        })
+        outcome.started += 1
+        outcome.firstTaskId ??= direct.taskId
+        continue
       }
       if (streams.length === 1) {
         // One plain file (other sites): the engine downloads it with many connections.

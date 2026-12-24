@@ -1,5 +1,7 @@
 import { assertLegacyTaskNotActivated } from '@core/legacy-import/legacy-task-policy'
+import { resumeYtdlpDirect } from '@core/ytdlp/ytdlp-direct-registry'
 import { TaskStatus } from '@shared/types/task'
+import { isYtdlpDirectTask } from '@shared/types/task-actions'
 import {
   commitTaskUpdate,
   getTaskOrWarn,
@@ -37,6 +39,15 @@ export async function resumeTask(
   // Coordinator-managed media task (engineTaskId '') — resume the real segment
   // gids. Unpausing them lets each segment complete and the coordinator's
   // awaiting pipeline continues. Never call the engine with '' (Invalid GID).
+  if (isYtdlpDirectTask(task)) {
+    if (!(await resumeYtdlpDirect(taskId))) {
+      throw new Error(
+        'This download cannot be resumed. Remove it and download again.'
+      )
+    }
+    await commitTaskUpdate(task, optimistic, deps)
+    return
+  }
   if (!task.engineTaskId) {
     const gids = deps.getMediaSegmentGids?.(taskId) ?? []
     if (gids.length === 0) {
