@@ -109,9 +109,11 @@ export class EngineSupervisor {
   private healthCheckTimer: ReturnType<typeof setInterval> | null = null
   private consecutiveFailures = 0
   private restartTimer: ReturnType<typeof setTimeout> | null = null
-  private stopping = false
+  private stopping: 'restart' | 'shutdown' | null = null
+  private stopPromise: Promise<void> | null = null
   private startup: AbortController | null = null
   private readyDeadline = 0
+  private readonly readyWaiters = new Set<(state: EngineState) => void>()
   private suppressExitHandling = false
   private lastError: string | null = null
   private failure: EngineFailureInfo | null = null
@@ -185,7 +187,8 @@ export class EngineSupervisor {
   }
 
   async start(binaryPath: string): Promise<void> {
-    this.stopping = false
+    if (this.stopPromise) return
+    this.stopping = null
     this.binaryPath = binaryPath
     this.restartAttempts = 0
     this.sqliteFallbackActive = false
@@ -211,8 +214,11 @@ export class EngineSupervisor {
   }
 
   private async performRestart(path: string): Promise<void> {
-    await this.stop()
-    await this.start(path)
+    if (this.stopping === 'shutdown') return
+    this.prepareToStop('restart')
+    await this.stopOnce()
+    // App shutdown takes precedence even if it begins during the RPC grace period.
+    if (this.stopping === 'restart') await this.start(path)
   }
 
   setEffectiveLimitsProvider(
@@ -430,38 +436,46 @@ export class EngineSupervisor {
    * exit as an engine crash.
    */
   prepareForShutdown(): void {
-    this.stopping = true
+    this.prepareToStop('shutdown')
+  }
+
+  private prepareToStop(reason: 'restart' | 'shutdown'): void {
+    this.stopping = reason
+    // Requests can arrive before start(), when there will be no transition
+    // to Stopped to release them if the application quits during bootstrap.
+    for (const notify of this.readyWaiters) notify(EngineState.Stopped)
     this.startup?.abort()
     this.stopHealthCheck()
     this.clearRestartTimer()
   }
 
-  async stop(): Promise<void> {
+  stop(): Promise<void> {
     this.prepareForShutdown()
+    return this.stopOnce()
+  }
 
+  private stopOnce(): Promise<void> {
+    this.stopPromise ??= this.performStop().finally(() => {
+      this.stopPromise = null
+    })
+    return this.stopPromise
+  }
+
+  private async performStop(): Promise<void> {
     if (this.processManager.isRunning()) {
-      // SIGTERM aria2 directly. Its signal handler sets
-      // globalHaltRequested, afterEachIteration() calls requestHalt(), the
-      // run loop exits, onEndOfRun() flushes piece progress to the SQLite
-      // DB (WAL fsync) and getResult() writes the final session — both the
-      // text backend (--save-session=) and the DB backend
-      // (--enable-sqlite3-persistence=true) when configured.
-      //
-      // We do NOT call aria2.shutdown (adds 3s scheduling delay; SIGTERM
-      // is equivalent and immediate). We do NOT preemptively call
-      // saveSession either — the signal handler covers both backends and
-      // calling it from here would race the run-loop teardown.
-      //
-      // Timeout is 30s, up from 5s, to cover SQLite WAL commit + fsync
-      // for the active task table on large queues.
-      await this.processManager.gracefulStop(30_000)
+      // SIGTERM is forceful on Windows. Give a connected aria2 a chance to
+      // flush its SQLite and text sessions before falling back to signals.
+      // On Unix SIGTERM already triggers that flush without the RPC delay.
+      if (process.platform === 'win32' && this.rpcClient.isConnected()) {
+        await this.processManager.gracefulStop(30_000, () =>
+          this.rpcClient.shutdown()
+        )
+      } else {
+        await this.processManager.gracefulStop(30_000)
+      }
     }
     this.rpcClient.disconnect()
-
     this.setState(EngineState.Stopped)
-    // NOTE: stopping stays true — prevents doStart() from spawning a new
-    // process after stop() returns but before the Electron process exits.
-    // It is reset in start() when the engine is explicitly restarted.
   }
 
   private async doStart(): Promise<void> {
@@ -881,6 +895,7 @@ export class EngineSupervisor {
         await this.rpcClient.getVersion()
         this.consecutiveFailures = 0
       } catch {
+        if (this.stopping) return
         this.consecutiveFailures++
         if (this.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
           this.stopHealthCheck()
@@ -1156,10 +1171,10 @@ export class EngineSupervisor {
    * removes its listener and clears its timer on settle.
    */
   async waitUntilReady(timeoutMs?: number): Promise<void> {
-    if (this.state === EngineState.Ready) return
     if (this.state === EngineState.Failed || this.stopping) {
       throw new AppError(ErrorCode.EngineTimeout, 'engine unavailable')
     }
+    if (this.state === EngineState.Ready) return
     const started = performance.now()
     return new Promise<void>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout>
@@ -1172,6 +1187,7 @@ export class EngineSupervisor {
         )
           return
         clearTimeout(timer)
+        this.readyWaiters.delete(onState)
         this.eventBus.off(Events.EngineStateChanged, onState)
         if (next === EngineState.Ready) {
           resolve()
@@ -1196,6 +1212,7 @@ export class EngineSupervisor {
           timer = setTimeout(checkDeadline, Math.ceil(remaining))
           return
         }
+        this.readyWaiters.delete(onState)
         this.eventBus.off(Events.EngineStateChanged, onState)
         reject(
           new AppError(
@@ -1204,6 +1221,7 @@ export class EngineSupervisor {
           )
         )
       }
+      this.readyWaiters.add(onState)
       this.eventBus.on(Events.EngineStateChanged, onState)
       checkDeadline()
     })

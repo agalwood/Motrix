@@ -1053,12 +1053,14 @@ describe('WindowManager', () => {
     expect(wm.get('main')).toBeNull()
   })
 
-  it('reports both early and terminal Windows session-end signals', () => {
+  it('does not shut the engine down on a cancellable Windows session query', () => {
+    const onSessionEndQuery = vi.fn()
     const onSessionEnd = vi.fn()
     const wm = new WindowManager({
       settingsManager: createMockSettingsManager(),
       preloadPath: '/fake/preload.cjs',
       loadUrl: vi.fn(),
+      onSessionEndQuery,
       onSessionEnd,
     })
     const win = wm.open('main')!
@@ -1071,9 +1073,11 @@ describe('WindowManager', () => {
     )?.[1] as (() => void) | undefined
 
     querySessionEnd?.()
-    sessionEnd?.()
+    expect(onSessionEndQuery).toHaveBeenCalledOnce()
+    expect(onSessionEnd).not.toHaveBeenCalled()
 
-    expect(onSessionEnd).toHaveBeenCalledTimes(2)
+    sessionEnd?.()
+    expect(onSessionEnd).toHaveBeenCalledOnce()
   })
 
   it('close destroys add-task window', () => {

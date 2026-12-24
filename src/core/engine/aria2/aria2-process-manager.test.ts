@@ -679,6 +679,69 @@ describe('Aria2ProcessManager', () => {
       vi.useRealTimers()
     })
 
+    it.each(['acknowledged', 'disconnected', 'pending'])(
+      'waits for the child even when the shutdown reply is %s',
+      async (reply) => {
+        const child = createMockChildProcess()
+        mockSpawnFn.mockReturnValue(child)
+        await manager.spawn('/usr/bin/aria2c', [])
+        const onExit = vi.fn()
+        manager.onExit = onExit
+        const shutdown = vi.fn(async () => {
+          if (reply === 'disconnected') throw new Error('connection closed')
+          if (reply === 'pending') return new Promise(() => {})
+          return 'OK'
+        })
+
+        const stop = manager.gracefulStop(30_000, shutdown)
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(shutdown).toHaveBeenCalledOnce()
+        expect(child.killed).toBe(false)
+        expect(manager.onExit).toBe(onExit)
+        child._emit('exit', 7, null)
+        child._emit('close', 7, null)
+        await stop
+
+        expect(onExit).toHaveBeenCalledOnce()
+        expect(child.killed).toBe(false)
+        expect(vi.getTimerCount()).toBe(0)
+      }
+    )
+
+    it('bounds a stalled shutdown from dispatch and signals a surviving child', async () => {
+      const child = createMockChildProcess()
+      mockSpawnFn.mockReturnValue(child)
+      await manager.spawn('/usr/bin/aria2c', [])
+      const kill = vi.spyOn(child, 'kill')
+      const stop = manager.gracefulStop(30_000, () => new Promise(() => {}))
+      await vi.advanceTimersByTimeAsync(7_999)
+      expect(kill).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      await stop
+      expect(kill).toHaveBeenCalledExactlyOnceWith('SIGTERM')
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it.each(['exit', 'timeout'])(
+      'never signals a replacement after the original child reaches %s',
+      async (outcome) => {
+        const first = createMockChildProcess()
+        const second = createMockChildProcess()
+        mockSpawnFn.mockReturnValueOnce(first).mockReturnValueOnce(second)
+        await manager.spawn('/usr/bin/aria2c', [])
+        const stop = manager.gracefulStop(30_000, async () => 'OK')
+        await manager.spawn('/usr/bin/aria2c', [])
+        if (outcome === 'exit') first._emit('exit', 0, null)
+        else await vi.advanceTimersByTimeAsync(8_000)
+        await stop
+        expect(second.killed).toBe(false)
+        expect(manager.isRunning()).toBe(true)
+        expect(vi.getTimerCount()).toBe(0)
+        first._emit('close', 0, null)
+        second._emit('exit', 0, null)
+      }
+    )
+
     it('waits for exit even after a failed termination signal', async () => {
       const child = createMockChildProcess()
       mockSpawnFn.mockReturnValue(child)

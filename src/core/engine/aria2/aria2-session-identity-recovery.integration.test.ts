@@ -21,12 +21,17 @@ import {
   bundledAria2Exists,
   canBindLoopbackTcp,
   connectAdapter,
+  resolveBundledAria2,
   spawnAria2ForTest,
 } from '@test-utils/aria2'
 import Database from 'better-sqlite3'
 import { describe, expect, it, vi } from 'vitest'
 import { Aria2ConfigBuilder } from './aria2-config-builder'
+import { Aria2ProcessManager } from './aria2-process-manager'
+import { Aria2RpcClient } from './aria2-rpc-client'
 import { recoverAria2SessionIdentity } from './aria2-session-identity-recovery'
+import { JsonRpcProtocol } from './json-rpc-protocol'
+import { WebSocketTransport } from './web-socket-transport'
 
 type Encodable = number | string | Uint8Array | { [key: string]: Encodable }
 function encode(value: Encodable): Buffer {
@@ -75,6 +80,70 @@ function snapshot(file: string) {
 describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
   'session recovery with the released aria2 binary',
   () => {
+    it('flushes active HTTP progress on RPC shutdown without periodic saves', async () => {
+      const root = await mkdtemp(path.join(tmpdir(), 'motrix-rpc-quit-'))
+      const dbPath = path.join(root, 'aria2.db')
+      const port = await availablePort()
+      const transport = new WebSocketTransport()
+      const secret = 'isolated-shutdown-test'
+      const rpc = new Aria2RpcClient(
+        transport,
+        new JsonRpcProtocol(transport),
+        secret
+      )
+      const manager = new Aria2ProcessManager()
+      const chunk = Buffer.alloc(2 * 1024 * 1024, 0x61)
+      const server = createHttpServer((_req, res) => {
+        res.writeHead(200, { 'Content-Length': 2 * chunk.length })
+        // Hold the second half so that a normal download completion cannot save it.
+        res.write(chunk)
+      })
+      try {
+        server.listen(0, '127.0.0.1')
+        await once(server, 'listening')
+        const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/partial.bin`
+        await manager.spawn(resolveBundledAria2(), [
+          '--no-conf=true',
+          '--no-netrc=true',
+          '--enable-rpc=true',
+          `--rpc-listen-port=${port}`,
+          `--rpc-secret=${secret}`,
+          '--no-proxy=127.0.0.1',
+          '--enable-dht=false',
+          '--enable-dht6=false',
+          `--dir=${root}`,
+          '--enable-sqlite3-persistence=true',
+          `--sqlite3-db-path=${dbPath}`,
+          '--auto-save-interval=0',
+          '--save-session-interval=0',
+          '--force-save=true',
+        ])
+        await rpc.connect(port, { timeoutMs: 10_000 })
+        const gid = await rpc.addUri([url], { split: '1' })
+        await vi.waitFor(
+          async () => {
+            expect(Number((await rpc.tellStatus(gid)).completedLength)).toBe(
+              chunk.length
+            )
+          },
+          { timeout: 5_000 }
+        )
+        const saved = () =>
+          snapshot(dbPath).progress.some(
+            (row) => row.gid === gid && row.bitfield.some((byte) => byte !== 0)
+          )
+        expect(saved()).toBe(false)
+        await manager.gracefulStop(5_000, () => rpc.shutdown())
+        expect(saved()).toBe(true)
+      } finally {
+        rpc.disconnect()
+        await manager.gracefulStop()
+        server.closeAllConnections()
+        server.close()
+        await rm(root, { recursive: true, force: true })
+      }
+    }, 35_000)
+
     it.each([
       'SIGTERM',
       'SIGKILL',
