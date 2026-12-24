@@ -1090,7 +1090,29 @@
       "undoCorrection": "撤销 URL 修正",
       "submissionUnconfirmed": "结果尚未确认。再次提交时会先核对原请求，避免重复创建任务。",
       "selectNasTorrent": "从 NAS 选择种子文件",
-      "fnosAuthorizationPopupBlocked": "请允许此网站打开弹窗，然后重新选择目录。"
+      "fnosAuthorizationPopupBlocked": "请允许此网站打开弹窗，然后重新选择目录。",
+      "ytdlp": {
+        "tab": "Yt-dlp",
+        "linkPlaceholder": "Paste a video link",
+        "search": "Search",
+        "searching": "Searching…",
+        "errors": {
+          "noPath": "Set the yt-dlp path first: Settings > Integration.",
+          "notFound": "yt-dlp was not found at the path you set.",
+          "badUrl": "Only http and https links work here.",
+          "timeout": "yt-dlp took too long. Try again.",
+          "failed": "yt-dlp could not read this link.",
+          "proxy": "yt-dlp 搜索不支持带密码或绕过列表的代理。"
+        },
+        "columns": {
+          "quality": "Quality",
+          "codec": "Codec",
+          "size": "Size"
+        },
+        "switchCodec": "Switch between mp4 and webm",
+        "audioOnly": "Audio only",
+        "bestAvailable": "Best available"
+      }
     },
     "torrent": {
       "column": {
