@@ -1973,14 +1973,7 @@ async function initializeMainProcess(): Promise<void> {
     userDataDir: app.getPath('userData'),
     pluginsDir,
     settingsManager,
-    // TODO Task 22: wire settingsManager.snapshot()?.plugins?.[pluginId] ?? {}
-    configReader: (_pluginId) => ({}),
-    // TODO Plan F: derive from manifest contributes.configuration schema
-    secretFieldsFor: (_pluginId) => new Set(),
-    manifestCommandIdsFor: (pluginId) => {
-      const cmds = pluginRegistry.get(pluginId)?.manifest.contributes.commands
-      return new Set(cmds?.map((c) => c.id) ?? [])
-    },
+    manifestFor: (pluginId) => pluginRegistry.get(pluginId)?.manifest,
     localeSnapshotFor: (pluginId) =>
       pluginRegistry.getLocaleDictionaries(pluginId),
   })

@@ -1775,6 +1775,12 @@
     "integration": {
       "clientPairingUnavailable": "Det går inte att parkoppla klienter i den här installationen.",
       "extensionPairingUnavailable": "Det går inte att parkoppla webbläsartillägg i den här installationen.",
+      "fnos": {
+        "setup": "Aktivera webbläsartillägg i appinställningarna för Motrix i fnOS och ange adresserna för tillägget och Motrix på webben. Spara och starta om Motrix.",
+        "invalidConfiguration": "Kontrollera WS/WSS-adressen och webbadressen. Tillåt uttryckligen HTTP endast i betrodda nätverk.",
+        "listenerUnavailable": "Klienttjänsten är inte tillgänglig. Kontrollera klientporten och starta om Motrix.",
+        "originMismatch": "Öppna Motrix på den angivna webbadressen för att få en parkopplingskod."
+      },
       "clients": {
         "masterSwitch": "Tillåt anslutningar från externa klienter",
         "masterSwitchDesc": "Godkänn varje klient innan den får hantera hämtningar."

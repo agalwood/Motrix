@@ -270,6 +270,7 @@ try {
   assert.equal(JSON.parse(auth.body).mode, 'fnosGateway')
   assert.equal(JSON.parse(auth.body).clientPairing.cli, true)
   assert.equal(JSON.parse(auth.body).clientPairing.extension, false)
+  assert.equal(JSON.parse(auth.body).extensionPairingIssue, 'disabled')
   const endpointPath = path.join(data, 'motrix/bridge/endpoint.json')
   let endpoint
   for (let retry = 0; retry < 100; retry++) {
@@ -512,9 +513,8 @@ try {
   assert.equal((await listTasks(token)).status, 200)
   // Exercise the actual packaged wizard -> privileged launcher -> unprivileged
   // Server path. Invalid optional Extension settings must leave Web/CLI usable.
-  const extensionReady = async () =>
+  const pairingStatus = async () =>
     JSON.parse((await get('/app/motrix/rpc/auth/status', admin)).body)
-      .clientPairing.extension
   const discovery = () => fetch(`http://127.0.0.1:${endpoint.port}/discovery`)
   await requireLifecycle('stop')
   env.wizard_extension_enabled = 'true'
@@ -522,8 +522,10 @@ try {
   env.wizard_operator_url = 'http://nas.local:5666/app/motrix/'
   env.wizard_allow_operator_http = 'true'
   await requireLifecycle('start')
-  assert.equal(await extensionReady(), true)
+  const enabled = await pairingStatus()
+  assert.equal(enabled.clientPairing.extension, true)
   assert.equal((await discovery()).status, 200)
+  assert.equal((await pairingStatus()).extensionPairingIssue, undefined)
   const nonce = await fetch(`http://127.0.0.1:${endpoint.port}/nonce`, {
     method: 'POST',
     headers: { 'x-motrix-bridge': '1' },
@@ -534,7 +536,9 @@ try {
   await requireLifecycle('stop')
   env.wizard_allow_operator_http = 'false'
   await requireLifecycle('start')
-  assert.equal(await extensionReady(), false)
+  const invalid = await pairingStatus()
+  assert.equal(invalid.clientPairing.extension, false)
+  assert.equal(invalid.extensionPairingIssue, 'invalidConfiguration')
   assert.equal((await discovery()).status, 404)
   assert.equal((await listTasks(token)).status, 200)
   console.log(

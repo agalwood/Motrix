@@ -1,7 +1,7 @@
 import type { EventBus } from '@core/events/event-bus'
 import type { CapabilityHost } from '@core/plugin/capabilities/interface'
 import { previewBatchRename } from '@core/plugin/commands/batch-rename'
-import { pluginSecretFields } from '@core/plugin/configuration-schema'
+import { pluginConfigurationFields } from '@core/plugin/configuration-schema'
 import type { GrantsManager } from '@core/plugin/grants/grants-manager'
 import type { PluginHost } from '@core/plugin/host/plugin-host'
 import type { PluginInstaller } from '@core/plugin/install/plugin-installer'
@@ -122,7 +122,7 @@ export function buildCorePluginCommands(
         )
       }
 
-      const secretFields = pluginSecretFields(indexed.manifest)
+      const { secretFields } = pluginConfigurationFields(indexed.manifest)
       const prior = settingsManager.get().plugins[parsed.pluginId] ?? {}
       const effective: Record<string, unknown> = {}
       const changes: Array<{ key: string; value: unknown; previous: unknown }> =
