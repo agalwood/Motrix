@@ -457,7 +457,7 @@ describe('Aria2ConfigBuilder', () => {
       expect(args).not.toContain(
         '--input-file=/home/user/.config/motrix/aria2.session'
       )
-      expect(args).not.toContain('--auto-save-interval=10')
+      expect(args).toContain('--auto-save-interval=10')
     })
 
     it.each([false, true])(
