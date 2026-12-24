@@ -124,3 +124,19 @@ commands.register("test.hook-sdk-2-0.url", () => {
     paramsAll: params.getAll("a")
   };
 });
+commands.register("test.hook-sdk-2-0.url-optional-arguments", () => {
+  const params = new URLSearchParams("a=1&a=2");
+  const hasAnyValue = params.has("a", void 0);
+  params.delete("a", void 0);
+  return {
+    omittedBase: new URL("https://example.test/a.zip").hostname,
+    undefinedBase: new URL("https://example.test/a.zip", void 0).hostname,
+    canParseAbsolute: URL.canParse("https://example.test/a.zip"),
+    canParseRelative: URL.canParse("a.zip"),
+    canParseWithBase: URL.canParse("a.zip", "https://example.test"),
+    omittedInit: new URLSearchParams().toString(),
+    undefinedInit: new URLSearchParams(void 0).toString(),
+    hasAnyValue,
+    afterDelete: params.toString()
+  };
+});
