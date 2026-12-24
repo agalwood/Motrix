@@ -1116,6 +1116,20 @@ async function handleCreateTaskUnderAdmission(
 
     assertSupportedHttpTaskProxy(params.proxy)
 
+    // Windows can route DNS through a different resolver than c-ares.
+    // A refused first connection leaves no resource identity for native
+    // retry, and browser credentials cannot be replayed from the URI alone.
+    if (
+      process.platform === 'win32' &&
+      opts.source === 'bridge' &&
+      engineSettings.dnsMode === 'auto' &&
+      appliedProxySnapshot &&
+      !appliedProxySnapshot.proxy &&
+      !params.proxy
+    ) {
+      params.useSystemDns = true
+    }
+
     const ambientMetadataProfile = metadataHeadersSupported
       ? resolveDirectResourceMetadataProfile(deps.adapter)
       : null
