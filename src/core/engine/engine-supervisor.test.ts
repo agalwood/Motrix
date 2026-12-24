@@ -96,7 +96,6 @@ function createMockProcessManager(): Aria2ProcessManager {
     probe: vi.fn().mockResolvedValue(FEATURE_REPORT),
     spawn: vi.fn().mockResolvedValue(undefined),
     gracefulStop: vi.fn().mockResolvedValue(undefined),
-    waitForExit: vi.fn().mockResolvedValue(true),
     kill: vi.fn(),
     isRunning: vi.fn(() => true),
     getPid: vi.fn(() => 12345),
@@ -1148,33 +1147,69 @@ describe('EngineSupervisor', () => {
       expect(supervisor.getState()).toBe(EngineState.Stopped)
     })
 
-    it('on stop (Windows): asks aria2 to shut down over RPC, waits for it, keeps the signal as backup', async () => {
+    it('requests RPC shutdown on Windows before disconnecting', async () => {
       await supervisor.start('/usr/bin/aria2c')
       setHostPlatform('win32')
+      vi.mocked(processManager.gracefulStop).mockImplementationOnce(
+        async (_timeout, requestShutdown) => {
+          await requestShutdown?.()
+        }
+      )
 
       await supervisor.stop()
 
       expect(rpcClient.shutdown).toHaveBeenCalledOnce()
-      expect(processManager.waitForExit).toHaveBeenCalledWith(8_000)
-      expect(processManager.gracefulStop).toHaveBeenCalledWith(30_000)
-      expect(
-        vi.mocked(rpcClient.shutdown).mock.invocationCallOrder[0]
-      ).toBeLessThan(
-        vi.mocked(processManager.waitForExit).mock.invocationCallOrder[0]
+      expect(rpcClient.shutdown).toHaveBeenCalledBefore(
+        vi.mocked(rpcClient.disconnect)
+      )
+      expect(processManager.gracefulStop).toHaveBeenCalledWith(
+        30_000,
+        expect.any(Function)
       )
       expect(supervisor.getState()).toBe(EngineState.Stopped)
     })
 
-    it('on stop (Windows): still ends the process when the RPC shutdown fails', async () => {
+    it('skips the Windows exit grace period when RPC is already disconnected', async () => {
       await supervisor.start('/usr/bin/aria2c')
       setHostPlatform('win32')
-      vi.mocked(rpcClient.shutdown).mockRejectedValueOnce(
-        new Error('connection closed')
-      )
+      vi.mocked(rpcClient.isConnected).mockReturnValue(false)
 
       await supervisor.stop()
 
+      expect(rpcClient.shutdown).not.toHaveBeenCalled()
       expect(processManager.gracefulStop).toHaveBeenCalledWith(30_000)
+    })
+
+    it('shares an in-flight Windows stop and disconnects only after exit', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      setHostPlatform('win32')
+      const exit = Promise.withResolvers<void>()
+      vi.mocked(processManager.gracefulStop).mockReturnValue(exit.promise)
+
+      const first = supervisor.stop()
+      const second = supervisor.stop()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(processManager.gracefulStop).toHaveBeenCalledOnce()
+      expect(rpcClient.disconnect).not.toHaveBeenCalled()
+
+      exit.resolve()
+      await Promise.all([first, second])
+      expect(rpcClient.disconnect).toHaveBeenCalledOnce()
+      expect(supervisor.getState()).toBe(EngineState.Stopped)
+    })
+
+    it('does not respawn when app shutdown interrupts a manual restart', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      setHostPlatform('win32')
+      const exit = Promise.withResolvers<void>()
+      vi.mocked(processManager.gracefulStop).mockReturnValue(exit.promise)
+
+      const restarting = supervisor.restart()
+      supervisor.prepareForShutdown()
+      exit.resolve()
+      await restarting
+
+      expect(processManager.spawn).toHaveBeenCalledOnce()
       expect(supervisor.getState()).toBe(EngineState.Stopped)
     })
 
@@ -1197,6 +1232,7 @@ describe('EngineSupervisor', () => {
     })
 
     it('stops a tracked aria2 process even when state is Failed', async () => {
+      vi.mocked(rpcClient.isConnected).mockReturnValue(false)
       vi.mocked(processManager.probe).mockRejectedValue(
         new Error('Binary not found')
       )
@@ -1332,7 +1368,7 @@ describe('EngineSupervisor', () => {
       await supervisor.start('/usr/bin/aria2c')
       expect(supervisor.getState()).toBe(EngineState.Ready)
 
-      const stopSpy = vi.spyOn(supervisor, 'stop')
+      const stopSpy = vi.mocked(processManager.gracefulStop)
       const startSpy = vi.spyOn(supervisor, 'start')
 
       await supervisor.restart()
@@ -1355,7 +1391,6 @@ describe('EngineSupervisor', () => {
 
     it('coalesces concurrent restart requests into one stop/start cycle', async () => {
       await supervisor.start('/usr/bin/aria2c')
-      setHostPlatform('linux')
       const stopStarted = vi.fn()
       let releaseStop!: () => void
       const stopGate = new Promise<void>((resolve) => {
@@ -1367,7 +1402,7 @@ describe('EngineSupervisor', () => {
           await stopGate
         }
       )
-      const stopSpy = vi.spyOn(supervisor, 'stop')
+      const stopSpy = vi.mocked(processManager.gracefulStop)
       const startSpy = vi.spyOn(supervisor, 'start')
 
       const first = supervisor.restart()
@@ -2022,6 +2057,28 @@ describe('EngineSupervisor', () => {
   })
 
   describe('waitUntilReady', () => {
+    it('releases work waiting before startup when shutdown begins', async () => {
+      vi.mocked(processManager.isRunning).mockReturnValue(false)
+      const waiting = expect(supervisor.waitUntilReady()).rejects.toMatchObject(
+        {
+          code: ErrorCode.EngineTimeout,
+        }
+      )
+      supervisor.prepareForShutdown()
+      await waiting
+      expect(vi.getTimerCount()).toBe(0)
+      await supervisor.stop()
+    })
+
+    it('rejects new work during teardown even before the child exits', async () => {
+      await supervisor.start('/usr/bin/aria2c')
+      supervisor.prepareForShutdown()
+      await expect(supervisor.waitUntilReady()).rejects.toMatchObject({
+        code: ErrorCode.EngineTimeout,
+      })
+      await supervisor.stop()
+    })
+
     it('resolves immediately when the engine is already Ready', async () => {
       await supervisor.start('/usr/bin/aria2c') // drives Stopped → Starting → Ready
       expect(supervisor.getState()).toBe(EngineState.Ready)

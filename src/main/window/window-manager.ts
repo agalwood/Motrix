@@ -43,7 +43,8 @@ export interface WindowManagerDeps {
   previewMacMenu?: boolean
   /** Central legal/startup gate for every window-opening entry point. */
   resolveOpenTarget?: (requested: WindowId) => WindowId
-  /** Invoked when Windows first queries or confirms that the session will end. */
+  /** Windows may cancel a session-end query while the app keeps running. */
+  onSessionEndQuery?: () => void
   onSessionEnd?: () => void
   /** Frozen renderer trust policy shared with IPC sender validation. */
   rendererUrlPolicy?: RendererUrlPolicy
@@ -662,7 +663,7 @@ export class WindowManager {
     })
 
     if (id === 'main') {
-      win.on('query-session-end', () => this.deps.onSessionEnd?.())
+      win.on('query-session-end', () => this.deps.onSessionEndQuery?.())
       win.on('session-end', () => this.deps.onSessionEnd?.())
     }
   }
