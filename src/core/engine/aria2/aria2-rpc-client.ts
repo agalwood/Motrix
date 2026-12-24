@@ -553,11 +553,17 @@ export class Aria2RpcClient {
     )
   }
 
-  retryHttpDownloadV1(gid: string, uri: string, outputPath: string) {
+  retryHttpDownloadV1(
+    gid: string,
+    uri: string,
+    outputPath: string,
+    useGlobalProxy = false
+  ) {
     return this.call<string>('aria2.retryHttpDownloadV1', [
       gid,
       uri,
       outputPath,
+      ...(useGlobalProxy ? ['current-global-proxy'] : []),
     ])
   }
 

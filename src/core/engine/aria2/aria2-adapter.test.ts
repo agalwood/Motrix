@@ -69,7 +69,15 @@ describe('native HTTP continuation', () => {
     expect(rpc.retryHttpDownloadV1).toHaveBeenCalledWith(
       input.engineTaskId,
       input.uri,
-      input.outputPath
+      input.outputPath,
+      false
+    )
+    await adapter.retryDirectTask({ ...input, useGlobalProxy: true })
+    expect(rpc.retryHttpDownloadV1).toHaveBeenLastCalledWith(
+      input.engineTaskId,
+      input.uri,
+      input.outputPath,
+      true
     )
     expect(rpc.addUriWithCookies).toHaveBeenCalledTimes(1)
     expect(rpc.removeDownloadResult).not.toHaveBeenCalled()

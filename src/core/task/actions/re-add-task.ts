@@ -582,11 +582,26 @@ async function reAddTaskUnderMutation(
     deps.adapter.retryDirectTask &&
     (await deps.adapter.canRetryDirectTask(nativeInput))
   ) {
+    // Older tasks and tasks with their own proxy must keep the retained
+    // route. Only opt in when we know both the request shape and the
+    // currently applied download policy (including an explicit direct route).
+    const primary = task.instances.find(
+      (instance) => instance.phase === TaskInstancePhase.HttpDownload
+    )
+    const recipe = parseDirectReplayRecipe(primary?.payload)
+    const useGlobalProxy =
+      recipe?.engineContextVersion === 1 &&
+      recipe.requestModifiers.every(
+        (modifier) => modifier === 'headers' || modifier === 'cookies'
+      ) &&
+      getProxyOptions() !== null
     assertProxyCurrent?.()
     // The engine owns the original request, cookies, checkpoint and response
     // identity. It commits before queueing and preserves the GID, so a lost
     // response never requires deleting or guessing a replacement owner.
-    await deps.adapter.retryDirectTask(nativeInput)
+    await deps.adapter.retryDirectTask(
+      useGlobalProxy ? { ...nativeInput, useGlobalProxy } : nativeInput
+    )
     const current = deps.taskManager.getById(taskId)
     if (
       !current ||
