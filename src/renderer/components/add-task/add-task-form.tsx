@@ -188,6 +188,24 @@ export function AddTaskForm({
   const { t } = useTranslation()
   const bodyRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
+  // Hide the form scrollbar while the content size is changing. The window
+  // grows a moment after the content, and the bar would flash in between.
+  const [barReady, setBarReady] = useState(true)
+  useEffect(() => {
+    const content = bodyRef.current?.querySelector('[data-adaptive-content]')
+    if (!content || typeof ResizeObserver === 'undefined') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const observer = new ResizeObserver(() => {
+      setBarReady(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => setBarReady(true), 700)
+    })
+    observer.observe(content)
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }, [])
   const [submitting, setSubmitting] = useState(false)
   const [askMagnetFiles, setAskMagnetFiles] = useState(false)
   const [askMedia, setAskMedia] = useState(false)
@@ -1015,7 +1033,7 @@ export function AddTaskForm({
               )}
             </ScrollAreaContent>
           </ScrollAreaViewport>
-          <ScrollBar />
+          {barReady && <ScrollBar />}
         </ScrollArea>
         <div
           ref={attachFooter}
