@@ -19,6 +19,7 @@ export const MediaProgressSchema = z.object({
       completedParts: z.number().int().nonnegative(),
       totalParts: z.number().int().positive(),
       totalBytes: bytes.nullable(),
+      progressUnknown: z.boolean().optional(),
     })
     .refine(
       (d) =>

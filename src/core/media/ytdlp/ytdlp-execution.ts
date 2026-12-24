@@ -98,7 +98,9 @@ export function safeYtdlpArgs(proxy?: string): string[] | null {
   ]
 }
 
-function executionEnvironment(args: readonly string[]): NodeJS.ProcessEnv {
+export function executionEnvironment(
+  args: readonly string[]
+): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const name of Object.keys(env)) {
     if (/^(?:http|https|all|no)_proxy$/i.test(name)) delete env[name]
@@ -117,7 +119,7 @@ function executionEnvironment(args: readonly string[]): NodeJS.ProcessEnv {
   return env
 }
 
-function killProcessTree(child: ReturnType<SpawnLike>): void {
+export function killProcessTree(child: ReturnType<SpawnLike>): void {
   const killDirect = () => {
     try {
       child.kill('SIGKILL')

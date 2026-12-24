@@ -1,5 +1,11 @@
 import { assertLegacyTaskNotActivated } from '@core/legacy-import/legacy-task-policy'
+import {
+  resumeYtdlpDirect,
+  resumeYtdlpRestart,
+} from '@core/ytdlp/ytdlp-direct-registry'
 import { TaskStatus } from '@shared/types/task'
+import { isYtdlpDirectTask } from '@shared/types/task-actions'
+import { readYtdlpRestart } from '@shared/types/ytdlp-restart'
 import {
   commitTaskUpdate,
   getTaskOrWarn,
@@ -37,9 +43,28 @@ export async function resumeTask(
   // Coordinator-managed media task (engineTaskId '') — resume the real segment
   // gids. Unpausing them lets each segment complete and the coordinator's
   // awaiting pipeline continues. Never call the engine with '' (Invalid GID).
+  if (isYtdlpDirectTask(task)) {
+    if (!(await resumeYtdlpDirect(taskId))) {
+      throw new Error(
+        'This download cannot be resumed. Remove it and download again.'
+      )
+    }
+    await commitTaskUpdate(task, optimistic, deps)
+    return
+  }
   if (!task.engineTaskId) {
     const gids = deps.getMediaSegmentGids?.(taskId) ?? []
     if (gids.length === 0) {
+      // Stopped by closing the app: search the page again, start a new download.
+      if (task.status === TaskStatus.Paused && readYtdlpRestart(task)) {
+        if (!(await resumeYtdlpRestart(taskId))) {
+          throw new Error(
+            'This download cannot be resumed. Remove it and download again.'
+          )
+        }
+        // No commitTaskUpdate here: the old task was removed.
+        return
+      }
       // Nothing in flight to resume (mux phase / transient window). No-op
       // rather than a spurious error — see the same guard in pauseTask.
       deps.log.debug(

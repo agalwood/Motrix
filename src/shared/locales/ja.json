@@ -1090,7 +1090,31 @@
       "undoCorrection": "URL の修正を取り消す",
       "submissionUnconfirmed": "結果を確認できていません。再試行時は、別のタスクを作成する前に元のリクエストを確認します。",
       "selectNasTorrent": "Choose a torrent from the NAS",
-      "fnosAuthorizationPopupBlocked": "このサイトのポップアップを許可してから、フォルダーをもう一度選択してください。"
+      "fnosAuthorizationPopupBlocked": "このサイトのポップアップを許可してから、フォルダーをもう一度選択してください。",
+      "ytdlp": {
+        "tab": "Yt-dlp",
+        "linkPlaceholder": "Paste a video link",
+        "search": "Search",
+        "searching": "Searching…",
+        "errors": {
+          "noPath": "Set the yt-dlp path first: Settings > Integration.",
+          "notFound": "yt-dlp was not found at the path you set.",
+          "badUrl": "Only http and https links work here.",
+          "timeout": "yt-dlp took too long. Try again.",
+          "failed": "yt-dlp could not read this link.",
+          "proxy": "yt-dlp の検索は、パスワードや除外リストを使うプロキシに対応していません。",
+          "expired": "This search is too old. Please search again."
+        },
+        "columns": {
+          "quality": "Quality",
+          "codec": "Codec",
+          "size": "Size"
+        },
+        "switchCodec": "Switch between mp4 and webm",
+        "audioOnly": "Audio only",
+        "bestAvailable": "Best available",
+        "select": "Select"
+      }
     },
     "torrent": {
       "column": {

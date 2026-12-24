@@ -15,6 +15,7 @@ import {
 } from '@motrix/mdxp'
 import { type Browser, makeSessionKey } from '@shared/protocol/bridge'
 import type { BridgeSourceMeta, SourceMeta } from '@shared/types/task'
+import type { YtdlpRestartInfo } from '@shared/types/ytdlp-restart'
 import { hasUnsafeReplayHeaders, stripHopByHopHeaders } from './header-replay'
 import { ensureMediaExtension } from './pipelines/media-final-name'
 
@@ -82,6 +83,7 @@ export interface AdaptedMux {
    *  Add-Task path (where no extension session context exists). */
   sourceMeta: SourceMeta
   durationSec?: number
+  ytdlpRestart?: YtdlpRestartInfo
 }
 
 export interface AdaptInput {

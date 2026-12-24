@@ -55,7 +55,7 @@ export function proxyUrlForDownload(proxy: ProxySettings): string | null {
   return result
 }
 
-function publicExtractorProxyOptions(proxy: ProxySettings): {
+export function publicExtractorProxyOptions(proxy: ProxySettings): {
   proxy?: string
   proxyUnsupportedReason?: 'proxy-bypass-unsupported'
 } {
