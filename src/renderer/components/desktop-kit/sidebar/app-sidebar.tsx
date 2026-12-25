@@ -91,7 +91,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 const Icon = item.icon
                 return (
                   <SidebarMenuItem key={item.to}>
-                    <NavLink to={item.to} end={item.end}>
+                    <NavLink to={item.to} end={item.end} draggable={false}>
                       {({ isActive }) => (
                         <SidebarMenuButton
                           render={<span />}
@@ -123,7 +123,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             const Icon = item.icon
             return (
               <SidebarMenuItem key={item.to}>
-                <NavLink to={item.to} end={item.end}>
+                <NavLink to={item.to} end={item.end} draggable={false}>
                   {({ isActive }) => (
                     <SidebarMenuButton
                       render={<span />}
