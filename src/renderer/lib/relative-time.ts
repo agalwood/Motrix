@@ -23,11 +23,11 @@ export function formatRelativeTime(
   })
 
   if (absoluteMs < 60_000) return formatter.format(0, 'second')
-  if (absoluteMs < 3_600_000) {
-    return formatter.format(Math.round(deltaMs / 60_000), 'minute')
-  }
-  if (absoluteMs < 86_400_000) {
-    return formatter.format(Math.round(deltaMs / 3_600_000), 'hour')
-  }
+  // Pick the unit from the rounded value: 59.6 minutes rounds to 60, which
+  // must read "1 hour", not "60 minutes" (likewise 23.6 hours is "1 day").
+  const minutes = Math.round(deltaMs / 60_000)
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, 'minute')
+  const hours = Math.round(deltaMs / 3_600_000)
+  if (Math.abs(hours) < 24) return formatter.format(hours, 'hour')
   return formatter.format(Math.round(deltaMs / 86_400_000), 'day')
 }
