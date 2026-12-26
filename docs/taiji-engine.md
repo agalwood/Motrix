@@ -261,8 +261,11 @@ files on the server.
 
 Desktop and Server use one native taiji transfer for an unencrypted, single
 variant HLS recording with fragmented MP4 tracks and MP4 output. Motrix
-keeps one task for progress, pause, resume and cancellation. Other formats,
-multiple renditions and proxy bypass rules use the existing segment pipeline.
+keeps one task for progress, pause, resume and cancellation. When audio has a
+separate playlist, the master playlist must select both requested tracks for
+native transfer. Otherwise Motrix downloads the segments and uses FFmpeg to
+merge the tracks. Other formats, multiple renditions and proxy bypass rules
+also use the segment pipeline.
 Opening a preview requires an engine that advertises `taiji.getMediaPreview`.
 The desktop passes only the task ID. The host checks that the returned playlist
 belongs to that active transfer.

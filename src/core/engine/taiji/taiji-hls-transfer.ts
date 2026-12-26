@@ -2,7 +2,9 @@ import { lstat } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { newEngineTaskId } from '@core/lib/ids'
+import { parseHlsMaster } from '@core/media/hls-parser'
 import type { AppliedDownloadProxyPolicyReader } from '@core/proxy/applied-download-proxy-policy'
+import type { MediaManifest } from '@core/task/media-meta-store'
 import type {
   HlsTransfer,
   MediaCoordinatorDeps,
@@ -41,6 +43,22 @@ const transferStatus = z.object({
     .optional(),
 })
 
+// addMedia accepts one URL. A selected audio playlist must be reachable
+// alongside the chosen video through that same, unambiguous master.
+function selectsBothTracks(manifests: MediaManifest[]): boolean {
+  const master = manifests[0]
+  if (manifests.length !== 3 || master.name !== 'master.m3u8') return false
+  const video = manifests.find((m) => m.name === 'video.m3u8')
+  const audio = manifests.find((m) => m.name === 'audio.m3u8')
+  if (!video || !audio) return false
+  try {
+    const selected = parseHlsMaster(master.text, master.url)
+    return selected.variantUrl === video.url && selected.audioUrl === audio.url
+  } catch {
+    return false
+  }
+}
+
 /** Keep the elected tracks, container and proxy policy of the host's plan. */
 export function createTaijiHlsTransfer(
   rpc: TaijiRpcClient,
@@ -49,7 +67,8 @@ export function createTaijiHlsTransfer(
   available: () => boolean
 ): NonNullable<MediaCoordinatorDeps['makeHlsTransfer']> {
   return (job, directory) => {
-    const manifest = job.manifests?.[0]
+    const manifests = job.manifests ?? []
+    const manifest = manifests[0]
     if (job.kind !== 'hls' || !manifest || !available()) return undefined
     const snapshot = route.snapshot()
     if (
@@ -59,6 +78,7 @@ export function createTaijiHlsTransfer(
       snapshot.noProxy ||
       (manifest.text.match(/^#EXT-X-STREAM-INF:/gm)?.length ?? 0) > 1 ||
       (manifest.text.match(/^#EXT-X-MEDIA:/gm)?.length ?? 0) > 1 ||
+      (job.audio && !selectsBothTracks(manifests)) ||
       [job.video, job.audio].some(
         (plan) =>
           plan &&
@@ -137,10 +157,18 @@ export function createTaijiHlsTransfer(
             throw new Error('Media transfer failed')
           completed = view.status === 'complete'
           const tracks = view.media?.tracks ?? []
+          const video =
+            tracks.find((t) => t.kind === 'video')?.segmentsDone ?? 0
+          const audio =
+            tracks.find((t) => t.kind === 'audio')?.segmentsDone ?? 0
+          // The engine fetches the master again. Reject a missing track
+          // before the coordinator marks both legs complete and publishes it.
+          if (completed && job.audio && (!video || !audio))
+            throw new Error('Missing selected media track')
           publish({
             scheduling: view.scheduling,
-            video: tracks.find((t) => t.kind === 'video')?.segmentsDone ?? 0,
-            audio: tracks.find((t) => t.kind === 'audio')?.segmentsDone ?? 0,
+            video,
+            audio,
             bytes: view.completedLength,
             speed: view.downloadSpeed,
             completed,
