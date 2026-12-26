@@ -117,6 +117,7 @@
   "nav": {
     "dashboard": "Áttekintés",
     "downloads": "Letöltések",
+    "media": "Médialetöltések",
     "trackers": "Trackerek",
     "plugins": "Bővítmények",
     "notifications": "Értesítések",
@@ -954,6 +955,29 @@
         "canceledWithMissing": "{{checked}} / {{total}} fájl ellenőrizve. {{missing}} hiányzik."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Oldal URL-címe",
+    "placeholder": "Illeszd be a videót vagy hangot tartalmazó oldal URL-címét",
+    "inspect": "Elemzés",
+    "analyzing": "Elemzés folyamatban…",
+    "unsupported": "Nincs letölthető formátum.",
+    "invalid": "Adj meg egy HTTP- vagy HTTPS-címet.",
+    "video": "Videó",
+    "audio": "Hang",
+    "format": "Formátum",
+    "codec": "Kodek",
+    "fps": "Képkockasebesség",
+    "size": "Méret",
+    "bitrate": "Bitráta",
+    "selected": "Kijelölve: {{total}}",
+    "downloadNow": "Letöltés most",
+    "downloadTo": "Letöltés ide…",
+    "unavailable": "A kijelölt formátum már nem érhető el. Elemezd újra a hivatkozást.",
+    "missingDirectory": "A folytatáshoz válassz letöltési mappát.",
+    "hint": "Válassz egy vagy több letöltendő formátumot.",
+    "results": "Elérhető formátumok",
+    "estimated": "Becsült méret"
   },
   "mediaPicker": {
     "openSettings": "Beállítások megnyitása",

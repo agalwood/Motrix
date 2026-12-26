@@ -5,6 +5,7 @@ import {
   mediaLanguageSchema,
 } from '@shared/schemas/media-selection'
 import type { PublishSubtitle } from '../subtitle-files'
+import { pageFormatPlans } from './page-formats'
 import { safeYtdlpArgs, spawnResolve } from './ytdlp-execution'
 import { parseFormatEntries } from './ytdlp-formats'
 import type { SpawnLike } from './ytdlp-locator'
@@ -81,7 +82,8 @@ export async function inspectPage(
   url: string,
   tool: PageTool,
   signal: AbortSignal,
-  onCover?: (url: string, proxy?: string) => void
+  onCover?: (url: string, proxy?: string) => void,
+  includeFormats = false
 ) {
   const inspect = (format: string) =>
     spawnResolve(
@@ -127,6 +129,13 @@ export async function inspectPage(
   const defaultAvailable = !invalidSelector && !!info.format_id
   return {
     ...pageCatalog(info, tool.mux),
+    ...(includeFormats
+      ? {
+          formats: pageFormatPlans(info, url, tool.mux).map(
+            (plan) => plan.format
+          ),
+        }
+      : {}),
     defaultAvailable,
     ...(!defaultAvailable && { defaultHeight: null }),
   }

@@ -83,39 +83,44 @@ export function AdvancedPanel({
 function LinksAdvancedFields() {
   const { t } = useTranslation()
   const { control } = useFormContext<AddTaskFormValues>()
+  const mediaBatch = useWatch({ control, name: 'mediaBatch' })
   return (
     <>
-      <DenseField
-        control={control}
-        name="split"
-        label={t('task.add.split')}
-        type="number"
-        min={1}
-        max={128}
-      />
-      <DenseField
-        control={control}
-        name="userAgent"
-        label={t('task.add.userAgent')}
-        multiline
-      />
-      <DenseField
-        control={control}
-        name="referer"
-        label={t('task.add.referer')}
-      />
-      <DenseField
-        control={control}
-        name="cookie"
-        label={t('task.add.cookie')}
-        multiline
-      />
-      <DenseField
-        control={control}
-        name="authorization"
-        label={t('task.add.authorization')}
-      />
-      <ExtraHeadersFields />
+      {!mediaBatch && (
+        <>
+          <DenseField
+            control={control}
+            name="split"
+            label={t('task.add.split')}
+            type="number"
+            min={1}
+            max={128}
+          />
+          <DenseField
+            control={control}
+            name="userAgent"
+            label={t('task.add.userAgent')}
+            multiline
+          />
+          <DenseField
+            control={control}
+            name="referer"
+            label={t('task.add.referer')}
+          />
+          <DenseField
+            control={control}
+            name="cookie"
+            label={t('task.add.cookie')}
+            multiline
+          />
+          <DenseField
+            control={control}
+            name="authorization"
+            label={t('task.add.authorization')}
+          />
+          <ExtraHeadersFields />
+        </>
+      )}
       <DenseField
         control={control}
         name="allProxy"

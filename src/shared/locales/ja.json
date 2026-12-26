@@ -116,6 +116,7 @@
   "nav": {
     "dashboard": "ダッシュボード",
     "downloads": "ダウンロード",
+    "media": "メディアのダウンロード",
     "trackers": "トラッカー",
     "plugins": "プラグイン",
     "notifications": "通知",
@@ -944,6 +945,29 @@
         "canceledWithMissing": "{{checked}} / {{total}} 件を確認しました。{{missing}} 件が見つかりません。"
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "ページのURL",
+    "placeholder": "動画や音声のページのURLを貼り付けてください",
+    "inspect": "解析",
+    "analyzing": "解析中…",
+    "unsupported": "ダウンロードできる形式が見つかりません。",
+    "invalid": "HTTP または HTTPS で始まるページのURLを入力してください。",
+    "video": "動画",
+    "audio": "音声",
+    "format": "形式",
+    "codec": "コーデック",
+    "fps": "フレームレート",
+    "size": "サイズ",
+    "bitrate": "ビットレート",
+    "selected": "{{total}} 件選択中",
+    "downloadNow": "今すぐダウンロード",
+    "downloadTo": "保存先を指定…",
+    "unavailable": "選択した形式は利用できなくなりました。もう一度リンクを解析してください。",
+    "missingDirectory": "ダウンロード先のフォルダーを選択してください。",
+    "hint": "ダウンロードする形式を1つ以上選択してください。",
+    "results": "利用可能な形式",
+    "estimated": "推定サイズ"
   },
   "mediaPicker": {
     "openSettings": "設定を開く",

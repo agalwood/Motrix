@@ -144,7 +144,9 @@ export function MediaSelectionPanel({
                 {t(
                   current.reason === 'subtitles'
                     ? 'mediaPicker.subtitleFailed'
-                    : 'mediaPicker.failed'
+                    : current.reason === 'format'
+                      ? 'mediaDownloads.unavailable'
+                      : 'mediaPicker.failed'
                 )}
               </p>
               <Button

@@ -1,12 +1,16 @@
 import { EventEmitter } from 'node:events'
 import { MediaFormatsResultSchema } from '@motrix/mdxp'
+import { mediaCatalogSchema } from '@shared/schemas/media-selection'
 import { describe, expect, it, vi } from 'vitest'
+import { makeResolveMedia } from '../page-resolver'
+import { inspectPage } from './page-options'
 import {
   buildYtdlpFormatsArgs,
   createYtdlpFormatLister,
   parseFormatEntries,
 } from './ytdlp-formats'
 import type { SpawnLike } from './ytdlp-locator'
+import { createYtdlpMediaResolver } from './ytdlp-resolver'
 
 const progressive = {
   url: 'https://cdn.example/video.mp4',
@@ -311,5 +315,255 @@ describe('public format extraction', () => {
     expect(
       await makeLister({ resolveBinaryPath: async () => null })(req)
     ).toMatchObject({ reason: 'binary-missing' })
+  })
+})
+
+describe('exact page format selection', () => {
+  const url = 'https://youtu.be/example'
+  const full = { ...progressive, format_id: '18' }
+  const visual = {
+    ...videoOnly,
+    format_id: 'video-137',
+    url: 'https://cdn.example/137?signature=expired',
+    http_headers: { Referer: 'https://origin.example/private' },
+    fps: 60,
+  }
+  const sound = {
+    ...audio,
+    format_id: 'sound-140',
+    http_headers: visual.http_headers,
+    ext: 'm4a',
+    abr: 128,
+    filesize: 300,
+    language: 'en',
+  }
+  const webm = {
+    ...visual,
+    format_id: 'video-248',
+    ext: 'webm',
+    vcodec: 'vp9',
+    url: 'https://cdn.example/248',
+  }
+  const opus = {
+    ...sound,
+    format_id: 'sound-251',
+    ext: 'webm',
+    acodec: 'opus',
+    url: 'https://cdn.example/251',
+    abr: 160,
+    filesize: undefined,
+    filesize_approx: 600,
+  }
+
+  async function inspect(formats: unknown[], mux = true) {
+    const catalog = await inspectPage(
+      url,
+      {
+        binary: 'yt-dlp',
+        spawn: spawnResult({ ...info, formats }).spawn,
+        format: 'best',
+        mux,
+        sortByHeight: false,
+      },
+      new AbortController().signal,
+      undefined,
+      true
+    )
+    return mediaCatalogSchema.parse(catalog).formats ?? []
+  }
+
+  it('shows distinct same-height choices with their real mux container, codecs and combined sizes', async () => {
+    const rows = await inspect([full, visual, webm, sound, opus])
+    expect(rows).toMatchObject([
+      {
+        kind: 'video',
+        height: 1080,
+        ext: 'mp4',
+        fps: 60,
+        videoCodec: 'h264',
+        audioCodec: 'aac',
+        size: 1300,
+        approximate: true,
+      },
+      {
+        kind: 'video',
+        height: 1080,
+        ext: 'mkv',
+        videoCodec: 'vp9',
+        audioCodec: 'opus',
+        size: 1600,
+        approximate: true,
+      },
+      {
+        kind: 'video',
+        height: 720,
+        ext: 'mp4',
+        size: 1000,
+        approximate: false,
+      },
+      { kind: 'audio', audioCodec: 'opus', bitrate: 160, approximate: true },
+      { kind: 'audio', ext: 'm4a', bitrate: 128, language: 'en', size: 300 },
+    ])
+    expect(new Set(rows.map((row) => row.key)).size).toBe(5)
+    expect(JSON.stringify(rows)).not.toMatch(
+      /https:|expired|Referer|video-137|sound-140/
+    )
+    expect(await inspect([visual, full, sound], false)).toEqual([
+      rows[2],
+      rows[4],
+    ])
+  })
+
+  it('re-extracts transient URLs, bypasses site plugins and binds the exact audio/video pair', async () => {
+    const [video, track] = await inspect([visual, sound])
+    const fresh = {
+      ...visual,
+      url: 'https://cdn.example/137?signature=fresh',
+      filesize: 1234,
+    }
+    const child = spawnResult({
+      ...info,
+      formats: [sound, full, webm, fresh],
+      url: full.url,
+    })
+    const resolve = createYtdlpMediaResolver({
+      resolveBinaryPath: async () => 'yt-dlp',
+      isMuxAvailable: () => true,
+      readOptions: () => ({
+        enabled: true,
+        format: '18',
+        proxy: 'http://global.example:80',
+      }),
+      spawnImpl: child.spawn,
+    })
+    const entries = vi.fn(() => [])
+    const withPlugins = makeResolveMedia(
+      { entries } as never,
+      {} as never,
+      async (...args) => {
+        const result = await resolve(...args)
+        return result?.kind === 'unavailable'
+          ? { kind: 'unavailable', message: result.reason }
+          : result
+      }
+    )
+    const options = {
+      formatKey: video.key,
+      taskProxy: 'http://task.example:8080',
+    }
+    await expect(withPlugins(url, undefined, options)).resolves.toMatchObject({
+      kind: 'mux',
+      videoUrl: fresh.url,
+      audioUrl: sound.url,
+      container: 'mp4',
+      title: 'Fixture [1080p 60fps h264 en]',
+      headers: fresh.http_headers,
+    })
+    expect(entries).not.toHaveBeenCalled()
+    const args = vi.mocked(child.spawn).mock.calls[0][1]
+    expect(args).toContain(options.taskProxy)
+    expect(args).not.toContain('--format')
+    expect(args).not.toContain(video.key)
+    await expect(
+      withPlugins(url, undefined, { formatKey: track.key })
+    ).resolves.toMatchObject({
+      kind: 'direct',
+      url: sound.url,
+      filename: 'Fixture [aac 128kbps en].m4a',
+      title: 'Fixture',
+    })
+    await expect(
+      withPlugins('https://youtu.be/other', undefined, options)
+    ).resolves.toMatchObject({ kind: 'unavailable' })
+  })
+
+  it('never downgrades a missing or changed exact format to the default choice', async () => {
+    const [video] = await inspect([visual, sound])
+    const child = spawnResult({
+      ...info,
+      url: full.url,
+      formats: [full, { ...visual, vcodec: 'h265' }, sound],
+    })
+    const options = { formatKey: video.key }
+    const enabled = vi.fn(() => true)
+    const resolve = createYtdlpMediaResolver({
+      resolveBinaryPath: async () => 'yt-dlp',
+      isMuxAvailable: () => true,
+      readOptions: () => ({ enabled: enabled() }),
+      spawnImpl: child.spawn,
+    })
+    await expect(resolve(url, undefined, options)).resolves.toMatchObject({
+      kind: 'unavailable',
+      reason: 'format-unavailable',
+    })
+    await expect(
+      resolve(url, undefined, { formatKey: 'best' })
+    ).resolves.toMatchObject({ kind: 'unavailable' })
+    enabled.mockReturnValue(false)
+    await expect(resolve(url, undefined, options)).resolves.toMatchObject({
+      kind: 'unavailable',
+      reason: 'disabled',
+    })
+    expect(child.spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not build mux pairs from ambiguous audio or mismatched request contexts', async () => {
+    expect(
+      await inspect([
+        visual,
+        sound,
+        { ...sound, url: 'https://other.example/audio.m4a' },
+      ])
+    ).toEqual([])
+    const rows = await inspect([
+      visual,
+      { ...sound, http_headers: { 'X-Token': 'private' } },
+    ])
+    expect(rows.map((row) => row.kind)).toEqual(['audio'])
+    expect(JSON.stringify(rows)).not.toContain('private')
+  })
+
+  it('refuses a selection when the proxy changed while resolving its binary', async () => {
+    const [video] = await inspect([full])
+    let proxy = 'http://localhost:8080'
+    const child = spawnResult({ ...info, formats: [full] })
+    const resolve = createYtdlpMediaResolver({
+      resolveBinaryPath: async () => {
+        proxy = 'http://localhost:8081'
+        return 'yt-dlp'
+      },
+      readOptions: () => ({ enabled: true, proxy }),
+      spawnImpl: child.spawn,
+    })
+    await expect(
+      resolve(url, undefined, { formatKey: video.key })
+    ).resolves.toMatchObject({
+      kind: 'unavailable',
+      reason: 'settings-changed',
+    })
+    expect(child.spy).not.toHaveBeenCalled()
+  })
+
+  it('excludes missing audio, unsafe inputs, segmented formats, DRM and ambiguous identifiers', async () => {
+    expect(
+      await inspect([
+        visual,
+        { ...full, protocol: 'm3u8_native' },
+        { ...full, protocol: 'http_dash_segments' },
+        { ...full, fragments: [{}] },
+        { ...full, has_drm: true },
+        { ...full, ext: 'exe' },
+        { ...full, http_headers: { Authorization: 'private' } },
+        { ...full, http_headers: { Referer: 'bad\nheader' } },
+        { ...full, url: 'https://user:pw@cdn.example/clip.mp4' },
+        { ...full, url: 'file:///clip.mp4' },
+        { ...full, url: 'https://example.org/video.m3u8' },
+        { ...full, vcodec: undefined },
+        { ...full, acodec: undefined },
+        { ...full, format_id: undefined },
+        full,
+        { ...full, url: 'https://cdn.example/other.mp4' },
+      ])
+    ).toEqual([])
   })
 })

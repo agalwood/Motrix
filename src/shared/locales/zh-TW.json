@@ -116,6 +116,7 @@
   "nav": {
     "dashboard": "儀表板",
     "downloads": "下載",
+    "media": "媒體下載",
     "trackers": "Tracker",
     "plugins": "外掛程式",
     "notifications": "通知",
@@ -944,6 +945,29 @@
         "canceledWithMissing": "已檢查 {{checked}} / {{total}} 項，發現 {{missing}} 項不存在。"
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "網頁連結",
+    "placeholder": "貼上影片或音訊的網頁連結",
+    "inspect": "解析",
+    "analyzing": "解析中…",
+    "unsupported": "找不到可下載的格式。",
+    "invalid": "請輸入 HTTP 或 HTTPS 網頁連結。",
+    "video": "影片",
+    "audio": "音訊",
+    "format": "格式",
+    "codec": "編碼",
+    "fps": "影格率",
+    "size": "大小",
+    "bitrate": "位元率",
+    "selected": "已選取 {{total}} 項",
+    "downloadNow": "立即下載",
+    "downloadTo": "下載至…",
+    "unavailable": "所選格式已失效，請重新解析連結。",
+    "missingDirectory": "請選擇下載資料夾。",
+    "hint": "選擇一或多種格式下載。",
+    "results": "可用格式",
+    "estimated": "預估大小"
   },
   "mediaPicker": {
     "openSettings": "開啟設定",

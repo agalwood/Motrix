@@ -255,6 +255,7 @@
     "notifications": "Notifications",
     "plugins": "Extensions",
     "settings": "Paramètres",
+    "media": "Téléchargements multimédias",
     "trackers": "Trackers"
   },
   "notification": {
@@ -2702,6 +2703,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL de la page",
+    "placeholder": "Collez l’URL d’une page vidéo ou audio",
+    "inspect": "Analyser",
+    "analyzing": "Analyse en cours…",
+    "unsupported": "Aucun format téléchargeable trouvé.",
+    "invalid": "Saisissez l’URL d’une page HTTP ou HTTPS.",
+    "video": "Vidéo",
+    "audio": "Audio",
+    "format": "Format",
+    "codec": "Codec",
+    "fps": "Images/s",
+    "size": "Taille",
+    "bitrate": "Débit",
+    "selected": "Sélection : {{total}}",
+    "downloadNow": "Télécharger maintenant",
+    "downloadTo": "Télécharger dans…",
+    "unavailable": "Le format sélectionné n’est plus disponible. Analysez à nouveau le lien.",
+    "missingDirectory": "Choisissez un dossier de téléchargement pour continuer.",
+    "hint": "Choisissez un ou plusieurs formats à télécharger.",
+    "results": "Formats disponibles",
+    "estimated": "Taille estimée"
   },
   "mediaPicker": {
     "openSettings": "Ouvrir les paramètres",

@@ -116,6 +116,7 @@
   "nav": {
     "dashboard": "대시보드",
     "downloads": "다운로드",
+    "media": "미디어 다운로드",
     "trackers": "트래커",
     "plugins": "플러그인",
     "notifications": "알림",
@@ -944,6 +945,29 @@
         "canceledWithMissing": "{{checked}} / {{total}}개 파일을 확인했습니다. {{missing}}개가 없습니다."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "페이지 URL",
+    "placeholder": "동영상 또는 오디오 페이지 URL을 붙여넣으세요",
+    "inspect": "분석",
+    "analyzing": "분석 중…",
+    "unsupported": "다운로드할 수 있는 형식이 없습니다.",
+    "invalid": "HTTP 또는 HTTPS 페이지 URL을 입력하세요.",
+    "video": "동영상",
+    "audio": "오디오",
+    "format": "형식",
+    "codec": "코덱",
+    "fps": "프레임 속도",
+    "size": "크기",
+    "bitrate": "비트 전송률",
+    "selected": "{{total}}개 선택됨",
+    "downloadNow": "지금 다운로드",
+    "downloadTo": "저장 위치 선택…",
+    "unavailable": "선택한 형식을 더 이상 사용할 수 없습니다. 링크를 다시 분석하세요.",
+    "missingDirectory": "다운로드 폴더를 선택하세요.",
+    "hint": "다운로드할 형식을 하나 이상 선택하세요.",
+    "results": "사용 가능한 형식",
+    "estimated": "예상 크기"
   },
   "mediaPicker": {
     "openSettings": "설정 열기",

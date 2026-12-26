@@ -255,6 +255,7 @@
     "notifications": "Notificacions",
     "plugins": "Connectors",
     "settings": "Configuració",
+    "media": "Baixades multimèdia",
     "trackers": "Rastrejadors"
   },
   "notification": {
@@ -2702,6 +2703,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL de la pàgina",
+    "placeholder": "Enganxa l’URL d’una pàgina de vídeo o àudio",
+    "inspect": "Analitza",
+    "analyzing": "S’està analitzant…",
+    "unsupported": "No s’ha trobat cap format per baixar.",
+    "invalid": "Introdueix l’URL d’una pàgina HTTP o HTTPS.",
+    "video": "Vídeo",
+    "audio": "Àudio",
+    "format": "Format",
+    "codec": "Còdec",
+    "fps": "Fotogrames/s",
+    "size": "Mida",
+    "bitrate": "Taxa de bits",
+    "selected": "Selecció: {{total}}",
+    "downloadNow": "Baixa ara",
+    "downloadTo": "Baixa a…",
+    "unavailable": "El format seleccionat ja no està disponible. Torna a analitzar l’enllaç.",
+    "missingDirectory": "Tria una carpeta de baixada per continuar.",
+    "hint": "Tria un o més formats per baixar.",
+    "results": "Formats disponibles",
+    "estimated": "Mida estimada"
   },
   "mediaPicker": {
     "openSettings": "Obre la configuració",

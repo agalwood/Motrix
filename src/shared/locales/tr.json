@@ -117,6 +117,7 @@
   "nav": {
     "dashboard": "Genel bakış",
     "downloads": "İndirmeler",
+    "media": "Medya indirmeleri",
     "trackers": "İzleyiciler",
     "plugins": "Eklentiler",
     "notifications": "Bildirimler",
@@ -954,6 +955,29 @@
         "canceledWithMissing": "{{checked}} / {{total}} dosya denetlendi. {{missing}} dosya eksik."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Sayfa adresi",
+    "placeholder": "Video veya ses sayfasının adresini yapıştırın",
+    "inspect": "İncele",
+    "analyzing": "İnceleniyor…",
+    "unsupported": "İndirilebilir biçim bulunamadı.",
+    "invalid": "HTTP veya HTTPS ile başlayan bir sayfa adresi girin.",
+    "video": "Video",
+    "audio": "Ses",
+    "format": "Biçim",
+    "codec": "Kodek",
+    "fps": "Kare hızı",
+    "size": "Boyut",
+    "bitrate": "Bit hızı",
+    "selected": "Seçilen: {{total}}",
+    "downloadNow": "Şimdi indir",
+    "downloadTo": "Şuraya indir…",
+    "unavailable": "Seçilen biçim artık kullanılamıyor. Bağlantıyı tekrar inceleyin.",
+    "missingDirectory": "Devam etmek için bir indirme klasörü seçin.",
+    "hint": "İndirmek için bir veya birden fazla biçim seçin.",
+    "results": "Kullanılabilir biçimler",
+    "estimated": "Tahmini boyut"
   },
   "mediaPicker": {
     "openSettings": "Ayarları aç",

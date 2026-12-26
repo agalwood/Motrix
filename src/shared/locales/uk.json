@@ -255,6 +255,7 @@
     "notifications": "Сповіщення",
     "plugins": "Плагіни",
     "settings": "Налаштування",
+    "media": "Завантаження медіа",
     "trackers": "Трекери"
   },
   "notification": {
@@ -2720,6 +2721,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Адреса сторінки",
+    "placeholder": "Вставте посилання на сторінку з відео чи аудіо",
+    "inspect": "Аналізувати",
+    "analyzing": "Триває аналіз…",
+    "unsupported": "Не знайдено форматів для завантаження.",
+    "invalid": "Введіть HTTP- або HTTPS-адресу сторінки.",
+    "video": "Відео",
+    "audio": "Аудіо",
+    "format": "Формат",
+    "codec": "Кодек",
+    "fps": "Кадрів/с",
+    "size": "Розмір",
+    "bitrate": "Бітрейт",
+    "selected": "Вибрано: {{total}}",
+    "downloadNow": "Завантажити зараз",
+    "downloadTo": "Завантажити до…",
+    "unavailable": "Вибраний формат більше недоступний. Проаналізуйте посилання ще раз.",
+    "missingDirectory": "Виберіть теку для завантаження, щоб продовжити.",
+    "hint": "Виберіть один або кілька форматів для завантаження.",
+    "results": "Доступні формати",
+    "estimated": "Орієнтовний розмір"
   },
   "mediaPicker": {
     "openSettings": "Відкрити налаштування",

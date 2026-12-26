@@ -210,7 +210,8 @@ export class MediaDraftPreviews {
           (value, proxy) => {
             const image = URL.parse(value)
             if (image) row.image = { url: image, proxy }
-          }
+          },
+          input.includeFormats
         )
       )
       row.controller.signal.throwIfAborted()

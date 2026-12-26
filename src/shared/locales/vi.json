@@ -116,6 +116,7 @@
   "nav": {
     "dashboard": "Tổng quan",
     "downloads": "Tải xuống",
+    "media": "Tải nội dung đa phương tiện",
     "trackers": "Máy chủ theo dõi",
     "plugins": "Tiện ích",
     "notifications": "Thông báo",
@@ -944,6 +945,29 @@
         "canceledWithMissing": "Đã kiểm tra {{checked}} / {{total}} tệp. Thiếu {{missing}} tệp."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL trang",
+    "placeholder": "Dán URL trang chứa video hoặc âm thanh",
+    "inspect": "Phân tích",
+    "analyzing": "Đang phân tích…",
+    "unsupported": "Không tìm thấy định dạng có thể tải xuống.",
+    "invalid": "Nhập URL trang bắt đầu bằng HTTP hoặc HTTPS.",
+    "video": "Video",
+    "audio": "Âm thanh",
+    "format": "Định dạng",
+    "codec": "Bộ mã hóa",
+    "fps": "Tốc độ khung hình",
+    "size": "Kích thước",
+    "bitrate": "Tốc độ bit",
+    "selected": "Đã chọn: {{total}}",
+    "downloadNow": "Tải ngay",
+    "downloadTo": "Tải xuống thư mục…",
+    "unavailable": "Định dạng đã chọn không còn khả dụng. Hãy phân tích lại liên kết.",
+    "missingDirectory": "Chọn thư mục tải xuống để tiếp tục.",
+    "hint": "Chọn một hoặc nhiều định dạng để tải xuống.",
+    "results": "Định dạng có sẵn",
+    "estimated": "Kích thước ước tính"
   },
   "mediaPicker": {
     "openSettings": "Mở cài đặt",

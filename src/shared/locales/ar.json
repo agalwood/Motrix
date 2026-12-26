@@ -255,6 +255,7 @@
     "notifications": "الإشعارات",
     "plugins": "الإضافات",
     "settings": "الإعدادات",
+    "media": "تنزيل الوسائط",
     "trackers": "المتعقّبات"
   },
   "notification": {
@@ -2756,6 +2757,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "رابط الصفحة",
+    "placeholder": "الصق رابط صفحة فيديو أو صوت",
+    "inspect": "تحليل",
+    "analyzing": "جارٍ التحليل…",
+    "unsupported": "لم يُعثر على صيغ قابلة للتنزيل.",
+    "invalid": "أدخل رابط صفحة يبدأ بـ HTTP أو HTTPS.",
+    "video": "فيديو",
+    "audio": "صوت",
+    "format": "الصيغة",
+    "codec": "الترميز",
+    "fps": "معدل الإطارات",
+    "size": "الحجم",
+    "bitrate": "معدل البت",
+    "selected": "المحدد: {{total}}",
+    "downloadNow": "تنزيل الآن",
+    "downloadTo": "تنزيل إلى…",
+    "unavailable": "لم تعد الصيغة المحددة متاحة. أعد تحليل الرابط.",
+    "missingDirectory": "اختر مجلد التنزيل للمتابعة.",
+    "hint": "اختر صيغة واحدة أو أكثر للتنزيل.",
+    "results": "الصيغ المتاحة",
+    "estimated": "الحجم التقديري"
   },
   "mediaPicker": {
     "openSettings": "فتح الإعدادات",

@@ -407,3 +407,122 @@ describe('host-owned media selection', () => {
     expect(f.deps.create).not.toHaveBeenCalled()
   })
 })
+
+describe('precise media batches', () => {
+  const url = 'https://youtu.be/formats'
+  const video = {
+    key: 'a'.repeat(64),
+    kind: 'video' as const,
+    height: 720,
+    ext: 'mp4',
+  }
+  const audio = { key: 'b'.repeat(64), kind: 'audio' as const, ext: 'm4a' }
+  const detail = {
+    ...catalog,
+    formats: [video, audio],
+    defaultAvailable: false,
+  }
+  function batch(keys: string[], previewId = randomUUID()) {
+    const requests = keys.map((mediaFormatKey) => ({
+      type: 'http',
+      uris: [url],
+      mediaFormatKey,
+      requestId: randomUUID(),
+      saveDir: dir,
+    }))
+    const options = Object.fromEntries(
+      requests.map(({ requestId }) => [
+        requestId,
+        {
+          previewId,
+          mode: 'download',
+          choice: { height: null, subtitles: [] },
+        },
+      ])
+    )
+    return { action: 'prepare', requests, options }
+  }
+  it('keeps exact outputs distinct and a replay idempotent, without copying the cover to each task', async () => {
+    const f = fixture(),
+      q = f.start(),
+      id = randomUUID()
+    f.deps.tool.inspect.mockResolvedValue({
+      ...detail,
+      cover: 'data:image/png;base64,AAAA',
+    })
+    await q.preview({ action: 'inspect', id, url, explicit: true })
+    const action = batch([video.key, audio.key], id)
+    await q.handle(action)
+    await q.handle(action)
+    expect(f.tasks.getAll()).toHaveLength(2)
+    expect(JSON.stringify(f.deps.records.read())).not.toContain('base64')
+    await vi.advanceTimersByTimeAsync(50)
+    expect(f.deps.tool.inspect).toHaveBeenCalledTimes(1)
+    expect(
+      f.deps.create.mock.calls.map(
+        ([r]) => r.type === 'http' && r.mediaFormatKey
+      )
+    ).toEqual([video.key, audio.key])
+    await q.handle(action)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(f.deps.create).toHaveBeenCalledTimes(2)
+  })
+  it('rejects a mismatched row before adding any tasks', async () => {
+    const f = fixture(),
+      q = f.start(),
+      id = randomUUID()
+    f.deps.tool.inspect.mockResolvedValue(detail)
+    await q.preview({ action: 'inspect', id, url, explicit: true })
+    await expect(
+      q.handle(batch([video.key, 'c'.repeat(64)], id))
+    ).rejects.toThrow('no longer available')
+    expect(f.tasks.getAll()).toHaveLength(0)
+  })
+  it('never starts a default format on a cache miss, and retries the original choice', async () => {
+    const f = fixture(),
+      q = f.start()
+    const action = batch([audio.key])
+    await q.handle(action)
+    await vi.advanceTimersByTimeAsync(61000)
+    expect(f.deps.create).not.toHaveBeenCalled()
+    expect(await q.handle({ action: 'list' })).toMatchObject([
+      { phase: 'failed', reason: 'format' },
+    ])
+    f.deps.tool.inspect.mockResolvedValue(detail)
+    await q.handle({ action: 'retry', ids: [action.requests[0].requestId] })
+    await vi.advanceTimersByTimeAsync(50)
+    expect(f.deps.create).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaFormatKey: audio.key })
+    )
+  })
+  it('lets the user remove waiting formats while the three workers are busy', async () => {
+    const f = fixture(),
+      q = f.start(),
+      id = randomUUID()
+    const formats = ['a', 'b', 'c', 'd'].map((key) => ({
+      ...video,
+      key: key.repeat(64),
+    }))
+    f.deps.tool.inspect.mockResolvedValue({ ...detail, formats })
+    const gate = Promise.withResolvers<void>()
+    const create = f.deps.create.getMockImplementation()!
+    f.deps.create.mockImplementation(async (req) => {
+      await gate.promise
+      return create(req)
+    })
+    try {
+      await q.preview({ action: 'inspect', id, url, explicit: true })
+      const action = batch(
+        formats.map((row) => row.key),
+        id
+      )
+      await q.handle(action)
+      await vi.advanceTimersByTimeAsync(5)
+      q.discardTask(action.requests[3].requestId)
+    } finally {
+      gate.resolve()
+    }
+    await vi.advanceTimersByTimeAsync(50)
+    expect(f.deps.create).toHaveBeenCalledTimes(3)
+  })
+})

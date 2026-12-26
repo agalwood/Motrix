@@ -119,6 +119,7 @@
   "nav": {
     "dashboard": "Przegląd",
     "downloads": "Pobieranie",
+    "media": "Pobieranie multimediów",
     "trackers": "Trackery",
     "plugins": "Wtyczki",
     "notifications": "Powiadomienia",
@@ -974,6 +975,29 @@
         "canceledWithMissing": "Sprawdzono {{checked}} / {{total}} plików. Brakuje: {{missing}}."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Adres strony",
+    "placeholder": "Wklej adres strony z filmem lub nagraniem audio",
+    "inspect": "Analizuj",
+    "analyzing": "Analizowanie…",
+    "unsupported": "Nie znaleziono formatów do pobrania.",
+    "invalid": "Podaj adres strony HTTP lub HTTPS.",
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "format": "Format",
+    "codec": "Kodek",
+    "fps": "Klatki/s",
+    "size": "Rozmiar",
+    "bitrate": "Przepływność",
+    "selected": "Wybrano: {{total}}",
+    "downloadNow": "Pobierz teraz",
+    "downloadTo": "Pobierz do…",
+    "unavailable": "Wybrany format nie jest już dostępny. Ponownie przeanalizuj link.",
+    "missingDirectory": "Wybierz folder pobierania, aby kontynuować.",
+    "hint": "Wybierz co najmniej jeden format do pobrania.",
+    "results": "Dostępne formaty",
+    "estimated": "Szacowany rozmiar"
   },
   "mediaPicker": {
     "openSettings": "Otwórz ustawienia",

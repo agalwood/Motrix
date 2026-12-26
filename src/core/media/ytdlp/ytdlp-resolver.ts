@@ -1,5 +1,9 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 import { classifyMediaUrl, isMediaSiteUrl } from '@shared/lib/media-url'
+import {
+  type MediaFormat,
+  mediaFormatKeySchema,
+} from '@shared/schemas/media-format'
 import type { YtdlpMaxHeight } from '@shared/schemas/media-settings'
 import type {
   DirectResolution,
@@ -8,6 +12,7 @@ import type {
   MediaResolveOptions,
   MuxResolution,
 } from './media-resolver'
+import { containerForFormats, pageFormatPlans } from './page-formats'
 import {
   canonicalPublicMediaUrl,
   isPublicMediaUrl,
@@ -45,6 +50,7 @@ export interface YtdlpResolveOptions {
   binaryPath: string
   /** yt-dlp `-f` selector. Defaults to best video + best audio. */
   format?: string
+  selection?: { key: string; mux: boolean }
   sortByHeight?: boolean
   proxy?: string
   signal?: AbortSignal
@@ -83,16 +89,7 @@ function isDirectProtocol(protocol: string | undefined): boolean {
   return protocol === undefined || DIRECT_PROTOCOLS.has(protocol)
 }
 
-/** mp4 can only hold the usual AAC/H.264 pair; anything else goes to mkv. */
-export function containerForFormats(
-  videoExt: string | undefined,
-  audioExt: string | undefined
-): 'mp4' | 'mkv' {
-  const mp4Family = new Set(['mp4', 'm4v', 'm4a'])
-  const videoOk = !videoExt || mp4Family.has(videoExt.toLowerCase())
-  const audioOk = !audioExt || mp4Family.has(audioExt.toLowerCase())
-  return videoOk && audioOk ? 'mp4' : 'mkv'
-}
+export { containerForFormats }
 
 function headerSet(
   ...sources: readonly (Record<string, string> | undefined)[]
@@ -115,6 +112,9 @@ export function buildYtdlpArgs(
   if (!args || !isPublicMediaUrl(url)) {
     throw new Error('Unsupported public media request')
   }
+  // Reinspect all public streams. No value from the selected row or the
+  // settings format expression is passed to the extractor for exact choices.
+  if (options.selection) return [...args, '--ignore-no-formats-error']
   if (options.sortByHeight) {
     // Extractor preferences can outrank user sort fields unless force is set.
     args.push(
@@ -212,6 +212,32 @@ export function parseYtdlpStdout<T>(stdout: string): T {
   return JSON.parse(stdout.slice(start)) as T
 }
 
+// Preserve the format label and extension through filename sanitization,
+// including for long titles with multibyte characters.
+function selectedTitle(title: string | undefined, format: MediaFormat): string {
+  const descriptor = [
+    format.height && `${format.height}p`,
+    format.fps && `${format.fps}fps`,
+    (format.videoCodec ?? format.audioCodec)?.split('.')[0],
+    format.kind === 'audio' &&
+      format.bitrate &&
+      `${Math.round(format.bitrate)}kbps`,
+    format.language,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const suffix = descriptor ? ` [${descriptor}]` : ''
+  const budget = 190 - suffix.length
+  let name = ''
+  let bytes = 0
+  for (const character of title?.trim() || 'download') {
+    bytes += Buffer.byteLength(character)
+    if (bytes > budget) break
+    name += character
+  }
+  return name.trimEnd() + suffix
+}
+
 /** Ask yt-dlp for the stream URLs or a sanitized extraction failure. */
 export async function resolveWithYtdlp(
   url: string,
@@ -242,6 +268,29 @@ export async function resolveWithYtdlp(
       }
     }
     const info = parseYtdlpStdout<RawInfo>(result.stdout)
+    if (options.selection) {
+      const { key, mux } = options.selection
+      const plan = pageFormatPlans(info, targetUrl, mux).find(
+        (entry) => entry.format.key === key
+      )
+      if (!plan) return { status: 'unsupported', reason: 'format-unavailable' }
+      const resolution = mapYtdlpInfo({
+        title: typeof info.title === 'string' ? info.title : undefined,
+        duration:
+          typeof info.duration === 'number' &&
+          Number.isFinite(info.duration) &&
+          info.duration >= 0
+            ? info.duration
+            : undefined,
+        requested_formats: plan.streams,
+      })
+      if (!resolution)
+        return { status: 'unsupported', reason: 'format-unavailable' }
+      const title = selectedTitle(resolution.title, plan.format)
+      if (resolution.kind === 'mux') resolution.title = title
+      else resolution.filename = `${title}.${plan.format.ext}`
+      return { status: 'resolved', resolution }
+    }
     const resolution = mapYtdlpInfo(info)
     return resolution
       ? { status: 'resolved', resolution }
@@ -337,9 +386,12 @@ export function createYtdlpMediaResolver(
       kind: 'unavailable' as const,
       reason,
     })
-    if (!targetUrl) return forced ? unavailable('not-allowed') : null
+    const key = resolverOptions?.formatKey
+    if (key !== undefined && !mediaFormatKeySchema.safeParse(key).success)
+      return unavailable('format-unavailable')
+    if (!targetUrl) return forced || key ? unavailable('not-allowed') : null
     const kind = classifyMediaUrl(targetUrl)
-    if (kind === 'direct-file') return null
+    if (kind === 'direct-file') return key ? unavailable('not-allowed') : null
     // Extension choices retain the browser format lookup's site allowlist.
     // Only the desktop's per-task intent admits an otherwise unknown page.
     if (
@@ -347,14 +399,15 @@ export function createYtdlpMediaResolver(
         ? !isMediaSite(targetUrl)
         : !forced && kind !== 'video-page'
     )
-      return null
+      return key ? unavailable('not-allowed') : null
     const readOptions = () => {
       const global = deps.readOptions?.()
       if (!global || !resolverOptions?.taskProxy) return global
       return { ...global, proxy: resolverOptions.taskProxy }
     }
     const initialOptions = readOptions()
-    if (!initialOptions?.enabled) return forced ? unavailable('disabled') : null
+    if (!initialOptions?.enabled)
+      return forced || key ? unavailable('disabled') : null
 
     if (cookieHeader) return unavailable('credentials-unsupported')
     const proxyFailure = (options: typeof initialOptions) =>
@@ -367,6 +420,7 @@ export function createYtdlpMediaResolver(
       const options = readOptions()
       return options?.enabled &&
         options.configuredBinaryPath === initialOptions.configuredBinaryPath &&
+        (!key || options.proxy === initialOptions.proxy) &&
         !proxyFailure(options)
         ? options
         : null
@@ -394,7 +448,7 @@ export function createYtdlpMediaResolver(
           (muxAvailable ? DEFAULT_YTDLP_FORMAT : PROGRESSIVE_FORMAT)
     const outcome = await resolveWithYtdlp(targetUrl, {
       binaryPath,
-      format,
+      ...(key ? { selection: { key, mux: muxAvailable } } : { format }),
       sortByHeight: Boolean(hint?.height && !hint.audioOnly),
       ...(options.proxy ? { proxy: options.proxy } : {}),
       ...(deps.spawnImpl ? { spawnImpl: deps.spawnImpl } : {}),

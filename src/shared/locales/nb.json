@@ -255,6 +255,7 @@
     "notifications": "Varsler",
     "plugins": "Programtillegg",
     "settings": "Innstillinger",
+    "media": "Medienedlastinger",
     "trackers": "Trackere"
   },
   "notification": {
@@ -2684,6 +2685,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Nettadresse",
+    "placeholder": "Lim inn adressen til en video- eller lydside",
+    "inspect": "Analyser",
+    "analyzing": "Analyserer…",
+    "unsupported": "Fant ingen formater som kan lastes ned.",
+    "invalid": "Skriv inn adressen til en HTTP- eller HTTPS-side.",
+    "video": "Video",
+    "audio": "Lyd",
+    "format": "Format",
+    "codec": "Kodek",
+    "fps": "Bildefrekvens",
+    "size": "Størrelse",
+    "bitrate": "Bithastighet",
+    "selected": "Valgt: {{total}}",
+    "downloadNow": "Last ned nå",
+    "downloadTo": "Last ned til…",
+    "unavailable": "Det valgte formatet er ikke lenger tilgjengelig. Analyser lenken på nytt.",
+    "missingDirectory": "Velg en nedlastingsmappe for å fortsette.",
+    "hint": "Velg ett eller flere formater du vil laste ned.",
+    "results": "Tilgjengelige formater",
+    "estimated": "Anslått størrelse"
   },
   "mediaPicker": {
     "openSettings": "Åpne innstillinger",

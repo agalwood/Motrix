@@ -118,6 +118,7 @@
   "nav": {
     "dashboard": "Painel",
     "downloads": "Downloads",
+    "media": "Downloads de mídia",
     "trackers": "Rastreadores",
     "plugins": "Plugins",
     "notifications": "Notificações",
@@ -964,6 +965,29 @@
         "canceledWithMissing": "{{checked}} / {{total}} arquivos verificados. {{missing}} ausentes."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL da página",
+    "placeholder": "Cole a URL de uma página de vídeo ou áudio",
+    "inspect": "Analisar",
+    "analyzing": "Analisando…",
+    "unsupported": "Nenhum formato disponível para download.",
+    "invalid": "Insira a URL de uma página HTTP ou HTTPS.",
+    "video": "Vídeo",
+    "audio": "Áudio",
+    "format": "Formato",
+    "codec": "Codec",
+    "fps": "Quadros/s",
+    "size": "Tamanho",
+    "bitrate": "Taxa de bits",
+    "selected": "Seleção: {{total}}",
+    "downloadNow": "Baixar agora",
+    "downloadTo": "Baixar em…",
+    "unavailable": "O formato selecionado não está mais disponível. Analise o link novamente.",
+    "missingDirectory": "Escolha uma pasta de download para continuar.",
+    "hint": "Escolha um ou mais formatos para baixar.",
+    "results": "Formatos disponíveis",
+    "estimated": "Tamanho estimado"
   },
   "mediaPicker": {
     "openSettings": "Abrir configurações",

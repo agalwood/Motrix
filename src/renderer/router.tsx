@@ -5,6 +5,7 @@ import type { RouteHandle } from './router-types'
 import { DashboardPage } from './routes/dashboard/dashboard-page'
 import { DownloadsEntry } from './routes/downloads/downloads-entry'
 import { DownloadsPage } from './routes/downloads/downloads-page'
+import { MediaPage } from './routes/media/media-page'
 import { NotificationsPage } from './routes/notifications/notifications-page'
 import { PluginDetailPage } from './routes/plugins/plugin-detail-page'
 import { PluginDiagnosticsPage } from './routes/plugins/plugin-diagnostics-page'
@@ -30,6 +31,7 @@ const routes = [
           { path: ':filter', element: <DownloadsPage /> },
         ],
       },
+      { path: 'media', element: <MediaPage /> },
       { path: 'trackers', element: <TrackersPage /> },
       { path: 'plugins', element: <PluginsPage /> },
       {

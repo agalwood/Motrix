@@ -22,24 +22,37 @@ export function useBatchRename(
   urls: string,
   active: boolean
 ) {
-  const [enabled, draft] = useWatch({
+  const [enabled, draft, mediaBatch] = useWatch({
     control: form.control,
-    name: ['batchRenameEnabled', 'batchRenameRule'],
+    name: ['batchRenameEnabled', 'batchRenameRule', 'mediaBatch'],
   })
   const lines = useMemo(() => analyzeDownloadInput(urls), [urls])
   const valid = lines.filter((line) => line.valid)
   const files = valid.filter((line) => !line.url.startsWith('magnet:?'))
   const [preview, setPreview] = useState<Preview>()
   const rule = draft?.trim() ?? ''
-  const count = files.length
+  const count = mediaBatch?.formats.length ?? files.length
   // Ignore edits to invalid lines, whitespace and magnets. Remaining files
   // must keep their original ordinals and request IDs after a partial retry.
-  const fileKey = files.map((line) => line.url).join('\n')
+  const fileKey = mediaBatch
+    ? JSON.stringify(mediaBatch.formats.map((row) => row.key))
+    : files.map((line) => line.url).join('\n')
   const current =
     preview?.fileKey === fileKey && preview.rule === rule
       ? preview.result
       : undefined
-  const names = current && 'names' in current ? current.names : undefined
+  const rawNames = current && 'names' in current ? current.names : undefined
+  // A single template can cover multiple containers. Preview the actual
+  // media extension for every row, including audio-only downloads.
+  const names = mediaBatch
+    ? rawNames?.map((name, index) => {
+        const stem = name.replace(
+          /\.(?:mp4|m4v|webm|mkv|mov|avi|ogv|flv|3gp|m4a|aac|opus|mp3|ogg|oga|wav|flac)$/i,
+          ''
+        )
+        return `${stem}.${mediaBatch.formats[index].ext}`
+      })
+    : rawNames
   const available = count > 1
   const on = active && available && !!enabled
 

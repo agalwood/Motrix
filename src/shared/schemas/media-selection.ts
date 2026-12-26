@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { taskCreateRequestSchema } from './add-task'
+import { MAX_MEDIA_FORMATS, mediaFormatSchema } from './media-format'
 
 export const mediaLanguageSchema = z
   .string()
@@ -19,6 +20,7 @@ export const mediaCatalogSchema = z.object({
     .max(350_000)
     .regex(/^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/)
     .optional(),
+  formats: z.array(mediaFormatSchema).max(MAX_MEDIA_FORMATS).optional(),
   heights: z.array(z.number().int().positive()),
   subtitles: z.array(subtitleTrackSchema),
   defaultAvailable: z.boolean().optional(),
@@ -37,6 +39,7 @@ export const mediaPreviewActionSchema = z.discriminatedUnion('action', [
     url: z.string().min(1).max(16384),
     proxy: z.string().max(2048).optional(),
     explicit: z.boolean(),
+    includeFormats: z.boolean().optional(),
   }),
   z.object({ action: z.enum(['cover', 'cancel']), id: z.uuid() }),
 ])

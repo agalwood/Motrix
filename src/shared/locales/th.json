@@ -255,6 +255,7 @@
     "notifications": "การแจ้งเตือน",
     "plugins": "ปลั๊กอิน",
     "settings": "การตั้งค่า",
+    "media": "ดาวน์โหลดสื่อ",
     "trackers": "แทร็กเกอร์"
   },
   "notification": {
@@ -2666,6 +2667,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL ของหน้าเว็บ",
+    "placeholder": "วาง URL ของหน้าเว็บที่มีวิดีโอหรือเสียง",
+    "inspect": "วิเคราะห์",
+    "analyzing": "กำลังวิเคราะห์…",
+    "unsupported": "ไม่พบรูปแบบที่ดาวน์โหลดได้",
+    "invalid": "ป้อน URL ของหน้าเว็บที่ขึ้นต้นด้วย HTTP หรือ HTTPS",
+    "video": "วิดีโอ",
+    "audio": "เสียง",
+    "format": "รูปแบบ",
+    "codec": "ตัวแปลงสัญญาณ",
+    "fps": "อัตราเฟรม",
+    "size": "ขนาด",
+    "bitrate": "อัตราบิต",
+    "selected": "เลือกแล้ว {{total}} รายการ",
+    "downloadNow": "ดาวน์โหลดเลย",
+    "downloadTo": "ดาวน์โหลดไปยัง…",
+    "unavailable": "รูปแบบที่เลือกไม่พร้อมใช้งานแล้ว โปรดวิเคราะห์ลิงก์อีกครั้ง",
+    "missingDirectory": "เลือกโฟลเดอร์ดาวน์โหลดเพื่อดำเนินการต่อ",
+    "hint": "เลือกรูปแบบที่ต้องการดาวน์โหลดอย่างน้อยหนึ่งรูปแบบ",
+    "results": "รูปแบบที่พร้อมใช้งาน",
+    "estimated": "ขนาดโดยประมาณ"
   },
   "mediaPicker": {
     "openSettings": "เปิดการตั้งค่า",

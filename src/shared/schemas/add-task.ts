@@ -8,6 +8,24 @@ import { z } from 'zod'
 import { MAX_MIRROR_URIS, type SourceFailure } from './download-source'
 import { legacyOptionNamesSchema } from './legacy-import'
 import { infoHashToMagnetUri } from './magnet-input'
+import {
+  MAX_MEDIA_FORMATS,
+  mediaFormatKeySchema,
+  mediaFormatSchema,
+} from './media-format'
+
+export const mediaBatchSchema = z.strictObject({
+  draftId: z.uuid(),
+  previewId: z.uuid(),
+  title: z.string().max(500),
+  formats: z
+    .array(mediaFormatSchema)
+    .min(1)
+    .max(MAX_MEDIA_FORMATS)
+    .refine((rows) => new Set(rows.map((row) => row.key)).size === rows.length),
+  subtitles: z.array(z.string().max(60)).max(1000),
+})
+export type MediaBatch = z.infer<typeof mediaBatchSchema>
 
 const torrentFileSchema = z.object({
   index: z.number().int().nonnegative(),
@@ -66,6 +84,7 @@ const linksTabSchema = z.object({
   parseAsVideoUrls: z.array(z.string()).optional(),
   downloadAllMagnetFiles: z.boolean().optional(),
   mediaSelectionId: z.uuid().optional(),
+  mediaBatch: mediaBatchSchema.optional(),
   saveDir: z.string().min(1, { message: 'task.add.errors.saveDirRequired' }),
   filename: z.string().optional(),
   batchRenameEnabled: z.boolean().optional(),
@@ -126,6 +145,7 @@ const httpTaskRequestSchema = z.object({
   uris: z.array(z.string()).min(1).max(MAX_MIRROR_URIS),
   parseAsVideo: z.boolean().optional(),
   mediaHeight: z.number().int().min(1).max(16384).optional(),
+  mediaFormatKey: mediaFormatKeySchema.optional(),
   saveDir: z.string().min(1),
   filename: z.string().optional(),
   connections: z.number().int().min(1).max(128).optional(),

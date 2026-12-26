@@ -255,6 +255,7 @@
     "notifications": "Meldingen",
     "plugins": "Plug-ins",
     "settings": "Instellingen",
+    "media": "Mediadownloads",
     "trackers": "Trackers"
   },
   "notification": {
@@ -2684,6 +2685,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Pagina-URL",
+    "placeholder": "Plak de URL van een video- of audiopagina",
+    "inspect": "Analyseren",
+    "analyzing": "Bezig met analyseren…",
+    "unsupported": "Geen downloadbare indelingen gevonden.",
+    "invalid": "Voer de HTTP- of HTTPS-URL van een pagina in.",
+    "video": "Video",
+    "audio": "Audio",
+    "format": "Indeling",
+    "codec": "Codec",
+    "fps": "Beeldsnelheid",
+    "size": "Grootte",
+    "bitrate": "Bitsnelheid",
+    "selected": "Geselecteerd: {{total}}",
+    "downloadNow": "Nu downloaden",
+    "downloadTo": "Downloaden naar…",
+    "unavailable": "De gekozen indeling is niet meer beschikbaar. Analyseer de link opnieuw.",
+    "missingDirectory": "Kies een downloadmap om door te gaan.",
+    "hint": "Kies een of meer indelingen om te downloaden.",
+    "results": "Beschikbare indelingen",
+    "estimated": "Geschatte grootte"
   },
   "mediaPicker": {
     "openSettings": "Instellingen openen",

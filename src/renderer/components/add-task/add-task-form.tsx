@@ -87,6 +87,7 @@ import {
   readPendingCreates,
   rememberPendingCreate,
 } from './pending-create-inputs'
+import { submitMediaBatch } from './submit-media-batch'
 import {
   parsePathTooLong,
   parsePluginChainAbort,
@@ -253,12 +254,16 @@ export function AddTaskForm({
       }
     },
   })
-  const [text, explicit, taskProxy, tab] = useWatch({
+  const [text, explicit, taskProxy, tab, mediaBatch] = useWatch({
     control: form.control,
-    name: ['urls', 'parseAsVideoUrls', 'allProxy', 'tab'],
+    name: ['urls', 'parseAsVideoUrls', 'allProxy', 'tab', 'mediaBatch'],
   })
   const previewActive =
-    purpose === 'create' && active && tab === 'links' && !showPending
+    purpose === 'create' &&
+    active &&
+    tab === 'links' &&
+    !showPending &&
+    !mediaBatch
   const batchRename = useBatchRename(
     form,
     text ?? '',
@@ -643,6 +648,23 @@ export function AddTaskForm({
       try {
         form.clearErrors('urls')
         form.clearErrors('root.torrentSubmission')
+        if (values.tab === 'links' && values.mediaBatch) {
+          const { draftId } = values.mediaBatch
+          try {
+            const taskId = await submitMediaBatch(
+              values,
+              values.mediaBatch,
+              submissionInputs,
+              batchRename.names
+            )
+            if (form.getValues('mediaBatch')?.draftId === draftId)
+              onSubmitSuccess?.(taskId)
+          } catch {
+            if (form.getValues('mediaBatch')?.draftId === draftId)
+              platform.notify('error', 'task.add.submissionUnconfirmed')
+          }
+          return
+        }
         const requests = formValuesToTaskCreateRequests(
           values,
           batchRename.names
@@ -979,7 +1001,12 @@ export function AddTaskForm({
                   </p>
                 )}
               <RendererSubmissionNotice className="mb-3 mt-1" />
-              {purpose === 'redownload' ? (
+              {mediaBatch && tab === 'links' && !showPending ? (
+                <LinksTabPanel
+                  batchRename={batchRename}
+                  mediaBatch={mediaBatch}
+                />
+              ) : purpose === 'redownload' ? (
                 <LinksTabPanel advancedDefaultOpen batchRename={batchRename} />
               ) : (
                 <TabsSection

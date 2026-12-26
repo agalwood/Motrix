@@ -117,6 +117,7 @@
   "nav": {
     "dashboard": "Översikt",
     "downloads": "Hämtningar",
+    "media": "Mediehämtningar",
     "trackers": "Spårare",
     "plugins": "Tillägg",
     "notifications": "Aviseringar",
@@ -954,6 +955,29 @@
         "canceledWithMissing": "{{checked}} / {{total}} filer kontrollerade. {{missing}} saknas."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Sidans webbadress",
+    "placeholder": "Klistra in adressen till en video- eller ljudsida",
+    "inspect": "Analysera",
+    "analyzing": "Analyserar…",
+    "unsupported": "Inga format hittades för hämtning.",
+    "invalid": "Ange adressen till en HTTP- eller HTTPS-sida.",
+    "video": "Video",
+    "audio": "Ljud",
+    "format": "Format",
+    "codec": "Kodek",
+    "fps": "Bildfrekvens",
+    "size": "Storlek",
+    "bitrate": "Bithastighet",
+    "selected": "Valda: {{total}}",
+    "downloadNow": "Hämta nu",
+    "downloadTo": "Hämta till…",
+    "unavailable": "Det valda formatet är inte längre tillgängligt. Analysera länken igen.",
+    "missingDirectory": "Välj en hämtningsmapp för att fortsätta.",
+    "hint": "Välj ett eller flera format att hämta.",
+    "results": "Tillgängliga format",
+    "estimated": "Uppskattad storlek"
   },
   "mediaPicker": {
     "openSettings": "Öppna inställningarna",

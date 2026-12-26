@@ -55,6 +55,8 @@ export interface MediaResolveOptions {
   /** The desktop user explicitly requested extraction for this single page. */
   forcePageExtraction?: boolean
   exactHeight?: number
+  /** Exact page format selected by the media downloads view. */
+  formatKey?: string
   taskProxy?: string
   pageIntent?: boolean
   qualityHint?: MediaQualityHint

@@ -255,6 +255,7 @@
     "notifications": "Ειδοποιήσεις",
     "plugins": "Πρόσθετα",
     "settings": "Ρυθμίσεις",
+    "media": "Λήψεις πολυμέσων",
     "trackers": "Trackers"
   },
   "notification": {
@@ -2684,6 +2685,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL σελίδας",
+    "placeholder": "Επικολλήστε το URL μιας σελίδας βίντεο ή ήχου",
+    "inspect": "Ανάλυση",
+    "analyzing": "Γίνεται ανάλυση…",
+    "unsupported": "Δεν βρέθηκαν διαθέσιμες μορφές για λήψη.",
+    "invalid": "Εισαγάγετε ένα URL σελίδας HTTP ή HTTPS.",
+    "video": "Βίντεο",
+    "audio": "Ήχος",
+    "format": "Μορφή",
+    "codec": "Κωδικοποιητής",
+    "fps": "Ρυθμός καρέ",
+    "size": "Μέγεθος",
+    "bitrate": "Ρυθμός bit",
+    "selected": "Επιλεγμένα: {{total}}",
+    "downloadNow": "Λήψη τώρα",
+    "downloadTo": "Λήψη σε…",
+    "unavailable": "Η επιλεγμένη μορφή δεν είναι πλέον διαθέσιμη. Αναλύστε ξανά τον σύνδεσμο.",
+    "missingDirectory": "Επιλέξτε φάκελο λήψης για να συνεχίσετε.",
+    "hint": "Επιλέξτε μία ή περισσότερες μορφές για λήψη.",
+    "results": "Διαθέσιμες μορφές",
+    "estimated": "Εκτιμώμενο μέγεθος"
   },
   "mediaPicker": {
     "openSettings": "Άνοιγμα ρυθμίσεων",

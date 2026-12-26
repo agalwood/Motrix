@@ -78,7 +78,7 @@ test.describe('task recovery', () => {
       await addTaskPage.getByRole('textbox', { name: 'URLs' }).fill(fx.fileUrl)
       await addTaskPage.getByRole('button', { name: 'Download' }).click()
 
-      await main.getByRole('link', { name: 'Downloads' }).click()
+      await main.getByRole('link', { name: 'Downloads', exact: true }).click()
       await expect
         .poll(async () => (await readFirstTask(main))?.status, {
           timeout: 10_000,
@@ -121,7 +121,7 @@ test.describe('task recovery', () => {
       main = await openMain(app)
       await waitForEngineReady(main)
 
-      await main.getByRole('link', { name: 'Downloads' }).click()
+      await main.getByRole('link', { name: 'Downloads', exact: true }).click()
       await expect
         .poll(async () => (await readFirstTask(main))?.id, { timeout: 15_000 })
         .toBe(taskBefore?.id)

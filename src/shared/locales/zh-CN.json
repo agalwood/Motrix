@@ -116,6 +116,7 @@
   "nav": {
     "dashboard": "仪表板",
     "downloads": "下载",
+    "media": "媒体下载",
     "trackers": "Trackers",
     "plugins": "插件",
     "notifications": "通知",
@@ -944,6 +945,29 @@
         "canceledWithMissing": "已检查 {{checked}} / {{total}} 项，发现 {{missing}} 项不存在。"
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "网页链接",
+    "placeholder": "粘贴视频或音频网页链接",
+    "inspect": "解析",
+    "analyzing": "解析中…",
+    "unsupported": "未找到可下载的格式。",
+    "invalid": "请输入 HTTP 或 HTTPS 网页链接。",
+    "video": "视频",
+    "audio": "音频",
+    "format": "格式",
+    "codec": "编码",
+    "fps": "帧率",
+    "size": "大小",
+    "bitrate": "码率",
+    "selected": "已选 {{total}} 项",
+    "downloadNow": "立即下载",
+    "downloadTo": "下载到…",
+    "unavailable": "所选格式已失效，请重新解析链接。",
+    "missingDirectory": "请选择下载目录。",
+    "hint": "选择一个或多个格式下载。",
+    "results": "可用格式",
+    "estimated": "预估大小"
   },
   "mediaPicker": {
     "openSettings": "打开设置",

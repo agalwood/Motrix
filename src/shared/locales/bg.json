@@ -255,6 +255,7 @@
     "notifications": "Известия",
     "plugins": "Приставки",
     "settings": "Настройки",
+    "media": "Медийни изтегляния",
     "trackers": "Тракери"
   },
   "notification": {
@@ -2684,6 +2685,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "Адрес на страницата",
+    "placeholder": "Поставете адреса на страница с видео или аудио",
+    "inspect": "Анализиране",
+    "analyzing": "Анализиране…",
+    "unsupported": "Не са намерени формати за изтегляне.",
+    "invalid": "Въведете HTTP или HTTPS адрес на страница.",
+    "video": "Видео",
+    "audio": "Аудио",
+    "format": "Формат",
+    "codec": "Кодек",
+    "fps": "Кадри/сек.",
+    "size": "Размер",
+    "bitrate": "Битрейт",
+    "selected": "Избрани: {{total}}",
+    "downloadNow": "Изтегляне сега",
+    "downloadTo": "Изтегляне в…",
+    "unavailable": "Избраният формат вече не е наличен. Анализирайте връзката отново.",
+    "missingDirectory": "Изберете папка за изтегляне, за да продължите.",
+    "hint": "Изберете един или повече формати за изтегляне.",
+    "results": "Налични формати",
+    "estimated": "Приблизителен размер"
   },
   "mediaPicker": {
     "openSettings": "Отваряне на настройките",

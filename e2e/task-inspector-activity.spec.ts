@@ -153,7 +153,7 @@ async function addLiveDownload(
   const addTaskPage = await findAddTaskWindow(app)
   await addTaskPage.getByRole('textbox', { name: 'URLs' }).fill(fileUrl)
   await addTaskPage.getByRole('button', { name: 'Download' }).click()
-  await page.getByRole('link', { name: 'Downloads' }).click()
+  await page.getByRole('link', { name: 'Downloads', exact: true }).click()
   await expect.poll(() => page.url()).toContain('#/downloads')
   await expect
     .poll(
@@ -227,7 +227,7 @@ async function openActivityForTask(
   lifetime = false
 ): Promise<void> {
   if (!page.url().includes('#/downloads')) {
-    await page.getByRole('link', { name: 'Downloads' }).click()
+    await page.getByRole('link', { name: 'Downloads', exact: true }).click()
     await expect.poll(() => page.url()).toContain('#/downloads')
   }
   const openDrawer = page.getByRole('dialog', {
@@ -536,7 +536,7 @@ test.describe('Task Inspector Activity', () => {
       const viewport = await setTaskInspectorContentSize(app, page, 914, 672)
       expect(viewport).toEqual({ width: 914, height: 672 })
 
-      await page.getByRole('link', { name: 'Downloads' }).click()
+      await page.getByRole('link', { name: 'Downloads', exact: true }).click()
       await expect(page.getByTestId('downloads-loading')).toHaveCount(0)
       const list = page.getByTestId('virtual-list-container')
       const listBox = await list.boundingBox()

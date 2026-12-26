@@ -255,6 +255,7 @@
     "notifications": "Notificări",
     "plugins": "Module",
     "settings": "Setări",
+    "media": "Descărcări media",
     "trackers": "Trackere"
   },
   "notification": {
@@ -2702,6 +2703,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL-ul paginii",
+    "placeholder": "Lipește adresa paginii cu conținut video sau audio",
+    "inspect": "Analizează",
+    "analyzing": "Se analizează…",
+    "unsupported": "Nu s-au găsit formate de descărcat.",
+    "invalid": "Introdu adresa unei pagini HTTP sau HTTPS.",
+    "video": "Video",
+    "audio": "Audio",
+    "format": "Format",
+    "codec": "Codec",
+    "fps": "Cadre/s",
+    "size": "Dimensiune",
+    "bitrate": "Rată de biți",
+    "selected": "Selecție: {{total}}",
+    "downloadNow": "Descarcă acum",
+    "downloadTo": "Descarcă în…",
+    "unavailable": "Formatul selectat nu mai este disponibil. Analizează din nou linkul.",
+    "missingDirectory": "Alege un dosar de descărcare pentru a continua.",
+    "hint": "Alege unul sau mai multe formate de descărcat.",
+    "results": "Formate disponibile",
+    "estimated": "Dimensiune estimată"
   },
   "mediaPicker": {
     "openSettings": "Deschide setările",

@@ -255,6 +255,7 @@
     "notifications": "اعلان‌ها",
     "plugins": "افزونه‌ها",
     "settings": "تنظیمات",
+    "media": "دانلود رسانه",
     "trackers": "ردیاب‌ها"
   },
   "notification": {
@@ -2684,6 +2685,29 @@
         "conflict": "The saved configuration changed. Reload before editing again; your unsaved changes will be replaced."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "نشانی صفحه",
+    "placeholder": "نشانی صفحهٔ ویدیو یا صدا را جای‌گذاری کنید",
+    "inspect": "تحلیل",
+    "analyzing": "در حال تحلیل…",
+    "unsupported": "قالبی برای دانلود پیدا نشد.",
+    "invalid": "نشانی صفحه را با HTTP یا HTTPS وارد کنید.",
+    "video": "ویدیو",
+    "audio": "صدا",
+    "format": "قالب",
+    "codec": "کدک",
+    "fps": "نرخ فریم",
+    "size": "حجم",
+    "bitrate": "نرخ بیت",
+    "selected": "انتخاب‌شده: {{total}}",
+    "downloadNow": "دانلود فوری",
+    "downloadTo": "دانلود در…",
+    "unavailable": "قالب انتخاب‌شده دیگر در دسترس نیست. پیوند را دوباره تحلیل کنید.",
+    "missingDirectory": "برای ادامه پوشهٔ دانلود را انتخاب کنید.",
+    "hint": "یک یا چند قالب را برای دانلود انتخاب کنید.",
+    "results": "قالب‌های موجود",
+    "estimated": "حجم تقریبی"
   },
   "mediaPicker": {
     "openSettings": "باز کردن تنظیمات",

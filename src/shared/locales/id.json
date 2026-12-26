@@ -116,6 +116,7 @@
   "nav": {
     "dashboard": "Dasbor",
     "downloads": "Unduhan",
+    "media": "Unduhan media",
     "trackers": "Pelacak",
     "plugins": "Plugin",
     "notifications": "Notifikasi",
@@ -944,6 +945,29 @@
         "canceledWithMissing": "{{checked}} / {{total}} berkas diperiksa. {{missing}} hilang."
       }
     }
+  },
+  "mediaDownloads": {
+    "url": "URL halaman",
+    "placeholder": "Tempel URL halaman video atau audio",
+    "inspect": "Analisis",
+    "analyzing": "Menganalisis…",
+    "unsupported": "Tidak ada format yang dapat diunduh.",
+    "invalid": "Masukkan URL halaman HTTP atau HTTPS.",
+    "video": "Video",
+    "audio": "Audio",
+    "format": "Format",
+    "codec": "Kodek",
+    "fps": "Laju bingkai",
+    "size": "Ukuran",
+    "bitrate": "Laju bit",
+    "selected": "Dipilih: {{total}}",
+    "downloadNow": "Unduh sekarang",
+    "downloadTo": "Unduh ke…",
+    "unavailable": "Format yang dipilih tidak lagi tersedia. Analisis ulang tautan.",
+    "missingDirectory": "Pilih folder unduhan untuk melanjutkan.",
+    "hint": "Pilih satu atau beberapa format untuk diunduh.",
+    "results": "Format tersedia",
+    "estimated": "Perkiraan ukuran"
   },
   "mediaPicker": {
     "openSettings": "Buka pengaturan",

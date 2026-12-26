@@ -74,6 +74,22 @@ function validChoice(catalog: MediaCatalog, choice: MediaChoice) {
     )
   )
 }
+// A catalog can be shared by many format choices. Keep only the selected
+// subtitle descriptors once a task is committed to an exact format.
+function exactCatalog(catalog: MediaCatalog, key: string, choice: MediaChoice) {
+  const format = catalog.formats?.find((row) => row.key === key)
+  if (
+    !format ||
+    choice.height !== null ||
+    (format.kind === 'audio' && choice.subtitles.length)
+  )
+    return null
+  const subtitles = catalog.subtitles.filter((track) =>
+    choice.subtitles.includes(track.key)
+  )
+  if (subtitles.length !== choice.subtitles.length) return null
+  return { title: catalog.title, heights: [], defaultHeight: null, subtitles }
+}
 function publicItem(entry: Entry, catalogId?: string): MediaWaitingItem {
   const { id, url, deadline, phase, reason, taskId, catalog } = entry
   return {
@@ -322,6 +338,15 @@ export class MediaSelectionQueue {
           deadline: null,
         })
       if (this.work.size >= 3) continue
+      // Only the active slots are non-removable. Waiting formats retain their
+      // verified compact catalog and can be cancelled before extraction.
+      if (
+        e.phase === 'inspecting' &&
+        e.request.type === 'http' &&
+        e.request.mediaFormatKey &&
+        e.catalog
+      )
+        this.save({ ...e, phase: 'starting' })
       const entry = this.entries.get(e.id)
       if (!entry) continue
       const controller = new AbortController()
@@ -360,11 +385,30 @@ export class MediaSelectionQueue {
       throw new Error('Media extraction disabled')
     this.deps.validateRoute?.(req.proxy)
     if (entry.phase === 'inspecting') {
-      const catalog = await this.deps.tool.inspect(entry.url, req.proxy, signal)
+      const catalog = await this.deps.tool.inspect(
+        entry.url,
+        req.proxy,
+        signal,
+        undefined,
+        !!req.mediaFormatKey
+      )
       signal.throwIfAborted()
       const current = this.entries.get(entry.id)
       if (current?.phase !== 'inspecting' || current.request !== entry.request)
         return
+      if (req.mediaFormatKey) {
+        const selected =
+          current.choice &&
+          exactCatalog(catalog, req.mediaFormatKey, current.choice)
+        this.save({
+          ...current,
+          catalog: selected,
+          phase: selected ? 'inspecting' : 'failed',
+          reason: selected ? null : 'format',
+          deadline: null,
+        })
+        return
+      }
       const needsNewChoice =
         !!current.choice && !validChoice(catalog, current.choice)
       this.save({
@@ -507,7 +551,14 @@ export class MediaSelectionQueue {
         if (this.entries.size + batch.size >= 1000)
           throw new Error('Too many pending media selections')
         const option = action.options?.[id]
-        const catalog = this.previews.catalog(
+        if (
+          req.mediaFormatKey &&
+          (option?.mode !== 'download' ||
+            req.mediaHeight ||
+            option.choice.height !== null)
+        )
+          throw new Error('Invalid media format selection')
+        let catalog = this.previews.catalog(
           owner,
           option?.previewId,
           url,
@@ -515,7 +566,15 @@ export class MediaSelectionQueue {
         )
         const later = option?.mode === 'later'
         const download = option?.mode === 'download'
-        if (
+        if (catalog && option && req.mediaFormatKey) {
+          const selected = exactCatalog(
+            catalog,
+            req.mediaFormatKey,
+            option.choice
+          )
+          if (!selected) throw new Error('Selection no longer available')
+          catalog = selected
+        } else if (
           catalog &&
           option &&
           !validChoice(catalog, option.choice) &&
@@ -532,7 +591,12 @@ export class MediaSelectionQueue {
             request,
             owner,
             createdAt: Date.now(),
-            phase: catalog ? (download ? 'starting' : 'ready') : 'inspecting',
+            phase:
+              catalog && !req.mediaFormatKey
+                ? download
+                  ? 'starting'
+                  : 'ready'
+                : 'inspecting',
             reason: null,
             choice: option?.choice ?? null,
             catalog: catalog ?? null,
@@ -591,6 +655,11 @@ export class MediaSelectionQueue {
           if (this.entries.get(id) !== e) continue
           this.save({
             ...restored,
+            ...(restored.request.type === 'http' &&
+            restored.request.mediaFormatKey &&
+            !e.taskId
+              ? { catalog: null }
+              : {}),
             phase: e.taskId ? 'subtitles' : 'inspecting',
             reason: null,
             held: true,

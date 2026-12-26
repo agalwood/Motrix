@@ -1,3 +1,4 @@
+import { VideoIcon } from '@renderer/components/icons'
 import {
   Select,
   SelectContent,
@@ -32,6 +33,11 @@ export function MediaCover({
       data-loading={shimmer || undefined}
       className="relative isolate aspect-video w-[6.5rem] shrink-0 overflow-hidden rounded-md bg-muted sm:w-[7.5rem]"
     >
+      {!shimmer && (!src || !result?.ok) && (
+        <div className="grid size-full place-items-center text-muted-foreground">
+          <VideoIcon className="size-6" aria-hidden />
+        </div>
+      )}
       {src && (!settled || result?.ok) && (
         <img
           key={src}

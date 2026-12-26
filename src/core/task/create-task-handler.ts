@@ -283,6 +283,27 @@ export async function handleCreateTask(
   opts: CreateTaskOptions = {}
 ): Promise<TaskCreateSuccessResult> {
   const request = admitTaskCreateRequest(rawRequest)
+  // Exact formats belong to an admitted media selection. Never fall back to
+  // downloading the HTML page when the extractor cannot honor the selection.
+  if (request.type === 'http' && request.mediaFormatKey) {
+    const kind = classifyMediaUrl(request.uris[0])
+    if (
+      !opts.selectionTaskId ||
+      !deps.resolveMedia ||
+      request.uris.length !== 1 ||
+      opts.source === 'bridge' ||
+      request.mediaHeight ||
+      !(
+        kind === 'video-page' ||
+        (kind === 'unknown' &&
+          request.parseAsVideo &&
+          deps.allowManualPageExtraction &&
+          (opts.source ?? 'user') === 'user')
+      )
+    ) {
+      throw new AppError(ErrorCode.IpcInvalidPayload, 'Invalid media selection')
+    }
+  }
   if (request.type === 'http' && request.uris[0].startsWith('ftp:')) {
     const reason = !deps.adapter.getCapabilities().ftp
       ? 'unsupportedProtocol'
@@ -865,13 +886,24 @@ async function handleCreateTaskUnderAdmission(
           taskProxy = endpoint.href
         }
         const resolution =
-          forcePageExtraction || taskProxy || req.mediaHeight
+          forcePageExtraction ||
+          taskProxy ||
+          req.mediaHeight ||
+          req.mediaFormatKey
             ? await deps.resolveMedia(uri, undefined, {
                 ...(forcePageExtraction ? { forcePageExtraction: true } : {}),
                 ...(req.mediaHeight ? { exactHeight: req.mediaHeight } : {}),
+                ...(req.mediaFormatKey
+                  ? { formatKey: req.mediaFormatKey }
+                  : {}),
                 ...(taskProxy ? { taskProxy } : {}),
               })
             : await deps.resolveMedia(uri)
+        if (req.mediaFormatKey && !resolution)
+          throw new AppError(
+            ErrorCode.TaskCreateFailed,
+            'mediaDownloads.unavailable'
+          )
         if (resolution?.kind === 'unavailable') {
           throw new AppError(ErrorCode.TaskCreateFailed, resolution.message)
         }

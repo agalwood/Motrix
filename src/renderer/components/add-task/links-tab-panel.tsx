@@ -5,7 +5,7 @@ import { Label } from '@renderer/components/ui/label'
 import type { BatchRename } from '@renderer/hooks/use-batch-rename'
 import type { DownloadInputLine } from '@shared/lib/download-source-input'
 import { classifyMediaUrl } from '@shared/lib/media-url'
-import type { AddTaskFormValues } from '@shared/schemas/add-task'
+import type { AddTaskFormValues, MediaBatch } from '@shared/schemas/add-task'
 import { type ReactNode, useEffect, useId, useMemo } from 'react'
 import { useController, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -104,11 +104,13 @@ function MagnetDownloadOption() {
 
 export function LinksTabPanel({
   batchRename,
+  mediaBatch,
   advancedDefaultOpen = false,
   allowVideoPageOption = false,
   allowMagnetDownloadOption = false,
   preview,
 }: {
+  mediaBatch?: MediaBatch
   batchRename: BatchRename
   advancedDefaultOpen?: boolean
   allowVideoPageOption?: boolean
@@ -145,9 +147,40 @@ export function LinksTabPanel({
           </AlertDescription>
         </Alert>
       )}
-      <UrlTextarea name="urls" autoFocus />
+      {mediaBatch ? (
+        <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs">
+          <p className="truncate text-sm font-medium" title={mediaBatch.title}>
+            {mediaBatch.title}
+          </p>
+          <ul className="mt-1 max-h-32 overflow-y-auto text-muted-foreground">
+            {mediaBatch.formats.map((row) => (
+              <li key={row.key} className="truncate">
+                {[
+                  row.kind === 'video'
+                    ? row.height
+                      ? `${row.height}p`
+                      : t('mediaDownloads.video')
+                    : t('mediaDownloads.audio'),
+                  row.ext.toUpperCase(),
+                  row.videoCodec,
+                  row.audioCodec,
+                  row.fps && `${String(row.fps)} fps`,
+                  row.bitrate && `${Math.round(row.bitrate)} kbps`,
+                  row.language,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <UrlTextarea name="urls" autoFocus />
+      )}
       {allowMagnetDownloadOption && hasMagnet && <MagnetDownloadOption />}
-      <VideoPageOption enabled={allowVideoPageOption} lines={lines} />
+      {!mediaBatch && (
+        <VideoPageOption enabled={allowVideoPageOption} lines={lines} />
+      )}
       {preview}
       <FilenameField batch={batchRename} />
       <DirectoryPicker

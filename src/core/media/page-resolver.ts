@@ -56,7 +56,7 @@ export function makeResolveMedia(
     // have no quality-selection contract and may otherwise turn MP3 into a
     // video download or ignore the requested height. Automatic downloads keep
     // their existing plugin ordering and credential handoff.
-    if (options?.taskProxy || options?.exactHeight)
+    if (options?.formatKey || options?.taskProxy || options?.exactHeight)
       return fallback ? fallback(url, cookieHeader, options) : null
     if (options?.qualityHint) {
       return fallback && isMediaSiteUrl(url)
