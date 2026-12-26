@@ -282,6 +282,16 @@ it('reserves final names that are still hidden in indexed workspaces', () => {
   expect(reservedBtFinalNames([task], '/downloads')).toEqual(['sample-data'])
 })
 
+it('does not reserve a removed local filename from an HTTP history record', () => {
+  const task = btTask({
+    id: 'http-history',
+    status: TaskStatus.Completed,
+    type: TaskType.Http,
+  })
+
+  expect(reservedBtFinalNames([task], '/downloads')).toEqual([])
+})
+
 it('normalizes base32 BTIH values to the canonical hexadecimal identity', () => {
   expect(normalizeBtInfoHash('UA7D7GQFGQNKGNXJ3HJ7A2ZTZXNP4C64')).toBe(
     INFO_HASH

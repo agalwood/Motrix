@@ -201,7 +201,8 @@
       "quit": "ออกจาก Motrix",
       "show": "แสดง Motrix",
       "title": "Motrix",
-      "unhide": "แสดงทั้งหมด"
+      "unhide": "แสดงทั้งหมด",
+      "clearRecentDownloads": "ล้างรายการดาวน์โหลดล่าสุด"
     },
     "edit": {
       "copy": "คัดลอก",

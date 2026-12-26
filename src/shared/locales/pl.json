@@ -2273,7 +2273,8 @@
       "hide": "Ukryj Motrix",
       "hideOthers": "Ukryj pozostałe",
       "unhide": "Pokaż wszystkie",
-      "quit": "Zakończ Motrix"
+      "quit": "Zakończ Motrix",
+      "clearRecentDownloads": "Wyczyść ostatnie pobrania"
     },
     "file": {
       "title": "Plik"

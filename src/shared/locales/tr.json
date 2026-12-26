@@ -2247,7 +2247,8 @@
       "hide": "Motrix’i Gizle",
       "hideOthers": "Diğerlerini Gizle",
       "unhide": "Tümünü Göster",
-      "quit": "Motrix’ten Çık"
+      "quit": "Motrix’ten Çık",
+      "clearRecentDownloads": "Son indirilenleri temizle"
     },
     "file": {
       "title": "Dosya"

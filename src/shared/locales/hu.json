@@ -2247,7 +2247,8 @@
       "hide": "Motrix elrejtése",
       "hideOthers": "A többi elrejtése",
       "unhide": "Összes megjelenítése",
-      "quit": "Kilépés a Motrixból"
+      "quit": "Kilépés a Motrixból",
+      "clearRecentDownloads": "Legutóbbi letöltések törlése"
     },
     "file": {
       "title": "Fájl"

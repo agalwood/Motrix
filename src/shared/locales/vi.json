@@ -2234,7 +2234,8 @@
       "hide": "Ẩn Motrix",
       "hideOthers": "Ẩn ứng dụng khác",
       "unhide": "Hiện tất cả",
-      "quit": "Thoát Motrix"
+      "quit": "Thoát Motrix",
+      "clearRecentDownloads": "Xóa các lượt tải xuống gần đây"
     },
     "file": {
       "title": "Tệp"

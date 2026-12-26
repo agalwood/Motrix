@@ -2247,7 +2247,8 @@
       "hide": "Dölj Motrix",
       "hideOthers": "Dölj övriga",
       "unhide": "Visa alla",
-      "quit": "Avsluta Motrix"
+      "quit": "Avsluta Motrix",
+      "clearRecentDownloads": "Rensa senaste hämtningar"
     },
     "file": {
       "title": "Arkiv"

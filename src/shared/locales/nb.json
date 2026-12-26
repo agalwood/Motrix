@@ -201,7 +201,8 @@
       "quit": "Avslutt Motrix",
       "show": "Vis Motrix",
       "title": "Motrix",
-      "unhide": "Vis alle"
+      "unhide": "Vis alle",
+      "clearRecentDownloads": "Tøm nylige nedlastinger"
     },
     "edit": {
       "copy": "Kopier",

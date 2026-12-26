@@ -178,7 +178,7 @@ describe('QuickJS Worker Hook contract', () => {
       scope('finalize')
     )
     expect(stagedFinalize.pendingFinalizePath).toBe(
-      '/downloads/archive.zip.sdk20'
+      path.resolve('/downloads', 'archive.zip.sdk20')
     )
 
     const delivery = {
@@ -547,6 +547,23 @@ describe('QuickJS Worker Hook contract', () => {
       part: ['1', '2'],
       params: 'a=1&a=2&b=hello+world',
       paramsAll: ['1', '2'],
+    })
+  }, 20_000)
+
+  it('preserves an omitted or undefined URL base across the QuickJS boundary', async () => {
+    const spawned = await spawn('test.hook-sdk-2-0')
+    await expect(
+      spawned.callPlugin('test.hook-sdk-2-0.url-absolute', undefined)
+    ).resolves.toEqual({
+      host: 'www.w3.org',
+      domain: 'w3.org',
+      urlPath: '/Icons/w3c_home.png',
+      explicitUndefinedHost: 'www.w3.org',
+      relativePath: '/a/archive.zip',
+      canParse: true,
+      explicitUndefinedCanParse: true,
+      invalidCanParse: false,
+      invalidConstructor: 'rejected',
     })
   }, 20_000)
 })

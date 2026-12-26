@@ -2234,7 +2234,8 @@
       "hide": "Motrix 가리기",
       "hideOthers": "기타 가리기",
       "unhide": "모두 보기",
-      "quit": "Motrix 종료"
+      "quit": "Motrix 종료",
+      "clearRecentDownloads": "최근 다운로드 지우기"
     },
     "file": {
       "title": "파일"
