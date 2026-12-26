@@ -2234,7 +2234,8 @@
       "hide": "Motrix を非表示",
       "hideOthers": "ほかを非表示",
       "unhide": "すべて表示",
-      "quit": "Motrix を終了"
+      "quit": "Motrix を終了",
+      "clearRecentDownloads": "最近のダウンロードを消去"
     },
     "file": {
       "title": "ファイル"

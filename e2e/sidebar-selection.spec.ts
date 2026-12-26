@@ -44,6 +44,7 @@ for (const platform of ['win32', 'linux', 'darwin']) {
             name: destination,
             exact: true,
           })
+          await expect(link).toHaveJSProperty('draggable', false)
           const button = link.locator('[data-sidebar="menu-button"]')
           await link.click()
           await mainWindow.mouse.move(500, 45)

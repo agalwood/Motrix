@@ -201,7 +201,8 @@
       "quit": "Έξοδος από το Motrix",
       "show": "Εμφάνιση Motrix",
       "title": "Motrix",
-      "unhide": "Εμφάνιση όλων"
+      "unhide": "Εμφάνιση όλων",
+      "clearRecentDownloads": "Εκκαθάριση πρόσφατων λήψεων"
     },
     "edit": {
       "copy": "Αντιγραφή",

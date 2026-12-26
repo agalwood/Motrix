@@ -2260,7 +2260,8 @@
       "hide": "Nascondi Motrix",
       "hideOthers": "Nascondi altre",
       "unhide": "Mostra tutte",
-      "quit": "Esci da Motrix"
+      "quit": "Esci da Motrix",
+      "clearRecentDownloads": "Cancella download recenti"
     },
     "file": {
       "title": "File"

@@ -2260,7 +2260,8 @@
       "hide": "Ocultar Motrix",
       "hideOthers": "Ocultar outros",
       "unhide": "Mostrar tudo",
-      "quit": "Sair do Motrix"
+      "quit": "Sair do Motrix",
+      "clearRecentDownloads": "Limpar downloads recentes"
     },
     "file": {
       "title": "Arquivo"

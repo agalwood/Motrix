@@ -2225,7 +2225,8 @@
       "hide": "隐藏 Motrix",
       "hideOthers": "隐藏其他",
       "unhide": "显示全部",
-      "quit": "退出 Motrix"
+      "quit": "退出 Motrix",
+      "clearRecentDownloads": "清除最近下载记录"
     },
     "file": {
       "title": "文件"

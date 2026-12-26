@@ -2234,7 +2234,8 @@
       "hide": "Sembunyikan Motrix",
       "hideOthers": "Sembunyikan lainnya",
       "unhide": "Tampilkan semua",
-      "quit": "Keluar dari Motrix"
+      "quit": "Keluar dari Motrix",
+      "clearRecentDownloads": "Hapus unduhan terbaru"
     },
     "file": {
       "title": "Berkas"

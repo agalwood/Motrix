@@ -201,7 +201,8 @@
       "quit": "إنهاء Motrix",
       "show": "إظهار Motrix",
       "title": "Motrix",
-      "unhide": "إظهار الكل"
+      "unhide": "إظهار الكل",
+      "clearRecentDownloads": "مسح التنزيلات الأخيرة"
     },
     "edit": {
       "copy": "نسخ",

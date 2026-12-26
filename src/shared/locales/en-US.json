@@ -2247,7 +2247,8 @@
       "hide": "Hide Motrix",
       "hideOthers": "Hide Others",
       "unhide": "Show All",
-      "quit": "Quit Motrix"
+      "quit": "Quit Motrix",
+      "clearRecentDownloads": "Clear recent downloads"
     },
     "file": {
       "title": "File"

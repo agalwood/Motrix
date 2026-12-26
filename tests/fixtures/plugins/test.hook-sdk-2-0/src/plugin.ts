@@ -142,3 +142,29 @@ commands.register('test.hook-sdk-2-0.url', () => {
     paramsAll: params.getAll('a'),
   }
 })
+
+commands.register('test.hook-sdk-2-0.url-absolute', () => {
+  const source = 'https://www.w3.org/Icons/w3c_home.png'
+  const url = new URL(source)
+  const explicitUndefined = new URL(source, undefined)
+  let invalidConstructor = 'no-error'
+  try {
+    new URL('not a URL')
+  } catch (error) {
+    invalidConstructor = error ? 'rejected' : 'other'
+  }
+  return {
+    host: url.host,
+    domain: url.hostname.split('.').slice(-2).join('.'),
+    urlPath: url.pathname,
+    explicitUndefinedHost: explicitUndefined.host,
+    relativePath: new URL(
+      '../archive.zip',
+      'https://example.test/a/b/page.html'
+    ).pathname,
+    canParse: URL.canParse(source),
+    explicitUndefinedCanParse: URL.canParse(source, undefined),
+    invalidCanParse: URL.canParse('not a URL'),
+    invalidConstructor,
+  }
+})

@@ -2234,7 +2234,8 @@
       "hide": "隱藏 Motrix",
       "hideOthers": "隱藏其他項目",
       "unhide": "全部顯示",
-      "quit": "結束 Motrix"
+      "quit": "結束 Motrix",
+      "clearRecentDownloads": "清除最近下載記錄"
     },
     "file": {
       "title": "檔案"

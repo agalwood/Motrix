@@ -201,7 +201,8 @@
       "quit": "Изход от Motrix",
       "show": "Показване на Motrix",
       "title": "Motrix",
-      "unhide": "Показване на всички"
+      "unhide": "Показване на всички",
+      "clearRecentDownloads": "Изчистване на последните изтегляния"
     },
     "edit": {
       "copy": "Копиране",

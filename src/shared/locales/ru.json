@@ -2273,7 +2273,8 @@
       "hide": "Скрыть Motrix",
       "hideOthers": "Скрыть остальные",
       "unhide": "Показать все",
-      "quit": "Завершить Motrix"
+      "quit": "Завершить Motrix",
+      "clearRecentDownloads": "Очистить последние загрузки"
     },
     "file": {
       "title": "Файл"
