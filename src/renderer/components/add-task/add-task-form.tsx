@@ -209,6 +209,7 @@ export function AddTaskForm({
     setFooter(el)
   }, [])
   const [mediaExtractionEnabled, setMediaExtractionEnabled] = useState(false)
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [initialSubmissionInputs] = useState(readPendingCreates)
   const submissionInputs = useRef(initialSubmissionInputs)
   const [advancingTorrent, setAdvancingTorrent] = useState(false)
@@ -259,6 +260,7 @@ export function AddTaskForm({
         setAskMagnetFiles(settings?.app?.magnetFileSelection === true)
         setMediaExtractionEnabled(settings?.media?.ytdlpEnabled === true)
         setAskMedia(settings?.media?.selectBeforeDownload === true)
+        setSettingsLoaded(true)
       }
     },
   })
@@ -270,10 +272,12 @@ export function AddTaskForm({
     purpose === 'create' && active && tab === 'links' && !showPending
   // Follows the "Web video downloads" switch. The server has no search command.
   const showYtdlpTab = mediaExtractionEnabled && transport.platform !== 'web'
+  // Redownload can ask for the tab at any time. Wait for settings, so it is
+  // not left just because they have not loaded yet.
   useEffect(() => {
-    if (!showYtdlpTab && isYtdlpTab(form.getValues('tab')))
+    if (settingsLoaded && !showYtdlpTab && isYtdlpTab(tab))
       form.setValue('tab', 'links')
-  }, [showYtdlpTab, form])
+  }, [settingsLoaded, showYtdlpTab, tab, form])
   const batchRename = useBatchRename(
     form,
     text ?? '',
