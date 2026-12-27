@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from '@renderer/components/ui/select'
 import { formatDurationHMS } from '@renderer/lib/format'
+import { cn } from '@renderer/lib/utils'
 import type { MediaCatalog, MediaChoice } from '@shared/schemas/media-selection'
 import { type ReactNode, useState } from 'react'
 import './media-cover.css'
@@ -14,10 +15,12 @@ import { useTranslation } from 'react-i18next'
 import { MediaSubtitleSelect } from './media-subtitle-select'
 
 export function MediaCover({
+  className,
   src,
   loading,
   duration,
 }: {
+  className?: string
   src?: string
   loading: boolean
   duration?: number
@@ -31,7 +34,10 @@ export function MediaCover({
     <div
       data-slot="media-cover"
       data-loading={shimmer || undefined}
-      className="relative isolate aspect-video w-[6.5rem] shrink-0 overflow-hidden rounded-md bg-muted sm:w-[7.5rem]"
+      className={cn(
+        'relative isolate aspect-video w-[6.5rem] shrink-0 overflow-hidden rounded-md bg-muted sm:w-[7.5rem]',
+        className
+      )}
     >
       {!shimmer && (!src || !result?.ok) && (
         <div className="grid size-full place-items-center text-muted-foreground">

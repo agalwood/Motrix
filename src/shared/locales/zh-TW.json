@@ -960,6 +960,8 @@
       "proxy": "yt-dlp 不支援需要驗證或設有略過規則的下載代理伺服器，請檢查代理設定。"
     },
     "url": "網頁連結",
+    "sourceHint": "也可以將網頁連結拖曳到這裡，按 Enter 鍵解析。",
+    "pasteManually": "無法讀取連結，請直接貼到輸入欄。",
     "placeholder": "貼上影片或音訊的網頁連結",
     "inspect": "解析",
     "analyzing": "解析中…",

@@ -970,6 +970,8 @@
       "proxy": "yt-dlp stöder inte proxyservrar med autentisering eller undantag. Kontrollera proxyinställningarna."
     },
     "url": "Sidans webbadress",
+    "sourceHint": "Du kan också dra en länk hit och trycka på Retur för att analysera den.",
+    "pasteManually": "Kunde inte läsa länken. Klistra in den direkt i fältet.",
     "placeholder": "Klistra in adressen till en video- eller ljudsida",
     "inspect": "Analysera",
     "analyzing": "Analyserar…",

@@ -1,6 +1,7 @@
-import { MediaCard } from '@renderer/components/add-task/media-options'
+import { MediaCover } from '@renderer/components/add-task/media-options'
 import { MediaSubtitleSelect } from '@renderer/components/add-task/media-subtitle-select'
 import { submitMediaBatch } from '@renderer/components/add-task/submit-media-batch'
+import { useCompactHeader } from '@renderer/components/desktop-kit/hooks/use-compact-header'
 import {
   PANEL_TITLE_CLASS,
   PanelShell,
@@ -10,7 +11,6 @@ import {
   CloseIcon,
   HttpIcon,
   SettingsIcon,
-  VideoIcon,
 } from '@renderer/components/icons'
 import { Button, buttonVariants } from '@renderer/components/ui/button'
 import {
@@ -23,19 +23,20 @@ import { Spinner } from '@renderer/components/ui/spinner'
 import { toast } from '@renderer/components/ui/toast'
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { useVideoToolStatus } from '@renderer/hooks/use-video-tool-status'
+import { formatDurationHMS } from '@renderer/lib/format'
 import { openAddTaskDialog } from '@renderer/lib/open-add-task-dialog'
 import { transport } from '@renderer/lib/transport'
 import { cn } from '@renderer/lib/utils'
 import { usePlatformServices } from '@renderer/platform/services'
 import { Queries } from '@shared/protocol/queries'
 import type { MediaBatch } from '@shared/schemas/add-task'
-import { useEffect, useRef } from 'react'
+import type { MediaCatalog } from '@shared/schemas/media-selection'
+import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { v7 as uuidv7 } from 'uuid'
 import { FormatList } from './format-list'
 import { inspectMedia, resetMediaPage, useMediaPage } from './store'
-
 import {
   ExtractorNotice,
   FfmpegNotice,
@@ -45,10 +46,36 @@ import {
 } from './tool-status'
 
 const unsupportedToast = 'media-unsupported-page'
-function PageSource() {
+
+function editInput(next = '') {
+  toast.close(unsupportedToast)
+  resetMediaPage(next)
+}
+
+function fillLink(text: string) {
+  const link = text.trim()
+  if (/[\r\n]/.test(link)) {
+    editInput()
+    useMediaPage.setState({ error: 'invalid' })
+  } else {
+    editInput(link)
+  }
+}
+
+function isLinkDrag(event: DragEvent) {
+  const { types } = event.dataTransfer
+  return (
+    !types.includes('Files') &&
+    (types.includes('text/uri-list') || types.includes('text/plain'))
+  )
+}
+
+function PageSource({ dragging }: { dragging: boolean }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { input, catalog, previewId, submitting, error } = useMediaPage()
+  const platform = usePlatformServices()
+  const compact = useCompactHeader()
   const analyzing = !!previewId && !catalog
   const ref = useRef<HTMLInputElement>(null)
   useEffect(
@@ -57,9 +84,14 @@ function PageSource() {
     },
     []
   )
-  const editInput = (next = '') => {
-    toast.close(unsupportedToast)
-    resetMediaPage(next)
+  const paste = async () => {
+    const draft = useMediaPage.getState()
+    const text = await platform.readClipboard().catch(() => '')
+    // Permission prompts can outlive the draft, navigation or an operator session.
+    if (!ref.current || useMediaPage.getState() !== draft) return
+    if (text.trim()) fillLink(text)
+    else platform.notify('warn', 'mediaDownloads.pasteManually')
+    ref.current.focus()
   }
   const analyze = async () => {
     toast.close(unsupportedToast)
@@ -80,17 +112,23 @@ function PageSource() {
   return (
     <form
       noValidate
-      className="flex min-w-0 gap-2"
+      className="flex min-w-0 shrink-0 items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         if (input.trim()) void analyze()
       }}
     >
-      <InputGroup className="min-w-0 flex-1">
+      <InputGroup
+        className={cn(
+          'min-w-0 flex-1',
+          dragging && 'border-ring bg-accent ring-2 ring-ring/30'
+        )}
+      >
         <InputGroupAddon>
           <HttpIcon aria-hidden />
         </InputGroupAddon>
         <InputGroupInput
+          className="min-w-0 text-sm placeholder:truncate"
           type="url"
           ref={ref}
           dir="ltr"
@@ -98,8 +136,16 @@ function PageSource() {
           spellCheck={false}
           aria-label={t('mediaDownloads.url')}
           aria-invalid={error === 'invalid'}
-          aria-describedby={error ? 'media-inspection-error' : undefined}
-          placeholder={t('mediaDownloads.placeholder')}
+          aria-describedby={
+            error
+              ? 'media-inspection-error'
+              : !previewId
+                ? 'media-input-hint'
+                : undefined
+          }
+          placeholder={t(
+            compact ? 'mediaDownloads.url' : 'mediaDownloads.placeholder'
+          )}
           value={input}
           disabled={submitting}
           onPaste={(e) => {
@@ -111,8 +157,8 @@ function PageSource() {
           }}
           onChange={(e) => editInput(e.target.value)}
         />
-        {input && (
-          <InputGroupAddon align="inline-end">
+        <InputGroupAddon align="inline-end">
+          {input ? (
             <InputGroupButton
               disabled={submitting}
               type="button"
@@ -125,8 +171,17 @@ function PageSource() {
             >
               <CloseIcon aria-hidden />
             </InputGroupButton>
-          </InputGroupAddon>
-        )}
+          ) : (
+            <InputGroupButton
+              variant="secondary"
+              size="xs"
+              className="text-xs text-foreground"
+              onClick={() => void paste()}
+            >
+              {t('menu.edit.paste')}
+            </InputGroupButton>
+          )}
+        </InputGroupAddon>
       </InputGroup>
       {analyzing ? (
         <Button
@@ -140,6 +195,7 @@ function PageSource() {
         <Button
           type="submit"
           variant={catalog ? 'outline' : 'default'}
+          className={!catalog ? 'border border-transparent' : undefined}
           disabled={!input.trim() || submitting}
         >
           {t(
@@ -161,6 +217,65 @@ function PageSource() {
         </Button>
       )}
     </form>
+  )
+}
+
+function MediaSummary({
+  url,
+  catalog,
+  hasVideo,
+}: {
+  url: string
+  catalog: MediaCatalog
+  hasVideo: boolean
+}) {
+  const { loadingCover, subtitles, submitting } = useMediaPage()
+  const site = new URL(url).hostname
+  const title = catalog.title || site
+  return (
+    <section className="flex min-w-0 shrink-0 items-center gap-3 py-1 [@media(max-height:560px)]:py-0">
+      <MediaCover
+        key={url}
+        src={catalog.cover}
+        loading={loadingCover}
+        className="w-24 sm:w-32 [@media(max-height:560px)]:max-w-20"
+      />
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 @lg/media:flex-row @lg/media:items-center @lg/media:gap-3">
+        <div className="w-full min-w-0 @lg/media:flex-1">
+          <h2
+            className="line-clamp-1 wrap-anywhere text-sm font-semibold @lg/media:line-clamp-2"
+            title={title}
+            dir="auto"
+          >
+            {title}
+          </h2>
+          <div className="mt-0.5 flex gap-2 text-xs text-muted-foreground">
+            {catalog.title && (
+              <bdi className="truncate" title={url}>
+                {site}
+              </bdi>
+            )}
+            {catalog.duration ? (
+              <bdi className="shrink-0 tabular-nums" dir="ltr">
+                {formatDurationHMS(catalog.duration)}
+              </bdi>
+            ) : null}
+          </div>
+        </div>
+        {catalog.subtitles.length > 0 && hasVideo && (
+          <div
+            className="flex min-w-0 max-w-full items-center rounded-md bg-muted/60 px-1 py-0.5 @lg/media:max-w-[42%] @lg/media:py-1"
+            inert={submitting}
+          >
+            <MediaSubtitleSelect
+              tracks={catalog.subtitles}
+              value={subtitles}
+              onChange={(subtitles) => useMediaPage.setState({ subtitles })}
+            />
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -225,7 +340,7 @@ function MediaActions({ available }: { available: MediaBatch['formats'] }) {
     }
   }
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2">
+    <div className="-mx-2 flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 sm:mx-0">
       <span
         aria-live="polite"
         className="min-w-0 text-xs text-muted-foreground tabular-nums"
@@ -263,16 +378,26 @@ export function MediaParsePage() {
   const { t } = useTranslation()
   const tool = useVideoToolStatus(true)
   const ffmpeg = useFfmpegStatus()
-  const {
-    previewId,
-    url,
-    catalog,
-    error,
-    loadingCover,
-    subtitles,
-    submitting,
-  } = useMediaPage()
+  const { previewId, url, catalog, error, submitting } = useMediaPage()
+  const [dragging, setDragging] = useState(false)
   const ready = tool.status === 'ready'
+  const dropLink = (e: DragEvent<HTMLFieldSetElement>) => {
+    setDragging(false)
+    if (!isLinkDrag(e)) return
+    e.preventDefault()
+    if (!ready || submitting) return
+    // URI lists can carry comment lines. Do not join multiple URLs.
+    const links = e.dataTransfer
+      .getData('text/uri-list')
+      .split(/\r?\n/)
+      .filter((line) => line.trim() && !line.startsWith('#'))
+    const text = links.length
+      ? links.join('\n')
+      : e.dataTransfer.getData('text/plain')
+    if (!text.trim()) return
+    fillLink(text)
+    e.currentTarget.querySelector<HTMLInputElement>('input[type=url]')?.focus()
+  }
   const canMerge = ffmpeg.status === 'ready'
   const formats = catalog?.formats?.filter(
     (row) => canMerge || !row.requiresFfmpeg
@@ -321,65 +446,69 @@ export function MediaParsePage() {
         ) : undefined
       }
     >
-      <div
+      <fieldset
+        aria-label={t('mediaDownloads.url')}
         className={cn(
-          'mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-3 pt-2 sm:gap-4',
-          (!ready || !catalog) &&
-            'max-w-2xl overflow-y-auto justify-center-safe pb-[8vh]'
+          '@container/media flex min-h-0 min-w-0 flex-1 flex-col gap-3 pt-2',
+          (!ready || !catalog) && 'overflow-y-auto pb-4'
         )}
+        onDragOver={(event) => {
+          if (!isLinkDrag(event)) return
+          event.preventDefault()
+          event.dataTransfer.dropEffect = ready && !submitting ? 'copy' : 'none'
+          if (ready && !submitting) setDragging(true)
+        }}
+        onDragLeave={(event) => {
+          if (
+            !(event.relatedTarget instanceof Node) ||
+            !event.currentTarget.contains(event.relatedTarget)
+          )
+            setDragging(false)
+        }}
+        onDrop={dropLink}
       >
         {tool.status !== 'ready' ? (
           tool.status === 'checking' ? (
-            <Spinner className="mx-auto" />
+            <div className="flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
+              <Spinner />
+              {t('settings.integration.media.detection.status.checking')}
+            </div>
           ) : (
             <ExtractorNotice status={tool.status} recheck={recheck} />
           )
         ) : (
           <>
-            {!catalog && (
-              <div className="flex items-center gap-2.5">
-                <div className="grid size-8 place-items-center rounded-lg bg-blue-500/10 text-blue-500">
-                  <VideoIcon aria-hidden className="size-5" />
+            <div className="flex shrink-0 flex-col gap-2">
+              <PageSource dragging={dragging} />
+              <InspectionNotice />
+              {previewId && !catalog && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2 text-xs text-muted-foreground"
+                >
+                  <Spinner />
+                  {t('mediaDownloads.analyzing')}
                 </div>
-                <h2 className="text-base font-semibold">
-                  {t('mediaDownloads.url')}
-                </h2>
-              </div>
-            )}
-            <PageSource />
-            <InspectionNotice />
+              )}
+              {!previewId && !error && (
+                <p
+                  id="media-input-hint"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t('mediaDownloads.sourceHint')}
+                </p>
+              )}
+            </div>
             {!formats?.length && (!error || error === 'unsupported') && (
               <FfmpegNotice status={ffmpeg.status} recheck={recheck} />
             )}
-            {previewId && !catalog && (
-              <div
-                role="status"
-                className="flex items-center gap-2 text-xs text-muted-foreground"
-              >
-                <Spinner />
-                {t('mediaDownloads.analyzing')}
-              </div>
-            )}
             {catalog && url && formats && (
               <>
-                <MediaCard
+                <MediaSummary
                   url={url}
                   catalog={catalog}
-                  loadingCover={loadingCover}
-                >
-                  {catalog.subtitles.length > 0 &&
-                    formats.some((row) => row.kind === 'video') && (
-                      <div className="mt-1 flex min-w-0" inert={submitting}>
-                        <MediaSubtitleSelect
-                          tracks={catalog.subtitles}
-                          value={subtitles}
-                          onChange={(subtitles) =>
-                            useMediaPage.setState({ subtitles })
-                          }
-                        />
-                      </div>
-                    )}
-                </MediaCard>
+                  hasVideo={formats.some((row) => row.kind === 'video')}
+                />
                 {formats.length > 0 ? (
                   <FormatList
                     formats={formats}
@@ -398,7 +527,7 @@ export function MediaParsePage() {
             )}
           </>
         )}
-      </div>
+      </fieldset>
     </PanelShell>
   )
 }

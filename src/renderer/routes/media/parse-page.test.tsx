@@ -367,3 +367,71 @@ it('reports unsupported pages only once by toast and keeps the link editable', a
   fireEvent.change(box, { target: { value: 'https://example.com/other' } })
   expect(toast.close).toHaveBeenCalledWith('media-unsupported-page')
 })
+
+it('only reads the clipboard on request and leaves analysis to the user', async () => {
+  services.readClipboard.mockResolvedValueOnce(page)
+  mount()
+  const box = await screen.findByRole('textbox', { name: 'Page URL' })
+  expect(services.readClipboard).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Paste' }))
+  await waitFor(() => expect(box).toHaveValue(page))
+  expect(box).toHaveFocus()
+  expect(
+    invoke.mock.calls.some(([channel]) => channel === Commands.MediaPreview)
+  ).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+  expect(await screen.findByText('Movie')).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Page URL' })).toBe(box)
+})
+
+it('does not overwrite an edited link after a delayed clipboard permission prompt', async () => {
+  const clipboard = Promise.withResolvers<string>()
+  services.readClipboard.mockReturnValueOnce(clipboard.promise)
+  mount()
+  const box = await screen.findByRole('textbox', { name: 'Page URL' })
+  fireEvent.click(screen.getByRole('button', { name: 'Paste' }))
+  fireEvent.change(box, { target: { value: page } })
+  await act(async () => clipboard.resolve('https://old.example/media'))
+  expect(box).toHaveValue(page)
+})
+
+it('offers manual paste when the clipboard is unavailable', async () => {
+  services.readClipboard.mockResolvedValueOnce('')
+  mount()
+  const box = await screen.findByRole('textbox', { name: 'Page URL' })
+  fireEvent.click(screen.getByRole('button', { name: 'Paste' }))
+  await waitFor(() =>
+    expect(services.notify).toHaveBeenCalledWith(
+      'warn',
+      'mediaDownloads.pasteManually'
+    )
+  )
+  expect(box).toHaveFocus()
+})
+
+it('takes a single dropped page link, discards stale formats and leaves file drops alone', async () => {
+  mount()
+  const box = await inspect()
+  fireEvent.click(await screen.findByText('720p'))
+  const area = screen.getByRole('group', { name: 'Page URL' })
+  const drop = (types: string[], data: string) =>
+    fireEvent.drop(area, {
+      dataTransfer: {
+        types,
+        getData: (type: string) => (types.includes(type) ? data : ''),
+      },
+    })
+  expect(drop(['Files', 'text/uri-list'], 'file:///a.torrent')).toBe(true)
+  expect(box).toHaveValue(page)
+  const next = 'https://different.example/watch'
+  expect(
+    drop(['text/uri-list'], ['# A browser link', next, ''].join('\r\n'))
+  ).toBe(false)
+  expect(box).toHaveValue(next)
+  expect(box).toHaveFocus()
+  expect(screen.queryByText('720p')).toBeNull()
+  drop(['text/plain'], [page, next].join('\n'))
+  expect(box).toHaveValue('')
+  expect(screen.getByRole('alert')).toBeVisible()
+  expect(submit).not.toHaveBeenCalled()
+})

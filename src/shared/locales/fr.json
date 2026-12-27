@@ -2718,6 +2718,8 @@
       "proxy": "yt-dlp ne prend pas en charge les proxys de téléchargement avec authentification ou exceptions. Vérifiez les paramètres du proxy."
     },
     "url": "URL de la page",
+    "sourceHint": "Vous pouvez aussi déposer un lien ici et appuyer sur Entrée pour l’analyser.",
+    "pasteManually": "Impossible de lire le lien. Collez-le directement dans le champ.",
     "placeholder": "Collez l’URL d’une page vidéo ou audio",
     "inspect": "Analyser",
     "analyzing": "Analyse en cours…",

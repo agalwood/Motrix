@@ -2718,6 +2718,8 @@
       "proxy": "yt-dlp nu acceptă proxy de descărcare cu autentificare sau excepții. Verifică setările proxy."
     },
     "url": "URL-ul paginii",
+    "sourceHint": "Poți și să tragi aici un link și să apeși Enter pentru a-l analiza.",
+    "pasteManually": "Nu s-a putut citi linkul. Lipește-l direct în câmp.",
     "placeholder": "Lipește adresa paginii cu conținut video sau audio",
     "inspect": "Analizează",
     "analyzing": "Se analizează…",

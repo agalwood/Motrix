@@ -970,6 +970,8 @@
       "proxy": "yt-dlp kimlik doğrulama veya istisna kuralları olan indirme vekil sunucularını desteklemez. Vekil sunucu ayarlarını kontrol edin."
     },
     "url": "Sayfa adresi",
+    "sourceHint": "Sayfa bağlantısını buraya sürükleyip analiz için Enter tuşuna da basabilirsiniz.",
+    "pasteManually": "Bağlantı okunamadı. Doğrudan alana yapıştırın.",
     "placeholder": "Video veya ses sayfasının adresini yapıştırın",
     "inspect": "İncele",
     "analyzing": "İnceleniyor…",

@@ -39,7 +39,7 @@ Click **Save** to apply your changes. After a manual installation, choose **Re-d
 
 ## Choose formats in Media
 
-Open **Media → Analyze** in the sidebar, paste one page URL, then press Enter or click **Analyze**. If the extractor is unavailable, open **Media tools** to check the setup. In the Web UI the tools run on the server.
+Open **Media → Analyze** in the sidebar. Paste or drop one page link into the panel, then press Enter or click **Analyze**. The **Paste** button fills the field without starting analysis. If the extractor is unavailable, open **Media tools** to check the setup. In the Web UI the tools run on the server.
 
 ![Choosing two video qualities on the Media → Analyze page](../screenshots/motrix-media-downloads-en-light.png)
 

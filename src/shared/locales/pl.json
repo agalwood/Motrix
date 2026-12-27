@@ -990,6 +990,8 @@
       "proxy": "yt-dlp nie obsługuje proxy z uwierzytelnianiem lub wyjątkami. Sprawdź ustawienia proxy."
     },
     "url": "Adres strony",
+    "sourceHint": "Możesz też przeciągnąć tu link i nacisnąć Enter, aby go przeanalizować.",
+    "pasteManually": "Nie udało się odczytać linku. Wklej go bezpośrednio w polu.",
     "placeholder": "Wklej adres strony z filmem lub nagraniem audio",
     "inspect": "Analizuj",
     "analyzing": "Analizowanie…",

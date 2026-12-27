@@ -970,6 +970,8 @@
       "proxy": "yt-dlp cannot use a download proxy with authentication or bypass rules. Check your proxy settings."
     },
     "url": "Page URL",
+    "sourceHint": "You can also drop a page link here and press Enter to analyze it.",
+    "pasteManually": "Couldn’t read a link. Paste it directly into the field.",
     "placeholder": "Paste a video or audio page URL",
     "inspect": "Analyze",
     "analyzing": "Analyzing…",

@@ -2718,6 +2718,8 @@
       "proxy": "yt-dlp no admet servidors intermediaris de baixada amb autenticació o excepcions. Revisa’n la configuració."
     },
     "url": "URL de la pàgina",
+    "sourceHint": "Arrossega aquí un enllaç i prem Retorn per analitzar-lo.",
+    "pasteManually": "No s’ha pogut llegir l’enllaç. Enganxa’l al camp.",
     "placeholder": "Enganxa l’URL d’una pàgina de vídeo o àudio",
     "inspect": "Analitza",
     "analyzing": "S’està analitzant…",

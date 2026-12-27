@@ -1,6 +1,12 @@
 import { AudioIcon, VideoIcon } from '@renderer/components/icons'
 import { Checkbox } from '@renderer/components/ui/checkbox'
 import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaViewport,
+  ScrollBar,
+} from '@renderer/components/ui/scroll-area'
+import {
   Tabs,
   TabsContent,
   TabsList,
@@ -64,107 +70,116 @@ function FormatRows({
   const busy = useMediaPage((s) => s.submitting)
   const video = kind === 'video'
   const grid =
-    'grid grid-cols-[1.25rem_minmax(3rem,1fr)_minmax(4rem,1fr)_minmax(4.5rem,1fr)] items-center gap-x-2 px-2 @lg:grid-cols-[1.25rem_minmax(4rem,1fr)_minmax(4rem,1fr)_minmax(5rem,1.5fr)_minmax(4rem,1fr)_minmax(5rem,1fr)] @lg:px-3'
+    'grid grid-cols-[1.25rem_minmax(2.75rem,1fr)_minmax(3rem,1fr)_minmax(6rem,1.25fr)] items-center gap-x-2 ps-2 pe-4 @lg:grid-cols-[1.25rem_minmax(4rem,1fr)_minmax(4rem,1fr)_minmax(5rem,1.5fr)_minmax(4rem,1fr)_minmax(5rem,1fr)] @lg:ps-3 @lg:pe-5'
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border [scroll-padding-top:2.5rem]">
-      <div
-        aria-hidden
-        className={cn(
-          grid,
-          'sticky top-0 z-10 border-b bg-muted py-2 text-xs font-medium text-muted-foreground [&>span]:truncate'
-        )}
-      >
-        <span />
-        <span>
-          {t(video ? 'mediaPicker.quality' : 'mediaDownloads.bitrate')}
-        </span>
-        <span>{t('mediaDownloads.format')}</span>
-        <span className="hidden @lg:block">{t('mediaDownloads.codec')}</span>
-        <span className="hidden @lg:block">
-          {t(video ? 'mediaDownloads.fps' : 'settings.appearance.language')}
-        </span>
-        <span className="text-end">{t('mediaDownloads.size')}</span>
-      </div>
-      {rows.map((row) => {
-        const checked = selected.includes(row.key)
-        const codec = [
-          describeCodec(row.videoCodec),
-          describeCodec(row.audioCodec),
-        ]
-          .filter(Boolean)
-          .join(' + ')
-        const description = video
-          ? [row.language, row.bitrate && `${Math.round(row.bitrate)} kbps`]
-              .filter(Boolean)
-              .join(' · ')
-          : ''
-        const detail = video
-          ? row.fps
-            ? `${Number(row.fps.toFixed(2))} fps`
-            : ''
-          : row.language
-        const size = row.size
-          ? (row.approximate ? '≈ ' : '') + formatBytes(row.size)
-          : '—'
-        const exact = [row.videoCodec, row.audioCodec]
-          .filter(Boolean)
-          .join(' + ')
-        return (
-          <label
-            htmlFor={row.key}
-            key={row.key}
+    <ScrollArea className="min-h-0 min-w-0 flex-1 rounded-lg border">
+      <ScrollAreaViewport className="overscroll-contain [scroll-padding-top:2.5rem]">
+        <ScrollAreaContent style={{ minWidth: '100%' }}>
+          <div
+            aria-hidden
             className={cn(
               grid,
-              'min-h-10 cursor-pointer border-b py-2 text-xs tabular-nums last:border-b-0 hover:bg-muted/50 has-focus-visible:bg-accent',
-              checked && 'bg-accent/50',
-              busy && 'cursor-default'
+              'sticky top-0 z-10 border-b bg-background py-2 text-[11px] font-medium uppercase text-muted-foreground [&>span]:truncate'
             )}
           >
-            <Checkbox
-              id={row.key}
-              disabled={busy}
-              checked={checked}
-              onCheckedChange={() => toggle(row)}
-              aria-label={[
-                quality(row),
-                row.ext,
-                exact,
-                detail,
-                description,
-                size,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            />
-            <span className="truncate font-medium">{quality(row)}</span>
-            <span className="truncate">{row.ext.toUpperCase()}</span>
-            <span
-              className="hidden min-w-0 @lg:block"
-              title={[exact, description].filter(Boolean).join(' · ')}
-            >
-              <span className="block truncate">{codec || '—'}</span>
-              {description && (
-                <span className="block truncate text-[11px] text-muted-foreground">
-                  {description}
+            <span />
+            <span>
+              {t(video ? 'mediaPicker.quality' : 'mediaDownloads.bitrate')}
+            </span>
+            <span>{t('mediaDownloads.format')}</span>
+            <span className="hidden @lg:block">
+              {t('mediaDownloads.codec')}
+            </span>
+            <span className="hidden @lg:block">
+              {t(video ? 'mediaDownloads.fps' : 'settings.appearance.language')}
+            </span>
+            <span className="text-end">{t('mediaDownloads.size')}</span>
+          </div>
+          {rows.map((row) => {
+            const checked = selected.includes(row.key)
+            const codec = [
+              describeCodec(row.videoCodec),
+              describeCodec(row.audioCodec),
+            ]
+              .filter(Boolean)
+              .join(' + ')
+            const description = video
+              ? [row.language, row.bitrate && `${Math.round(row.bitrate)} kbps`]
+                  .filter(Boolean)
+                  .join(' · ')
+              : ''
+            const detail = video
+              ? row.fps
+                ? `${Number(row.fps.toFixed(2))} fps`
+                : ''
+              : row.language
+            const size = row.size
+              ? (row.approximate ? '≈ ' : '') + formatBytes(row.size)
+              : '—'
+            const exact = [row.videoCodec, row.audioCodec]
+              .filter(Boolean)
+              .join(' + ')
+            return (
+              <label
+                htmlFor={row.key}
+                key={row.key}
+                className={cn(
+                  grid,
+                  'min-h-10 cursor-pointer border-b py-2 text-xs tabular-nums last:border-b-0 hover:bg-muted/50 has-focus-visible:bg-accent',
+                  checked && 'bg-accent/50',
+                  busy && 'cursor-default'
+                )}
+              >
+                <Checkbox
+                  id={row.key}
+                  disabled={busy}
+                  checked={checked}
+                  onCheckedChange={() => toggle(row)}
+                  aria-label={[
+                    quality(row),
+                    row.ext,
+                    exact,
+                    detail,
+                    description,
+                    size,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
+                <span className="truncate font-medium">{quality(row)}</span>
+                <span className="truncate">{row.ext.toUpperCase()}</span>
+                <span
+                  className="hidden min-w-0 @lg:block"
+                  title={[exact, description].filter(Boolean).join(' · ')}
+                >
+                  <span className="block truncate">{codec || '—'}</span>
+                  {description && (
+                    <span className="block truncate text-[11px] text-muted-foreground">
+                      {description}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-            <span className="hidden truncate @lg:block">{detail || '—'}</span>
-            <span
-              title={
-                row.approximate ? t('mediaDownloads.estimated') : undefined
-              }
-              className="truncate text-end"
-            >
-              {size}
-            </span>
-            <span className="col-span-3 col-start-2 text-muted-foreground @lg:hidden">
-              {[codec, detail, description].filter(Boolean).join(' · ')}
-            </span>
-          </label>
-        )
-      })}
-    </div>
+                <span className="hidden truncate @lg:block">
+                  {detail || '—'}
+                </span>
+                <span
+                  title={
+                    row.approximate ? t('mediaDownloads.estimated') : undefined
+                  }
+                  className="truncate text-end"
+                >
+                  {size}
+                </span>
+                <span className="col-span-3 col-start-2 text-muted-foreground @lg:hidden">
+                  {[codec, detail, description].filter(Boolean).join(' · ')}
+                </span>
+              </label>
+            )
+          })}
+        </ScrollAreaContent>
+      </ScrollAreaViewport>
+      <ScrollBar />
+    </ScrollArea>
   )
 }
 
@@ -202,25 +217,33 @@ export function FormatList({
       <div className="flex shrink-0 items-center justify-between gap-2">
         <TabsList
           aria-label={t('mediaDownloads.results')}
-          className="shrink-0 bg-tab-background"
+          className="min-w-0 max-w-full bg-tab-background"
         >
           {sections.map(({ id, label, icon: Icon, rows }) => {
             const count = rows.filter((row) =>
               selected.includes(row.key)
             ).length
             return (
-              <TabsTrigger key={id} value={id}>
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="min-w-0 flex-initial gap-1 @md:gap-1.5"
+              >
                 <Icon
                   aria-hidden
-                  className={
+                  className={cn(
+                    'hidden @sm:inline',
                     id === 'video' ? 'text-blue-500' : 'text-violet-500'
-                  }
+                  )}
                 />
-                {label}
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {count ? `${count} / ` : ''}
+                <span className="truncate">{label}</span>
+                <bdi
+                  dir="ltr"
+                  className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                >
+                  {count ? `${count}/` : ''}
                   {rows.length}
-                </span>
+                </bdi>
               </TabsTrigger>
             )
           })}
@@ -231,7 +254,7 @@ export function FormatList({
         <TabsContent
           key={id}
           value={id}
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <FormatRows kind={id} rows={rows} />
         </TabsContent>

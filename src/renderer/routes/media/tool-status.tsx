@@ -130,20 +130,25 @@ export function ExtractorNotice({
   } as const
   return (
     <section
-      className="mx-auto flex max-w-md flex-col items-center gap-3 text-center"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4"
       role="alert"
     >
-      <div className="grid size-10 place-items-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400">
-        <WarningIcon aria-hidden className="size-5" />
+      <div className="flex min-w-0 flex-[1_1_20rem] items-start gap-3">
+        <WarningIcon
+          aria-hidden
+          className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
+        />
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-sm font-medium">
+            {status !== 'disabled' && <bdi dir="ltr">yt-dlp · </bdi>}
+            {title[status]}
+          </h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {t(description[status], { tool: 'yt-dlp' })}
+          </p>
+        </div>
       </div>
-      <h2 className="text-base font-semibold">
-        {status !== 'disabled' && <bdi dir="ltr">yt-dlp · </bdi>}
-        {title[status]}
-      </h2>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {t(description[status], { tool: 'yt-dlp' })}
-      </p>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap items-center gap-1 max-sm:ps-7">
         <SettingsLink to={mediaSettings} primary />
         <Recheck onCheck={recheck} />
       </div>
@@ -205,7 +210,7 @@ export function FfmpegNotice({
           <Button
             variant="ghost"
             size="xs"
-            className="min-w-0 text-muted-foreground"
+            className="shrink-0 text-muted-foreground"
           />
         }
       >
@@ -213,7 +218,7 @@ export function FfmpegNotice({
           aria-hidden
           className="size-4 shrink-0 text-amber-700 dark:text-amber-400"
         />
-        <span className="truncate">FFmpeg</span>
+        <span className="hidden @md:inline">FFmpeg</span>
       </PopoverTrigger>
       <PopoverContent
         align="end"

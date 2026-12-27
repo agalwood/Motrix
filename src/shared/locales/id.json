@@ -960,6 +960,8 @@
       "proxy": "yt-dlp tidak mendukung proksi unduhan dengan autentikasi atau pengecualian. Periksa pengaturan proksi."
     },
     "url": "URL halaman",
+    "sourceHint": "Anda juga dapat menyeret tautan halaman ke sini dan menekan Enter untuk menganalisisnya.",
+    "pasteManually": "Tautan tidak dapat dibaca. Tempel langsung di kolom.",
     "placeholder": "Tempel URL halaman video atau audio",
     "inspect": "Analisis",
     "analyzing": "Menganalisis…",
