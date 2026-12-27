@@ -957,6 +957,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Az {{tool}} ezen verziója nem kompatibilis. Frissítsen vagy válasszon másik verziót.",
+      "checkFailed": "Az {{tool}} ellenőrzése sikertelen. Ellenőrizze a telepítést, majd próbálja újra.",
+      "singleOnly": "Önálló fájlok letölthetők. A hang és a videó egyesítéséhez FFmpeg szükséges.",
+      "direct": "Közvetlen fájlhivatkozás. A letöltéshez nyissa meg az Új feladat ablakot.",
+      "unsupportedPage": "A yt-dlp nem támogatja ezt az oldalt. Ellenőrizze a címet vagy frissítse a yt-dlp-t.",
+      "network": "A webhely nem érhető el. Ellenőrizze a kapcsolatot, majd próbálja újra.",
+      "timeout": "Az elemzés túllépte az időkorlátot. Ellenőrizze a kapcsolatot, majd próbálja újra.",
+      "restricted": "Bejelentkezés vagy ellenőrzés szükséges. Használjon nyilvános hivatkozást.",
+      "drm": "A DRM-védett tartalom nem tölthető le.",
+      "proxy": "A yt-dlp nem támogat hitelesítést vagy kivételeket használó proxyt. Ellenőrizze a proxybeállításokat."
+    },
     "url": "Oldal URL-címe",
     "placeholder": "Illeszd be a videót vagy hangot tartalmazó oldal URL-címét",
     "inspect": "Elemzés",

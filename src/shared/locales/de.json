@@ -957,6 +957,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Diese Version von {{tool}} ist inkompatibel. Bitte aktualisieren oder eine andere Version wählen.",
+      "checkFailed": "{{tool}} konnte nicht geprüft werden. Installation prüfen und erneut versuchen.",
+      "singleOnly": "Einzelne Dateien können geladen werden. Zum Zusammenführen von Ton und Bild wird FFmpeg benötigt.",
+      "direct": "Direkter Dateilink. Zum Herunterladen „Neue Aufgabe“ öffnen.",
+      "unsupportedPage": "yt-dlp unterstützt diese Seite nicht. URL prüfen oder yt-dlp aktualisieren.",
+      "network": "Website nicht erreichbar. Verbindung prüfen und erneut versuchen.",
+      "timeout": "Zeitlimit für Analyse überschritten. Verbindung prüfen und erneut versuchen.",
+      "restricted": "Anmeldung oder Bestätigung erforderlich. Öffentlichen Link verwenden.",
+      "drm": "DRM-geschützte Inhalte können nicht heruntergeladen werden.",
+      "proxy": "yt-dlp unterstützt keine Download-Proxys mit Anmeldung oder Ausnahmen. Proxy-Einstellungen prüfen."
+    },
     "url": "Seiten-URL",
     "placeholder": "URL einer Video- oder Audioseite einfügen",
     "inspect": "Analysieren",

@@ -957,6 +957,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Den här versionen av {{tool}} är inkompatibel. Uppdatera eller välj en annan version.",
+      "checkFailed": "Kunde inte kontrollera {{tool}}. Kontrollera installationen och försök igen.",
+      "singleOnly": "Enskilda filer kan hämtas. FFmpeg krävs för att slå ihop ljud och video.",
+      "direct": "Direktlänk till en fil. Öppna Ny uppgift för att hämta den.",
+      "unsupportedPage": "yt-dlp stöder inte sidan. Kontrollera länken eller uppdatera yt-dlp.",
+      "network": "Webbplatsen kan inte nås. Kontrollera anslutningen och försök igen.",
+      "timeout": "Analysen tog för lång tid. Kontrollera anslutningen och försök igen.",
+      "restricted": "Inloggning eller verifiering krävs. Använd en offentlig länk.",
+      "drm": "DRM-skyddat innehåll kan inte hämtas.",
+      "proxy": "yt-dlp stöder inte proxyservrar med autentisering eller undantag. Kontrollera proxyinställningarna."
+    },
     "url": "Sidans webbadress",
     "placeholder": "Klistra in adressen till en video- eller ljudsida",
     "inspect": "Analysera",

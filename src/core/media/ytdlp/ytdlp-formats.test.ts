@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { MediaFormatsResultSchema } from '@motrix/mdxp'
 import { mediaCatalogSchema } from '@shared/schemas/media-selection'
 import { describe, expect, it, vi } from 'vitest'
+import { MediaDraftPreviews } from '../media-draft-previews'
 import { makeResolveMedia } from '../page-resolver'
 import { inspectPage } from './page-options'
 import {
@@ -565,5 +566,50 @@ describe('exact page format selection', () => {
         { ...full, url: 'https://cdn.example/other.mp4' },
       ])
     ).toEqual([])
+  })
+})
+
+describe('detailed inspection errors', () => {
+  it.each([
+    ['yt-dlp: error: no such option: --no-remote-components', 'incompatible'],
+    ['Unsupported URL', 'unsupportedPage'],
+    ['Private video. Sign in to confirm', 'restricted'],
+    ['This video is DRM protected', 'drm'],
+    ['Unable to download webpage: timed out', 'timeout'],
+    ['Connection refused', 'network'],
+    ['HTTP Error 407', 'proxy'],
+    ['Unexpected extractor error', 'failed'],
+  ])('translates %s into a safe code', async (stderr, failure) => {
+    const source = 'https://youtu.be/fixture'
+    const tool = {
+      binary: 'yt-dlp',
+      spawn: spawnResult(
+        {},
+        1,
+        `ERROR: ${stderr} https://cdn.example/?token=secret`
+      ).spawn,
+      format: 'best',
+      mux: true,
+      sortByHeight: false,
+    }
+    const previews = new MediaDraftPreviews({
+      inspect: (url, _proxy, signal, onCover, includeFormats) =>
+        inspectPage(url, tool, signal, onCover, includeFormats),
+    })
+    const input = {
+      id: crypto.randomUUID(),
+      action: 'inspect',
+      explicit: true,
+      url: source,
+      includeFormats: true,
+    }
+    try {
+      expect(await previews.handle(input, 'owner', true)).toEqual({ failure })
+      await expect(
+        previews.handle({ ...input, includeFormats: false }, 'owner', true)
+      ).rejects.toThrow('Media inspection failed')
+    } finally {
+      await previews.stop()
+    }
   })
 })

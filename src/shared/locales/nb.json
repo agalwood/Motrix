@@ -2687,6 +2687,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Denne versjonen av {{tool}} er ikke kompatibel. Oppdater eller velg en annen versjon.",
+      "checkFailed": "Kunne ikke kontrollere {{tool}}. Sjekk installasjonen og prøv igjen.",
+      "singleOnly": "Enkeltfiler kan lastes ned. FFmpeg kreves for å slå sammen lyd og video.",
+      "direct": "Direktelenke til en fil. Åpne Ny oppgave for å laste den ned.",
+      "unsupportedPage": "yt-dlp støtter ikke siden. Sjekk nettadressen eller oppdater yt-dlp.",
+      "network": "Fikk ikke kontakt med nettstedet. Sjekk tilkoblingen og prøv igjen.",
+      "timeout": "Analysen tok for lang tid. Sjekk tilkoblingen og prøv igjen.",
+      "restricted": "Innlogging eller bekreftelse kreves. Bruk en offentlig lenke.",
+      "drm": "DRM-beskyttet innhold kan ikke lastes ned.",
+      "proxy": "yt-dlp støtter ikke nedlastingsproxy med autentisering eller unntak. Sjekk proxyinnstillingene."
+    },
     "url": "Nettadresse",
     "placeholder": "Lim inn adressen til en video- eller lydside",
     "inspect": "Analyser",

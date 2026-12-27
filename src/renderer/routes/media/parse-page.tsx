@@ -20,6 +20,7 @@ import {
   InputGroupInput,
 } from '@renderer/components/ui/input-group'
 import { Spinner } from '@renderer/components/ui/spinner'
+import { toast } from '@renderer/components/ui/toast'
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { useVideoToolStatus } from '@renderer/hooks/use-video-tool-status'
 import { openAddTaskDialog } from '@renderer/lib/open-add-task-dialog'
@@ -28,34 +29,61 @@ import { cn } from '@renderer/lib/utils'
 import { usePlatformServices } from '@renderer/platform/services'
 import { Queries } from '@shared/protocol/queries'
 import type { MediaBatch } from '@shared/schemas/add-task'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { v7 as uuidv7 } from 'uuid'
 import { FormatList } from './format-list'
 import { inspectMedia, resetMediaPage, useMediaPage } from './store'
 
-const settings = '/settings/integration#integration-media'
-const errors = {
-  invalid: 'mediaDownloads.invalid',
-  unsupported: 'mediaDownloads.unsupported',
-  failed: 'mediaPicker.failed',
-  submission: 'task.add.submissionUnconfirmed',
-  directory: 'mediaDownloads.missingDirectory',
-} as const
+import {
+  ExtractorNotice,
+  FfmpegNotice,
+  InspectionNotice,
+  mediaSettings,
+  useFfmpegStatus,
+} from './tool-status'
 
+const unsupportedToast = 'media-unsupported-page'
 function PageSource() {
+  const navigate = useNavigate()
   const { t } = useTranslation()
   const { input, catalog, previewId, submitting, error } = useMediaPage()
   const analyzing = !!previewId && !catalog
   const ref = useRef<HTMLInputElement>(null)
+  useEffect(
+    () => () => {
+      toast.close(unsupportedToast)
+    },
+    []
+  )
+  const editInput = (next = '') => {
+    toast.close(unsupportedToast)
+    resetMediaPage(next)
+  }
+  const analyze = async () => {
+    toast.close(unsupportedToast)
+    const result = await inspectMedia()
+    if (result !== 'unsupportedPage' || !ref.current) return
+    toast.add({
+      id: unsupportedToast,
+      type: 'error',
+      title: t('mediaDownloads.issues.unsupportedPage'),
+      actionProps: {
+        children: t('mediaPicker.openSettings'),
+        onClick: () =>
+          void navigate(mediaSettings, { state: { fromMediaParser: true } }),
+      },
+    })
+    ref.current.focus()
+  }
   return (
     <form
       noValidate
       className="flex min-w-0 gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        if (input.trim()) void inspectMedia()
+        if (input.trim()) void analyze()
       }}
     >
       <InputGroup className="min-w-0 flex-1">
@@ -70,17 +98,18 @@ function PageSource() {
           spellCheck={false}
           aria-label={t('mediaDownloads.url')}
           aria-invalid={error === 'invalid'}
+          aria-describedby={error ? 'media-inspection-error' : undefined}
           placeholder={t('mediaDownloads.placeholder')}
           value={input}
           disabled={submitting}
           onPaste={(e) => {
             if (/[\r\n]/.test(e.clipboardData.getData('text').trim())) {
               e.preventDefault()
-              resetMediaPage()
+              editInput()
               useMediaPage.setState({ error: 'invalid' })
             }
           }}
-          onChange={(e) => resetMediaPage(e.target.value)}
+          onChange={(e) => editInput(e.target.value)}
         />
         {input && (
           <InputGroupAddon align="inline-end">
@@ -90,7 +119,7 @@ function PageSource() {
               size="icon-xs"
               aria-label={t('common.clearSearch')}
               onClick={() => {
-                resetMediaPage()
+                editInput()
                 ref.current?.focus()
               }}
             >
@@ -113,21 +142,35 @@ function PageSource() {
           variant={catalog ? 'outline' : 'default'}
           disabled={!input.trim() || submitting}
         >
-          {t('mediaDownloads.inspect')}
+          {t(
+            error &&
+              [
+                'failed',
+                'network',
+                'timeout',
+                'proxy',
+                'incompatible',
+                'missing',
+                'disabled',
+                'unavailable',
+                'unsupported',
+              ].includes(error)
+              ? 'common.retry'
+              : 'mediaDownloads.inspect'
+          )}
         </Button>
       )}
     </form>
   )
 }
 
-function MediaActions() {
+function MediaActions({ available }: { available: MediaBatch['formats'] }) {
   const { t } = useTranslation()
   const { formatBytes } = useByteFormat()
   const platform = usePlatformServices()
   const { url, previewId, catalog, selected, subtitles, submitting, pending } =
     useMediaPage()
-  const formats =
-    catalog?.formats?.filter((row) => selected.includes(row.key)) ?? []
+  const formats = available.filter((row) => selected.includes(row.key))
   const size =
     formats.length && formats.every((row) => row.size)
       ? formats.reduce((total, row) => total + (row.size ?? 0), 0)
@@ -218,8 +261,8 @@ function MediaActions() {
 
 export function MediaParsePage() {
   const { t } = useTranslation()
-  const platform = usePlatformServices()
   const tool = useVideoToolStatus(true)
+  const ffmpeg = useFfmpegStatus()
   const {
     previewId,
     url,
@@ -230,12 +273,13 @@ export function MediaParsePage() {
     submitting,
   } = useMediaPage()
   const ready = tool.status === 'ready'
-  const notice =
-    tool.status === 'disabled'
-      ? 'mediaPicker.enableTool'
-      : platform.kind === 'web'
-        ? 'mediaPicker.installServerTool'
-        : 'mediaPicker.installTool'
+  const canMerge = ffmpeg.status === 'ready'
+  const formats = catalog?.formats?.filter(
+    (row) => canMerge || !row.requiresFfmpeg
+  )
+  const recheck = async () => {
+    await Promise.all([tool.refresh(), ffmpeg.refresh()])
+  }
   return (
     <PanelShell
       title={
@@ -259,7 +303,8 @@ export function MediaParsePage() {
       contentClassName="px-4 sm:px-6"
       actions={
         <Link
-          to={settings}
+          to={mediaSettings}
+          state={{ fromMediaParser: true }}
           className={buttonVariants({ variant: 'ghost', size: 'sm' })}
           title={t('settings.integration.media.title')}
           aria-label={t('settings.integration.media.title')}
@@ -270,35 +315,24 @@ export function MediaParsePage() {
           </span>
         </Link>
       }
-      footer={ready && catalog ? <MediaActions /> : undefined}
+      footer={
+        ready && formats?.length ? (
+          <MediaActions available={formats} />
+        ) : undefined
+      }
     >
       <div
         className={cn(
           'mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-3 pt-2 sm:gap-4',
-          (!ready || !catalog) && 'max-w-2xl justify-center pb-[10vh]'
+          (!ready || !catalog) &&
+            'max-w-2xl overflow-y-auto justify-center-safe pb-[8vh]'
         )}
       >
-        {!ready ? (
+        {tool.status !== 'ready' ? (
           tool.status === 'checking' ? (
             <Spinner className="mx-auto" />
           ) : (
-            <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-center">
-              <div className="grid size-11 place-items-center rounded-xl bg-blue-500/10 text-blue-500">
-                <VideoIcon aria-hidden className="size-6" />
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t(tool.status === 'failed' ? 'mediaPicker.failed' : notice)}
-              </p>
-              {tool.status === 'failed' ? (
-                <Button size="sm" onClick={() => void tool.refresh()}>
-                  {t('common.retry')}
-                </Button>
-              ) : (
-                <Link className={buttonVariants({ size: 'sm' })} to={settings}>
-                  {t('mediaPicker.openSettings')}
-                </Link>
-              )}
-            </div>
+            <ExtractorNotice status={tool.status} recheck={recheck} />
           )
         ) : (
           <>
@@ -313,10 +347,9 @@ export function MediaParsePage() {
               </div>
             )}
             <PageSource />
-            {error && (
-              <p role="alert" className="text-xs text-destructive">
-                {t(errors[error])}
-              </p>
+            <InspectionNotice />
+            {!formats?.length && (!error || error === 'unsupported') && (
+              <FfmpegNotice status={ffmpeg.status} recheck={recheck} />
             )}
             {previewId && !catalog && (
               <div
@@ -327,7 +360,7 @@ export function MediaParsePage() {
                 {t('mediaDownloads.analyzing')}
               </div>
             )}
-            {catalog && url && catalog.formats && (
+            {catalog && url && formats && (
               <>
                 <MediaCard
                   url={url}
@@ -335,7 +368,7 @@ export function MediaParsePage() {
                   loadingCover={loadingCover}
                 >
                   {catalog.subtitles.length > 0 &&
-                    catalog.formats.some((row) => row.kind === 'video') && (
+                    formats.some((row) => row.kind === 'video') && (
                       <div className="mt-1 flex min-w-0" inert={submitting}>
                         <MediaSubtitleSelect
                           tracks={catalog.subtitles}
@@ -347,7 +380,20 @@ export function MediaParsePage() {
                       </div>
                     )}
                 </MediaCard>
-                <FormatList formats={catalog.formats} />
+                {formats.length > 0 ? (
+                  <FormatList
+                    formats={formats}
+                    notice={
+                      <FfmpegNotice
+                        compact
+                        status={ffmpeg.status}
+                        recheck={recheck}
+                      />
+                    }
+                  />
+                ) : ffmpeg.status === 'checking' ? (
+                  <Spinner className="mx-auto" />
+                ) : null}
               </>
             )}
           </>

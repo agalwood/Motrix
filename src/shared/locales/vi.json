@@ -947,6 +947,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Phiên bản {{tool}} này không tương thích. Hãy cập nhật hoặc chọn phiên bản khác.",
+      "checkFailed": "Không thể kiểm tra {{tool}}. Hãy kiểm tra cài đặt và thử lại.",
+      "singleOnly": "Vẫn có thể tải tệp đơn. Cần FFmpeg để ghép âm thanh và video.",
+      "direct": "Đây là liên kết tệp trực tiếp. Mở Tác vụ mới để tải xuống.",
+      "unsupportedPage": "yt-dlp không hỗ trợ trang này. Hãy kiểm tra URL hoặc cập nhật yt-dlp.",
+      "network": "Không thể truy cập trang web. Kiểm tra kết nối và thử lại.",
+      "timeout": "Phân tích quá thời gian. Kiểm tra kết nối và thử lại.",
+      "restricted": "Cần đăng nhập hoặc xác minh. Hãy dùng liên kết công khai.",
+      "drm": "Không thể tải nội dung được bảo vệ bằng DRM.",
+      "proxy": "yt-dlp không hỗ trợ proxy tải xuống có xác thực hoặc quy tắc bỏ qua. Kiểm tra cài đặt proxy."
+    },
     "url": "URL trang",
     "placeholder": "Dán URL trang chứa video hoặc âm thanh",
     "inspect": "Phân tích",

@@ -5,7 +5,9 @@ import { analyzeDownloadInput } from '@shared/lib/download-source-input'
 import { classifyMediaUrl } from '@shared/lib/media-url'
 import {
   type MediaCatalog,
+  type MediaInspectionFailure,
   mediaCatalogSchema,
+  mediaInspectionFailureSchema,
 } from '@shared/schemas/media-selection'
 import { v7 as uuidv7 } from 'uuid'
 import { create } from 'zustand'
@@ -20,7 +22,13 @@ interface MediaState {
   selected: string[]
   subtitles: string[]
   submitting: boolean
-  error?: 'invalid' | 'failed' | 'unsupported' | 'submission' | 'directory'
+  error?:
+    | Exclude<MediaInspectionFailure, 'unsupportedPage'>
+    | 'invalid'
+    | 'direct'
+    | 'unsupported'
+    | 'submission'
+    | 'directory'
   pending: { current: PendingCreateInput[] }
 }
 
@@ -60,7 +68,6 @@ export async function inspectMedia() {
     !line?.valid ||
     !/^https?:\/\//i.test(line.url) ||
     line.url.length > 16384 ||
-    classifyMediaUrl(line.url) === 'direct-file' ||
     new URL(line.url).username ||
     new URL(line.url).password
   ) {
@@ -68,6 +75,10 @@ export async function inspectMedia() {
     return
   }
   const url = line.url
+  if (classifyMediaUrl(url) === 'direct-file') {
+    useMediaPage.setState({ url, error: 'direct' })
+    return
+  }
   const id = uuidv7()
   useMediaPage.setState({ previewId: id, url })
   const current = () => useMediaPage.getState().previewId === id
@@ -80,6 +91,18 @@ export async function inspectMedia() {
       includeFormats: true,
     })
     if (!current()) return
+    const failure = mediaInspectionFailureSchema.safeParse(response)
+    if (failure.success) {
+      if (failure.data.failure === 'unsupportedPage') {
+        useMediaPage.setState({ previewId: undefined })
+        return 'unsupportedPage' as const
+      }
+      useMediaPage.setState({
+        previewId: undefined,
+        error: failure.data.failure,
+      })
+      return
+    }
     const catalog = mediaCatalogSchema.parse(response)
     if (!catalog.formats?.length) {
       resetMediaPage(input)

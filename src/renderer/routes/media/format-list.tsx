@@ -9,6 +9,7 @@ import {
 import { useByteFormat } from '@renderer/hooks/use-byte-format'
 import { cn } from '@renderer/lib/utils'
 import type { MediaFormat } from '@shared/schemas/media-format'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMediaPage } from './store'
 
@@ -167,7 +168,13 @@ function FormatRows({
   )
 }
 
-export function FormatList({ formats }: { formats: MediaFormat[] }) {
+export function FormatList({
+  formats,
+  notice,
+}: {
+  formats: MediaFormat[]
+  notice?: ReactNode
+}) {
   const { t } = useTranslation()
   const kind = useMediaPage((s) => s.kind)
   const selected = useMediaPage((s) => s.selected)
@@ -184,33 +191,42 @@ export function FormatList({ formats }: { formats: MediaFormat[] }) {
     .filter((item) => item.rows.length)
   return (
     <Tabs
-      value={kind}
+      value={
+        sections.some((section) => section.id === kind) ? kind : sections[0]?.id
+      }
       onValueChange={(v) => {
         if (v === 'video' || v === 'audio') useMediaPage.setState({ kind: v })
       }}
       className="@container min-h-0 flex-1 gap-3"
     >
-      <TabsList
-        aria-label={t('mediaDownloads.results')}
-        className="shrink-0 bg-tab-background"
-      >
-        {sections.map(({ id, label, icon: Icon, rows }) => {
-          const count = rows.filter((row) => selected.includes(row.key)).length
-          return (
-            <TabsTrigger key={id} value={id}>
-              <Icon
-                aria-hidden
-                className={id === 'video' ? 'text-blue-500' : 'text-violet-500'}
-              />
-              {label}
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {count ? `${count} / ` : ''}
-                {rows.length}
-              </span>
-            </TabsTrigger>
-          )
-        })}
-      </TabsList>
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <TabsList
+          aria-label={t('mediaDownloads.results')}
+          className="shrink-0 bg-tab-background"
+        >
+          {sections.map(({ id, label, icon: Icon, rows }) => {
+            const count = rows.filter((row) =>
+              selected.includes(row.key)
+            ).length
+            return (
+              <TabsTrigger key={id} value={id}>
+                <Icon
+                  aria-hidden
+                  className={
+                    id === 'video' ? 'text-blue-500' : 'text-violet-500'
+                  }
+                />
+                {label}
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {count ? `${count} / ` : ''}
+                  {rows.length}
+                </span>
+              </TabsTrigger>
+            )
+          })}
+        </TabsList>
+        {notice}
+      </div>
       {sections.map(({ id, rows }) => (
         <TabsContent
           key={id}

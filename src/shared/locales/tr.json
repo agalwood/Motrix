@@ -957,6 +957,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Bu {{tool}} sürümü uyumsuz. Güncelleyin veya başka bir sürüm seçin.",
+      "checkFailed": "{{tool}} denetlenemedi. Kurulumu kontrol edip yeniden deneyin.",
+      "singleOnly": "Tek dosyalar indirilebilir. Ses ve videoyu birleştirmek için FFmpeg gerekir.",
+      "direct": "Doğrudan dosya bağlantısı. İndirmek için Yeni görev’i açın.",
+      "unsupportedPage": "yt-dlp bu sayfayı desteklemiyor. Adresi kontrol edin veya yt-dlp’yi güncelleyin.",
+      "network": "Siteye ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.",
+      "timeout": "Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.",
+      "restricted": "Oturum açma veya doğrulama gerekiyor. Herkese açık bir bağlantı kullanın.",
+      "drm": "DRM korumalı içerik indirilemez.",
+      "proxy": "yt-dlp kimlik doğrulama veya istisna kuralları olan indirme vekil sunucularını desteklemez. Vekil sunucu ayarlarını kontrol edin."
+    },
     "url": "Sayfa adresi",
     "placeholder": "Video veya ses sayfasının adresini yapıştırın",
     "inspect": "İncele",

@@ -141,3 +141,26 @@ describe('locateYtdlp', () => {
     })
   })
 })
+
+it('keeps a rejected extractor distinct from a missing binary while allowing a working fallback', async () => {
+  const probe = async (candidate: string) =>
+    candidate === 'custom'
+      ? {
+          available: false,
+          version: null,
+          failureReason: 'unsupported' as const,
+        }
+      : { available: false, version: null, failureReason: 'missing' as const }
+  const options = { configuredPath: 'custom', env: {} }
+  expect(await locateYtdlp(options, probe)).toMatchObject({
+    available: false,
+    failureReason: 'unsupported',
+  })
+  expect(
+    await locateYtdlp(options, async (name) =>
+      name === 'yt-dlp'
+        ? { available: true, version: '2026.11.01' }
+        : probe(name)
+    )
+  ).toEqual({ available: true, binaryPath: 'yt-dlp', version: '2026.11.01' })
+})

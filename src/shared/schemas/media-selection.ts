@@ -2,6 +2,27 @@ import { z } from 'zod'
 import { taskCreateRequestSchema } from './add-task'
 import { MAX_MEDIA_FORMATS, mediaFormatSchema } from './media-format'
 
+// Only these reasons may cross the transport for a failed detailed preview.
+// Extractor stderr can contain signed links, proxy credentials and local paths.
+export const mediaInspectionFailureSchema = z.strictObject({
+  failure: z.enum([
+    'incompatible',
+    'missing',
+    'disabled',
+    'proxy',
+    'timeout',
+    'network',
+    'restricted',
+    'drm',
+    'unsupportedPage',
+    'unavailable',
+    'failed',
+  ]),
+})
+export type MediaInspectionFailure = z.infer<
+  typeof mediaInspectionFailureSchema
+>['failure']
+
 export const mediaLanguageSchema = z
   .string()
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/)

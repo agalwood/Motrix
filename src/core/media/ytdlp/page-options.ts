@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
   type MediaCatalog,
+  type MediaInspectionFailure,
   mediaLanguageSchema,
 } from '@shared/schemas/media-selection'
 import type { PublishSubtitle } from '../subtitle-files'
@@ -9,7 +10,53 @@ import { pageFormatPlans } from './page-formats'
 import { safeYtdlpArgs, spawnResolve } from './ytdlp-execution'
 import { parseFormatEntries } from './ytdlp-formats'
 import type { SpawnLike } from './ytdlp-locator'
-import { buildYtdlpArgs, parseYtdlpStdout } from './ytdlp-resolver'
+import {
+  buildYtdlpArgs,
+  parseYtdlpStdout,
+  unsupportedReason,
+} from './ytdlp-resolver'
+
+export class MediaInspectionError extends Error {
+  constructor(readonly failure: MediaInspectionFailure) {
+    super('Media inspection failed')
+  }
+}
+
+function inspectionFailure(stderr: string): MediaInspectionFailure {
+  if (
+    /no such option|unrecognized (?:arguments|option)|unknown option/i.test(
+      stderr
+    )
+  )
+    return 'incompatible'
+  if (/\btimed? ?out\b/i.test(stderr)) return 'timeout'
+  if (/proxy error|proxy authentication|HTTP Error 407/i.test(stderr))
+    return 'proxy'
+  if (
+    /login required|log in to|sign in|private video|members.only|HTTP Error 401/i.test(
+      stderr
+    )
+  )
+    return 'restricted'
+  switch (unsupportedReason(stderr)) {
+    case 'unsupported-url':
+      return 'unsupportedPage'
+    case 'sign-in-required':
+      return 'restricted'
+    case 'drm-protected':
+      return 'drm'
+    case 'format-unavailable':
+    case 'video-unavailable':
+      return 'unavailable'
+  }
+  if (
+    /network is unreachable|connection (?:refused|reset)|name resolution|unable to resolve|unable to download webpage|certificate verify failed/i.test(
+      stderr
+    )
+  )
+    return 'network'
+  return 'failed'
+}
 
 type Track = MediaCatalog['subtitles'][number]
 type SubtitleFormat = {
@@ -106,8 +153,11 @@ export async function inspectPage(
     result.code !== 0 &&
     /(?:invalid format|syntaxerror|invalid filter)/i.test(result.stderr)
   if (invalidSelector) result = await inspect('best')
-  if (result.code !== 0) throw new Error('inspection')
-  const info = parseYtdlpStdout<Info>(result.stdout)
+  if (result.code !== 0)
+    throw new MediaInspectionError(inspectionFailure(result.stderr))
+  const info = parseYtdlpStdout<Info & { has_drm?: boolean }>(result.stdout)
+  if (includeFormats && info.has_drm === true)
+    throw new MediaInspectionError('drm')
   if (onCover) {
     const candidates = Array.isArray(info.thumbnails)
       ? info.thumbnails.filter(

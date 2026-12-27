@@ -201,6 +201,7 @@ export function pageFormatPlans(
       streams: tracks,
       format: {
         key,
+        ...(other ? { requiresFfmpeg: true as const } : {}),
         kind: audioOnly ? 'audio' : 'video',
         ext: other ? containerForFormats(stream.ext, other.ext) : stream.ext,
         ...(audioOnly

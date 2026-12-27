@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import '@renderer/lib/i18n'
 import { AddTaskForm } from '@renderer/components/add-task/add-task-form'
+import { toast } from '@renderer/components/ui/toast'
 import { openAddTaskDialog } from '@renderer/lib/open-add-task-dialog'
 import { transport } from '@renderer/lib/transport'
 import {
@@ -16,6 +17,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MediaParsePage } from './parse-page'
 import { resetMediaPage, useMediaPage } from './store'
 
+vi.mock('@renderer/components/ui/toast', () => ({
+  toast: { add: vi.fn(), close: vi.fn() },
+}))
 vi.mock('@renderer/lib/open-add-task-dialog', () => ({
   openAddTaskDialog: vi.fn(async () => {}),
 }))
@@ -73,6 +77,8 @@ beforeEach(() => {
   invoke.mockImplementation(async (key, ...args) => {
     if (key === Queries.GetYtdlpDetection)
       return { enabled: true, available: true }
+    if (key === Queries.GetFfmpegDetection)
+      return { active: { version: '7.1' }, candidates: [] }
     if (key === Queries.GetSettings)
       return {
         app: { defaultSaveDir: '/files' },
@@ -250,4 +256,114 @@ it('does not offer downloads when the host has no executable choices', async () 
     'No downloadable formats'
   )
   expect(screen.queryByRole('button', { name: 'Download now' })).toBeNull()
+})
+
+it.each([
+  [{ available: false, enabled: true }, 'install and enable yt-dlp'],
+  [
+    { available: false, enabled: true, failureReason: 'unsupported' },
+    'version of yt-dlp is incompatible',
+  ],
+  [
+    { available: false, enabled: true, failureReason: 'failed' },
+    'check yt-dlp',
+  ],
+])(
+  'provides a settings link and rechecks a blocked extractor: %j',
+  async (status, description) => {
+    invoke.mockResolvedValueOnce(status)
+    mount()
+    expect(await screen.findByRole('alert')).toHaveTextContent(description)
+    expect(screen.getByRole('link', { name: 'Open settings' })).toHaveAttribute(
+      'href',
+      '/settings/integration#integration-media'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(
+      await screen.findByRole('textbox', { name: 'Page URL' })
+    ).toBeVisible()
+  }
+)
+
+it.each([
+  ['missing', 'Not found'],
+  ['untrusted', 'Blocked'],
+  ['version_mismatch', 'version of FFmpeg is incompatible'],
+  ['verification_unavailable', 'check FFmpeg'],
+])(
+  'keeps audio available without offering a merge for FFmpeg state %s',
+  async (state, text) => {
+    invoke
+      .mockResolvedValueOnce({ available: true, enabled: true })
+      .mockResolvedValueOnce({ active: null, candidates: [{ state }] })
+    mount()
+    await screen.findByRole('textbox', { name: 'Page URL' })
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(text)
+    )
+    expect(screen.getByRole('link', { name: 'Open settings' })).toHaveAttribute(
+      'href',
+      '/settings/integration#integration-ffmpeg'
+    )
+    invoke.mockResolvedValueOnce({
+      ...catalog,
+      formats: [{ ...video, requiresFfmpeg: true }, audio],
+    })
+    await inspect()
+    fireEvent.click(await screen.findByText('160 kbps'))
+    expect(screen.queryByText('720p')).toBeNull()
+    fireEvent.click(screen.getByText('Download now'))
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce())
+    expect(submit.mock.calls[0][0].requests).toMatchObject([
+      { mediaFormatKey: audio.key },
+    ])
+  }
+)
+
+it('retries a timed-out page with the URL intact and links to network settings', async () => {
+  mount()
+  await screen.findByRole('textbox', { name: 'Page URL' })
+  invoke.mockResolvedValueOnce({ failure: 'timeout' })
+  const input = await inspect()
+  expect(await screen.findByRole('alert')).toHaveTextContent('timed out')
+  expect(input).toHaveValue(page)
+  expect(
+    screen.getByRole('link', { name: 'Network settings' })
+  ).toHaveAttribute('href', '/settings/network')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('720p')).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+it('offers New Task for a direct file and never sends it to the extractor', async () => {
+  mount()
+  const input = await screen.findByRole('textbox', { name: 'Page URL' })
+  const url = 'https://example.com/clip.mp4'
+  fireEvent.change(input, { target: { value: url } })
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'New task' }))
+  expect(openAddTaskDialog).toHaveBeenCalledWith({ tab: 'links', urls: url })
+  expect(
+    invoke.mock.calls.some(([channel]) => channel === Commands.MediaPreview)
+  ).toBe(false)
+})
+
+it('reports unsupported pages only once by toast and keeps the link editable', async () => {
+  mount()
+  await screen.findByRole('textbox', { name: 'Page URL' })
+  invoke.mockResolvedValueOnce({ failure: 'unsupportedPage' })
+  const box = await inspect()
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce())
+  expect(toast.add).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: 'error',
+      title: expect.stringContaining('yt-dlp doesn’t support this page'),
+      actionProps: expect.objectContaining({ children: 'Open settings' }),
+    })
+  )
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(box).toHaveValue(page)
+  expect(box).toHaveFocus()
+  vi.mocked(toast.close).mockClear()
+  fireEvent.change(box, { target: { value: 'https://example.com/other' } })
+  expect(toast.close).toHaveBeenCalledWith('media-unsupported-page')
 })

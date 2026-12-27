@@ -68,7 +68,12 @@ const UNSUPPORTED_APPIMAGE_INTEGRATION: AppImageIntegrationView = {
 
 export interface ServerQueryContext
   extends Omit<CoreQueryContext, 'detectFfmpeg' | 'waitForTasksReady'> {
-  detectYtdlp: () => Promise<{ available: boolean; version: string | null }>
+  detectYtdlp: () => Promise<
+    Pick<
+      import('@core/media/ytdlp/ytdlp-locator').YtdlpLocation,
+      'available' | 'version' | 'failureReason'
+    >
+  >
   updateService: Pick<ServerUpdateService, 'getState'>
   notificationCenter: NotificationCenter
   userDataDir: string
@@ -179,9 +184,10 @@ export function buildServerQueryHandlers(
       engineAdapter.getTaskBtTracker(engineGid),
 
     [Queries.GetYtdlpDetection]: async () => {
-      const { available, version } = await ctx.detectYtdlp()
+      const { available, version, failureReason } = await ctx.detectYtdlp()
       return {
         enabled: settingsManager.getMedia().ytdlpEnabled,
+        ...(failureReason && { failureReason }),
         available,
         version,
       }

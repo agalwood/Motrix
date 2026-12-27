@@ -947,6 +947,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "当前 {{tool}} 不兼容，请更新或更换版本。",
+      "checkFailed": "未能检测 {{tool}}。请检查安装后重试。",
+      "singleOnly": "仍可下载单文件。合并音视频需要 FFmpeg。",
+      "direct": "这是文件直链，可在新建任务中直接下载。",
+      "unsupportedPage": "yt-dlp 不支持此网页，请检查链接或更新 yt-dlp。",
+      "network": "无法连接到媒体网站，请检查网络后重试。",
+      "timeout": "解析超时，请检查网络后重试。",
+      "restricted": "此内容需要登录或验证。请使用公开可访问的链接。",
+      "drm": "此内容受 DRM 保护，无法下载。",
+      "proxy": "yt-dlp 不支持需要认证或设置了绕过规则的下载代理。请检查代理设置。"
+    },
     "url": "网页链接",
     "placeholder": "粘贴视频或音频网页链接",
     "inspect": "解析",

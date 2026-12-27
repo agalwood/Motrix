@@ -2705,6 +2705,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Această versiune de {{tool}} este incompatibilă. Actualizează sau alege altă versiune.",
+      "checkFailed": "Nu s-a putut verifica {{tool}}. Verifică instalarea și încearcă din nou.",
+      "singleOnly": "Poți descărca fișiere individuale. Îmbinarea audio și video necesită FFmpeg.",
+      "direct": "Link direct către un fișier. Deschide Sarcină nouă pentru a-l descărca.",
+      "unsupportedPage": "yt-dlp nu acceptă această pagină. Verifică adresa sau actualizează yt-dlp.",
+      "network": "Site inaccesibil. Verifică conexiunea și încearcă din nou.",
+      "timeout": "Analiza a expirat. Verifică conexiunea și încearcă din nou.",
+      "restricted": "Este necesară autentificarea sau verificarea. Folosește un link public.",
+      "drm": "Conținutul protejat prin DRM nu poate fi descărcat.",
+      "proxy": "yt-dlp nu acceptă proxy de descărcare cu autentificare sau excepții. Verifică setările proxy."
+    },
     "url": "URL-ul paginii",
     "placeholder": "Lipește adresa paginii cu conținut video sau audio",
     "inspect": "Analizează",

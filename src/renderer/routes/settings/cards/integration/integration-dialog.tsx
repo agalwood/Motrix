@@ -130,6 +130,7 @@ export function IntegrationDialog({
   onClose,
   labelKey,
   focusMedia,
+  focusFfmpeg,
 }: SettingsCardDialogProps) {
   const { t } = useTranslation()
   const isWeb = transport.platform === 'web'
@@ -203,13 +204,19 @@ export function IntegrationDialog({
 
   const viewport = useRef<HTMLDivElement>(null)
   const mediaHeading = useRef<HTMLHeadingElement>(null)
+  const ffmpegHeading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
-    if (!open || !focusMedia || !load.ready) return
-    if (viewport.current && mediaHeading.current) {
-      viewport.current.scrollTop = mediaHeading.current.offsetTop
-      mediaHeading.current.focus({ preventScroll: true })
+    if (!open || !load.ready || !viewport.current) return
+    const heading = focusFfmpeg
+      ? ffmpegHeading.current
+      : focusMedia
+        ? mediaHeading.current
+        : null
+    if (heading) {
+      viewport.current.scrollTop = heading.offsetTop
+      heading.focus({ preventScroll: true })
     }
-  }, [open, focusMedia, load.ready])
+  }, [open, focusMedia, focusFfmpeg, load.ready])
 
   return (
     <Dialog
@@ -339,7 +346,7 @@ export function IntegrationDialog({
                     ) : (
                       <YtdlpSettingsCard />
                     )}
-                    <MediaToolsSection />
+                    <MediaToolsSection headingRef={ffmpegHeading} />
                   </section>
                 </fieldset>
               </FormProvider>

@@ -947,6 +947,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "目前的 {{tool}} 不相容，請更新或更換版本。",
+      "checkFailed": "無法偵測 {{tool}}，請檢查安裝後再試。",
+      "singleOnly": "仍可下載單一檔案。合併影音需要 FFmpeg。",
+      "direct": "這是檔案直連，可在新增任務中直接下載。",
+      "unsupportedPage": "yt-dlp 不支援此網頁，請檢查連結或更新 yt-dlp。",
+      "network": "無法連線至媒體網站，請檢查網路後再試。",
+      "timeout": "解析逾時，請檢查網路後再試。",
+      "restricted": "此內容需要登入或驗證，請使用公開連結。",
+      "drm": "此內容受 DRM 保護，無法下載。",
+      "proxy": "yt-dlp 不支援需要驗證或設有略過規則的下載代理伺服器，請檢查代理設定。"
+    },
     "url": "網頁連結",
     "placeholder": "貼上影片或音訊的網頁連結",
     "inspect": "解析",

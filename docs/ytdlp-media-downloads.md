@@ -50,6 +50,12 @@ Open **Media → Analyze** in the sidebar, paste one page URL, then press Enter 
 
 This page lists downloadable HTTP(S) files and compatible video/audio pairs when FFmpeg is available. Live streams, DRM-protected formats and segmented HLS or DASH playlists are excluded. Use **New Task → Links** for direct file URLs.
 
+### If analysis fails
+
+- If yt-dlp is missing, disabled or incompatible, choose **Open settings** to check the installation and enable web video downloads. On the Web UI, install or update yt-dlp on the server. Use **Refresh** to check again.
+- Without a working FFmpeg installation, you can still download single files. Use the FFmpeg warning beside the format list to open its settings. After configuring it, analyze the link again to see formats that require merging.
+- For an unsupported page, the error notification links to settings and leaves the URL ready to edit. For a timeout or proxy error, check **Network settings** and choose **Retry**. For a direct file URL, choose **New task**.
+
 ## Quality and subtitles in New Task
 
 Paste a video page in **New Task → Links**. After a brief pause Motrix reads its title, duration, available formats and subtitles. When the site provides artwork, a thumbnail appears beside the title. Editing or removing a URL cancels its previous preview. Previews are local to the form and do not create a download or start a timer.

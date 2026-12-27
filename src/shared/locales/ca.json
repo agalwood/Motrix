@@ -2705,6 +2705,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Aquesta versió de {{tool}} no és compatible. Actualitza-la o tria’n una altra.",
+      "checkFailed": "No s’ha pogut comprovar {{tool}}. Revisa la instal·lació i torna-ho a provar.",
+      "singleOnly": "Pots baixar fitxers individuals. Per unir àudio i vídeo cal FFmpeg.",
+      "direct": "Enllaç directe a un fitxer. Obre Tasca nova per baixar-lo.",
+      "unsupportedPage": "yt-dlp no admet aquesta pàgina. Comprova l’URL o actualitza yt-dlp.",
+      "network": "No s’ha pogut accedir al lloc. Revisa la connexió i torna-ho a provar.",
+      "timeout": "S’ha esgotat el temps d’anàlisi. Comprova la connexió i torna-ho a provar.",
+      "restricted": "Cal iniciar sessió o verificar la identitat. Utilitza un enllaç públic.",
+      "drm": "No es pot baixar contingut protegit amb DRM.",
+      "proxy": "yt-dlp no admet servidors intermediaris de baixada amb autenticació o excepcions. Revisa’n la configuració."
+    },
     "url": "URL de la pàgina",
     "placeholder": "Enganxa l’URL d’una pàgina de vídeo o àudio",
     "inspect": "Analitza",

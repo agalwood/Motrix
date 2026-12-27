@@ -2687,6 +2687,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Deze versie van {{tool}} is niet compatibel. Werk deze bij of kies een andere versie.",
+      "checkFailed": "Controle van {{tool}} mislukt. Controleer de installatie en probeer het opnieuw.",
+      "singleOnly": "Losse bestanden zijn beschikbaar. Voor het samenvoegen van beeld en geluid is FFmpeg nodig.",
+      "direct": "Directe bestandslink. Open Nieuwe taak om te downloaden.",
+      "unsupportedPage": "yt-dlp ondersteunt deze pagina niet. Controleer de URL of werk yt-dlp bij.",
+      "network": "Site niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
+      "timeout": "Time-out bij de analyse. Controleer de verbinding en probeer het opnieuw.",
+      "restricted": "Aanmelding of verificatie vereist. Gebruik een openbare link.",
+      "drm": "Downloaden is niet mogelijk vanwege DRM-beveiliging.",
+      "proxy": "yt-dlp ondersteunt geen downloadproxy met verificatie of uitzonderingen. Controleer de proxy-instellingen."
+    },
     "url": "Pagina-URL",
     "placeholder": "Plak de URL van een video- of audiopagina",
     "inspect": "Analyseren",

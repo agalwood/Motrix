@@ -977,6 +977,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Ta wersja {{tool}} jest niezgodna. Zaktualizuj program lub wybierz inną wersję.",
+      "checkFailed": "Nie udało się sprawdzić {{tool}}. Sprawdź instalację i spróbuj ponownie.",
+      "singleOnly": "Możesz pobierać pojedyncze pliki. Łączenie dźwięku z obrazem wymaga FFmpeg.",
+      "direct": "Bezpośredni link do pliku. Otwórz Nowe zadanie, aby go pobrać.",
+      "unsupportedPage": "yt-dlp nie obsługuje tej strony. Sprawdź adres URL lub zaktualizuj yt-dlp.",
+      "network": "Nie można połączyć się ze stroną. Sprawdź połączenie i spróbuj ponownie.",
+      "timeout": "Przekroczono czas analizy. Sprawdź połączenie i spróbuj ponownie.",
+      "restricted": "Wymagane logowanie lub weryfikacja. Użyj publicznego linku.",
+      "drm": "Nie można pobierać treści chronionych przez DRM.",
+      "proxy": "yt-dlp nie obsługuje proxy z uwierzytelnianiem lub wyjątkami. Sprawdź ustawienia proxy."
+    },
     "url": "Adres strony",
     "placeholder": "Wklej adres strony z filmem lub nagraniem audio",
     "inspect": "Analizuj",

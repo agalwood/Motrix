@@ -193,7 +193,7 @@ const UNSUPPORTED_MARKERS = [
 ] as const
 
 /** Only stable reason codes may reach the caller; stderr can contain signed URLs. */
-function unsupportedReason(stderr: string): string | undefined {
+export function unsupportedReason(stderr: string) {
   const lower = stderr.toLowerCase()
   return UNSUPPORTED_MARKERS.find(([marker]) => lower.includes(marker))?.[1]
 }

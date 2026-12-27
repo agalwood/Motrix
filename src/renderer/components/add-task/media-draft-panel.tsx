@@ -24,16 +24,23 @@ export function MediaDraftPanel({
   const [expanded, setExpanded] = useState(false)
   const { rows, current, draft } = drafts
   if (!current || tool.status === 'checking') return null
-  if (tool.status === 'missing' || tool.status === 'disabled')
+  if (
+    tool.status === 'missing' ||
+    tool.status === 'incompatible' ||
+    tool.status === 'disabled'
+  )
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/50 px-3 py-2">
         <p className="min-w-0 flex-[1_1_14rem] text-xs leading-relaxed">
           {t(
-            tool.status === 'disabled'
-              ? 'mediaPicker.enableTool'
-              : platform.kind === 'web'
-                ? 'mediaPicker.installServerTool'
-                : 'mediaPicker.installTool'
+            tool.status === 'incompatible'
+              ? 'mediaDownloads.issues.incompatible'
+              : tool.status === 'disabled'
+                ? 'mediaPicker.enableTool'
+                : platform.kind === 'web'
+                  ? 'mediaPicker.installServerTool'
+                  : 'mediaPicker.installTool',
+            { tool: 'yt-dlp' }
           )}
         </p>
         {onOpenSettings && (

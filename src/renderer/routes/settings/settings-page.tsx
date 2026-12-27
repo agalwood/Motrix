@@ -25,7 +25,10 @@ export function SettingsPage() {
   const lastRowStart = (columns: number) =>
     Math.floor((cards.length - 1) / columns) * columns
 
-  const closeDialog = () => navigate('/settings')
+  const closeDialog = () => {
+    if (location.state?.fromMediaParser === true) navigate(-1)
+    else navigate('/settings')
+  }
 
   return (
     <PanelShell
@@ -65,6 +68,10 @@ export function SettingsPage() {
           focusMedia={
             activeCard.id === 'integration' &&
             location.hash === '#integration-media'
+          }
+          focusFfmpeg={
+            activeCard.id === 'integration' &&
+            location.hash === '#integration-ffmpeg'
           }
           labelKey={activeCard.labelKey}
           descKey={activeCard.descKey}

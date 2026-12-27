@@ -126,6 +126,9 @@ export function buildQueryHandlers(ctx: QueryContext): QueryHandlerMap {
         available: location.available,
         binaryPath: location.binaryPath,
         version: location.version,
+        ...(location.failureReason && {
+          failureReason: location.failureReason,
+        }),
       }
     },
 

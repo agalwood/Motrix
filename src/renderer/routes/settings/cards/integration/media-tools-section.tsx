@@ -25,7 +25,7 @@ import { useFfmpegInstall } from '@renderer/hooks/use-ffmpeg-install'
 import { transport } from '@renderer/lib/transport'
 import { EXTERNAL_URLS, getFfmpegManualUrl } from '@shared/external-urls'
 import { Queries } from '@shared/protocol/queries'
-import { useEffect, useId, useRef, useState } from 'react'
+import { type Ref, useEffect, useId, useRef, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { IntegrationFormValues } from './integration-dialog'
@@ -66,7 +66,11 @@ function candidateStateVariant(state: CandidateStateUI) {
   return 'outline'
 }
 
-export function MediaToolsSection() {
+export function MediaToolsSection({
+  headingRef,
+}: {
+  headingRef?: Ref<HTMLHeadingElement>
+}) {
   const { t, i18n } = useTranslation()
   const form = useFormContext<IntegrationFormValues>()
   const [detection, setDetection] = useState<FfmpegDetectionResultUI | null>(
@@ -184,19 +188,24 @@ export function MediaToolsSection() {
   )
   const detectionProblem =
     detectionRefreshFailed || Boolean(verificationUnavailable)
+  const mismatch = detection?.candidates.some(
+    (candidate) => candidate.state === 'version_mismatch'
+  )
   const headerDescription = detection?.active
     ? t('settings.integration.media.desc')
-    : t(
-        `settings.integration.media.detection.status.${
-          hasUntrustedCandidate
-            ? 'blocked'
-            : detectionProblem
-              ? 'failed'
-              : detection
-                ? 'missing'
-                : 'checking'
-        }`
-      )
+    : mismatch && !hasUntrustedCandidate
+      ? t('mediaDownloads.issues.incompatible', { tool: 'FFmpeg' })
+      : t(
+          `settings.integration.media.detection.status.${
+            hasUntrustedCandidate
+              ? 'blocked'
+              : detectionProblem
+                ? 'failed'
+                : detection
+                  ? 'missing'
+                  : 'checking'
+          }`
+        )
   const candidates = detection?.candidates ?? []
   const editableCandidates: FfmpegDetectionResultUI['candidates'] =
     candidates.some((candidate) => candidate.kind === 'manual')
@@ -219,7 +228,12 @@ export function MediaToolsSection() {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h4 className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <h4
+              ref={headingRef}
+              id="integration-ffmpeg"
+              tabIndex={-1}
+              className="flex flex-wrap items-center gap-2 text-sm font-medium"
+            >
               <bdi dir="ltr">
                 FFmpeg
                 {detection?.active?.version && ` ${detection.active.version}`}

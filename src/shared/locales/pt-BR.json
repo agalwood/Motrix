@@ -967,6 +967,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Esta versão do {{tool}} é incompatível. Atualize ou escolha outra versão.",
+      "checkFailed": "Não foi possível verificar {{tool}}. Confira a instalação e tente novamente.",
+      "singleOnly": "Você pode baixar arquivos individuais. Para combinar áudio e vídeo é preciso ter o FFmpeg.",
+      "direct": "Link direto de arquivo. Abra Nova tarefa para baixar.",
+      "unsupportedPage": "O yt-dlp não suporta esta página. Confira a URL ou atualize o yt-dlp.",
+      "network": "Site inacessível. Verifique a conexão e tente novamente.",
+      "timeout": "O tempo de análise esgotou. Verifique a conexão e tente novamente.",
+      "restricted": "É necessário entrar ou verificar sua identidade. Use um link público.",
+      "drm": "Este conteúdo é protegido por DRM e não pode ser baixado.",
+      "proxy": "O yt-dlp não aceita proxies de download com autenticação ou exceções. Confira as configurações do proxy."
+    },
     "url": "URL da página",
     "placeholder": "Cole a URL de uma página de vídeo ou áudio",
     "inspect": "Analisar",

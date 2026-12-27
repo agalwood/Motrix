@@ -947,6 +947,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Versi {{tool}} ini tidak kompatibel. Perbarui atau pilih versi lain.",
+      "checkFailed": "Tidak dapat memeriksa {{tool}}. Periksa instalasi dan coba lagi.",
+      "singleOnly": "File tunggal tetap dapat diunduh. FFmpeg diperlukan untuk menggabungkan audio dan video.",
+      "direct": "Tautan langsung ke file. Buka Tugas baru untuk mengunduhnya.",
+      "unsupportedPage": "yt-dlp tidak mendukung halaman ini. Periksa URL atau perbarui yt-dlp.",
+      "network": "Situs tidak dapat dijangkau. Periksa koneksi dan coba lagi.",
+      "timeout": "Waktu analisis habis. Periksa koneksi dan coba lagi.",
+      "restricted": "Harus masuk atau melakukan verifikasi. Gunakan tautan publik.",
+      "drm": "Konten yang dilindungi DRM tidak dapat diunduh.",
+      "proxy": "yt-dlp tidak mendukung proksi unduhan dengan autentikasi atau pengecualian. Periksa pengaturan proksi."
+    },
     "url": "URL halaman",
     "placeholder": "Tempel URL halaman video atau audio",
     "inspect": "Analisis",

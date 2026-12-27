@@ -967,6 +967,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Esta versión de {{tool}} no es compatible. Actualízala o elige otra.",
+      "checkFailed": "No se pudo comprobar {{tool}}. Revisa la instalación y vuelve a intentarlo.",
+      "singleOnly": "Puedes descargar archivos individuales. Para unir audio y vídeo necesitas FFmpeg.",
+      "direct": "Es un enlace directo a un archivo. Abre Nueva tarea para descargarlo.",
+      "unsupportedPage": "yt-dlp no admite esta página. Comprueba la URL o actualiza yt-dlp.",
+      "network": "No se pudo acceder al sitio. Revisa la conexión y reinténtalo.",
+      "timeout": "Se agotó el tiempo de análisis. Revisa la conexión y reinténtalo.",
+      "restricted": "Se requiere inicio de sesión o verificación. Usa un enlace público.",
+      "drm": "Este contenido está protegido por DRM y no se puede descargar.",
+      "proxy": "yt-dlp no admite proxies de descarga con autenticación o excepciones. Revisa los ajustes del proxy."
+    },
     "url": "URL de la página",
     "placeholder": "Pega la URL de una página de vídeo o audio",
     "inspect": "Analizar",

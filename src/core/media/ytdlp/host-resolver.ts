@@ -20,7 +20,11 @@ import { isMediaSiteUrl } from '@shared/lib/media-url'
 import type { MediaCatalog } from '@shared/schemas/media-selection'
 import type { MediaSettings, ProxySettings } from '@shared/types/settings'
 import type { PublishSubtitle } from '../subtitle-files'
-import { inspectPage, writePageSubtitles } from './page-options'
+import {
+  inspectPage,
+  MediaInspectionError,
+  writePageSubtitles,
+} from './page-options'
 import type { SpawnLike } from './ytdlp-locator'
 import { buildQualityFormat } from './ytdlp-resolver'
 
@@ -205,8 +209,8 @@ export function createShellYtdlpResolver(
     signal: AbortSignal
   ) => {
     const opts = resolverDeps.readOptions()
-    if (!opts.enabled) throw new Error('disabled')
-    if (opts.proxyUnsupportedReason) throw new Error('proxy')
+    if (!opts.enabled) throw new MediaInspectionError('disabled')
+    if (opts.proxyUnsupportedReason) throw new MediaInspectionError('proxy')
     const endpoint = taskProxy?.trim()
       ? normalizeProxyUrl(taskProxy.trim())
       : null
@@ -214,12 +218,12 @@ export function createShellYtdlpResolver(
       taskProxy?.trim() &&
       (endpoint?.protocol !== 'http:' || endpoint.username || endpoint.password)
     )
-      throw new Error('proxy')
+      throw new MediaInspectionError('proxy')
     const proxy = endpoint?.href ?? opts.proxy
     if (proxy && (new URL(proxy).username || new URL(proxy).password))
-      throw new Error('proxy')
+      throw new MediaInspectionError('proxy')
     const binary = await resolveBinaryPath(signal)
-    if (!binary) throw new Error('binary-missing')
+    if (!binary) throw new MediaInspectionError('missing')
     const mux = await deps.isMuxAvailable()
     const current = resolverDeps.readOptions()
     if (

@@ -2705,6 +2705,18 @@
     }
   },
   "mediaDownloads": {
+    "issues": {
+      "incompatible": "Cette version de {{tool}} est incompatible. Mettez-la à jour ou choisissez-en une autre.",
+      "checkFailed": "Impossible de vérifier {{tool}}. Vérifiez l’installation et réessayez.",
+      "singleOnly": "Les fichiers uniques restent disponibles. La fusion audio et vidéo nécessite FFmpeg.",
+      "direct": "Lien direct vers un fichier. Ouvrez Nouvelle tâche pour le télécharger.",
+      "unsupportedPage": "yt-dlp ne prend pas cette page en charge. Vérifiez l’URL ou mettez yt-dlp à jour.",
+      "network": "Site inaccessible. Vérifiez votre connexion et réessayez.",
+      "timeout": "Délai d’analyse dépassé. Vérifiez votre connexion et réessayez.",
+      "restricted": "Connexion ou vérification requise. Utilisez un lien public.",
+      "drm": "Ce contenu protégé par DRM ne peut pas être téléchargé.",
+      "proxy": "yt-dlp ne prend pas en charge les proxys de téléchargement avec authentification ou exceptions. Vérifiez les paramètres du proxy."
+    },
     "url": "URL de la page",
     "placeholder": "Collez l’URL d’une page vidéo ou audio",
     "inspect": "Analyser",
