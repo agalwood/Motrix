@@ -2700,9 +2700,9 @@
       "proxy": "yt-dlp støtter ikke nedlastingsproxy med autentisering eller unntak. Sjekk proxyinnstillingene."
     },
     "url": "Nettadresse",
-    "sourceHint": "Du kan også dra en lenke hit og trykke Enter for å analysere den.",
+    "dropLink": "Slipp en lenke her",
     "pasteManually": "Kunne ikke lese lenken. Lim den rett inn i feltet.",
-    "placeholder": "Lim inn adressen til en video- eller lydside",
+    "placeholder": "Video- eller lydlenke",
     "inspect": "Analyser",
     "analyzing": "Analyserer…",
     "unsupported": "Fant ingen formater som kan lastes ned.",

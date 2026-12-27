@@ -373,8 +373,12 @@ it('only reads the clipboard on request and leaves analysis to the user', async 
   mount()
   const box = await screen.findByRole('textbox', { name: 'Page URL' })
   expect(services.readClipboard).not.toHaveBeenCalled()
+  expect(box).toHaveAccessibleDescription('Drop a link here')
+  expect(screen.queryByRole('button', { name: 'Analyze' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Paste' }))
   await waitFor(() => expect(box).toHaveValue(page))
+  expect(box).not.toHaveAccessibleDescription()
+  expect(screen.queryByRole('button', { name: 'Paste' })).toBeNull()
   expect(box).toHaveFocus()
   expect(
     invoke.mock.calls.some(([channel]) => channel === Commands.MediaPreview)

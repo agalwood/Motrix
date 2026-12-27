@@ -130,7 +130,7 @@ export function ExtractorNotice({
   } as const
   return (
     <section
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-muted/60 p-4"
       role="alert"
     >
       <div className="flex min-w-0 flex-[1_1_20rem] items-start gap-3">
@@ -139,11 +139,11 @@ export function ExtractorNotice({
           className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
         />
         <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-medium">
+          <h2 className="text-base font-semibold">
             {status !== 'disabled' && <bdi dir="ltr">yt-dlp · </bdi>}
             {title[status]}
           </h2>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {t(description[status], { tool: 'yt-dlp' })}
           </p>
         </div>
@@ -180,7 +180,11 @@ export function FfmpegNotice({
           )
   const detail = (
     <div
-      className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/60 px-3 py-2 text-xs"
+      className={
+        compact
+          ? 'flex flex-wrap items-center gap-2 px-3 py-2 text-sm'
+          : '-mx-2 flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:mx-0'
+      }
       role="status"
     >
       <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-2">
@@ -189,13 +193,13 @@ export function FfmpegNotice({
           className="size-4 shrink-0 text-amber-700 dark:text-amber-400"
         />
         <p>
-          <span className="font-medium">{issue}</span>{' '}
+          <span className="block font-medium">{issue}</span>
           <span className="text-muted-foreground">
             {t('mediaDownloads.issues.singleOnly')}
           </span>
         </p>
       </div>
-      <div className="ms-auto flex items-center gap-1">
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
         <SettingsLink to={ffmpegSettings} />
         <Recheck onCheck={recheck} />
       </div>

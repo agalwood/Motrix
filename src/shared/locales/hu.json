@@ -970,9 +970,9 @@
       "proxy": "A yt-dlp nem támogat hitelesítést vagy kivételeket használó proxyt. Ellenőrizze a proxybeállításokat."
     },
     "url": "Oldal URL-címe",
-    "sourceHint": "Húzza ide az oldal hivatkozását, és nyomja meg az Entert az elemzéshez.",
+    "dropLink": "Húzzon ide egy hivatkozást",
     "pasteManually": "A hivatkozás nem olvasható. Illessze be közvetlenül a mezőbe.",
-    "placeholder": "Illeszd be a videót vagy hangot tartalmazó oldal URL-címét",
+    "placeholder": "Videó- vagy hanghivatkozás",
     "inspect": "Elemzés",
     "analyzing": "Elemzés folyamatban…",
     "unsupported": "Nincs letölthető formátum.",

@@ -2700,9 +2700,9 @@
       "proxy": "yt-dlp ondersteunt geen downloadproxy met verificatie of uitzonderingen. Controleer de proxy-instellingen."
     },
     "url": "Pagina-URL",
-    "sourceHint": "Sleep een link hierheen en druk op Enter om de pagina te analyseren.",
+    "dropLink": "Sleep een link hierheen",
     "pasteManually": "Kan geen link lezen. Plak de link rechtstreeks in het veld.",
-    "placeholder": "Plak de URL van een video- of audiopagina",
+    "placeholder": "Video- of audiolink",
     "inspect": "Analyseren",
     "analyzing": "Bezig met analyseren…",
     "unsupported": "Geen downloadbare indelingen gevonden.",

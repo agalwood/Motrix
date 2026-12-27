@@ -980,9 +980,9 @@
       "proxy": "yt-dlp no admite proxies de descarga con autenticación o excepciones. Revisa los ajustes del proxy."
     },
     "url": "URL de la página",
-    "sourceHint": "También puedes arrastrar un enlace aquí y pulsar Intro para analizarlo.",
+    "dropLink": "Suelta un enlace aquí",
     "pasteManually": "No se pudo leer el enlace. Pégalo directamente en el campo.",
-    "placeholder": "Pega la URL de una página de vídeo o audio",
+    "placeholder": "Enlace de vídeo o audio",
     "inspect": "Analizar",
     "analyzing": "Analizando…",
     "unsupported": "No se encontraron formatos para descargar.",

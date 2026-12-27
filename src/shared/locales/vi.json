@@ -960,9 +960,9 @@
       "proxy": "yt-dlp không hỗ trợ proxy tải xuống có xác thực hoặc quy tắc bỏ qua. Kiểm tra cài đặt proxy."
     },
     "url": "URL trang",
-    "sourceHint": "Bạn cũng có thể kéo liên kết trang vào đây rồi nhấn Enter để phân tích.",
+    "dropLink": "Thả liên kết vào đây",
     "pasteManually": "Không đọc được liên kết. Hãy dán trực tiếp vào ô.",
-    "placeholder": "Dán URL trang chứa video hoặc âm thanh",
+    "placeholder": "Liên kết video hoặc âm thanh",
     "inspect": "Phân tích",
     "analyzing": "Đang phân tích…",
     "unsupported": "Không tìm thấy định dạng có thể tải xuống.",

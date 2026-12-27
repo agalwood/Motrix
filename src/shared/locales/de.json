@@ -970,9 +970,9 @@
       "proxy": "yt-dlp unterstützt keine Download-Proxys mit Anmeldung oder Ausnahmen. Proxy-Einstellungen prüfen."
     },
     "url": "Seiten-URL",
-    "sourceHint": "Seitenlink hierher ziehen und zum Analysieren die Eingabetaste drücken.",
+    "dropLink": "Link hier ablegen",
     "pasteManually": "Link konnte nicht gelesen werden. Bitte direkt ins Feld einfügen.",
-    "placeholder": "URL einer Video- oder Audioseite einfügen",
+    "placeholder": "Video- oder Audiolink",
     "inspect": "Analysieren",
     "analyzing": "Analyse läuft…",
     "unsupported": "Keine Formate zum Herunterladen gefunden.",

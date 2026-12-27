@@ -39,12 +39,16 @@ Click **Save** to apply your changes. After a manual installation, choose **Re-d
 
 ## Choose formats in Media
 
-Open **Media → Analyze** in the sidebar. Paste or drop one page link into the panel, then press Enter or click **Analyze**. The **Paste** button fills the field without starting analysis. If the extractor is unavailable, open **Media tools** to check the setup. In the Web UI the tools run on the server.
+Open **Media → Analyze** in the sidebar. Choose **Paste** or drop a page link into the panel. The button changes to **Analyze**. Motrix only reads the page when you press Enter or click **Analyze**.
+
+![Link field and drop area in Media → Analyze](../screenshots/motrix-media-input-en-light.png)
+
+Available formats appear below the link field. If the extractor is unavailable, open **Media tools** to check the setup. In the Web UI the tools run on the server.
 
 ![Choosing two video qualities on the Media → Analyze page](../screenshots/motrix-media-downloads-en-light.png)
 
 - Select one or more rows across **Video** and **Audio**. Each selected row creates a separate file. Switching lists keeps your selection. Sizes marked **≈** are estimates.
-- Choose subtitles under the title to save them alongside each selected video. Audio rows keep their original format.
+- Choose subtitles in the media summary to save them alongside each selected video. Audio rows keep their original format.
 - **Download now** uses your default folder. **Download to…** opens New Task with the selected formats, where you can change the folder, file naming and task proxy before confirming. Cancelling the dialog creates no tasks.
 - Track progress in **Downloads**. Motrix checks the selected streams again when starting a task. If a format disappears, analyze the page again and choose another row.
 
