@@ -34,6 +34,7 @@ import {
   canStopSeeding,
   getTaskRetryKind,
 } from '@shared/types/task-actions'
+import { readYtdlpRedownload } from '@shared/types/ytdlp-restart'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRedownloadOverwriteStore } from './redownload-overwrite-store'
@@ -564,6 +565,21 @@ export function useTaskActions(
       const targets = resolveLatest(selected).filter(canRedownload)
       if (!targets.length) return
       const task = targets[0]
+
+      // yt-dlp tasks: open the Yt-dlp tab, search and tick the same row.
+      const ytdlp = readYtdlpRedownload(task)
+      if (ytdlp) {
+        const prefill: Record<string, unknown> = {
+          tab: 'ytdlp',
+          urls: ytdlp.pageUrl,
+          saveDir: task.saveDir,
+          ...(ytdlp.rowId
+            ? { ytdlpRowId: ytdlp.rowId, ytdlpMode: ytdlp.mode }
+            : {}),
+        }
+        await openAddTaskDialog(prefill)
+        return
+      }
 
       // Alt-click opens the task dialog for editing before re-downloading.
       if (modifier?.alt) {

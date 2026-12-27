@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { isResumeDirName, readYtdlpRestart } from './ytdlp-restart'
+import {
+  isResumeDirName,
+  readYtdlpRedownload,
+  readYtdlpRestart,
+} from './ytdlp-restart'
 
 const task = (ytdlpRestart: unknown) =>
   ({ instances: [{ payload: { ytdlpRestart } }] }) as unknown as Parameters<
@@ -27,5 +31,22 @@ describe('readYtdlpRestart', () => {
   it('accepts only resume- folder names', () => {
     expect(isResumeDirName('resume-abc_1')).toBe(true)
     expect(isResumeDirName('motrix-media-abc')).toBe(false)
+  })
+})
+
+describe('readYtdlpRedownload', () => {
+  it('reads an engine download', () => {
+    expect(readYtdlpRedownload(task(saved))).toEqual(saved)
+  })
+
+  it('reads a yt-dlp.exe download', () => {
+    const direct = {
+      instances: [{ payload: { ytdlpJob: saved } }],
+    } as unknown as Parameters<typeof readYtdlpRedownload>[0]
+    expect(readYtdlpRedownload(direct)).toEqual(saved)
+  })
+
+  it('returns null for other downloads', () => {
+    expect(readYtdlpRedownload(task(undefined))).toBeNull()
   })
 })

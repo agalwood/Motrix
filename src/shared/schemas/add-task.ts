@@ -289,6 +289,15 @@ export const addTaskPrefillSchema = z.discriminatedUnion('tab', [
     .partial()
     .extend({ tab: z.literal('torrent') })
     .strict(),
+  z
+    .object({
+      tab: z.literal('ytdlp'),
+      urls: z.string().optional(),
+      saveDir: z.string().optional(),
+      ytdlpRowId: z.string().optional(),
+      ytdlpMode: z.enum(['mp4', 'webm']).optional(),
+    })
+    .strict(),
 ])
 
 // ── Event payloads (URL opens and validated in-app form drafts) ─
@@ -485,7 +494,7 @@ export function addTaskModeToFormDefaults(
   payload: z.infer<typeof setAddTaskModeEventPayloadSchema>
 ): Partial<AddTaskFormValues> {
   return 'tab' in payload
-    ? payload
+    ? (payload as Partial<AddTaskFormValues>)
     : (urlParamsToFormDefaults(payload) as Partial<AddTaskFormValues>)
 }
 

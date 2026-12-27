@@ -14,6 +14,7 @@ import {
   TaskType,
   TransitionPhase,
 } from './task'
+import { readYtdlpRedownload } from './ytdlp-restart'
 
 /** Coordinator-managed media task (Mux/Hls) — has no single aria2 handle. */
 /**
@@ -162,11 +163,9 @@ export function canManageBtStorage(t: DownloadTask): boolean {
 
 /** Completed regular downloads can be downloaded again. */
 export function canRedownload(t: DownloadTask): boolean {
-  return (
-    !hasLegacyImport(t) &&
-    !isMediaKind(t.kind) &&
-    t.status === TaskStatus.Completed
-  )
+  if (hasLegacyImport(t) || t.status !== TaskStatus.Completed) return false
+  if (isMediaKind(t.kind)) return readYtdlpRedownload(t) !== null
+  return true
 }
 
 export function canRetry(t: DownloadTask): boolean {

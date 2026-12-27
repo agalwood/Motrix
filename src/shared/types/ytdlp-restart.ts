@@ -35,3 +35,38 @@ export function readYtdlpRestart(
   }
   return null
 }
+
+export interface YtdlpRedownloadInfo {
+  pageUrl: string
+  mode: 'mp4' | 'webm'
+  rowId?: string
+}
+
+/** Link, mode and row of a yt-dlp download (engine or direct), or null. */
+export function readYtdlpRedownload(
+  t: Pick<DownloadTask, 'instances'>
+): YtdlpRedownloadInfo | null {
+  const restart = readYtdlpRestart(t)
+  if (restart) {
+    return {
+      pageUrl: restart.pageUrl,
+      mode: restart.mode,
+      rowId: restart.rowId,
+    }
+  }
+  for (const i of t.instances) {
+    const j = i.payload?.ytdlpJob as Record<string, unknown> | undefined
+    if (
+      j &&
+      typeof j.pageUrl === 'string' &&
+      (j.mode === 'mp4' || j.mode === 'webm')
+    ) {
+      return {
+        pageUrl: j.pageUrl,
+        mode: j.mode,
+        ...(typeof j.rowId === 'string' && j.rowId ? { rowId: j.rowId } : {}),
+      }
+    }
+  }
+  return null
+}

@@ -8,7 +8,7 @@ import { searchYtdlp } from '@renderer/lib/ytdlp-search'
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
 import type { YtdlpRow, YtdlpSearchResult } from '@shared/schemas/ytdlp'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useWatch } from 'react-hook-form'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { YtdlpSummary } from './ytdlp-summary'
 
@@ -75,6 +75,17 @@ export function YtdlpTabPanel({
   const tab = useWatch<AddTaskFormValues, 'tab'>({ name: 'tab' })
   const urls = useWatch<AddTaskFormValues, 'urls'>({ name: 'urls' })
   const link = firstHttpLink(urls)
+  const { setValue } = useFormContext<AddTaskFormValues>()
+  const preRowId = useWatch({ name: 'ytdlpRowId' as never }) as unknown as
+    | string
+    | undefined
+  const preMode = useWatch({ name: 'ytdlpMode' as never }) as unknown as
+    | 'mp4'
+    | 'webm'
+    | undefined
+  const preselectRef = useRef<{ rowId: string; mode?: 'mp4' | 'webm' } | null>(
+    null
+  )
   const [draft, setDraft] = useState('')
   const [phase, setPhase] = useState<Phase>({ name: 'idle' })
   const [mode, setMode] = useState<'mp4' | 'webm'>('mp4')
@@ -87,6 +98,8 @@ export function YtdlpTabPanel({
 
   const runSearch = useCallback(async (url: string) => {
     const id = ++requestRef.current
+    const pre = preselectRef.current
+    preselectRef.current = null
     setPhase({ name: 'searching' })
     try {
       const result = await searchYtdlp(url)
@@ -98,6 +111,17 @@ export function YtdlpTabPanel({
         setTicked(new Set())
         setActiveId(result.mp4[0]?.id ?? result.audio[0]?.id ?? null)
         setPhase({ name: 'done', data: result })
+        if (pre) {
+          const inMp4 = result.mp4.some((r) => r.id === pre.rowId)
+          const inWebm = result.webm.some((r) => r.id === pre.rowId)
+          const inAudio = result.audio.some((r) => r.id === pre.rowId)
+          if (inMp4 || inWebm || inAudio) {
+            if (pre.mode === 'webm' && inWebm) setMode('webm')
+            else if (inMp4) setMode('mp4')
+            setTicked(new Set([pre.rowId]))
+            setActiveId(pre.rowId)
+          }
+        }
       } else {
         setPhase({
           name: 'error',
@@ -110,6 +134,20 @@ export function YtdlpTabPanel({
       setPhase({ name: 'error', reason: 'failed' })
     }
   }, [])
+
+  // Redownload: search the saved link and tick the saved row, once.
+  useEffect(() => {
+    if (!preRowId || !link) return
+    preselectRef.current = {
+      rowId: preRowId,
+      ...(preMode ? { mode: preMode } : {}),
+    }
+    autoLinkRef.current = link
+    setDraft(link)
+    setValue('ytdlpRowId' as never, undefined as never, { shouldDirty: false })
+    setValue('ytdlpMode' as never, undefined as never, { shouldDirty: false })
+    void runSearch(link)
+  }, [preRowId, preMode, link, runSearch, setValue])
 
   // Opening the tab with a link already in the form searches it once.
   useEffect(() => {
