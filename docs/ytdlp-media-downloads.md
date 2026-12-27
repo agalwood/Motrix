@@ -37,11 +37,11 @@ Open **Advanced options** to configure the extractor.
 
 Click **Save** to apply your changes. After a manual installation, choose **Re-detect yt-dlp**. If you changed the executable path, save it first.
 
-## Choose formats in Media downloads
+## Choose formats in Media
 
-Open **Media downloads** in the sidebar, paste one page URL and click **Analyze**. If the extractor is unavailable, open **Media tools** to check the setup. In the Web UI the tools run on the server.
+Open **Media → Analyze** in the sidebar, paste one page URL, then press Enter or click **Analyze**. If the extractor is unavailable, open **Media tools** to check the setup. In the Web UI the tools run on the server.
 
-![Choosing two video qualities on the Media downloads page](../screenshots/motrix-media-downloads-en-light.png)
+![Choosing two video qualities on the Media → Analyze page](../screenshots/motrix-media-downloads-en-light.png)
 
 - Select one or more rows across **Video** and **Audio**. Each selected row creates a separate file. Switching lists keeps your selection. Sizes marked **≈** are estimates.
 - Choose subtitles under the title to save them alongside each selected video. Audio rows keep their original format.

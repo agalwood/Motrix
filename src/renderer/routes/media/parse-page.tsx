@@ -1,8 +1,12 @@
 import { MediaCard } from '@renderer/components/add-task/media-options'
 import { MediaSubtitleSelect } from '@renderer/components/add-task/media-subtitle-select'
 import { submitMediaBatch } from '@renderer/components/add-task/submit-media-batch'
-import { PanelShell } from '@renderer/components/desktop-kit/panel/panel-shell'
 import {
+  PANEL_TITLE_CLASS,
+  PanelShell,
+} from '@renderer/components/desktop-kit/panel/panel-shell'
+import {
+  ChevronRightIcon,
   CloseIcon,
   HttpIcon,
   SettingsIcon,
@@ -212,7 +216,7 @@ function MediaActions() {
   )
 }
 
-export function MediaPage() {
+export function MediaParsePage() {
   const { t } = useTranslation()
   const platform = usePlatformServices()
   const tool = useVideoToolStatus(true)
@@ -234,7 +238,24 @@ export function MediaPage() {
         : 'mediaPicker.installTool'
   return (
     <PanelShell
-      title={t('nav.media')}
+      title={
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className={cn(PANEL_TITLE_CLASS, 'shrink-0')}>
+            {t('nav.media')}
+          </h1>
+          <ChevronRightIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+          />
+          <h2
+            aria-current="page"
+            className="truncate text-sm font-medium text-muted-foreground"
+            title={t('mediaDownloads.inspect')}
+          >
+            {t('mediaDownloads.inspect')}
+          </h2>
+        </div>
+      }
       contentClassName="px-4 sm:px-6"
       actions={
         <Link

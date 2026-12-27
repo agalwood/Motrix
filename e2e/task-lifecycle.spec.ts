@@ -42,9 +42,7 @@ test.describe('task lifecycle', () => {
       await addTaskPage.getByRole('textbox', { name: 'URLs' }).fill(fx.fileUrl)
       await addTaskPage.getByRole('button', { name: 'Download' }).click()
 
-      await mainWindow
-        .getByRole('link', { name: 'Downloads', exact: true })
-        .click()
+      await mainWindow.getByRole('link', { name: 'Downloads' }).click()
       await expect.poll(() => mainWindow.url()).toContain('#/downloads')
 
       const row = mainWindow.locator('[data-task-id]').first()

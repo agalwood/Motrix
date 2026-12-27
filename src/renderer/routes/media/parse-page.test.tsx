@@ -13,7 +13,7 @@ import { addTaskPrefillSchema } from '@shared/schemas/add-task'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { MediaPage } from './media-page'
+import { MediaParsePage } from './parse-page'
 import { resetMediaPage, useMediaPage } from './store'
 
 vi.mock('@renderer/lib/open-add-task-dialog', () => ({
@@ -63,7 +63,7 @@ const mount = () =>
   render(
     <PlatformServicesProvider services={services}>
       <MemoryRouter>
-        <MediaPage />
+        <MediaParsePage />
       </MemoryRouter>
     </PlatformServicesProvider>
   )

@@ -725,9 +725,7 @@ test.describe('add task', () => {
 
     // Switch the main window to the Downloads route. NavLink renders
     // an <a>; getByRole('link') is the stable accessor across i18n.
-    await mainWindow
-      .getByRole('link', { name: 'Downloads', exact: true })
-      .click()
+    await mainWindow.getByRole('link', { name: 'Downloads' }).click()
     await expect.poll(() => mainWindow.url()).toContain('#/downloads')
 
     // The row should show the URL-derived name once aria2's first

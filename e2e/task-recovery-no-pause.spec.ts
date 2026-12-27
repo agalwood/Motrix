@@ -166,7 +166,7 @@ test.describe('task recovery — no pause', () => {
       await addTaskPage.getByRole('button', { name: 'Download' }).click()
       await addTaskPage.waitForEvent('close', { timeout: 5_000 })
 
-      await main.getByRole('link', { name: 'Downloads', exact: true }).click()
+      await main.getByRole('link', { name: 'Downloads' }).click()
       await expect
         .poll(async () => (await readFirstTask(main))?.downloadedBytes ?? 0, {
           timeout: 15_000,
@@ -201,7 +201,7 @@ test.describe('task recovery — no pause', () => {
       main = await app.firstWindow()
       await main.waitForLoadState('domcontentloaded')
       await waitForEngineReady(main)
-      await main.getByRole('link', { name: 'Downloads', exact: true }).click()
+      await main.getByRole('link', { name: 'Downloads' }).click()
 
       await expect
         .poll(async () => (await readFirstTask(main))?.id, { timeout: 15_000 })

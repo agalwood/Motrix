@@ -153,10 +153,11 @@ describe('AppSidebar', () => {
     expect(screen.queryByText('Migration')).not.toBeInTheDocument()
   })
 
-  it('renders four nav items with localized labels', () => {
+  it('renders localized navigation labels', () => {
     render(wrap(<AppSidebar />))
     expect(screen.getByText('Dashboard')).toBeInTheDocument()
     expect(screen.getByText('Downloads')).toBeInTheDocument()
+    expect(screen.getByText('Media')).toBeInTheDocument()
     expect(screen.getByText('Trackers')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
   })
