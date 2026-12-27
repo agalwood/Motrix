@@ -92,6 +92,51 @@ describe('AddTaskForm', () => {
     )
   })
 
+  it.each([
+    'https://archive.org/details/BigBuckBunny_124',
+    'https://youtu.be/test',
+  ])('says downloads are turned off when Redownload moves %s', async (url) => {
+    invokeMock.mockImplementation(async (channel) =>
+      channel === Queries.GetYtdlpDetection
+        ? { available: true, enabled: false }
+        : {
+            media: { ytdlpEnabled: false },
+            app: { autofillClipboardLinks: false },
+          }
+    )
+    const { transport } = await import('@renderer/lib/transport')
+    vi.mocked(transport.on).mockClear()
+    const onOpenMediaSettings = vi.fn()
+    renderForm({ subscribeEvents: true, onOpenMediaSettings })
+    const setMode = vi
+      .mocked(transport.on)
+      .mock.calls.find(([channel]) => channel === Events.SetAddTaskMode)?.[1]
+    await act(async () => {})
+    act(() => {
+      setMode?.({ tab: 'ytdlp', urls: url })
+    })
+    expect(
+      await screen.findByText(i18n.t('mediaPicker.enableTool'))
+    ).toBeVisible()
+    await userEvent.click(
+      screen.getByRole('button', { name: i18n.t('mediaPicker.openSettings') })
+    )
+    expect(onOpenMediaSettings).toHaveBeenCalledOnce()
+  })
+
+  it('shows no turned-off notice for a typed link with no preview', async () => {
+    invokeMock.mockImplementation(async () => ({
+      media: { ytdlpEnabled: false },
+      app: { autofillClipboardLinks: false },
+    }))
+    renderForm()
+    await act(async () => {})
+    fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), {
+      target: { value: 'https://archive.org/details/BigBuckBunny_124' },
+    })
+    expect(screen.queryByText(i18n.t('mediaPicker.enableTool'))).toBeNull()
+  })
+
   describe('per-task video page extraction', () => {
     const firstPage = 'https://first.example/watch'
     const nextPage = 'https://next.example/watch'

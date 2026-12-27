@@ -210,6 +210,8 @@ export function AddTaskForm({
   }, [])
   const [mediaExtractionEnabled, setMediaExtractionEnabled] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
+  // The link that was moved from the hidden Yt-dlp tab to Links.
+  const [movedUrls, setMovedUrls] = useState<string | null>(null)
   const [initialSubmissionInputs] = useState(readPendingCreates)
   const submissionInputs = useRef(initialSubmissionInputs)
   const [advancingTorrent, setAdvancingTorrent] = useState(false)
@@ -275,8 +277,10 @@ export function AddTaskForm({
   // Redownload can ask for the tab at any time. Wait for settings, so it is
   // not left just because they have not loaded yet.
   useEffect(() => {
-    if (settingsLoaded && !showYtdlpTab && isYtdlpTab(tab))
+    if (settingsLoaded && !showYtdlpTab && isYtdlpTab(tab)) {
+      setMovedUrls(form.getValues('urls'))
       form.setValue('tab', 'links')
+    }
   }, [settingsLoaded, showYtdlpTab, tab, form])
   const batchRename = useBatchRename(
     form,
@@ -1061,6 +1065,9 @@ export function AddTaskForm({
                         drafts={drafts}
                         tool={tool}
                         ask={askMedia}
+                        turnedOff={
+                          !mediaExtractionEnabled && text === movedUrls
+                        }
                         onOpenSettings={onOpenMediaSettings}
                       />
                     )

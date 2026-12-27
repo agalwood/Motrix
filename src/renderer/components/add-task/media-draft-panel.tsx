@@ -12,24 +12,27 @@ export function MediaDraftPanel({
   drafts,
   tool,
   ask,
+  turnedOff,
   onOpenSettings,
 }: {
   drafts: ReturnType<typeof useMediaDrafts>
   tool: ReturnType<typeof useVideoToolStatus>
   ask: boolean
+  /** Show the turned-off notice even for a link with no video preview. */
+  turnedOff?: boolean
   onOpenSettings?: () => void
 }) {
   const { t } = useTranslation()
   const platform = usePlatformServices()
   const [expanded, setExpanded] = useState(false)
   const { rows, current, draft } = drafts
-  if (!current || tool.status === 'checking') return null
-  if (tool.status === 'missing' || tool.status === 'disabled')
+  if (!current ? !turnedOff : tool.status === 'checking') return null
+  if (!current || tool.status === 'missing' || tool.status === 'disabled')
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/50 px-3 py-2">
         <p className="min-w-0 flex-[1_1_14rem] text-xs leading-relaxed">
           {t(
-            tool.status === 'disabled'
+            !current || tool.status === 'disabled'
               ? 'mediaPicker.enableTool'
               : platform.kind === 'web'
                 ? 'mediaPicker.installServerTool'
