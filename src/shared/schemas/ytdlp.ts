@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { MediaCatalog } from './media-selection'
 export const ytdlpSearchRequestSchema = z
   .object({ url: z.string().min(1).max(4096) })
   .strict()
@@ -9,6 +10,8 @@ export const ytdlpDownloadRequestSchema = z
     mode: z.enum(['mp4', 'webm']),
     rowIds: z.array(z.string().min(1).max(32)).min(1).max(20),
     saveDir: z.string().max(4096),
+    // Keys of the chosen subtitle tracks, for example "m:en" or "a:en".
+    subtitles: z.array(z.string().min(1).max(60)).max(2).optional(),
   })
   .strict()
 
@@ -35,6 +38,8 @@ export type YtdlpSearchResult =
       duration?: string
       /** Same as details, without the duration. Used beside the picture. */
       shortDetails?: string
+      /** Subtitle tracks the video has. Missing when there are none. */
+      subtitles?: MediaCatalog['subtitles']
       youtube: boolean
       mp4: YtdlpRow[]
       webm: YtdlpRow[]

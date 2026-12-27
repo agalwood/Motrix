@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { MediaCatalog } from '@shared/schemas/media-selection'
 import type { Choice } from './ytdlp-choices'
 
 export interface StoredSearch {
@@ -8,6 +9,7 @@ export interface StoredSearch {
   mp4: Choice[]
   webm: Choice[]
   audio?: Choice[]
+  subtitles?: MediaCatalog['subtitles']
 }
 
 const MAX_SEARCHES = 5

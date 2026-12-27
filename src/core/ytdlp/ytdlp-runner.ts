@@ -5,6 +5,10 @@ import {
   YtdlpExecutionError,
 } from '@core/media/ytdlp/ytdlp-execution'
 import type { SpawnLike } from '@core/media/ytdlp/ytdlp-locator'
+import {
+  type MediaCatalog,
+  mediaLanguageSchema,
+} from '@shared/schemas/media-selection'
 import type { YtdlpSearchResult } from '@shared/schemas/ytdlp'
 import {
   buildAudioChoices,
@@ -72,6 +76,42 @@ const isDownloadable = (c: Choice): boolean =>
 const isDownloadableAudio = (c: Choice): boolean =>
   c.streams?.length === 1 || Boolean(c.direct)
 
+const MAX_SUBTITLE_TRACKS = 300
+
+// yt-dlp lists tracks as { "en": [{ ext, url, name }] }.
+function subtitleTracks(
+  raw: unknown,
+  automatic: boolean
+): MediaCatalog['subtitles'] {
+  if (!raw || typeof raw !== 'object') return []
+  const out: MediaCatalog['subtitles'] = []
+  for (const [language, entries] of Object.entries(
+    raw as Record<string, unknown>
+  )) {
+    // live_chat is not a subtitle. Odd ids would not pass the schema.
+    if (
+      language === 'live_chat' ||
+      language === 'all' ||
+      !mediaLanguageSchema.safeParse(language).success ||
+      !Array.isArray(entries) ||
+      entries.length === 0
+    )
+      continue
+    const rawName = (entries[0] as { name?: unknown } | undefined)?.name
+    const name = cleanText(rawName).trim().slice(0, 160) || language
+    out.push({
+      key: `${automatic ? 'a' : 'm'}:${language}`,
+      language,
+      name,
+      automatic,
+      ext: 'vtt',
+    })
+  }
+  return out
+    .sort((a, b) => a.language.localeCompare(b.language))
+    .slice(0, MAX_SUBTITLE_TRACKS)
+}
+
 async function buildResult(
   stdout: string,
   url: string,
@@ -119,6 +159,10 @@ async function buildResult(
   const uploader = cleanText(
     (info as unknown as { uploader?: unknown }).uploader
   ).trim()
+  const subtitles = [
+    ...subtitleTracks(info.subtitles, false),
+    ...subtitleTracks(info.automatic_captions, true),
+  ]
   const searchId = saveYtdlpSearch({
     title,
     url,
@@ -126,6 +170,7 @@ async function buildResult(
     mp4: mp4Rows,
     webm: webmRows,
     audio: audioRows,
+    ...(subtitles.length > 0 ? { subtitles } : {}),
   })
   return {
     ok: true,
@@ -139,6 +184,7 @@ async function buildResult(
           shortDetails: buildDetails({ url, uploader }),
         }
       : {}),
+    ...(subtitles.length > 0 ? { subtitles } : {}),
     youtube,
     mp4: mp4Rows.map((c) => c.row),
     webm: webmRows.map((c) => c.row),

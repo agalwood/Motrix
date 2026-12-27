@@ -939,6 +939,9 @@ export function AddTaskForm({
         searchId: ytdlpSelection.searchId,
         mode: ytdlpSelection.mode,
         rowIds: ytdlpSelection.rowIds,
+        ...(ytdlpSelection.subtitles?.length
+          ? { subtitles: ytdlpSelection.subtitles }
+          : {}),
         saveDir,
       })) as YtdlpDownloadResult
       if (!result.ok) {

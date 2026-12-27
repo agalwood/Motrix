@@ -70,6 +70,7 @@ import {
 } from '@core/ytdlp/ytdlp-download'
 import { searchYtdlp } from '@core/ytdlp/ytdlp-runner'
 import { getYtdlpSearch } from '@core/ytdlp/ytdlp-session-store'
+import { downloadSubtitles, withSubtitles } from '@core/ytdlp/ytdlp-subtitles'
 import type { NatManager } from '@motrix/nat'
 import nativeMessagingExtensions from '@shared/config/native-messaging-extensions.json'
 import { INCOMPLETE_SUFFIX } from '@shared/constants/incomplete'
@@ -843,11 +844,35 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       const saveDir = await canonicalizeSaveDir(
         req.saveDir || settingsManager.getApp().defaultSaveDir
       )
+      let deps = buildYtdlpDownloadDeps(saveDir)
+      // Only tracks from this search count. Unknown keys are dropped.
+      const wanted = new Set(req.subtitles ?? [])
+      const tracks = (search.subtitles ?? []).filter((t) => wanted.has(t.key))
+      if (tracks.length > 0 && search.url) {
+        const found = await ctx.ytdlpSearchTool.location()
+        const proxy = publicExtractorProxyOptions(settingsManager.getProxy())
+        const exe = found.available ? found.binaryPath : null
+        if (exe && !proxy.proxyUnsupportedReason) {
+          const job = {
+            exe,
+            pageUrl: search.url,
+            saveDir,
+            tracks,
+            proxy: proxy.proxy ?? '',
+          }
+          deps = withSubtitles(deps, (finalName) => {
+            void downloadSubtitles(
+              { ...job, finalName },
+              ctx.ytdlpSearchTool.spawn
+            )
+          })
+        }
+      }
       const result = await startYtdlpDownloads(
         search,
         req.mode,
         req.rowIds,
-        buildYtdlpDownloadDeps(saveDir)
+        deps
       )
       // Nothing started: show the real reason (for example "ffmpeg required").
       if (result.started === 0 && result.firstError) throw result.firstError

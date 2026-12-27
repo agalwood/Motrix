@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { AddTaskFormValues } from '@shared/schemas/add-task'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { YtdlpTabPanel } from './ytdlp-tab-panel'
@@ -15,7 +16,22 @@ const row = (id: string, height: number) => ({
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-vi.mock('./ytdlp-summary', () => ({ YtdlpSummary: () => null }))
+vi.mock('./ytdlp-summary', () => ({
+  YtdlpSummary: ({ subtitles }: { subtitles?: ReactNode }) => subtitles ?? null,
+}))
+const picker = vi.hoisted(() => ({
+  change: (_keys: string[]) => {},
+}))
+vi.mock('./media-subtitle-select', () => ({
+  MediaSubtitleSelect: ({
+    onChange,
+  }: {
+    onChange: (keys: string[]) => void
+  }) => {
+    picker.change = onChange
+    return null
+  },
+}))
 vi.mock('@renderer/lib/ytdlp-search', () => ({
   searchYtdlp: vi.fn(async () => ({
     ok: true,
@@ -24,6 +40,13 @@ vi.mock('@renderer/lib/ytdlp-search', () => ({
     mp4: [row('v-1080', 1080), row('v-720', 720)],
     webm: [],
     audio: [],
+    subtitles: ['en', 'fr', 'de'].map((language) => ({
+      key: `m:${language}`,
+      language,
+      name: language,
+      automatic: false,
+      ext: 'vtt',
+    })),
   })),
 }))
 
@@ -55,5 +78,20 @@ describe('YtdlpTabPanel redownload', () => {
       )
     )
     expect(screen.getByText(/1080/)).toBeDefined()
+  })
+
+  it('keeps the two newest subtitle picks', async () => {
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ rowIds: ['v-720'] })
+      )
+    )
+    act(() => picker.change(['m:en', 'm:fr']))
+    act(() => picker.change(['m:en', 'm:fr', 'm:de']))
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ subtitles: ['m:fr', 'm:de'] })
+    )
   })
 })
