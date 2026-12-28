@@ -140,6 +140,10 @@
         "to": "bin/motrix-finalize-fs"
       },
       {
+        "from": "./packages/finalize-fs/dist/darwin-${arch}/motrix-qjs",
+        "to": "bin/motrix-qjs"
+      },
+      {
         "from": "./extra/tray/",
         "to": "./extra/tray/",
         "filter": [
@@ -172,6 +176,10 @@
       {
         "from": "./packages/finalize-fs/dist/win32-${arch}/motrix-finalize-fs.exe",
         "to": "bin/motrix-finalize-fs.exe"
+      },
+      {
+        "from": "./packages/finalize-fs/dist/win32-${arch}/motrix-qjs.exe",
+        "to": "bin/motrix-qjs.exe"
       },
       {
         "from": "./extra/tray/",
@@ -238,6 +246,10 @@
       {
         "from": "./packages/finalize-fs/dist/linux-${arch}/motrix-finalize-fs",
         "to": "bin/motrix-finalize-fs"
+      },
+      {
+        "from": "./packages/finalize-fs/dist/linux-${arch}/motrix-qjs",
+        "to": "bin/motrix-qjs"
       },
       {
         "from": "./extra/tray/",

@@ -1,5 +1,9 @@
 import { spawn as nodeSpawn } from 'node:child_process'
-import { classifyMediaUrl, isMediaSiteUrl } from '@shared/lib/media-url'
+import {
+  classifyMediaUrl,
+  isMediaSiteUrl,
+  isYouTubeUrl,
+} from '@shared/lib/media-url'
 import {
   type MediaFormat,
   mediaFormatKeySchema,
@@ -11,8 +15,13 @@ import type {
   MediaResolution,
   MediaResolveOptions,
   MuxResolution,
+  SegmentedResolution,
 } from './media-resolver'
 import { containerForFormats, pageFormatPlans } from './page-formats'
+import { resolvePageSegments } from './page-segments'
+import { type PageStream, parsePageStream } from './page-stream'
+import type { QuickJsPaths } from './quickjs-session'
+import { type YouTubeInfo, youtubeChunks } from './youtube-chunks'
 import {
   canonicalPublicMediaUrl,
   isPublicMediaUrl,
@@ -56,6 +65,8 @@ export interface YtdlpResolveOptions {
   signal?: AbortSignal
   timeoutMs?: number
   spawnImpl?: SpawnLike
+  quickjs?: QuickJsPaths
+  canRefresh?: () => boolean
 }
 
 interface RawFormat {
@@ -68,7 +79,9 @@ interface RawFormat {
   http_headers?: Record<string, string>
 }
 
-interface RawInfo {
+interface RawInfo extends YouTubeInfo {
+  is_live?: boolean
+  has_drm?: boolean
   title?: string
   ext?: string
   duration?: number
@@ -106,15 +119,22 @@ function headerSet(
 
 export function buildYtdlpArgs(
   url: string,
-  options: Omit<YtdlpResolveOptions, 'binaryPath' | 'spawnImpl' | 'timeoutMs'>
+  options: Omit<
+    YtdlpResolveOptions,
+    'binaryPath' | 'spawnImpl' | 'timeoutMs'
+  > & { listFormats?: boolean }
 ): string[] {
-  const args = safeYtdlpArgs(options.proxy)
+  const args = safeYtdlpArgs(options.proxy, options.listFormats)
   if (!args || !isPublicMediaUrl(url)) {
     throw new Error('Unsupported public media request')
   }
   // Reinspect all public streams. No value from the selected row or the
   // settings format expression is passed to the extractor for exact choices.
   if (options.selection) return [...args, '--ignore-no-formats-error']
+  if (options.listFormats) {
+    if (options.format?.trim()) args.push('--format', options.format.trim())
+    return [...args, '--ignore-no-formats-error']
+  }
   if (options.sortByHeight) {
     // Extractor preferences can outrank user sort fields unless force is set.
     args.push(
@@ -128,7 +148,9 @@ export function buildYtdlpArgs(
 }
 
 /** Map parsed yt-dlp output onto a Motrix media resolution. */
-export function mapYtdlpInfo(info: RawInfo): MediaResolution | null {
+export function mapYtdlpInfo(
+  info: RawInfo
+): DirectResolution | MuxResolution | null {
   const requested = (info.requested_formats ?? []).filter((f) => f.url)
   const headers = headerSet(info.http_headers)
 
@@ -202,14 +224,14 @@ export function looksUnsupported(stderr: string): boolean {
   return unsupportedReason(stderr) !== undefined
 }
 
-/**
- * Extract the JSON blob from yt-dlp stdout. yt-dlp may emit a warning line
- * before the payload; the blob starts at the first `{`.
- */
+/** --dump-single-json emits one object. Diagnostics can contain braces. */
 export function parseYtdlpStdout<T>(stdout: string): T {
-  const start = stdout.indexOf('{')
-  if (start < 0) throw new Error('no JSON object on stdout')
-  return JSON.parse(stdout.slice(start)) as T
+  const lines = stdout.trim().split(/\r?\n/)
+  const start = lines.findIndex((line) => line.trimStart().startsWith('{'))
+  let end = lines.length - 1
+  while (end >= 0 && !lines[end].trimEnd().endsWith('}')) end--
+  if (start < 0 || end < start) throw new Error('no JSON object on stdout')
+  return JSON.parse(lines.slice(start, end + 1).join('\n')) as T
 }
 
 // Preserve the format label and extension through filename sanitization,
@@ -238,6 +260,71 @@ function selectedTitle(title: string | undefined, format: MediaFormat): string {
   return name.trimEnd() + suffix
 }
 
+// Refresh only a public YouTube track after a rejected transfer. A normal
+// preview never probes or downloads any media. The refresh has its own
+// lifetime because the original selection request has already completed.
+function youtubeTrackFactory(
+  page: string,
+  options: YtdlpResolveOptions,
+  info: RawInfo
+) {
+  const sourceId = info.id
+  if (
+    !isYouTubeUrl(page) ||
+    typeof sourceId !== 'string' ||
+    !sourceId ||
+    info.is_live ||
+    info.has_drm
+  )
+    return
+  let pending: Promise<YouTubeInfo | undefined> | undefined
+  let remaining = 2
+  const fetchInfo = async (signal: AbortSignal) => {
+    if (options.canRefresh?.() === false || remaining-- <= 0) return
+    const result = await spawnResolve(
+      options.binaryPath,
+      buildYtdlpArgs(page, { listFormats: true, proxy: options.proxy }),
+      options.timeoutMs ?? RESOLVE_TIMEOUT_MS,
+      options.spawnImpl ?? (nodeSpawn as unknown as SpawnLike),
+      { input: `${page}\n`, signal, quickjs: options.quickjs }
+    )
+    if (result.code !== 0 || options.canRefresh?.() === false) return
+    return parseYtdlpStdout<YouTubeInfo>(result.stdout)
+  }
+  const refresh = (signal: AbortSignal) =>
+    (pending ??= fetchInfo(signal).finally(() => {
+      pending = undefined
+    }))
+  return (stream: PageStream) => youtubeChunks(stream, sourceId, refresh)
+}
+
+function chunkedResolution(
+  prepare: ReturnType<typeof youtubeTrackFactory>,
+  durationSec: number | undefined,
+  streams: (PageStream | undefined)[],
+  title?: string,
+  container?: 'mp4' | 'mkv'
+): SegmentedResolution | undefined {
+  const [primary, secondary] = streams
+  if (!prepare || !primary || !title || (streams.length > 1 && !secondary))
+    return
+  const ext = container ?? primary.ext
+  if (ext !== 'mp4' && ext !== 'webm' && ext !== 'm4a' && ext !== 'mkv') return
+  const video = prepare(primary)
+  const audio = secondary && prepare(secondary)
+  if (!video || (secondary && !audio)) return
+  return {
+    kind: 'segments',
+    transport: 'dash',
+    video,
+    audio,
+    container: ext,
+    title,
+    durationSec,
+    headers: video.httpChunks?.headers,
+  }
+}
+
 /** Ask yt-dlp for the stream URLs or a sanitized extraction failure. */
 export async function resolveWithYtdlp(
   url: string,
@@ -257,6 +344,7 @@ export async function resolveWithYtdlp(
       {
         ...(options.signal ? { signal: options.signal } : {}),
         input: `${targetUrl}\n`,
+        quickjs: options.quickjs,
       }
     )
     throwIfYtdlpAborted(options.signal)
@@ -268,30 +356,100 @@ export async function resolveWithYtdlp(
       }
     }
     const info = parseYtdlpStdout<RawInfo>(result.stdout)
+    const prepare = youtubeTrackFactory(targetUrl, options, info)
     if (options.selection) {
       const { key, mux } = options.selection
       const plan = pageFormatPlans(info, targetUrl, mux).find(
         (entry) => entry.format.key === key
       )
       if (!plan) return { status: 'unsupported', reason: 'format-unavailable' }
-      const resolution = mapYtdlpInfo({
-        title: typeof info.title === 'string' ? info.title : undefined,
-        duration:
-          typeof info.duration === 'number' &&
-          Number.isFinite(info.duration) &&
-          info.duration >= 0
-            ? info.duration
-            : undefined,
-        requested_formats: plan.streams,
-      })
-      if (!resolution)
-        return { status: 'unsupported', reason: 'format-unavailable' }
-      const title = selectedTitle(resolution.title, plan.format)
-      if (resolution.kind === 'mux') resolution.title = title
-      else resolution.filename = `${title}.${plan.format.ext}`
-      return { status: 'resolved', resolution }
+      const entry = plan.format.entry
+      const title = entry
+        ? entry.title || `#${entry.index}`
+        : typeof info.title === 'string'
+          ? info.title
+          : undefined
+      const duration = entry
+        ? plan.entryDuration
+        : typeof info.duration === 'number' &&
+            Number.isFinite(info.duration) &&
+            info.duration >= 0
+          ? info.duration
+          : undefined
+      const selected = selectedTitle(title, plan.format)
+      if (plan.container) {
+        const resolution = await resolvePageSegments(
+          plan,
+          plan.container,
+          selected,
+          duration,
+          options.proxy,
+          options.signal,
+          prepare
+        )
+        return { status: 'resolved', resolution }
+      }
+      const [primary, audio] = plan.streams
+      const chunked = chunkedResolution(
+        prepare,
+        duration,
+        plan.streams,
+        selected,
+        audio ? containerForFormats(primary.ext, audio.ext) : undefined
+      )
+      if (chunked) return { status: 'resolved', resolution: chunked }
+      // The selected pair is already ordered and validated by pageFormatPlans.
+      // Generic extractors can omit the codec names even on separate tracks.
+      if (audio) {
+        return {
+          status: 'resolved',
+          resolution: {
+            kind: 'mux',
+            videoUrl: primary.url,
+            audioUrl: audio.url,
+            title: selected,
+            durationSec: duration,
+            container: containerForFormats(primary.ext, audio.ext),
+            headers: primary.http_headers,
+          },
+        }
+      }
+      return {
+        status: 'resolved',
+        resolution: {
+          kind: 'direct',
+          url: primary.url,
+          filename: `${selected}.${plan.format.ext}`,
+          title,
+          durationSec: duration,
+          headers: primary.http_headers,
+        },
+      }
     }
     const resolution = mapYtdlpInfo(info)
+    if (resolution && prepare) {
+      const candidates = info.requested_formats?.length
+        ? info.requested_formats
+        : [info]
+      const urls =
+        resolution.kind === 'mux'
+          ? [resolution.videoUrl, resolution.audioUrl]
+          : [resolution.url]
+      const tracks = urls.map((url) =>
+        parsePageStream(
+          candidates.find((c) => c.url === url),
+          true
+        )
+      )
+      const chunked = chunkedResolution(
+        prepare,
+        resolution.durationSec,
+        tracks,
+        info.title,
+        resolution.kind === 'mux' ? resolution.container : undefined
+      )
+      if (chunked) return { status: 'resolved', resolution: chunked }
+    }
     return resolution
       ? { status: 'resolved', resolution }
       : {
@@ -329,6 +487,7 @@ export interface YtdlpResolverDeps {
    */
   isMuxAvailable?: () => boolean | Promise<boolean>
   spawnImpl?: SpawnLike
+  quickjs?: QuickJsPaths
 }
 
 const PROGRESSIVE_FORMAT = `b[ext=mp4]${DIRECT_FORMAT_FILTER}/b${DIRECT_FORMAT_FILTER}`
@@ -448,9 +607,14 @@ export function createYtdlpMediaResolver(
           (muxAvailable ? DEFAULT_YTDLP_FORMAT : PROGRESSIVE_FORMAT)
     const outcome = await resolveWithYtdlp(targetUrl, {
       binaryPath,
+      canRefresh: () => {
+        const current = permittedOptions()
+        return !!current && current.proxy === options.proxy
+      },
       ...(key ? { selection: { key, mux: muxAvailable } } : { format }),
       sortByHeight: Boolean(hint?.height && !hint.audioOnly),
       ...(options.proxy ? { proxy: options.proxy } : {}),
+      quickjs: deps.quickjs,
       ...(deps.spawnImpl ? { spawnImpl: deps.spawnImpl } : {}),
       ...(signal ? { signal } : {}),
     })

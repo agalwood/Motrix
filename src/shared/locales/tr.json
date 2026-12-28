@@ -958,6 +958,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Site istekleri sınırlıyor. Daha sonra tekrar deneyin.",
+      "jsRuntime": "Desteklenen bir JavaScript çalışma ortamı bulunamadı",
+      "checkLink": "Bağlantının herkese açık olduğunu doğrulayın veya yt-dlp’yi güncelleyip tekrar deneyin.",
+      "runtimeHelp": "Deno’yu yükle veya güncelle",
       "incompatible": "Bu {{tool}} sürümü uyumsuz. Güncelleyin veya başka bir sürüm seçin.",
       "checkFailed": "{{tool}} denetlenemedi. Kurulumu kontrol edip yeniden deneyin.",
       "singleOnly": "Tek dosyalar indirilebilir. Ses ve videoyu birleştirmek için FFmpeg gerekir.",
@@ -978,6 +982,7 @@
     "unsupported": "İndirilebilir biçim bulunamadı.",
     "invalid": "HTTP veya HTTPS ile başlayan bir sayfa adresi girin.",
     "video": "Video",
+    "videoOnly": "Ses yok",
     "audio": "Ses",
     "format": "Biçim",
     "codec": "Kodek",
@@ -987,6 +992,7 @@
     "selected": "Seçilen: {{total}}",
     "downloadNow": "Şimdi indir",
     "downloadTo": "Şuraya indir…",
+    "reselect": "Önceki biçim veya altyazılar artık kullanılamıyor. Yeniden seçin.",
     "unavailable": "Seçilen biçim artık kullanılamıyor. Bağlantıyı tekrar inceleyin.",
     "missingDirectory": "Devam etmek için bir indirme klasörü seçin.",
     "hint": "İndirmek için bir veya birden fazla biçim seçin.",
@@ -995,9 +1001,9 @@
   },
   "mediaPicker": {
     "openSettings": "Ayarları aç",
-    "enableTool": "Bu videoyu indirmek için ayarlarda web videolarını indirme seçeneğini açın.",
+    "enableTool": "Bu videoyu indirmek için ayarlarda medya indirme seçeneğini açın.",
     "installTool": "Bu videoyu indirmek için ayarlardan yt-dlp’yi yükleyip etkinleştirin.",
-    "installServerTool": "Sunucuya yt-dlp’yi yükleyin, ardından ayarlarda web videolarını indirme seçeneğini açın.",
+    "installServerTool": "Sunucuya yt-dlp’yi yükleyin, ardından ayarlarda medya indirme seçeneğini açın.",
     "defaultUnavailable": "Varsayılan biçim kullanılamıyor",
     "noSelection": "Altyazı indirme",
     "manual": "Elle hazırlanmış",
@@ -1021,7 +1027,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Bu sefer magnet bağlantılarındaki tüm dosyaları indir",
-      "parseAsVideo": "Video olarak işle",
+      "parseAsVideo": "Medyayı analiz et",
       "parseAsVideoDesc": "Yalnızca bu görev için sayfadaki medyayı yt-dlp ile ayıkla.",
       "extraHeaders": "Ek üstbilgiler",
       "headerName": "Üstbilgi adı",
@@ -2110,7 +2116,8 @@
         "ffmpegRequired": "Bu indirme FFmpeg gerektirir. Ayarlar → Entegrasyon → Medya araçları bölümünden yapılandırın, kaydedin ve tekrar deneyin.",
         "advanced": "Gelişmiş seçenekler",
         "ytdlp": {
-          "title": "Web videolarını indirme",
+          "title": "Medya indirme",
+          "autoDetectMediaLinks": "Medya bağlantılarını otomatik algıla",
           "description": "Video sayfalarından görüntü ve sesi çıkarır.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Yeni yolu denetlemek için kaydedin.",

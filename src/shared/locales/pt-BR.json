@@ -968,6 +968,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "O site está limitando as solicitações. Tente novamente mais tarde.",
+      "jsRuntime": "Nenhum ambiente JavaScript compatível encontrado",
+      "checkLink": "Verifique se o link é público ou atualize o yt-dlp e tente novamente.",
+      "runtimeHelp": "Instalar ou atualizar o Deno",
       "incompatible": "Esta versão do {{tool}} é incompatível. Atualize ou escolha outra versão.",
       "checkFailed": "Não foi possível verificar {{tool}}. Confira a instalação e tente novamente.",
       "singleOnly": "Você pode baixar arquivos individuais. Para combinar áudio e vídeo é preciso ter o FFmpeg.",
@@ -988,6 +992,7 @@
     "unsupported": "Nenhum formato disponível para download.",
     "invalid": "Insira a URL de uma página HTTP ou HTTPS.",
     "video": "Vídeo",
+    "videoOnly": "Sem áudio",
     "audio": "Áudio",
     "format": "Formato",
     "codec": "Codec",
@@ -997,6 +1002,7 @@
     "selected": "Seleção: {{total}}",
     "downloadNow": "Baixar agora",
     "downloadTo": "Baixar em…",
+    "reselect": "O formato ou as legendas anteriores não estão mais disponíveis. Escolha novamente.",
     "unavailable": "O formato selecionado não está mais disponível. Analise o link novamente.",
     "missingDirectory": "Escolha uma pasta de download para continuar.",
     "hint": "Escolha um ou mais formatos para baixar.",
@@ -1005,9 +1011,9 @@
   },
   "mediaPicker": {
     "openSettings": "Abrir configurações",
-    "enableTool": "Para baixar este vídeo, ative o download de vídeos da web nas configurações.",
+    "enableTool": "Para baixar este vídeo, ative o download de mídia nas configurações.",
     "installTool": "Para baixar este vídeo, instale e ative o yt-dlp nas configurações.",
-    "installServerTool": "Instale o yt-dlp no servidor e ative o download de vídeos da web nas configurações.",
+    "installServerTool": "Instale o yt-dlp no servidor e ative o download de mídia nas configurações.",
     "defaultUnavailable": "Formato padrão indisponível",
     "noSelection": "Sem legendas",
     "manual": "Manuais",
@@ -1031,7 +1037,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Baixar todos os arquivos dos links magnet desta vez",
-      "parseAsVideo": "Processar como vídeo",
+      "parseAsVideo": "Analisar mídia",
       "parseAsVideoDesc": "Use o yt-dlp para extrair a mídia da página apenas nesta tarefa.",
       "extraHeaders": "Cabeçalhos adicionais",
       "headerName": "Nome do cabeçalho",
@@ -2123,7 +2129,8 @@
         "ffmpegRequired": "Este download exige o FFmpeg. Configure-o em Configurações → Integração → Ferramentas de mídia, salve e tente novamente.",
         "advanced": "Opções avançadas",
         "ytdlp": {
-          "title": "Download de vídeos da web",
+          "title": "Download de mídia",
+          "autoDetectMediaLinks": "Detectar links de mídia automaticamente",
           "description": "Extrai áudio e vídeo de páginas de vídeo.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Salve para verificar o novo caminho.",

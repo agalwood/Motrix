@@ -183,6 +183,7 @@ async function createFixture(): Promise<string> {
       'module.exports = { alpha, text }',
     ].join('\n')
   )
+  await writeFixtureFile(root, 'dist/main/media-quickjs.cjs')
   await writeFixtureFile(root, 'dist/preload/preload.cjs')
   await writeFixtureFile(
     root,

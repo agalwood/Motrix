@@ -32,7 +32,7 @@ export function readPendingCreates(): PendingCreateInput[] {
 export function identifyCreateInputs(
   requests: TaskCreateRequest[],
   previous: PendingCreateInput[],
-  scope?: string | ((index: number) => string)
+  scope?: string | ((index: number) => string | undefined)
 ): PendingCreateInput[] {
   const unused = [
     ...new Map(

@@ -1,3 +1,4 @@
+import type { SegmentedResolution } from '@core/media/ytdlp/media-resolver'
 import type {
   MediaJob,
   MediaTaskCoordinator,
@@ -5,6 +6,14 @@ import type {
 import type { SourceMeta } from '@shared/types/task'
 import type { AdaptedMux } from '../submit-download-adapter'
 import { ensureMediaExtension } from './media-final-name'
+
+export type MediaTransfer =
+  | AdaptedMux
+  | (Omit<AdaptedMux, 'kind' | 'videoUrl' | 'audioUrl' | 'container'> &
+      Pick<
+        SegmentedResolution,
+        'kind' | 'transport' | 'video' | 'audio' | 'container'
+      >)
 
 export interface MuxPipelineDeps {
   coordinator: Pick<MediaTaskCoordinator, 'submit'>
@@ -23,14 +32,15 @@ export interface AdaptedAudioExtract {
   /** Final name including the `.mp3` extension. */
   finalName: string
   audioUrl: string
+  audioPlan?: MediaJob['video']
   sanitizedHeaders: Record<string, string>
   sourceMeta: SourceMeta
   durationSec?: number
 }
 
 /**
- * Pipeline for `kind: 'mux'` adapted selections. Builds two single-part
- * SegmentPlans (container: 'single') and hands them to MediaTaskCoordinator.
+ * Forward exact segment plans or build two single-part plans for direct
+ * video/audio pairs. Both paths share task lifecycle and FFmpeg checks.
  */
 export class MuxPipeline {
   constructor(private readonly deps: MuxPipelineDeps) {}
@@ -45,25 +55,36 @@ export class MuxPipeline {
     }
   }
 
-  async dispatch(adapted: AdaptedMux): Promise<{ taskId: string }> {
-    await this.deps.assertFfmpegAvailable?.()
+  async dispatch(adapted: MediaTransfer): Promise<{ taskId: string }> {
+    if (
+      adapted.kind !== 'segments' ||
+      adapted.audio ||
+      !adapted.video.httpChunks
+    )
+      await this.deps.assertFfmpegAvailable?.()
     const job: MediaJob = {
       taskId: adapted.taskId,
-      kind: 'mux',
+      kind: adapted.kind === 'mux' ? 'mux' : adapted.transport,
       ...(adapted.createdAt !== undefined
         ? { createdAt: adapted.createdAt }
         : {}),
       ...(adapted.taskProxy ? { taskProxy: adapted.taskProxy } : {}),
-      video: {
-        container: 'single',
-        segments: [{ url: adapted.videoUrl, index: 0 }],
-        isComplete: true,
-      },
-      audio: {
-        container: 'single',
-        segments: [{ url: adapted.audioUrl, index: 0 }],
-        isComplete: true,
-      },
+      video:
+        adapted.kind === 'segments'
+          ? adapted.video
+          : {
+              container: 'single',
+              segments: [{ url: adapted.videoUrl, index: 0 }],
+              isComplete: true,
+            },
+      audio:
+        adapted.kind === 'segments'
+          ? adapted.audio
+          : {
+              container: 'single',
+              segments: [{ url: adapted.audioUrl, index: 0 }],
+              isComplete: true,
+            },
       headers: adapted.sanitizedHeaders,
       saveDir: adapted.saveDir,
       // ffmpeg needs an output extension or it can't pick a muxer (exit 234).
@@ -90,7 +111,7 @@ export class MuxPipeline {
       taskId: adapted.taskId,
       kind: 'mux',
       extractAudio: true,
-      video: {
+      video: adapted.audioPlan ?? {
         container: 'single',
         segments: [{ url: adapted.audioUrl, index: 0 }],
         isComplete: true,

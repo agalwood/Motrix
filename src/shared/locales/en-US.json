@@ -958,6 +958,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "The site is limiting requests. Try again later.",
+      "jsRuntime": "No supported JavaScript runtime found",
+      "checkLink": "Check that the link is public or update yt-dlp and try again.",
+      "runtimeHelp": "Install or update Deno",
       "incompatible": "This version of {{tool}} is incompatible. Update it or choose another version.",
       "checkFailed": "Couldn’t check {{tool}}. Verify the installation and try again.",
       "singleOnly": "Single files are still available. Merging audio and video requires FFmpeg.",
@@ -978,6 +982,7 @@
     "unsupported": "No downloadable formats found.",
     "invalid": "Enter an HTTP or HTTPS page URL.",
     "video": "Video",
+    "videoOnly": "No audio",
     "audio": "Audio",
     "format": "Format",
     "codec": "Codec",
@@ -987,6 +992,7 @@
     "selected": "Selected: {{total}}",
     "downloadNow": "Download now",
     "downloadTo": "Download to…",
+    "reselect": "The previous format or subtitles are unavailable. Choose again.",
     "unavailable": "The selected format is no longer available. Analyze the link again.",
     "missingDirectory": "Choose a download folder to continue.",
     "hint": "Choose one or more formats to download.",
@@ -995,9 +1001,9 @@
   },
   "mediaPicker": {
     "openSettings": "Open settings",
-    "enableTool": "Web video downloads are turned off. Turn them on in settings to download this video.",
+    "enableTool": "Turn on Media downloads in Settings to download from this page.",
     "installTool": "To download this video, install and enable yt-dlp in settings.",
-    "installServerTool": "Install yt-dlp on the server, then turn on web video downloads in settings.",
+    "installServerTool": "Install yt-dlp on the server, then turn on media downloads in settings.",
     "defaultUnavailable": "Default format unavailable",
     "noSelection": "No subtitles",
     "manual": "Manual",
@@ -1021,7 +1027,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Download all files from magnet links this time",
-      "parseAsVideo": "Parse as video",
+      "parseAsVideo": "Analyze media",
       "parseAsVideoDesc": "Use yt-dlp to extract media from the page for this task only.",
       "extraHeaders": "Extra headers",
       "headerName": "Header name",
@@ -2110,7 +2116,8 @@
         "ffmpegRequired": "This download requires FFmpeg. Configure it in Settings → Integration → Media tools, save, then retry.",
         "advanced": "Advanced options",
         "ytdlp": {
-          "title": "Web video downloads",
+          "title": "Media downloads",
+          "autoDetectMediaLinks": "Automatically detect media links",
           "description": "Extract audio and video from video pages.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Save to check the new path.",

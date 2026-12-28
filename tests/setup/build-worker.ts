@@ -1,5 +1,5 @@
 // tests/setup/build-worker.ts
-// vitest globalSetup: pre-build quick-js-worker.ts → dist-test/quick-js-worker.cjs
+// Vitest globalSetup: build the isolated plugin and media workers in dist-test/
 // and ensure the fetched builtin-plugin seeds exist under
 // dist/builtin-plugins/<id>/ (plus the dist/builtin-moext/<file> mirrors) so
 // host e2e + smoke tests can point at the real artifacts before any test runs.
@@ -16,12 +16,22 @@ const ROOT = path.resolve(__dirname, '../..')
 
 async function buildWorker(): Promise<void> {
   await build({
-    entryPoints: [path.join(ROOT, 'src/core/plugin/host/quick-js-worker.ts')],
+    entryPoints: {
+      'quick-js-worker': path.join(
+        ROOT,
+        'src/core/plugin/host/quick-js-worker.ts'
+      ),
+      'media-quickjs': path.join(
+        ROOT,
+        'src/core/media/ytdlp/quickjs-worker.ts'
+      ),
+    },
     bundle: true,
     platform: 'node',
     format: 'cjs',
     target: 'node20',
-    outfile: path.join(ROOT, 'dist-test/quick-js-worker.cjs'),
+    outdir: path.join(ROOT, 'dist-test'),
+    outExtension: { '.js': '.cjs' },
     external: [
       'quickjs-emscripten-core',
       '@jitl/quickjs-wasmfile-release-sync',

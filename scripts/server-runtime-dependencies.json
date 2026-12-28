@@ -56,7 +56,7 @@
       "source": "dist/server",
       "destination": "dist/server",
       "type": "directory",
-      "entry": ["index.mjs", "motrix-admin.mjs"],
+      "entry": ["index.mjs", "media-quickjs.mjs", "motrix-admin.mjs"],
       "scanExternals": true
     }
   ],
@@ -114,6 +114,11 @@
     {
       "source": "packages/finalize-fs/dist/{platform}-{arch}/{finalizeBinary}",
       "destination": "bin/{finalizeBinary}",
+      "type": "file"
+    },
+    {
+      "source": "packages/finalize-fs/dist/{platform}-{arch}/{quickJsBinary}",
+      "destination": "bin/{quickJsBinary}",
       "type": "file"
     }
   ]

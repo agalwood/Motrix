@@ -1,12 +1,16 @@
 import type { SecretStore } from '@core/plugin/capabilities/secret-store'
 import type { MotrixDatabase } from '@core/session/motrix-database'
 import { taskPersistenceGraph } from '@core/session/session-manager'
+import { admitTaskCreateRequest } from '@core/task/source-admission'
 import type { TaskManager } from '@core/task/task-manager'
+import { taskCreateRequestSchema } from '@shared/schemas/add-task'
+import { mediaReopenSchema } from '@shared/schemas/media-selection'
 import {
   mediaSelectionPhase,
   selectionInstancePhase,
 } from '@shared/types/media-selection-task'
 import {
+  type DownloadTask,
   makeDownloadTask,
   TaskInstancePhase,
   TaskKind,
@@ -25,8 +29,12 @@ export class MediaSelectionRecords {
     private readonly db: MotrixDatabase,
     private readonly tasks: TaskManager,
     private readonly publish: () => void,
-    private readonly secrets: SecretStore
+    private readonly secrets: SecretStore,
+    private readonly cleanup?: (taskId: string) => Promise<void>
   ) {}
+  discardParts(id: string) {
+    void this.cleanup?.(id).catch(() => {}) // Orphan pruning retries on startup.
+  }
   async protect(entry: SelectionEntry): Promise<SelectionEntry> {
     const { request } = entry
     if (
@@ -66,6 +74,69 @@ export class MediaSelectionRecords {
     }
   }
 
+  // Keep the original user page separate from short-lived CDN URLs. The
+  // encrypted value is bound to the public task ID and the submitting owner.
+  async remember(entry: SelectionEntry, key: string) {
+    if (entry.request.type !== 'http' || !this.secrets.available()) return
+    const taskId = entry.taskId ?? entry.id
+    const token = await this.secrets.encrypt(
+      JSON.stringify({
+        taskId,
+        owner: entry.owner,
+        request: { ...entry.request, requestId: taskId, mediaFormatKey: key },
+        subtitles: entry.choice?.subtitles ?? [],
+      })
+    )
+    const task = this.tasks.getById(taskId)
+    if (!task) return
+    const primary = task.instances[0]
+    const pending = mediaSelectionPhase(task)
+    if (!primary || (!pending && primary.payload.createRequestId !== entry.id))
+      return
+    const markAdmitted = !pending && !primary.payload.mediaReplay
+    if (
+      !this.db.saveMediaReplay(
+        entry.id,
+        taskId,
+        token,
+        markAdmitted ? primary.instanceId : undefined
+      )
+    )
+      return
+    if (!primary.payload.mediaReplay) {
+      primary.payload = { ...primary.payload, mediaReplay: true }
+      if (markAdmitted) this.publish()
+    }
+  }
+
+  async replay(taskId: string, owner: string) {
+    const token = this.db.getMediaReplay(taskId)
+    if (!token) throw new Error('Media source unavailable')
+    const data = z
+      .object({
+        taskId: z.literal(taskId),
+        owner: z.literal(owner),
+        request: taskCreateRequestSchema,
+        subtitles: mediaReopenSchema.shape.subtitles,
+      })
+      .safeParse(JSON.parse(await this.secrets.decrypt(token)))
+    if (!data.success) throw new Error('Media source unavailable')
+    const request = admitTaskCreateRequest(data.data.request)
+    if (
+      request.type !== 'http' ||
+      request.requestId !== taskId ||
+      request.uris.length !== 1 ||
+      !request.mediaFormatKey
+    )
+      throw new Error('Invalid media source')
+    return {
+      request,
+      formatKey: request.mediaFormatKey,
+      subtitles: data.data.subtitles,
+      url: request.uris[0],
+    }
+  }
+
   read() {
     return (
       this.db.database
@@ -91,7 +162,7 @@ export class MediaSelectionRecords {
       .prepare('SELECT 1 FROM media_selections WHERE id=?')
       .get(id)
   }
-  save(entry: SelectionEntry) {
+  save(entry: SelectionEntry, retry?: DownloadTask) {
     const request = entry.request
     if (
       request.type === 'http' &&
@@ -106,13 +177,23 @@ export class MediaSelectionRecords {
     const prior = this.tasks.getById(parent)
     const pending = prior && mediaSelectionPhase(prior)
     const existing = this.db.getTask(parent)
-    const owned = existing?.instances.some(
-      (i) => i.payload.createRequestId === entry.id
+    if (
+      retry &&
+      (retry !== prior ||
+        retry.status !== TaskStatus.Error ||
+        existing?.task.aggStatus !== TaskStatus.Error ||
+        entry.taskId ||
+        entry.phase !== 'inspecting')
     )
+      throw new Error('Stale media retry')
+    const owned =
+      !retry &&
+      existing?.instances.some((i) => i.payload.createRequestId === entry.id)
     if (
       existing &&
       !selectionInstancePhase(existing.instances[0]) &&
       !entry.taskId &&
+      !retry &&
       !owned
     )
       throw new Error('Media task ID is already in use')
@@ -138,6 +219,9 @@ export class MediaSelectionRecords {
             kind: TaskKind.Direct,
             saveDir: entry.request.saveDir,
             createdAt: prior?.createdAt ?? entry.createdAt,
+            ...(prior
+              ? { priority: prior.priority, category: prior.category }
+              : {}),
             updatedAt: now,
             status,
             filename: '',
@@ -161,7 +245,10 @@ export class MediaSelectionRecords {
                 transitionPhase: TransitionPhase.Idle,
                 uris: [],
                 uriHash: null,
-                payload: { mediaSelectionPhase: phase },
+                payload: {
+                  mediaSelectionPhase: phase,
+                  ...(entry.retryKey ? { mediaRetry: true } : {}),
+                },
                 createdAt: prior?.createdAt ?? entry.createdAt,
                 updatedAt: now,
               },
@@ -196,6 +283,7 @@ export class MediaSelectionRecords {
       if (waiting) this.db.deleteTask(id)
     })()
     if (waiting) {
+      if (task.instances[0].payload.mediaRetry) this.discardParts(id)
       this.tasks.remove(id)
       this.publish()
     }

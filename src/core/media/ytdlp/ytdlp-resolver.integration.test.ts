@@ -24,11 +24,22 @@ describe.skipIf(!liveEnabled || !location?.available)(
       )
       expect(outcome.status).toBe('resolved')
       if (outcome.status !== 'resolved') return
-      expect(outcome.resolution.kind).toBe('mux')
-      if (outcome.resolution.kind !== 'mux') return
-      expect(outcome.resolution.videoUrl).toMatch(/^https:\/\//)
-      expect(outcome.resolution.audioUrl).toMatch(/^https:\/\//)
-      expect(outcome.resolution.container).toMatch(/^(mp4|mkv)$/)
+      const result = outcome.resolution
+      if (result.kind === 'segments') {
+        expect(result.video.httpChunks).toBeDefined()
+        expect(result.audio?.httpChunks).toBeDefined()
+        for (const plan of [result.video, result.audio]) {
+          expect(plan?.segments.length).toBeGreaterThan(0)
+          expect(plan?.segments[0].url).toMatch(/^https:\/\//)
+          expect(plan?.segments[0].expectedBytes).toBeGreaterThan(0)
+        }
+      } else {
+        expect(result.kind).toBe('mux')
+        if (result.kind !== 'mux') return
+        expect(result.videoUrl).toMatch(/^https:\/\//)
+        expect(result.audioUrl).toMatch(/^https:\/\//)
+      }
+      expect(result.container).toMatch(/^(mp4|mkv)$/)
       expect(outcome.resolution.title).toBe('Me at the zoo')
     })
 

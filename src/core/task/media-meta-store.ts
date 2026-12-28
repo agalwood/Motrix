@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { SegmentFileProgress } from '@core/download/segment-downloader'
 import { getLogger } from '@core/logger'
+import { clearPartCache, openPartCache } from '@core/media/segment-cache'
 import type { SegmentPlan } from '@core/media/segment-plan'
 import type { TaskFile } from '@shared/types/task'
 import writeFileAtomic from 'write-file-atomic'
@@ -35,7 +36,13 @@ export interface MediaMetadataInput {
 }
 
 export interface MediaMetaStore {
-  persist(taskId: string, input: MediaMetadataInput): Promise<string>
+  persist(
+    taskId: string,
+    input: MediaMetadataInput,
+    retry?: boolean
+  ): Promise<string>
+  partCache?: typeof openPartCache
+  clearParts?: typeof clearPartCache
   read(metaPath: string): Promise<TaskFile[] | null>
   update(
     metaPath: string,
@@ -65,7 +72,13 @@ export class MediaMetaStoreImpl implements MediaMetaStore {
 
   constructor(private readonly baseDir: string) {}
 
-  async persist(taskId: string, input: MediaMetadataInput): Promise<string> {
+  readonly partCache = openPartCache
+  readonly clearParts = clearPartCache
+  async persist(
+    taskId: string,
+    input: MediaMetadataInput,
+    retry = false
+  ): Promise<string> {
     if (!/^[a-zA-Z0-9_-]+$/.test(taskId))
       throw new Error('Invalid media task id')
     const dir = path.resolve(this.baseDir, taskId)
@@ -79,9 +92,24 @@ export class MediaMetaStoreImpl implements MediaMetaStore {
         url,
       })),
     }
-    // Task ids are unique. Refuse to overwrite an existing task's metadata.
     await fs.mkdir(this.baseDir, { recursive: true })
-    await fs.mkdir(dir, { mode: 0o700 })
+    let created = false
+    try {
+      await fs.mkdir(dir, { mode: 0o700 })
+      created = true
+    } catch (error) {
+      if (
+        !retry ||
+        (error as NodeJS.ErrnoException).code !== 'EEXIST' ||
+        this.active.has(metaPath) ||
+        !(await fs.lstat(dir)).isDirectory()
+      )
+        throw error
+      // Only a host-owned retry can replace the metadata for a settled run.
+      const old = await fs.lstat(metaPath)
+      if (!old.isFile() || old.nlink !== 1)
+        throw new Error('Invalid media metadata')
+    }
     try {
       for (const manifest of input.manifests ?? []) {
         await writeFileAtomic(path.join(dir, manifest.name), manifest.text, {
@@ -90,7 +118,8 @@ export class MediaMetaStoreImpl implements MediaMetaStore {
       }
       await writeFileAtomic(metaPath, JSON.stringify(data), { mode: 0o600 })
     } catch (error) {
-      await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
+      if (created)
+        await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
       throw error
     }
     this.active.set(metaPath, {
@@ -189,7 +218,13 @@ export class MediaMetaStoreImpl implements MediaMetaStore {
       throw error
     }
     for (const id of entries) {
-      if (retained.has(id) || !/^[a-zA-Z0-9_-]+$/.test(id)) continue
+      if (!/^[a-zA-Z0-9_-]+$/.test(id)) continue
+      if (retained.has(id)) {
+        await clearPartCache(path.resolve(this.baseDir, id), true).catch(
+          () => {}
+        )
+        continue
+      }
       const metaPath = path.resolve(this.baseDir, id, 'files.json')
       if (this.active.has(metaPath)) continue
       try {

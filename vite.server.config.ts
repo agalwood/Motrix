@@ -40,6 +40,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: 'src/server/index.ts',
+        'media-quickjs': 'src/core/media/ytdlp/quickjs-worker.ts',
         'motrix-admin': 'src/server/operator-cli.ts',
       },
       formats: ['es'],

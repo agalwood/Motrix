@@ -1,5 +1,7 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 import path from 'node:path'
+import { isYouTubeUrl } from '@shared/lib/media-url'
+import { openQuickJsSession, type QuickJsPaths } from './quickjs-session'
 import type { SpawnLike } from './ytdlp-locator'
 
 export const YTDLP_OUTPUT_LIMITS = Object.freeze({
@@ -8,7 +10,13 @@ export const YTDLP_OUTPUT_LIMITS = Object.freeze({
 })
 
 export class YtdlpExecutionError extends Error {
-  constructor(readonly reason: 'timeout' | 'output-limit' | 'spawn-failed') {
+  constructor(
+    readonly reason:
+      | 'timeout'
+      | 'output-limit'
+      | 'spawn-failed'
+      | 'runtime-failed'
+  ) {
     super(`Media extractor ${reason}`)
     this.name = 'YtdlpExecutionError'
   }
@@ -50,7 +58,10 @@ export function isPublicMediaUrl(value: string): boolean {
 }
 
 /** No inherited proxy, browser credentials, config, plugin, or persistent cache. */
-export function safeYtdlpArgs(proxy?: string): string[] | null {
+export function safeYtdlpArgs(
+  proxy?: string,
+  includeWarnings = false
+): string[] | null {
   const target = proxy?.trim() ?? ''
   if (target) {
     try {
@@ -79,7 +90,7 @@ export function safeYtdlpArgs(proxy?: string): string[] | null {
     '--skip-download',
     '--dump-single-json',
     '--no-playlist',
-    '--no-warnings',
+    ...(includeWarnings ? [] : ['--no-warnings']),
     '--no-progress',
     '--socket-timeout',
     '20',
@@ -164,15 +175,117 @@ function killProcessTree(child: ReturnType<SpawnLike>): void {
   }
 }
 
+interface ResolveInput {
+  signal?: AbortSignal
+  input: string
+  quickjs?: QuickJsPaths
+}
+
+// Bound WASM heaps across previews, queued tasks and bridge requests. Wait
+// time counts against the extraction deadline, including cancellation in line.
+let activeRuntimes = 0
+const waiting = new Set<() => void>()
+function reserveRuntime(signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false)
+  if (activeRuntimes < 3) {
+    activeRuntimes++
+    return Promise.resolve(true)
+  }
+  return new Promise((resolve) => {
+    const abort = () => {
+      waiting.delete(start)
+      resolve(false)
+    }
+    const start = () => {
+      waiting.delete(start)
+      signal.removeEventListener('abort', abort)
+      resolve(true)
+    }
+    waiting.add(start)
+    signal.addEventListener('abort', abort, { once: true })
+  })
+}
+function releaseRuntime() {
+  const next = waiting.values().next().value
+  if (next) next()
+  else activeRuntimes--
+}
+
+async function runWithRuntime(
+  binary: string,
+  args: readonly string[],
+  timeoutMs: number,
+  spawn: SpawnLike,
+  options: ResolveInput,
+  paths: QuickJsPaths
+) {
+  const started = performance.now()
+  const deadline = AbortSignal.timeout(timeoutMs)
+  const signal = options.signal
+    ? AbortSignal.any([deadline, options.signal])
+    : deadline
+  if (!(await reserveRuntime(signal))) {
+    throwIfYtdlpAborted(options.signal)
+    throw new YtdlpExecutionError('timeout')
+  }
+  let session: Awaited<ReturnType<typeof openQuickJsSession>> | null = null
+  try {
+    // Fall back to yt-dlp's Deno default only on preflight failure, never
+    // replay a request after a site response, cancellation or script failure.
+    session = await openQuickJsSession(paths, signal).catch(() => null)
+    throwIfYtdlpAborted(options.signal)
+    const remaining = Math.ceil(timeoutMs - (performance.now() - started))
+    if (remaining <= 0 || deadline.aborted)
+      throw new YtdlpExecutionError('timeout')
+    const runtimeEnv = session?.env
+    const launch: SpawnLike = runtimeEnv
+      ? (file, argv, opts) =>
+          spawn(
+            file,
+            [
+              '--no-js-runtimes',
+              '--js-runtimes',
+              `quickjs:${paths.executable}`,
+              ...argv,
+            ],
+            { ...opts, env: { ...opts.env, ...runtimeEnv } }
+          )
+      : spawn
+    const result = await spawnResolve(binary, args, remaining, launch, {
+      input: options.input,
+      signal: options.signal,
+    })
+    throwIfYtdlpAborted(options.signal)
+    if (deadline.aborted) throw new YtdlpExecutionError('timeout')
+    if (session?.failed) throw new YtdlpExecutionError('runtime-failed')
+    return result
+  } finally {
+    try {
+      await session?.close()
+    } finally {
+      releaseRuntime()
+    }
+  }
+}
+
 /** Bounded process I/O; failures never expose subprocess output or arguments. */
 export function spawnResolve(
   binaryPath: string,
   args: readonly string[],
   timeoutMs: number,
   spawnImpl: SpawnLike,
-  options: { signal?: AbortSignal; input: string }
+  options: ResolveInput
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   throwIfYtdlpAborted(options.signal)
+  if (options.quickjs && isYouTubeUrl(options.input.trim()))
+    return runWithRuntime(
+      binaryPath,
+      args,
+      timeoutMs,
+      spawnImpl,
+      options,
+      options.quickjs
+    )
   return new Promise((resolve, reject) => {
     const chunks: { stdout: Buffer[]; stderr: Buffer[] } = {
       stdout: [],

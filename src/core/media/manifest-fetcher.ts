@@ -2,14 +2,24 @@ import { cancelResponseBody, fetchSource } from './fetch-source'
 
 const DEFAULT_MAX = 5 * 1024 * 1024
 
+interface ManifestOptions {
+  headers?: Record<string, string>
+  fetchImpl?: typeof fetch
+  maxBytes?: number
+  signal?: AbortSignal
+}
+
 export async function fetchManifest(
   url: string,
-  opts: {
-    headers?: Record<string, string>
-    fetchImpl?: typeof fetch
-    maxBytes?: number
-  } = {}
+  opts: ManifestOptions = {}
 ): Promise<string> {
+  return (await fetchManifestDocument(url, opts)).text
+}
+
+export async function fetchManifestDocument(
+  url: string,
+  opts: ManifestOptions = {}
+) {
   const res = await fetchSource(url, opts)
   if (!res.ok) {
     await cancelResponseBody(res)
@@ -17,7 +27,8 @@ export async function fetchManifest(
   }
   const max = opts.maxBytes ?? DEFAULT_MAX
   const reader = res.body?.getReader()
-  if (!reader) return ''
+  const base = res.url || url
+  if (!reader) return { url: base, text: '' }
   const decoder = new TextDecoder()
   let size = 0
   let text = ''
@@ -29,7 +40,7 @@ export async function fetchManifest(
       if (size > max) throw new Error('manifest too large')
       text += decoder.decode(value, { stream: true })
     }
-    return text + decoder.decode()
+    return { url: base, text: text + decoder.decode() }
   } finally {
     await reader.cancel().catch(() => undefined)
     reader.releaseLock()

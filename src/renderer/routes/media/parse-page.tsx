@@ -85,12 +85,16 @@ function PageSource({ dragging }: { dragging: boolean }) {
       'failed',
       'network',
       'timeout',
+      'rateLimited',
+      'jsRuntime',
+      'restricted',
       'proxy',
       'incompatible',
       'missing',
       'disabled',
       'unavailable',
       'unsupported',
+      'ffmpeg',
     ].includes(error)
   const hasInput = Boolean(input.trim())
   const ref = useRef<HTMLInputElement>(null)
@@ -135,22 +139,13 @@ function PageSource({ dragging }: { dragging: boolean }) {
       }}
     >
       <InputGroup
-        className={cn(
-          'h-12 rounded-2xl border-transparent bg-muted shadow-none transition-colors motion-reduce:transition-none contrast-more:border-foreground/50 dark:bg-white/8',
-          'has-[[data-slot=input-group-control]:focus-visible]:border-blue-500/60 has-[[data-slot=input-group-control]:focus-visible]:ring-blue-500/15',
-          dragging &&
-            'border-blue-500/60 bg-blue-500/5 ring-2 ring-blue-500/15 dark:bg-blue-500/10'
-        )}
+        className={cn(dragging && 'border-ring ring-[3px] ring-ring/50')}
       >
-        <InputGroupAddon className="ps-4">
-          <MediaLinkIcon
-            aria-hidden
-            className="size-[18px]"
-            strokeWidth={1.8}
-          />
+        <InputGroupAddon>
+          <MediaLinkIcon aria-hidden />
         </InputGroupAddon>
         <InputGroupInput
-          className="h-full min-w-0 text-base placeholder:truncate md:text-[15px]"
+          className="placeholder:truncate"
           type="url"
           ref={ref}
           dir="ltr"
@@ -179,15 +174,11 @@ function PageSource({ dragging }: { dragging: boolean }) {
           }}
           onChange={(e) => editInput(e.target.value)}
         />
-        <InputGroupAddon
-          align="inline-end"
-          className="gap-1 pe-2 has-[>button]:me-0"
-        >
+        <InputGroupAddon align="inline-end">
           {input && !analyzing && (
             <InputGroupButton
               disabled={submitting}
-              size="icon-sm"
-              className="rounded-full"
+              size="icon-xs"
               aria-label={t('common.clearSearch')}
               onClick={() => {
                 editInput()
@@ -199,22 +190,27 @@ function PageSource({ dragging }: { dragging: boolean }) {
           )}
           {analyzing ? (
             <InputGroupButton
-              size="sm"
-              className="rounded-[10px] text-foreground"
-              onClick={() => resetMediaPage(input)}
+              key="cancel"
+              variant="secondary"
+              aria-label={t('common.cancel')}
+              title={t('common.cancel')}
+              onClick={() => {
+                resetMediaPage(input)
+                ref.current?.focus()
+              }}
             >
-              {t('common.cancel')}
+              <Spinner aria-hidden className="size-3.5" />
+              <span role="status">{t('mediaDownloads.analyzing')}</span>
+              <CloseIcon
+                aria-hidden
+                className="size-3.5 text-muted-foreground"
+              />
             </InputGroupButton>
           ) : hasInput ? (
             <InputGroupButton
               key="analyze"
               type="submit"
-              size="sm"
-              variant={catalog ? 'ghost' : 'default'}
-              className={cn(
-                'rounded-[10px] px-4 text-sm font-medium motion-safe:active:scale-[0.98] motion-reduce:active:scale-100 motion-reduce:transition-none',
-                catalog && 'text-foreground hover:bg-background'
-              )}
+              variant={catalog ? 'secondary' : 'default'}
               disabled={submitting}
             >
               {t(retry ? 'common.retry' : 'mediaDownloads.inspect')}
@@ -222,12 +218,10 @@ function PageSource({ dragging }: { dragging: boolean }) {
           ) : (
             <InputGroupButton
               key="paste"
-              size="sm"
-              variant="ghost"
-              className="rounded-[10px] bg-background text-sm font-medium text-foreground shadow-xs ring-1 ring-black/5 hover:bg-background/80 motion-safe:active:scale-[0.98] motion-reduce:active:scale-100 motion-reduce:transition-none dark:bg-white/12 dark:ring-white/10 dark:hover:bg-white/20"
+              variant="secondary"
               onClick={() => void paste()}
             >
-              <PasteIcon aria-hidden className="size-4" />
+              <PasteIcon aria-hidden />
               {t('menu.edit.paste')}
             </InputGroupButton>
           )}
@@ -324,7 +318,22 @@ function MediaActions({ available }: { available: MediaBatch['formats'] }) {
       formats,
       subtitles: formats.some((row) => row.kind === 'video') ? subtitles : [],
     }
-    const prefill = { tab: 'links' as const, urls: url, mediaBatch: batch }
+    const replay = useMediaPage.getState().replay
+    const prefill = {
+      tab: 'links' as const,
+      urls: url,
+      mediaBatch: batch,
+      ...(replay
+        ? {
+            saveDir: replay.saveDir,
+            allProxy: replay.proxy,
+            filename:
+              formats.length === 1 && formats[0].key === replay.formatKey
+                ? replay.filename
+                : undefined,
+          }
+        : {}),
+    }
     const active = () => useMediaPage.getState().previewId === previewId
     useMediaPage.setState({ submitting: true, error: undefined })
     try {
@@ -337,7 +346,7 @@ function MediaActions({ available }: { available: MediaBatch['formats'] }) {
         app?: { defaultSaveDir?: string }
       }
       if (!active()) return
-      const saveDir = settings.app?.defaultSaveDir?.trim()
+      const saveDir = replay?.saveDir || settings.app?.defaultSaveDir?.trim()
       if (!saveDir) {
         useMediaPage.setState({ error: 'directory' })
         return
@@ -398,6 +407,16 @@ export function MediaParsePage() {
   const { previewId, url, catalog, error, submitting } = useMediaPage()
   const [dragging, setDragging] = useState(false)
   const ready = tool.status === 'ready'
+  const autoInspect = useMediaPage((s) => s.autoInspect)
+  const reselect = useMediaPage((s) => s.reselect)
+  useEffect(() => {
+    if (ready && autoInspect && useMediaPage.getState().autoInspect) {
+      void inspectMedia().then((result) => {
+        if (result === 'unsupportedPage')
+          useMediaPage.setState({ error: 'unsupported' })
+      })
+    }
+  }, [ready, autoInspect])
   const dropLink = (e: DragEvent<HTMLFieldSetElement>) => {
     setDragging(false)
     if (!isLinkDrag(e)) return
@@ -417,10 +436,7 @@ export function MediaParsePage() {
   }
   const canMerge = ffmpeg.status === 'ready'
   const showToolNotice =
-    ready &&
-    !canMerge &&
-    ffmpeg.status !== 'checking' &&
-    (!error || error === 'unsupported')
+    ready && !canMerge && ffmpeg.status !== 'checking' && !error
   const formats = catalog?.formats?.filter(
     (row) => canMerge || !row.requiresFfmpeg
   )
@@ -447,7 +463,6 @@ export function MediaParsePage() {
           </h2>
         </div>
       }
-      contentClassName="px-4 sm:px-6"
       actions={
         <Link
           to={mediaSettings}
@@ -473,7 +488,7 @@ export function MediaParsePage() {
       <fieldset
         aria-label={t('mediaDownloads.url')}
         className={cn(
-          '@container/media flex min-h-0 min-w-0 flex-1 flex-col gap-3 pt-2 [@media(max-height:560px)]:gap-2',
+          '@container/media flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-4 pt-2 sm:px-6 [@media(max-height:560px)]:gap-2',
           (!ready || !catalog) && 'overflow-y-auto pb-4'
         )}
         onDragOver={(event) => {
@@ -502,20 +517,16 @@ export function MediaParsePage() {
           )
         ) : (
           <>
-            <div className="flex shrink-0 flex-col gap-2">
-              <PageSource dragging={dragging} />
-              <InspectionNotice />
-              {previewId && !catalog && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 text-xs text-muted-foreground"
-                >
-                  <Spinner />
-                  {t('mediaDownloads.analyzing')}
-                </div>
-              )}
-            </div>
-            {!previewId && !error && <MediaDropPrompt dragging={dragging} />}
+            <PageSource dragging={dragging} />
+            {error && (!dragging || catalog) && <InspectionNotice />}
+            {!previewId && (!error || dragging) && (
+              <MediaDropPrompt dragging={dragging} />
+            )}
+            {reselect && catalog && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t('mediaDownloads.reselect')}
+              </p>
+            )}
             {catalog && url && formats && (
               <>
                 <MediaSummary

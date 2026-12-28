@@ -81,7 +81,7 @@ function fixtureBudgets(overrides: Record<string, number> = {}) {
 }
 
 async function createStagedFixture(
-  options: { withEngine?: boolean } = {}
+  options: { withEngine?: boolean; withRelay?: boolean } = {}
 ): Promise<{
   root: string
   stageRoot: string
@@ -161,6 +161,19 @@ async function createStagedFixture(
     )
   }
   const contract = fixtureContract()
+  if (options.withRelay) {
+    await writeFixtureFile(
+      root,
+      'tools/motrix-qjs',
+      nativeHeader('darwin', 'arm64')
+    )
+    await chmod(path.join(root, 'tools/motrix-qjs'), 0o755)
+    contract.resourceInputs.push({
+      source: 'tools/{quickJsBinary}',
+      destination: 'bin/{quickJsBinary}',
+      type: 'file',
+    })
+  }
   let engineLock: FixtureEngineLock | undefined
   if (options.withEngine) {
     const engineBytes = nativeHeader('darwin', 'arm64')
@@ -226,6 +239,16 @@ describe('verifyServerPackage', () => {
     const reportJson = await readFile(fixture.reportPath, 'utf8')
     expect(reportJson).not.toContain(fixture.root)
     expect(JSON.parse(reportJson)).toEqual(report)
+  })
+
+  it('checks the architecture of the bundled media relay', async () => {
+    const fixture = await createStagedFixture({ withRelay: true })
+    await verifyFixture(fixture)
+    await writeFile(
+      path.join(fixture.stageRoot, 'bin/motrix-qjs'),
+      nativeHeader('darwin', 'x64')
+    )
+    await expect(verifyFixture(fixture)).rejects.toThrow('native-binaries')
   })
 
   it('accepts only the target aria2 binary pinned by the engine lock', async () => {

@@ -19,6 +19,7 @@ const spawn = vi.mocked(spawnSync)
 const exists = vi.mocked(existsSync)
 const artifacts = [
   'dist/main/index.cjs',
+  'dist/main/media-quickjs.cjs',
   'dist/preload/preload.cjs',
   'dist/core/plugin/host/quick-js-worker.cjs',
   'dist/renderer/index.html',

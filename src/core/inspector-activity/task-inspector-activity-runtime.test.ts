@@ -1,7 +1,7 @@
 import { EventBus } from '@core/events/event-bus'
 import { DownloadErrorCode } from '@shared/errors'
 import { Events } from '@shared/protocol/events'
-import { TaskStatus } from '@shared/types/task'
+import { TaskInstancePhase, TaskStatus } from '@shared/types/task'
 import {
   type TaskActivityCheckpoint,
   type TaskActivityRevision,
@@ -17,6 +17,7 @@ import type {
   TaskTerminalOccurrence,
 } from '@shared/types/task-occurrence'
 import { makeDownloadTask } from '@test-utils/task'
+import { makeInstanceRow } from '@test-utils/task-rows'
 import { describe, expect, it, vi } from 'vitest'
 import {
   TaskInspectorActivityRuntime,
@@ -994,6 +995,38 @@ describe('TaskInspectorActivityRuntime', () => {
       eventKey: store.transitions[0].eventKey,
       delivery: TaskHistoryDelivery.Retry,
     })
+  })
+
+  it('preserves the original add event when retrying a failed media transfer', async () => {
+    const store = createStore()
+    const runtime = new TaskInspectorActivityRuntime(store, new EventBus())
+    const task = makeDownloadTask({
+      id: 'task-1',
+      status: TaskStatus.Queued,
+      createdAt: 10,
+      updatedAt: 99,
+    })
+    await runtime.parentTaskCreated(task, () => {})
+    task.instances = [
+      {
+        ...makeInstanceRow(
+          'media',
+          task.id,
+          null,
+          TaskInstancePhase.HlsSegment
+        ),
+        payload: { mediaReplay: true, mediaRetry: true },
+      },
+    ]
+    await runtime.parentTaskCreated(task, () => {})
+    expect(
+      store.transitions.filter((e) => e.kind === TaskHistoryEventKind.Added)
+    ).toHaveLength(1)
+    expect(store.transitions.at(-1)).toMatchObject({
+      fromStatus: TaskStatus.Error,
+      occurredAt: 99,
+    })
+    await runtime.dispose()
   })
 
   it('buffers pre-parent transitions and replays them after parent durability', async () => {

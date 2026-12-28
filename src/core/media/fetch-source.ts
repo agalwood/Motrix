@@ -15,11 +15,13 @@ export async function fetchSource(
   opts: {
     headers?: Record<string, string>
     fetchImpl?: typeof fetch
+    signal?: AbortSignal
   } = {}
 ): Promise<Response> {
   url = admitHttpSource(url)
   const doFetch = opts.fetchImpl ?? fetch
-  const signal = AbortSignal.timeout(10_000)
+  const timeout = AbortSignal.timeout(10_000)
+  const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout
   let headers = opts.headers ?? {}
   for (let redirects = 0; ; redirects++) {
     const response = await doFetch(url, {

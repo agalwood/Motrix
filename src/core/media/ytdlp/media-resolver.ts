@@ -1,9 +1,13 @@
+import type { SegmentPlan } from '../segment-plan'
+
 /**
  * Media resolver contracts.
  *
  * A media resolver turns a page URL (a watch page, a post, an article with an
  * embedded player) into something the download engine can actually transfer.
- * Successful resolutions use one of two download paths:
+ * Successful resolutions use one of three download paths:
+ *   - `segments` — the exact HLS rendition or DASH fragments, assembled by
+ *                  the media coordinator before FFmpeg remuxing.
  *
  *   - `mux`   — the media is delivered as separate video and audio streams
  *               (the normal case for adaptive streaming sites such as
@@ -36,7 +40,19 @@ export interface DirectResolution {
   durationSec?: number
 }
 
-export type MediaResolution = MuxResolution | DirectResolution
+export interface SegmentedResolution {
+  kind: 'segments'
+  transport: 'hls' | 'dash'
+  video: SegmentPlan
+  audio?: SegmentPlan
+  headers?: Record<string, string>
+  container: 'mp4' | 'mkv' | 'm4a' | 'webm'
+  title: string
+  durationSec?: number
+}
+
+export type MediaResolution =
+  MuxResolution | DirectResolution | SegmentedResolution
 
 /**
  * Quality requested by the submitter (parsed from `meta.qualityLabel` by the

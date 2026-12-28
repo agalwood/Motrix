@@ -14,6 +14,7 @@ import {
 } from '@shared/schemas/magnet-input'
 import {
   type ClipboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -49,9 +50,14 @@ function spliceUrls(
 interface UrlTextareaProps {
   name: FieldPath<AddTaskFormValues>
   autoFocus?: boolean
+  footerAction?: ReactNode
 }
 
-export function UrlTextarea({ name, autoFocus }: UrlTextareaProps) {
+export function UrlTextarea({
+  name,
+  autoFocus,
+  footerAction,
+}: UrlTextareaProps) {
   const { t } = useTranslation()
   const platform = usePlatformServices()
   const { setValue, getValues, clearErrors, formState } =
@@ -263,13 +269,13 @@ export function UrlTextarea({ name, autoFocus }: UrlTextareaProps) {
         />
         <InputGroupAddon
           align="block-end"
-          className="justify-between pt-0 pb-2"
+          className="flex-wrap justify-end gap-x-3 gap-y-2 pt-0 pb-2"
         >
           <InputGroupText
             id={statusId}
             role="status"
             aria-label={counter}
-            className="min-h-4 gap-1.5 text-xs tabular-nums text-muted-foreground"
+            className="me-auto min-h-4 gap-1.5 text-xs tabular-nums text-muted-foreground"
           >
             {invalid > 0 ? (
               <>
@@ -301,6 +307,7 @@ export function UrlTextarea({ name, autoFocus }: UrlTextareaProps) {
               {t('task.add.undoCorrection')}
             </Button>
           )}
+          {footerAction}
         </InputGroupAddon>
       </InputGroup>
       {errorMessage && (

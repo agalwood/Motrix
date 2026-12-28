@@ -2492,7 +2492,8 @@
         "title": "Outils multimédias",
         "advanced": "Options avancées",
         "ytdlp": {
-          "title": "Téléchargement de vidéos web",
+          "title": "Téléchargement de médias",
+          "autoDetectMediaLinks": "Détecter automatiquement les liens multimédias",
           "description": "Extrait l’audio et la vidéo des pages vidéo.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Enregistrez pour vérifier le nouveau chemin.",
@@ -2706,6 +2707,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Le site limite les requêtes. Réessayez plus tard.",
+      "jsRuntime": "Aucun environnement JavaScript compatible détecté",
+      "checkLink": "Vérifiez que le lien est public ou mettez à jour yt-dlp et réessayez.",
+      "runtimeHelp": "Installer ou mettre à jour Deno",
       "incompatible": "Cette version de {{tool}} est incompatible. Mettez-la à jour ou choisissez-en une autre.",
       "checkFailed": "Impossible de vérifier {{tool}}. Vérifiez l’installation et réessayez.",
       "singleOnly": "Les fichiers uniques restent disponibles. La fusion audio et vidéo nécessite FFmpeg.",
@@ -2726,6 +2731,7 @@
     "unsupported": "Aucun format téléchargeable trouvé.",
     "invalid": "Saisissez l’URL d’une page HTTP ou HTTPS.",
     "video": "Vidéo",
+    "videoOnly": "Sans audio",
     "audio": "Audio",
     "format": "Format",
     "codec": "Codec",
@@ -2735,6 +2741,7 @@
     "selected": "Sélection : {{total}}",
     "downloadNow": "Télécharger maintenant",
     "downloadTo": "Télécharger dans…",
+    "reselect": "Le format ou les sous-titres précédents ne sont plus disponibles. Faites un nouveau choix.",
     "unavailable": "Le format sélectionné n’est plus disponible. Analysez à nouveau le lien.",
     "missingDirectory": "Choisissez un dossier de téléchargement pour continuer.",
     "hint": "Choisissez un ou plusieurs formats à télécharger.",
@@ -2743,9 +2750,9 @@
   },
   "mediaPicker": {
     "openSettings": "Ouvrir les paramètres",
-    "enableTool": "Pour télécharger cette vidéo, activez le téléchargement de vidéos web dans les paramètres.",
+    "enableTool": "Pour télécharger cette vidéo, activez le téléchargement de médias dans les paramètres.",
     "installTool": "Pour télécharger cette vidéo, installez et activez yt-dlp dans les paramètres.",
-    "installServerTool": "Installez yt-dlp sur le serveur, puis activez le téléchargement de vidéos web dans les paramètres.",
+    "installServerTool": "Installez yt-dlp sur le serveur, puis activez le téléchargement de médias dans les paramètres.",
     "defaultUnavailable": "Format par défaut indisponible",
     "noSelection": "Sans sous-titres",
     "manual": "Manuels",
@@ -2769,7 +2776,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Télécharger tous les fichiers des liens magnet cette fois-ci",
-      "parseAsVideo": "Analyser comme une vidéo",
+      "parseAsVideo": "Analyser le média",
       "parseAsVideoDesc": "Utiliser yt-dlp pour extraire le contenu multimédia de la page uniquement pour cette tâche.",
       "extraHeaders": "En-têtes supplémentaires",
       "headerName": "Nom de l’en-tête",

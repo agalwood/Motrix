@@ -75,7 +75,7 @@ describe('AddTaskForm', () => {
   describe('per-task video page extraction', () => {
     const firstPage = 'https://first.example/watch'
     const nextPage = 'https://next.example/watch'
-    const option = { name: 'Parse as video' }
+    const option = { name: 'Analyze media' }
 
     function loadMediaSettings(enabled: boolean) {
       invokeMock.mockImplementation(async (channel) =>
@@ -84,7 +84,9 @@ describe('AddTaskForm', () => {
               media: { ytdlpEnabled: enabled },
               app: { autofillClipboardLinks: false },
             }
-          : { gid: 'test-gid' }
+          : channel === Commands.MediaSelection
+            ? []
+            : { gid: 'test-gid' }
       )
     }
 
@@ -276,16 +278,216 @@ describe('AddTaskForm', () => {
       renderForm({
         defaultValues: { tab: 'links', urls: firstPage, saveDir: '/d' },
       })
-      const checkbox = await screen.findByRole('checkbox', option)
-      expect(checkbox).not.toBeChecked()
-      await userEvent.click(checkbox)
+      const toggle = await screen.findByRole('button', option)
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await userEvent.click(toggle)
       await userEvent.click(screen.getByRole('button', { name: 'Download' }))
       await waitFor(() =>
         expect(invokeMock).toHaveBeenCalledWith(
-          Commands.CreateTask,
-          expect.objectContaining({ uris: [firstPage], parseAsVideo: true })
+          Commands.MediaSelection,
+          expect.objectContaining({
+            action: 'prepare',
+            requests: [
+              expect.objectContaining({
+                uris: [firstPage],
+                parseAsVideo: true,
+              }),
+            ],
+          })
         )
       )
+    })
+
+    it.each([true, false])(
+      'uses the media preference and permits a one-task override (automatic %s)',
+      async (automatic) => {
+        const page = 'https://youtu.be/test'
+        invokeMock.mockImplementation(async (command, input) => {
+          if (command === Queries.GetSettings)
+            return {
+              app: { autofillClipboardLinks: false },
+              media: { ytdlpEnabled: true, autoDetectMediaLinks: automatic },
+            }
+          if (command === Queries.GetYtdlpDetection)
+            return { enabled: true, available: true }
+          if (command === Commands.MediaPreview && input.action === 'inspect')
+            return {
+              title: 'Known clip',
+              heights: [],
+              subtitles: [],
+              defaultHeight: null,
+            }
+          if (command === Commands.MediaSelection) return []
+          return { gid: 'http' }
+        })
+        renderForm({
+          defaultValues: { tab: 'links', urls: page, saveDir: '/d' },
+        })
+        const trigger = await screen.findByRole('button', option)
+        expect(trigger).toHaveAttribute('aria-pressed', String(automatic))
+        if (automatic) await screen.findByText('Known clip')
+        await userEvent.click(trigger)
+        expect(trigger).toHaveAttribute('aria-pressed', String(!automatic))
+        if (automatic) {
+          await waitFor(() =>
+            expect(invokeMock).toHaveBeenCalledWith(
+              Commands.MediaPreview,
+              expect.objectContaining({ action: 'cancel' })
+            )
+          )
+          expect(screen.queryByText('Known clip')).toBeNull()
+        } else {
+          await screen.findByText('Known clip')
+          expect(invokeMock).toHaveBeenCalledWith(
+            Commands.MediaPreview,
+            expect.objectContaining({
+              action: 'inspect',
+              url: page,
+              explicit: true,
+            })
+          )
+        }
+        await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+        if (automatic) {
+          await waitFor(() =>
+            expect(invokeMock).toHaveBeenCalledWith(
+              Commands.CreateTask,
+              expect.objectContaining({ uris: [page], parseAsVideo: false })
+            )
+          )
+          expect(
+            invokeMock.mock.calls.some(
+              ([cmd]) => cmd === Commands.MediaSelection
+            )
+          ).toBe(false)
+        } else {
+          await waitFor(() =>
+            expect(invokeMock).toHaveBeenCalledWith(
+              Commands.MediaSelection,
+              expect.objectContaining({
+                requests: [
+                  expect.objectContaining({ uris: [page], parseAsVideo: true }),
+                ],
+              })
+            )
+          )
+          expect(
+            invokeMock.mock.calls.some(([cmd]) => cmd === Commands.CreateTask)
+          ).toBe(false)
+        }
+      }
+    )
+
+    it('keeps batch media extraction scoped to checked page URLs in the editor', async () => {
+      loadMediaSettings(true)
+      const user = userEvent.setup()
+      renderForm({
+        defaultValues: {
+          tab: 'links',
+          urls: [firstPage, nextPage, 'https://example.org/a.zip'].join('\n'),
+          saveDir: '/d',
+        },
+      })
+      const trigger = await screen.findByRole('button', option)
+      expect(trigger.closest('[data-slot=input-group]')).toContainElement(
+        screen.getByRole('textbox', { name: 'URLs' })
+      )
+      await user.click(trigger)
+      const other = screen.getByRole('checkbox', { name: nextPage })
+      await user.click(other)
+      expect(other).toBeChecked()
+      expect(
+        screen.getByRole('checkbox', { name: firstPage })
+      ).not.toBeChecked()
+      expect(screen.queryByRole('checkbox', { name: /a.zip/ })).toBeNull()
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByRole('button', { name: 'Download' }))
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.MediaSelection,
+          expect.objectContaining({
+            requests: [
+              expect.objectContaining({ uris: [nextPage], parseAsVideo: true }),
+            ],
+          })
+        )
+      )
+      expect(
+        invokeMock.mock.calls
+          .filter(([action]) => action === Commands.CreateTask)
+          .map(([, request]) => request.uris[0])
+      ).toEqual([firstPage, 'https://example.org/a.zip'])
+    })
+
+    it('retains the lightweight quality menu and sends an exact key for the chosen item', async () => {
+      const entries = [1, 2].map((index) => ({
+        kind: 'video',
+        key: String(index).repeat(64),
+        ext: 'mp4',
+        height: 720,
+        entry: { index, title: `Part ${index}` },
+      }))
+      invokeMock.mockImplementation(async (command, input) => {
+        if (command === Queries.GetSettings)
+          return {
+            app: { autofillClipboardLinks: false },
+            media: { ytdlpEnabled: true },
+          }
+        if (command === Queries.GetYtdlpDetection)
+          return { available: true, enabled: true }
+        if (command === Commands.MediaPreview && input.action === 'inspect')
+          return {
+            title: 'Series',
+            heights: [720],
+            formats: entries,
+            subtitles: [],
+            defaultHeight: null,
+            defaultAvailable: false,
+          }
+        if (command === Commands.MediaSelection) return []
+        return null
+      })
+      renderForm({
+        defaultValues: {
+          tab: 'links',
+          urls: 'https://youtu.be/example',
+          saveDir: '/d',
+        },
+      })
+      const select = await screen.findByRole(
+        'combobox',
+        { name: 'Quality' },
+        { timeout: 3000 }
+      )
+      const button = screen.getByRole('button', { name: 'Download' })
+      expect(button).toBeDisabled()
+      expect(invokeMock).toHaveBeenCalledWith(
+        Commands.MediaPreview,
+        expect.objectContaining({ action: 'inspect', includeFormats: true })
+      )
+      await userEvent.click(select)
+      await userEvent.click(
+        await screen.findByRole('option', { name: /Part 2/ })
+      )
+      await userEvent.click(button)
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith(
+          Commands.MediaSelection,
+          expect.objectContaining({ action: 'prepare' })
+        )
+      )
+      const action = invokeMock.mock.calls.find(
+        ([cmd]) => cmd === Commands.MediaSelection
+      )?.[1]
+      expect(action.options[action.requests[0].requestId]).toMatchObject({
+        choice: { formatKey: entries[1].key, height: 720 },
+        mode: 'download',
+      })
+      expect(
+        invokeMock.mock.calls.some(
+          ([command]) => command === Commands.CreateTask
+        )
+      ).toBe(false)
     })
 
     it('clears consent on URL changes, keeps it scoped to each page, and resets the next draft', async () => {
@@ -298,24 +500,39 @@ describe('AddTaskForm', () => {
       const urls = screen.getByLabelText('URLs')
       const change = (value: string) =>
         fireEvent.change(urls, { target: { value } })
-      await userEvent.click(await screen.findByRole('checkbox', option))
+      await userEvent.click(await screen.findByRole('button', option))
       change(nextPage)
-      expect(screen.getByRole('checkbox', option)).not.toBeChecked()
+      expect(screen.getByRole('button', option)).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
       change(firstPage)
-      expect(screen.getByRole('checkbox', option)).not.toBeChecked()
+      expect(screen.getByRole('button', option)).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
 
       for (const input of [
         'https://example.com/file.zip',
         'https://www.youtube.com/watch?v=clip',
       ]) {
-        await userEvent.click(screen.getByRole('checkbox', option))
+        await userEvent.click(screen.getByRole('button', option))
         change(input)
-        expect(screen.queryByRole('checkbox', option)).not.toBeInTheDocument()
+        if (input.endsWith('.zip'))
+          expect(screen.queryByRole('button', option)).not.toBeInTheDocument()
+        else
+          expect(screen.getByRole('button', option)).toHaveAttribute(
+            'aria-pressed',
+            'true'
+          )
         change(firstPage)
-        expect(screen.getByRole('checkbox', option)).not.toBeChecked()
+        expect(screen.getByRole('button', option)).toHaveAttribute(
+          'aria-pressed',
+          'false'
+        )
       }
 
-      await userEvent.click(screen.getByRole('checkbox', option))
+      await userEvent.click(screen.getByRole('button', option))
       const open = vi
         .mocked(transport.on)
         .mock.calls.find(([channel]) => channel === Events.SetAddTaskMode)?.[1]
@@ -323,7 +540,10 @@ describe('AddTaskForm', () => {
       await act(async () =>
         open?.({ tab: 'links', urls: firstPage, saveDir: '/d' })
       )
-      expect(await screen.findByRole('checkbox', option)).not.toBeChecked()
+      expect(await screen.findByRole('button', option)).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
       await userEvent.click(screen.getByRole('button', { name: 'Download' }))
       await waitFor(() =>
         expect(invokeMock).toHaveBeenCalledWith(
@@ -353,9 +573,12 @@ describe('AddTaskForm', () => {
           expect(invokeMock).toHaveBeenCalledWith(Queries.GetSettings)
         )
         if (enabled)
-          expect(await screen.findByRole('checkbox', option)).not.toBeChecked()
+          expect(await screen.findByRole('button', option)).toHaveAttribute(
+            'aria-pressed',
+            'false'
+          )
         else
-          expect(screen.queryByRole('checkbox', option)).not.toBeInTheDocument()
+          expect(screen.queryByRole('button', option)).not.toBeInTheDocument()
         await userEvent.click(screen.getByRole('button', { name: 'Download' }))
         await waitFor(() =>
           expect(invokeMock).toHaveBeenCalledWith(
@@ -847,7 +1070,10 @@ describe('AddTaskForm', () => {
     })
     const toggle = screen.getByRole('button', { name: 'Batch rename' })
     await user.click(toggle)
-    fireEvent.change(screen.getByLabelText('Filename'), {
+    const filename = screen.getByLabelText('Filename')
+    // FilenameField moves focus on the next frame. Wait before opening the popover.
+    await waitFor(() => expect(filename).toHaveFocus())
+    fireEvent.change(filename, {
       target: { value: 'x'.repeat(510) },
     })
     await user.click(screen.getByRole('button', { name: 'Filename rules' }))

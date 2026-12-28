@@ -2,6 +2,7 @@ import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { TaskManager } from '@core/task/task-manager'
 import { AppError, ErrorCode } from '@shared/errors'
 import { taskIdsPayloadSchema } from '@shared/schemas/bulk-task-command'
+import { hasMediaReplay } from '@shared/types/media-selection-task'
 import {
   type DownloadTask,
   TaskInstancePhase,
@@ -15,7 +16,13 @@ import {
 } from '@shared/types/task-actions'
 
 export function directTaskRetryInput(task: DownloadTask) {
-  if (!canRetryWithParameters(task) || !task.engineTaskId) return null
+  return canRetryWithParameters(task) ? directTaskBinding(task) : null
+}
+
+// A media retry retires the old transport but must not replay its signed URL.
+// Its original binding is still needed to verify ownership before eviction.
+function directTaskBinding(task: DownloadTask) {
+  if (!task.engineTaskId) return null
   const primary = task.instances.find(
     (instance) => instance.phase === TaskInstancePhase.HttpDownload
   )
@@ -59,11 +66,14 @@ export async function stopRestoredHttpRetry(
   task: DownloadTask,
   adapter: Pick<EngineAdapter, 'getTaskStatus' | 'forceRemoveTask'>
 ): Promise<void> {
-  if (task.status !== TaskStatus.Error || !hasRetainedHttpRequestContext(task))
+  if (
+    task.status !== TaskStatus.Error ||
+    (!hasRetainedHttpRequestContext(task) && !hasMediaReplay(task))
+  )
     return
 
   const gid = task.engineTaskId
-  const input = directTaskRetryInput(task)
+  const input = directTaskBinding(task)
   // A GID can be reused. Validate the binding even for stopped rows before
   // allowing the caller to purge history or remove the partial file.
   const hasPausedOwner = async (): Promise<boolean> => {

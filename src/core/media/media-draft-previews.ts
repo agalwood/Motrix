@@ -17,7 +17,7 @@ import {
   YtdlpExecutionError,
 } from './ytdlp/ytdlp-execution'
 
-function previewFailure(error: unknown): MediaInspectionFailure {
+export function previewFailure(error: unknown): MediaInspectionFailure {
   if (error instanceof MediaInspectionError) return error.failure
   if (error instanceof YtdlpExecutionError) {
     if (error.reason === 'timeout') return 'timeout'
@@ -162,9 +162,11 @@ export class MediaDraftPreviews {
     raw: unknown,
     owner: string,
     enabled: boolean,
-    validateRoute?: (proxy: string | undefined) => void
+    validateRoute?: (proxy: string | undefined) => void,
+    autoDetect = true
   ) {
     const input = mediaPreviewActionSchema.parse(raw)
+    if (input.action === 'reopen') throw new Error('Expected a draft preview')
     const key = JSON.stringify([owner, input.id])
     for (const [id, row] of this.entries)
       if (row.expires <= Date.now()) this.remove(id)
@@ -181,7 +183,10 @@ export class MediaDraftPreviews {
       return null
     }
     if (this.cancelled.has(key)) throw new Error('Preview cancelled')
-    if (!enabled) {
+    if (
+      !enabled ||
+      (input.action === 'inspect' && !autoDetect && !input.explicit)
+    ) {
       if (input.action === 'inspect' && input.includeFormats)
         return { failure: 'disabled' }
       throw new Error('Media extraction disabled')
@@ -234,8 +239,7 @@ export class MediaDraftPreviews {
           (value, proxy) => {
             const image = URL.parse(value)
             if (image) row.image = { url: image, proxy }
-          },
-          input.includeFormats
+          }
         )
       )
       row.controller.signal.throwIfAborted()

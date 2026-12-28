@@ -25,8 +25,8 @@ import {
   MediaInspectionError,
   writePageSubtitles,
 } from './page-options'
+import type { QuickJsPaths } from './quickjs-session'
 import type { SpawnLike } from './ytdlp-locator'
-import { buildQualityFormat } from './ytdlp-resolver'
 
 /**
  * Host wiring shared by the desktop and Server yt-dlp adapters.
@@ -73,6 +73,7 @@ function publicExtractorProxyOptions(proxy: ProxySettings): {
 }
 
 export interface YtdlpShellDeps {
+  quickjs?: QuickJsPaths
   installation?: {
     eligiblePath(signal?: AbortSignal): Promise<string | null>
     isReservedPath(path: string): boolean
@@ -92,8 +93,7 @@ export interface ShellYtdlpResolver {
     url: string,
     proxy: string | undefined,
     signal: AbortSignal,
-    onCover?: (url: string, proxy?: string) => void,
-    includeFormats?: boolean
+    onCover?: (url: string, proxy?: string) => void
   ): Promise<MediaCatalog>
   subtitles(
     url: string,
@@ -169,6 +169,7 @@ export function createShellYtdlpResolver(
   }
 
   const resolverDeps = {
+    quickjs: deps.quickjs,
     ...(deps.installation ? { spawnImpl: deps.installation.spawn } : {}),
     resolveBinaryPath,
     readOptions: () => {
@@ -191,6 +192,7 @@ export function createShellYtdlpResolver(
   // would decline is also a URL this lister declines (and vice versa), so
   // the picker never promises a quality the submit would refuse.
   const formatLister = createYtdlpFormatLister({
+    quickjs: deps.quickjs,
     ...(deps.installation ? { spawnImpl: deps.installation.spawn } : {}),
     resolveBinaryPath,
     readOptions: () => {
@@ -233,28 +235,20 @@ export function createShellYtdlpResolver(
       (!endpoint && current.proxy !== opts.proxy)
     )
       throw new Error('settings-changed')
-    const format = opts.maxHeight
-      ? buildQualityFormat({ height: opts.maxHeight }, mux)
-      : opts.format || buildQualityFormat({}, mux)
     return {
       binary,
       proxy,
-      format,
+      quickjs: deps.quickjs,
+      customFormat: opts.format,
+      maxHeight: opts.maxHeight,
       mux,
-      sortByHeight: !!opts.maxHeight,
       spawn: deps.installation?.spawn ?? (nativeSpawn as unknown as SpawnLike),
     }
   }
   const resolve = createYtdlpMediaResolver(resolverDeps)
   return {
-    inspect: async (url, proxy, signal, onCover, includeFormats) =>
-      inspectPage(
-        url,
-        await pageTool(proxy, signal),
-        signal,
-        onCover,
-        includeFormats
-      ),
+    inspect: async (url, proxy, signal, onCover) =>
+      inspectPage(url, await pageTool(proxy, signal), signal, onCover),
     subtitles: async (url, proxy, file, tracks, signal, publish) =>
       writePageSubtitles(
         url,

@@ -9,8 +9,13 @@ import {
 import path from 'node:path'
 import type { EventBus } from '@core/events/event-bus'
 import { getLogger } from '@core/logger'
+import { normalizeProxyUrl } from '@core/proxy/aria2-proxy-routing'
 import { SelectionTimer } from '@core/task/selection-timer'
 import { admitTaskCreateRequest } from '@core/task/source-admission'
+import {
+  selectedMediaFormat,
+  validMediaChoice as validChoice,
+} from '@shared/lib/media-choice'
 import { classifyMediaUrl } from '@shared/lib/media-url'
 import { Events } from '@shared/protocol/events'
 import {
@@ -18,18 +23,23 @@ import {
   type TaskCreateRequest,
   taskCreateRequestSchema,
 } from '@shared/schemas/add-task'
+import { mediaFormatKeySchema } from '@shared/schemas/media-format'
 import {
   type MediaCatalog,
   type MediaChoice,
   type MediaWaitingItem,
   mediaChoiceSchema,
+  mediaPreviewActionSchema,
+  mediaReopenSchema,
   mediaSelectionActionSchema,
   mediaWaitingItemSchema,
 } from '@shared/schemas/media-selection'
+import { hasMediaReplay } from '@shared/types/media-selection-task'
 import type { MediaSettings } from '@shared/types/settings'
 import { type DownloadTask, TaskStatus } from '@shared/types/task'
+import { getTaskRetryKind } from '@shared/types/task-actions'
 import { z } from 'zod'
-import { MediaDraftPreviews } from './media-draft-previews'
+import { MediaDraftPreviews, previewFailure } from './media-draft-previews'
 import type { MediaSelectionRecords } from './media-selection-records'
 import type { ShellYtdlpResolver } from './ytdlp/host-resolver'
 
@@ -42,6 +52,7 @@ const entrySchema = mediaWaitingItemSchema.extend({
   useDefaultWhenReady: z.boolean(),
   choice: mediaChoiceSchema.nullable(),
   taskId: z.string().nullable(),
+  retryKey: mediaFormatKeySchema.optional(),
 })
 export type SelectionEntry = z.infer<typeof entrySchema>
 type Entry = SelectionEntry
@@ -64,22 +75,13 @@ interface Deps {
   ) => Promise<void>
   changed: () => void
 }
-function validChoice(catalog: MediaCatalog, choice: MediaChoice) {
-  return (
-    (choice.height === null
-      ? catalog.defaultAvailable !== false
-      : catalog.heights.includes(choice.height)) &&
-    choice.subtitles.every((key) =>
-      catalog.subtitles.some((track) => track.key === key)
-    )
-  )
-}
 // A catalog can be shared by many format choices. Keep only the selected
 // subtitle descriptors once a task is committed to an exact format.
 function exactCatalog(catalog: MediaCatalog, key: string, choice: MediaChoice) {
   const format = catalog.formats?.find((row) => row.key === key)
   if (
     !format ||
+    choice.formatKey ||
     choice.height !== null ||
     (format.kind === 'audio' && choice.subtitles.length)
   )
@@ -88,7 +90,12 @@ function exactCatalog(catalog: MediaCatalog, key: string, choice: MediaChoice) {
     choice.subtitles.includes(track.key)
   )
   if (subtitles.length !== choice.subtitles.length) return null
-  return { title: catalog.title, heights: [], defaultHeight: null, subtitles }
+  return {
+    title: format.entry?.title || catalog.title,
+    heights: [],
+    defaultHeight: null,
+    subtitles,
+  }
 }
 function publicItem(entry: Entry, catalogId?: string): MediaWaitingItem {
   const { id, url, deadline, phase, reason, taskId, catalog } = entry
@@ -119,13 +126,119 @@ export class MediaSelectionQueue {
   private readonly previews: MediaDraftPreviews
   preview(raw: unknown) {
     if (this.stopped) throw new Error('Media selection is stopping')
+    const action = mediaPreviewActionSchema.parse(raw)
+    if (action.action === 'reopen') return this.reopen(action.id)
+    const settings = this.deps.settings()
     return this.previews.handle(
       raw,
       this.deps.owner?.() ?? '',
-      this.deps.settings().ytdlpEnabled,
-      this.deps.validateRoute
+      settings.ytdlpEnabled,
+      this.deps.validateRoute,
+      settings.autoDetectMediaLinks !== false
     )
   }
+  private async reopen(id: string) {
+    await this.initialization
+    const task = this.deps.task(id)
+    const owner = this.deps.owner?.() ?? ''
+    if (
+      !this.running ||
+      !task ||
+      !hasMediaReplay(task) ||
+      task.status !== TaskStatus.Completed
+    )
+      throw new Error('Media source unavailable')
+    const { request, url, formatKey, subtitles } =
+      await this.deps.records.replay(id, owner)
+    if (
+      this.deps.task(id) !== task ||
+      task.status !== TaskStatus.Completed ||
+      !this.running
+    )
+      throw new Error('Media task changed')
+    if (request.proxy) {
+      const endpoint = normalizeProxyUrl(request.proxy.trim())
+      if (
+        !endpoint ||
+        endpoint.username ||
+        endpoint.password ||
+        endpoint.search ||
+        endpoint.hash ||
+        endpoint.protocol !== 'http:' ||
+        endpoint.pathname !== '/'
+      )
+        throw new Error('Invalid saved media proxy')
+    }
+    return mediaReopenSchema.parse({
+      url,
+      formatKey,
+      subtitles,
+      saveDir: task.saveDir || request.saveDir,
+      filename: request.filename,
+      proxy: request.proxy,
+    })
+  }
+
+  async retryTask(id: string, retire: (task: DownloadTask) => Promise<void>) {
+    await this.initialization
+    const owner = this.deps.owner?.() ?? ''
+    const previous = this.deps.task(id)
+    if (
+      !this.running ||
+      !previous ||
+      getTaskRetryKind(previous) !== 'media-retry' ||
+      !this.deps.settings().ytdlpEnabled
+    )
+      throw new Error('Media retry unavailable')
+    const { request, url, formatKey, subtitles } =
+      await this.deps.records.replay(id, owner)
+    this.deps.validateRoute?.(request.proxy)
+    const saveDir = await this.deps.directory(
+      previous.saveDir || request.saveDir
+    )
+    if (this.entries.size >= 1000 && !this.entries.has(id))
+      throw new Error('Too many pending media selections')
+    const entry = await this.deps.records.protect({
+      id,
+      owner,
+      url,
+      createdAt: previous.createdAt,
+      request: {
+        ...request,
+        saveDir,
+        filename: previous.finalName || request.filename,
+        mediaFormatKey: undefined,
+        parseAsVideo: true,
+      },
+      phase: 'inspecting',
+      reason: null,
+      deadline: null,
+      taskId: null,
+      catalog: null,
+      held: true,
+      useDefaultWhenReady: true,
+      retryKey: formatKey,
+      choice: { height: null, subtitles },
+    })
+    await this.deps.runTaskMutation([id], async () => {
+      const current = () =>
+        this.running &&
+        this.deps.task(id) === previous &&
+        getTaskRetryKind(previous) === 'media-retry' &&
+        this.deps.settings().ytdlpEnabled &&
+        !this.work.has(id)
+      if (!current()) throw new Error('Media task changed')
+      await retire(previous)
+      if (!current() || !this.deps.records.save(entry, previous))
+        throw new Error('Media task changed')
+      this.entries.set(id, entry)
+      if (owner && !this.deps.resumeOwner)
+        this.contexts.set(owner, AsyncLocalStorage.snapshot())
+      this.deps.changed()
+      this.schedule()
+    })
+  }
+
   constructor(private readonly deps: Deps) {
     this.previews = new MediaDraftPreviews(deps.tool)
     this.dir = path.join(deps.userDataDir, 'media-selections')
@@ -159,6 +272,31 @@ export class MediaSelectionQueue {
         // Upgrade earlier plaintext journals in place before exposing recovered tasks.
         entry = await this.deps.records.protect(entry)
         if (entry.protectedOptions) this.deps.records.save(entry)
+      }
+      // Older builds retained an original page only while subtitles were pending.
+      if (
+        entry.taskId &&
+        entry.request.type === 'http' &&
+        entry.reason !== 'locked-options'
+      ) {
+        const task = this.deps.task(entry.taskId)
+        const key =
+          entry.request.mediaFormatKey ??
+          entry.choice?.formatKey ??
+          (entry.catalog &&
+            entry.choice &&
+            selectedMediaFormat(entry.catalog, entry.choice)?.key)
+        if (task && key && !hasMediaReplay(task)) {
+          // A locked legacy choice must not prevent the other owners' queue
+          // entries from becoming available.
+          await this.deps.records
+            .remember(entry, key)
+            .catch(() =>
+              getLogger('media-selection').warn(
+                'Could not retain legacy media choice'
+              )
+            )
+        }
       }
       this.entries.set(entry.id, entry)
     }
@@ -353,7 +491,7 @@ export class MediaSelectionQueue {
       this.controllers.set(entry.id, controller)
       const operation = Promise.resolve()
         .then(() => run(() => this.advance(entry, controller.signal)))
-        .catch(() => {
+        .catch((error: unknown) => {
           const current = this.entries.get(entry.id)
           if (
             this.running &&
@@ -363,7 +501,10 @@ export class MediaSelectionQueue {
             this.save({
               ...current,
               phase: 'failed',
-              reason: entry.phase,
+              reason:
+                entry.phase === 'inspecting'
+                  ? previewFailure(error)
+                  : entry.phase,
               deadline: null,
             })
         })
@@ -385,13 +526,7 @@ export class MediaSelectionQueue {
       throw new Error('Media extraction disabled')
     this.deps.validateRoute?.(req.proxy)
     if (entry.phase === 'inspecting') {
-      const catalog = await this.deps.tool.inspect(
-        entry.url,
-        req.proxy,
-        signal,
-        undefined,
-        !!req.mediaFormatKey
-      )
+      const catalog = await this.deps.tool.inspect(entry.url, req.proxy, signal)
       signal.throwIfAborted()
       const current = this.entries.get(entry.id)
       if (current?.phase !== 'inspecting' || current.request !== entry.request)
@@ -406,6 +541,36 @@ export class MediaSelectionQueue {
           phase: selected ? 'inspecting' : 'failed',
           reason: selected ? null : 'format',
           deadline: null,
+        })
+        return
+      }
+      if (catalog.formats?.length === 0) {
+        this.save({
+          ...current,
+          phase: 'failed',
+          reason: 'unsupported',
+          deadline: null,
+          catalog: null,
+        })
+        return
+      }
+      if (current.retryKey) {
+        const row = catalog.formats?.find((f) => f.key === current.retryKey)
+        const choice = {
+          formatKey: current.retryKey,
+          height: row?.height ?? null,
+          subtitles: current.choice?.subtitles ?? [],
+        }
+        const valid = !!row && validChoice(catalog, choice)
+        this.save({
+          ...current,
+          catalog,
+          phase: 'ready',
+          held: true,
+          deadline: null,
+          reason: valid ? null : 'format',
+          choice: valid ? choice : null,
+          useDefaultWhenReady: valid,
         })
         return
       }
@@ -434,13 +599,37 @@ export class MediaSelectionQueue {
       })
     } else if (entry.phase === 'starting') {
       const choice = entry.choice ?? defaults
+      let key = req.mediaFormatKey
+      if (!key) {
+        // Height-only journals predate exact keys. Reinspect them under the
+        // original owner and proxy before resolving the compact choice.
+        const current = entry.catalog?.formats
+          ? entry.catalog
+          : await this.deps.tool.inspect(entry.url, req.proxy, signal)
+        signal.throwIfAborted()
+        const selected = selectedMediaFormat(current, choice)
+        if (!selected || !validChoice(current, choice)) {
+          this.save({
+            ...entry,
+            phase: 'failed',
+            reason: 'format',
+            deadline: null,
+          })
+          return
+        }
+        key = selected.key
+      }
+      await this.deps.records.remember(entry, key)
+      signal.throwIfAborted()
       const result = await this.deps.create({
         ...req,
         requestId: entry.id,
-        ...(choice.height ? { mediaHeight: choice.height } : {}),
+        mediaFormatKey: key,
       })
       if (result.outcome === 'invalid-source' || result.outcome === 'conflict')
         throw new Error('Media creation failed')
+      if (entry.retryKey && this.deps.task(result.taskId)?.engineTaskId)
+        this.deps.records.discardParts(entry.id)
       if (choice.subtitles.length)
         this.save({ ...entry, phase: 'subtitles', taskId: result.taskId })
       else this.remove(entry.id)
@@ -514,8 +703,8 @@ export class MediaSelectionQueue {
       this.schedule()
     }
     if (action.action === 'prepare') {
-      if (!this.deps.settings().ytdlpEnabled)
-        throw new Error('Media extraction disabled')
+      const settings = this.deps.settings()
+      if (!settings.ytdlpEnabled) throw new Error('Media extraction disabled')
       const batch = new Map<string, Entry>()
       const directories = new Map<string, string>()
       for (const input of action.requests) {
@@ -524,6 +713,13 @@ export class MediaSelectionQueue {
           throw new Error('Expected one media page per task')
         const url = req.uris[0],
           kind = classifyMediaUrl(url)
+        if (
+          req.parseAsVideo === false ||
+          (!req.mediaFormatKey &&
+            !req.parseAsVideo &&
+            settings.autoDetectMediaLinks === false)
+        )
+          throw new Error('Media extraction not requested')
         if (
           kind !== 'video-page' &&
           (kind !== 'unknown' ||
@@ -552,10 +748,11 @@ export class MediaSelectionQueue {
           throw new Error('Too many pending media selections')
         const option = action.options?.[id]
         if (
-          req.mediaFormatKey &&
-          (option?.mode !== 'download' ||
-            req.mediaHeight ||
-            option.choice.height !== null)
+          req.mediaHeight ||
+          (req.mediaFormatKey &&
+            (option?.mode !== 'download' ||
+              option.choice.formatKey ||
+              option.choice.height !== null))
         )
           throw new Error('Invalid media format selection')
         let catalog = this.previews.catalog(
@@ -579,6 +776,7 @@ export class MediaSelectionQueue {
           option &&
           !validChoice(catalog, option.choice) &&
           (download ||
+            option.choice.formatKey ||
             option.choice.height !== null ||
             option.choice.subtitles.length > 0)
         )
@@ -655,11 +853,7 @@ export class MediaSelectionQueue {
           if (this.entries.get(id) !== e) continue
           this.save({
             ...restored,
-            ...(restored.request.type === 'http' &&
-            restored.request.mediaFormatKey &&
-            !e.taskId
-              ? { catalog: null }
-              : {}),
+            ...(!e.taskId ? { catalog: null } : {}),
             phase: e.taskId ? 'subtitles' : 'inspecting',
             reason: null,
             held: true,
@@ -683,6 +877,7 @@ export class MediaSelectionQueue {
             ...e,
             held: false,
             deadline: null,
+            choice: defaults,
             useDefaultWhenReady: true,
           })
         if (action.action === 'confirm' && e.phase === 'ready' && e.catalog) {
@@ -690,7 +885,18 @@ export class MediaSelectionQueue {
           const { catalog } = e
           if (!validChoice(catalog, choice))
             throw new Error('Selection no longer available')
-          this.save({ ...e, choice, phase: 'starting', deadline: null })
+          this.save({
+            ...e,
+            choice,
+            phase: 'starting',
+            deadline: null,
+            reason: null,
+            ...(e.retryKey &&
+            e.request.type === 'http' &&
+            selectedMediaFormat(catalog, choice)?.key !== e.retryKey
+              ? { request: { ...e.request, filename: undefined } }
+              : {}),
+          })
         }
       }
     }

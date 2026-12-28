@@ -289,6 +289,7 @@ describe('Server package contracts', () => {
     ])
     expect(contract.buildInputs.at(-1)?.entry).toEqual([
       'index.mjs',
+      'media-quickjs.mjs',
       'motrix-admin.mjs',
     ])
     expect(contract.resourceInputs.map((entry) => entry.source)).toEqual([
@@ -303,6 +304,7 @@ describe('Server package contracts', () => {
       'extra/aria2.conf',
       'extra/{platform}/{arch}/{aria2Binary}',
       'packages/finalize-fs/dist/{platform}-{arch}/{finalizeBinary}',
+      'packages/finalize-fs/dist/{platform}-{arch}/{quickJsBinary}',
     ])
     expect(contract.runtimeRoots).toEqual([
       '@fastify/static',

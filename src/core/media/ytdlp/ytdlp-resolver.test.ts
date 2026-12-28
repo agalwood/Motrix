@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from 'vitest'
+import { pageFormatPlans } from './page-formats'
 import type { SpawnLike } from './ytdlp-locator'
 import {
   containerForFormats,
   createYtdlpMediaResolver,
   looksUnsupported,
   mapYtdlpInfo,
+  parseYtdlpStdout,
   resolveWithYtdlp,
 } from './ytdlp-resolver'
+
+it('accepts a single JSON document with noisy diagnostics, not multiple responses', () => {
+  expect(
+    parseYtdlpStdout(
+      '\uFEFFWARNING: {site} format list\r\n{"title":"Video {1}"}\r\n[done]'
+    )
+  ).toEqual({ title: 'Video {1}' })
+  expect(() => parseYtdlpStdout('{"id":"1"}\n{"id":"2"}')).toThrow()
+  expect(() => parseYtdlpStdout('no metadata')).toThrow()
+})
 
 function fakeChild(
   chunks: { stdout?: string; stderr?: string },
@@ -71,6 +83,79 @@ describe('containerForFormats', () => {
 
   it('picks mkv when a stream reports no extension', () => {
     expect(containerForFormats(undefined, 'webm')).toBe('mkv')
+  })
+})
+
+describe('renewable YouTube downloads', () => {
+  const url = 'https://www.youtube.com/watch?v=Fixture'
+  const format = {
+    format_id: '251-drc',
+    ext: 'webm',
+    protocol: 'https',
+    url: 'https://cdn.googlevideo.com/videoplayback?source=youtube&clen=16&itag=251&xtags=drc%3D1&sig=initial',
+    vcodec: 'none',
+    acodec: 'opus',
+    filesize: 16,
+    downloader_options: { http_chunk_size: 8 },
+  }
+  const info = { title: 'Media', id: 'Fixture', formats: [format] }
+  const key = pageFormatPlans(info, url, false)[0].format.key
+  it('renews only the exact format with the same proxy and limits parallel refreshes', async () => {
+    const calls: string[][] = []
+    const spawnImpl: SpawnLike = (binary, args, opts) => {
+      calls.push([...args])
+      const candidate = {
+        ...format,
+        url: format.url.replace('initial', String(calls.length)),
+      }
+      return spawnWith(
+        fakeChild({ stdout: JSON.stringify({ ...info, formats: [candidate] }) })
+      )(binary, args, opts)
+    }
+    const result = await resolveWithYtdlp(url, {
+      binaryPath: 'fixture',
+      proxy: 'http://proxy.test:8080',
+      selection: { key, mux: false },
+      spawnImpl,
+    })
+    expect(result.status).toBe('resolved')
+    if (result.status !== 'resolved' || result.resolution.kind !== 'segments')
+      throw Error('expected chunks')
+    const track = result.resolution.video.httpChunks
+    if (!track) throw Error('missing renewal')
+    const signal = new AbortController().signal
+    const [fresh] = await Promise.all([
+      track.refresh(signal),
+      track.refresh(signal),
+    ])
+    expect(fresh?.segments[0].url).toContain('sig=2&range=0-7')
+    expect(calls).toHaveLength(2)
+    await track.refresh(signal)
+    expect(await track.refresh(signal)).toBeUndefined()
+    expect(calls).toHaveLength(3)
+    for (const args of calls) {
+      expect(args).toContain('http://proxy.test:8080')
+      expect(args).toContain('--no-cookies')
+    }
+  })
+  it('does not run a new process after the media settings changed', async () => {
+    const spawnImpl = vi.fn(
+      spawnWith(fakeChild({ stdout: JSON.stringify(info) }))
+    )
+    const result = await resolveWithYtdlp(url, {
+      binaryPath: 'fixture',
+      selection: { key, mux: false },
+      spawnImpl,
+      canRefresh: () => false,
+    })
+    if (result.status !== 'resolved' || result.resolution.kind !== 'segments')
+      throw Error('expected chunks')
+    expect(
+      await result.resolution.video.httpChunks?.refresh(
+        new AbortController().signal
+      )
+    ).toBeUndefined()
+    expect(spawnImpl).toHaveBeenCalledOnce()
   })
 })
 

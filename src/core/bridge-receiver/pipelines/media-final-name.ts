@@ -10,10 +10,10 @@ const KNOWN_MEDIA_EXT = /\.(mp4|mkv|webm|mov|m4v|ts|flv|m4a|aac|mp3|opus)$/i
 
 export function ensureMediaExtension(
   finalName: string,
-  container: 'mp4' | 'mkv' | 'ts',
+  container: 'mp4' | 'mkv' | 'ts' | 'webm' | 'm4a',
   matchContainer = false
 ): string {
-  const ext = container === 'mkv' ? 'mkv' : 'mp4'
+  const ext = container === 'ts' ? 'mp4' : container
   if (KNOWN_MEDIA_EXT.test(finalName))
     return matchContainer
       ? finalName.replace(KNOWN_MEDIA_EXT, `.${ext}`)

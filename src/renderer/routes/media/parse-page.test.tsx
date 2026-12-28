@@ -15,7 +15,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MediaParsePage } from './parse-page'
-import { resetMediaPage, useMediaPage } from './store'
+import { openMediaReplay, resetMediaPage, useMediaPage } from './store'
 
 vi.mock('@renderer/components/ui/toast', () => ({
   toast: { add: vi.fn(), close: vi.fn() },
@@ -97,6 +97,39 @@ beforeEach(() => {
 afterEach(() => {
   act(() => resetMediaPage())
 })
+it('restores the original page, exact audio row and destination, then waits for a new submission', async () => {
+  const original = invoke.getMockImplementation()!
+  invoke.mockImplementation(async (key, ...args) => {
+    if (
+      key === Commands.MediaPreview &&
+      (args[0] as { action: string }).action === 'reopen'
+    )
+      return {
+        url: page,
+        formatKey: audio.key,
+        subtitles: [],
+        saveDir: '/original',
+        filename: 'song.m4a',
+      }
+    return original(key, ...args)
+  })
+  await openMediaReplay('00000000-0000-4000-8000-000000000001')
+  mount()
+  await waitFor(() =>
+    expect(useMediaPage.getState().selected).toEqual([audio.key])
+  )
+  expect(useMediaPage.getState().kind).toBe('audio')
+  expect(submit).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: /Download now/i }))
+  await waitFor(() => expect(submit).toHaveBeenCalledOnce())
+  expect(submit.mock.calls[0][0].requests[0]).toMatchObject({
+    uris: [page],
+    mediaFormatKey: audio.key,
+    saveDir: '/original',
+    filename: 'song.m4a',
+  })
+})
+
 async function inspect() {
   const box = await screen.findByRole('textbox', { name: 'Page URL' })
   fireEvent.change(box, { target: { value: page } })
@@ -213,6 +246,51 @@ it('retries only the chosen audio with its original ID after a lost mixed-batch 
   expect(submit.mock.calls[1][0].requests).toEqual([initial.requests[1]])
   expect(screen.getByText('Download now').closest('button')).toBeDisabled()
 })
+it('keeps entries with identical quality distinguishable through Add Task', async () => {
+  mount()
+  await screen.findByRole('textbox', { name: 'Page URL' })
+  invoke.mockResolvedValueOnce({
+    ...catalog,
+    formats: [
+      { ...video, entry: { index: 1, title: 'Part One' } },
+      { ...video, key: 'c'.repeat(64), entry: { index: 2, title: 'Part Two' } },
+    ],
+  })
+  await inspect()
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Part Two/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Download to…' }))
+  await waitFor(() => expect(openAddTaskDialog).toHaveBeenCalledOnce())
+  const prefill = addTaskPrefillSchema.parse(
+    vi.mocked(openAddTaskDialog).mock.calls[0][0]
+  )
+  if (prefill.tab !== 'links') throw new Error('Expected links prefill')
+  expect(prefill.mediaBatch?.formats).toMatchObject([
+    { key: 'c'.repeat(64), entry: { index: 2, title: 'Part Two' } },
+  ])
+})
+
+it('keeps analysis and cancellation in the input without losing the link', async () => {
+  mount()
+  await screen.findByRole('textbox', { name: 'Page URL' })
+  const pending = Promise.withResolvers<unknown>()
+  invoke.mockImplementationOnce(() => pending.promise)
+  const input = await inspect()
+  const cancel = screen.getByRole('button', { name: 'Cancel' })
+  expect(cancel).toHaveTextContent('Analyzing…')
+  expect(input.closest('[data-slot=input-group]')).toContainElement(cancel)
+  expect(screen.getAllByText('Analyzing…')).toHaveLength(1)
+  fireEvent.click(cancel)
+  expect(input).toHaveValue(page)
+  expect(input).toHaveFocus()
+  expect(invoke).toHaveBeenCalledWith(
+    Commands.MediaPreview,
+    expect.objectContaining({ action: 'cancel' })
+  )
+  await act(async () => pending.resolve(catalog))
+  expect(screen.queryByText('Movie')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Analyze' })).toBeEnabled()
+})
+
 it('ignores a late response when a newer link has replaced the page', async () => {
   mount()
   await screen.findByRole('textbox', { name: 'Page URL' })
@@ -245,6 +323,19 @@ it('directs users to media tools when extraction is disabled, with no inspection
   expect(
     invoke.mock.calls.some(([channel]) => channel === Commands.MediaPreview)
   ).toBe(false)
+})
+
+it('offers FFmpeg setup when only segmented formats are available', async () => {
+  mount()
+  await screen.findByRole('textbox', { name: 'Page URL' })
+  invoke.mockResolvedValueOnce({ failure: 'ffmpeg' })
+  await inspect()
+  expect(await screen.findByRole('alert')).toHaveTextContent('requires FFmpeg')
+  expect(screen.getByRole('link', { name: 'Open settings' })).toHaveAttribute(
+    'href',
+    '/settings/integration#integration-ffmpeg'
+  )
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
 })
 
 it('does not offer downloads when the host has no executable choices', async () => {
@@ -317,6 +408,33 @@ it.each([
     expect(submit.mock.calls[0][0].requests).toMatchObject([
       { mediaFormatKey: audio.key },
     ])
+  }
+)
+
+it.each([
+  ['rateLimited', 'limiting requests'],
+  ['jsRuntime', 'JavaScript runtime'],
+  ['restricted', 'sign-in or verification'],
+])(
+  'shows a contextual %s message and clears it on retry',
+  async (failure, heading) => {
+    mount()
+    await screen.findByRole('textbox', { name: 'Page URL' })
+    invoke.mockResolvedValueOnce({ failure })
+    const input = await inspect()
+    const notice = await screen.findByRole('alert')
+    expect(notice).toHaveTextContent(heading)
+    expect(notice).not.toHaveTextContent('No downloadable formats')
+    expect(input).toHaveAttribute('aria-describedby', notice.id)
+    if (failure === 'jsRuntime')
+      expect(screen.getByRole('link', { name: /Deno/ })).toHaveAttribute(
+        'href',
+        'https://github.com/yt-dlp/yt-dlp/wiki/EJS#deno'
+      )
+    expect(input).toHaveValue(page)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('720p')).toBeVisible()
+    expect(screen.queryByRole('alert')).toBeNull()
   }
 )
 

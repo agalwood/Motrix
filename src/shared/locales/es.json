@@ -968,6 +968,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "El sitio está limitando las solicitudes. Vuelve a intentarlo más tarde.",
+      "jsRuntime": "No se encontró un entorno de JavaScript compatible",
+      "checkLink": "Comprueba que el enlace sea público o actualiza yt-dlp y vuelve a intentarlo.",
+      "runtimeHelp": "Instalar o actualizar Deno",
       "incompatible": "Esta versión de {{tool}} no es compatible. Actualízala o elige otra.",
       "checkFailed": "No se pudo comprobar {{tool}}. Revisa la instalación y vuelve a intentarlo.",
       "singleOnly": "Puedes descargar archivos individuales. Para unir audio y vídeo necesitas FFmpeg.",
@@ -988,6 +992,7 @@
     "unsupported": "No se encontraron formatos para descargar.",
     "invalid": "Introduce la URL de una página HTTP o HTTPS.",
     "video": "Vídeo",
+    "videoOnly": "Sin audio",
     "audio": "Audio",
     "format": "Formato",
     "codec": "Códec",
@@ -997,6 +1002,7 @@
     "selected": "Selección: {{total}}",
     "downloadNow": "Descargar ahora",
     "downloadTo": "Descargar en…",
+    "reselect": "El formato o los subtítulos anteriores ya no están disponibles. Vuelve a elegir.",
     "unavailable": "El formato seleccionado ya no está disponible. Vuelve a analizar el enlace.",
     "missingDirectory": "Elige una carpeta de descarga para continuar.",
     "hint": "Elige uno o varios formatos para descargar.",
@@ -1005,9 +1011,9 @@
   },
   "mediaPicker": {
     "openSettings": "Abrir ajustes",
-    "enableTool": "Para descargar este vídeo, activa la descarga de vídeos web en los ajustes.",
+    "enableTool": "Para descargar este vídeo, activa la descarga de contenido multimedia en los ajustes.",
     "installTool": "Para descargar este vídeo, instala y activa yt-dlp en los ajustes.",
-    "installServerTool": "Instala yt-dlp en el servidor y activa la descarga de vídeos web en los ajustes.",
+    "installServerTool": "Instala yt-dlp en el servidor y activa la descarga de contenido multimedia en los ajustes.",
     "defaultUnavailable": "Formato predeterminado no disponible",
     "noSelection": "Sin subtítulos",
     "manual": "Manuales",
@@ -1031,7 +1037,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Descargar todos los archivos de los enlaces magnet esta vez",
-      "parseAsVideo": "Procesar como vídeo",
+      "parseAsVideo": "Analizar contenido",
       "parseAsVideoDesc": "Usa yt-dlp para extraer contenido multimedia de la página solo para esta tarea.",
       "extraHeaders": "Cabeceras adicionales",
       "headerName": "Nombre de la cabecera",
@@ -2123,7 +2129,8 @@
         "ffmpegRequired": "Esta descarga requiere FFmpeg. Configúralo en Ajustes → Integración → Herramientas multimedia, guarda y vuelve a intentarlo.",
         "advanced": "Opciones avanzadas",
         "ytdlp": {
-          "title": "Descarga de vídeos web",
+          "title": "Descarga de contenido multimedia",
+          "autoDetectMediaLinks": "Detectar enlaces multimedia automáticamente",
           "description": "Extrae audio y vídeo de páginas de vídeo.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Guarda los cambios para comprobar la nueva ruta.",

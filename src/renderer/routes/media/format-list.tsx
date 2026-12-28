@@ -53,7 +53,7 @@ function toggle(row: MediaFormat) {
     const selected = state.selected.includes(row.key)
       ? state.selected.filter((k) => k !== row.key)
       : [...state.selected, row.key]
-    return { selected, error: undefined }
+    return { selected, error: undefined, reselect: false }
   })
 }
 
@@ -95,8 +95,15 @@ function FormatRows({
             </span>
             <span className="text-end">{t('mediaDownloads.size')}</span>
           </div>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const checked = selected.includes(row.key)
+            const entry =
+              row.entry &&
+              [`#${row.entry.index}`, row.entry.title]
+                .filter(Boolean)
+                .join(' · ')
+            const firstInEntry =
+              row.entry && row.entry.index !== rows[index - 1]?.entry?.index
             const codec = [
               describeCodec(row.videoCodec),
               describeCodec(row.audioCodec),
@@ -104,7 +111,11 @@ function FormatRows({
               .filter(Boolean)
               .join(' + ')
             const description = video
-              ? [row.language, row.bitrate && `${Math.round(row.bitrate)} kbps`]
+              ? [
+                  row.videoOnly && t('mediaDownloads.videoOnly'),
+                  row.language,
+                  row.bitrate && `${Math.round(row.bitrate)} kbps`,
+                ]
                   .filter(Boolean)
                   .join(' · ')
               : ''
@@ -130,12 +141,21 @@ function FormatRows({
                   busy && 'cursor-default'
                 )}
               >
+                {firstInEntry && (
+                  <span
+                    className="col-span-full truncate pb-0.5 font-medium"
+                    title={entry}
+                  >
+                    <bdi>{entry}</bdi>
+                  </span>
+                )}
                 <Checkbox
                   id={row.key}
                   disabled={busy}
                   checked={checked}
                   onCheckedChange={() => toggle(row)}
                   aria-label={[
+                    entry,
                     quality(row),
                     row.ext,
                     exact,

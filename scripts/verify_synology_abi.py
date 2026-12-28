@@ -54,7 +54,7 @@ def verify(app_dir, sdk_dir, arch, platform):
         files.append({'file': str(file.relative_to(app)), 'sha256': hashlib.sha256(file.read_bytes()).hexdigest(),
                       'needed': needed, 'versions': sorted(required)})
     by_name = {item['file']: item for item in files}
-    entries = ['runtime/bin/node', 'server/bin/aria2c', 'server/bin/motrix-finalize-fs']
+    entries = ['runtime/bin/node', 'server/bin/aria2c', 'server/bin/motrix-finalize-fs', 'server/bin/motrix-qjs']
     if not all(name in by_name for name in entries) or not any(name.endswith('.node') for name in by_name):
         raise ValueError('Missing required runtime ELF or SQLite addon')
 

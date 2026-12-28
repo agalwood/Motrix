@@ -2474,7 +2474,8 @@
         "title": "Medieverktøy",
         "advanced": "Avanserte alternativer",
         "ytdlp": {
-          "title": "Nedlasting av nettvideoer",
+          "title": "Nedlasting av medier",
+          "autoDetectMediaLinks": "Oppdag medielenker automatisk",
           "description": "Henter lyd og video fra videosider.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Lagre for å sjekke den nye stien.",
@@ -2688,6 +2689,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Nettstedet begrenser antall forespørsler. Prøv igjen senere.",
+      "jsRuntime": "Fant ikke et støttet JavaScript-kjøremiljø",
+      "checkLink": "Kontroller at lenken er offentlig, eller oppdater yt-dlp og prøv igjen.",
+      "runtimeHelp": "Installer eller oppdater Deno",
       "incompatible": "Denne versjonen av {{tool}} er ikke kompatibel. Oppdater eller velg en annen versjon.",
       "checkFailed": "Kunne ikke kontrollere {{tool}}. Sjekk installasjonen og prøv igjen.",
       "singleOnly": "Enkeltfiler kan lastes ned. FFmpeg kreves for å slå sammen lyd og video.",
@@ -2708,6 +2713,7 @@
     "unsupported": "Fant ingen formater som kan lastes ned.",
     "invalid": "Skriv inn adressen til en HTTP- eller HTTPS-side.",
     "video": "Video",
+    "videoOnly": "Uten lyd",
     "audio": "Lyd",
     "format": "Format",
     "codec": "Kodek",
@@ -2717,6 +2723,7 @@
     "selected": "Valgt: {{total}}",
     "downloadNow": "Last ned nå",
     "downloadTo": "Last ned til…",
+    "reselect": "Det forrige formatet eller undertekstene er ikke lenger tilgjengelige. Velg på nytt.",
     "unavailable": "Det valgte formatet er ikke lenger tilgjengelig. Analyser lenken på nytt.",
     "missingDirectory": "Velg en nedlastingsmappe for å fortsette.",
     "hint": "Velg ett eller flere formater du vil laste ned.",
@@ -2725,9 +2732,9 @@
   },
   "mediaPicker": {
     "openSettings": "Åpne innstillinger",
-    "enableTool": "Slå på nedlasting av nettvideoer i innstillingene for å laste ned denne videoen.",
+    "enableTool": "Slå på nedlasting av medier i innstillingene for å laste ned denne videoen.",
     "installTool": "Installer og aktiver yt-dlp i innstillingene for å laste ned denne videoen.",
-    "installServerTool": "Installer yt-dlp på serveren, og slå deretter på nedlasting av nettvideoer i innstillingene.",
+    "installServerTool": "Installer yt-dlp på serveren, og slå deretter på nedlasting av medier i innstillingene.",
     "defaultUnavailable": "Standardformatet er utilgjengelig",
     "noSelection": "Ingen undertekster",
     "manual": "Manuelle",
@@ -2751,7 +2758,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Last ned alle filer fra magnetlenkene denne gangen",
-      "parseAsVideo": "Behandle som video",
+      "parseAsVideo": "Analyser medier",
       "parseAsVideoDesc": "Bruk yt-dlp til å hente medieinnhold fra siden bare for denne oppgaven.",
       "extraHeaders": "Ekstra headere",
       "headerName": "Headernavn",

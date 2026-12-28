@@ -19,6 +19,7 @@ import {
   moveTasksResultSchema,
 } from '@shared/schemas/move-tasks'
 import type { EngineTaskOptions } from '@shared/types/engine-task-options'
+import { hasMediaReplay } from '@shared/types/media-selection-task'
 import { type DownloadTask, TaskInstancePhase } from '@shared/types/task'
 import type { BulkTaskCommandResult } from '@shared/types/task-actions'
 import {
@@ -565,6 +566,20 @@ export function useTaskActions(
       if (!targets.length) return
       const task = targets[0]
 
+      if (hasMediaReplay(task)) {
+        try {
+          const { openMediaReplay } = await import(
+            '@renderer/routes/media/store'
+          )
+          if (await openMediaReplay(task.id)) {
+            const { router } = await import('@renderer/router')
+            await router.navigate('/media/parse')
+          }
+        } catch {
+          toast.add({ type: 'error', title: t('mediaDownloads.unavailable') })
+        }
+        return
+      }
       // Alt-click opens the task dialog for editing before re-downloading.
       if (modifier?.alt) {
         await altReAddSingle(task)
@@ -585,7 +600,14 @@ export function useTaskActions(
       // Start immediately when the output file is missing.
       await executeRedownload(task)
     },
-    [selected, readyToWrite, altReAddSingle, checkFileExists, executeRedownload]
+    [
+      selected,
+      readyToWrite,
+      altReAddSingle,
+      checkFileExists,
+      executeRedownload,
+      t,
+    ]
   )
 
   const confirmRedownloadOverwrite = useCallback(async () => {

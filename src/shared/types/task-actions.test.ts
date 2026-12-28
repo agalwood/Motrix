@@ -29,6 +29,35 @@ import {
   isLegacyImportInactive,
 } from './task-actions'
 
+describe('media replay eligibility', () => {
+  it.each([TaskKind.Hls, TaskKind.Mux, TaskKind.Direct])(
+    'retries %s through the media owner, never through a stale URI',
+    (kind) => {
+      const primary = directInstance('uri-only')
+      primary.payload.mediaReplay = true
+      const task = makeTask({
+        kind,
+        status: TaskStatus.Error,
+        instances: [primary],
+      })
+      expect(canOfferRetry(task)).toBe(true)
+      expect(getTaskRetryKind(task)).toBe('media-retry')
+      expect(canRetryWithParameters(task)).toBe(false)
+      expect(canRebuildTaskInputs(task)).toBe(false)
+      expect(canRedownload(task)).toBe(false)
+      expect(canRedownload({ ...task, status: TaskStatus.Completed })).toBe(
+        true
+      )
+      expect(canAttemptRetry({ ...task, status: TaskStatus.Removed })).toBe(
+        false
+      )
+      expect(
+        getTaskRetryKind({ ...task, transitionPhase: TransitionPhase.Renaming })
+      ).toBe('finalize-recovery')
+    }
+  )
+})
+
 describe('parameterized HTTP retry', () => {
   it('offers a form without admitting credential-free replay', () => {
     const task = makeDownloadTask({

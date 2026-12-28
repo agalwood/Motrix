@@ -958,6 +958,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "A webhely korlátozza a kéréseket. Próbálja újra később.",
+      "jsRuntime": "Nem található támogatott JavaScript-futtatókörnyezet",
+      "checkLink": "Ellenőrizze, hogy nyilvános-e a hivatkozás, vagy frissítse a yt-dlp eszközt, és próbálja újra.",
+      "runtimeHelp": "Deno telepítése vagy frissítése",
       "incompatible": "Az {{tool}} ezen verziója nem kompatibilis. Frissítsen vagy válasszon másik verziót.",
       "checkFailed": "Az {{tool}} ellenőrzése sikertelen. Ellenőrizze a telepítést, majd próbálja újra.",
       "singleOnly": "Önálló fájlok letölthetők. A hang és a videó egyesítéséhez FFmpeg szükséges.",
@@ -978,6 +982,7 @@
     "unsupported": "Nincs letölthető formátum.",
     "invalid": "Adj meg egy HTTP- vagy HTTPS-címet.",
     "video": "Videó",
+    "videoOnly": "Hang nélkül",
     "audio": "Hang",
     "format": "Formátum",
     "codec": "Kodek",
@@ -987,6 +992,7 @@
     "selected": "Kijelölve: {{total}}",
     "downloadNow": "Letöltés most",
     "downloadTo": "Letöltés ide…",
+    "reselect": "A korábbi formátum vagy felirat már nem érhető el. Válasszon újra.",
     "unavailable": "A kijelölt formátum már nem érhető el. Elemezd újra a hivatkozást.",
     "missingDirectory": "A folytatáshoz válassz letöltési mappát.",
     "hint": "Válassz egy vagy több letöltendő formátumot.",
@@ -995,9 +1001,9 @@
   },
   "mediaPicker": {
     "openSettings": "Beállítások megnyitása",
-    "enableTool": "A videó letöltéséhez engedélyezze a webes videók letöltését a beállításokban.",
+    "enableTool": "A videó letöltéséhez engedélyezze a média letöltését a beállításokban.",
     "installTool": "A videó letöltéséhez telepítse és engedélyezze a yt-dlp eszközt a beállításokban.",
-    "installServerTool": "Telepítse a yt-dlp eszközt a kiszolgálóra, majd engedélyezze a webes videók letöltését a beállításokban.",
+    "installServerTool": "Telepítse a yt-dlp eszközt a kiszolgálóra, majd engedélyezze a média letöltését a beállításokban.",
     "defaultUnavailable": "Az alapértelmezett formátum nem érhető el",
     "noSelection": "Felirat nélkül",
     "manual": "Kézi",
@@ -1021,7 +1027,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Ezúttal a magnet hivatkozások összes fájljának letöltése",
-      "parseAsVideo": "Feldolgozás videóként",
+      "parseAsVideo": "Média elemzése",
       "parseAsVideoDesc": "A yt-dlp csak ennél a feladatnál nyeri ki a médiatartalmat az oldalról.",
       "extraHeaders": "További fejlécek",
       "headerName": "Fejléc neve",
@@ -2110,7 +2116,8 @@
         "ffmpegRequired": "Ehhez a letöltéshez FFmpeg szükséges. Állítsd be a Beállítások → Integráció → Médiaeszközök alatt, mentsd, majd próbáld újra.",
         "advanced": "Speciális beállítások",
         "ytdlp": {
-          "title": "Webes videók letöltése",
+          "title": "Média letöltése",
+          "autoDetectMediaLinks": "Médiahivatkozások automatikus felismerése",
           "description": "Hangot és videót nyer ki a videóoldalakról.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Mentse a módosításokat az új elérési út ellenőrzéséhez.",

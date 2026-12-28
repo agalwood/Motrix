@@ -44,6 +44,7 @@ import {
   type PlatformServices,
   usePlatformServices,
 } from '@renderer/platform/services'
+import { validMediaChoice } from '@shared/lib/media-choice'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
@@ -204,6 +205,7 @@ export function AddTaskForm({
     setFooter(el)
   }, [])
   const [mediaExtractionEnabled, setMediaExtractionEnabled] = useState(false)
+  const [autoDetectMediaLinks, setAutoDetectMediaLinks] = useState(false)
   const [initialSubmissionInputs] = useState(readPendingCreates)
   const submissionInputs = useRef(initialSubmissionInputs)
   const [advancingTorrent, setAdvancingTorrent] = useState(false)
@@ -236,7 +238,11 @@ export function AddTaskForm({
     load: async (stale, read) => {
       const settings = (await read(Queries.GetSettings)) as {
         app?: { defaultSaveDir?: string; magnetFileSelection?: boolean }
-        media?: { ytdlpEnabled?: boolean; selectBeforeDownload?: boolean }
+        media?: {
+          ytdlpEnabled?: boolean
+          autoDetectMediaLinks?: boolean
+          selectBeforeDownload?: boolean
+        }
       }
       if (!stale()) {
         if (
@@ -250,13 +256,14 @@ export function AddTaskForm({
         }
         setAskMagnetFiles(settings?.app?.magnetFileSelection === true)
         setMediaExtractionEnabled(settings?.media?.ytdlpEnabled === true)
+        setAutoDetectMediaLinks(settings?.media?.autoDetectMediaLinks !== false)
         setAskMedia(settings?.media?.selectBeforeDownload === true)
       }
     },
   })
-  const [text, explicit, taskProxy, tab, mediaBatch] = useWatch({
+  const [text, overrides, taskProxy, tab, mediaBatch] = useWatch({
     control: form.control,
-    name: ['urls', 'parseAsVideoUrls', 'allProxy', 'tab', 'mediaBatch'],
+    name: ['urls', 'mediaLinkOverrides', 'allProxy', 'tab', 'mediaBatch'],
   })
   const previewActive =
     purpose === 'create' &&
@@ -270,8 +277,14 @@ export function AddTaskForm({
     active && tab === 'links' && !showPending
   )
   const rows = useMemo(
-    () => videoDraftRows(text ?? '', explicit, taskProxy?.trim() ?? ''),
-    [text, explicit, taskProxy]
+    () =>
+      videoDraftRows(
+        text ?? '',
+        overrides,
+        taskProxy?.trim() ?? '',
+        autoDetectMediaLinks
+      ),
+    [text, overrides, taskProxy, autoDetectMediaLinks]
   )
   const tool = useVideoToolStatus(previewActive && rows.length > 0)
   // Keep completed choices across a tool recheck. Only a ready tool starts previews.
@@ -671,12 +684,6 @@ export function AddTaskForm({
         )
         const lines = values.tab === 'links' ? parseUrlLines(values.urls) : []
         const validLines = lines.filter((line) => line.valid)
-        const inputs = identifyCreateInputs(
-          requests,
-          submissionInputs.current,
-          createRequestScope
-        )
-        submissionInputs.current = inputs
         const completedLines = new Set<number>()
         const successes: Array<
           Extract<TaskCreateCommandResult, { gid: string }>
@@ -693,46 +700,65 @@ export function AddTaskForm({
           values.tab === 'links'
             ? videoDraftRows(
                 values.urls,
-                values.parseAsVideoUrls,
-                values.allProxy?.trim() ?? ''
+                values.mediaLinkOverrides,
+                values.allProxy?.trim() ?? '',
+                autoDetectMediaLinks
               )
             : []
         const rowsByLine = new Map(submissionRows.map((row) => [row.line, row]))
+        // Snapshot intent before awaiting any ordinary tasks in a mixed batch.
+        // In-flight previews may finish or be cancelled while those tasks run.
+        const choices = requests.map(
+          (request, index): MediaSubmissionOption | undefined => {
+            const row = rowsByLine.get(validLines[index]?.line)
+            if (
+              !row ||
+              purpose !== 'create' ||
+              !mediaExtractionEnabled ||
+              request.type !== 'http'
+            )
+              return undefined
+            const draft = drafts.get(row.key)
+            const defaultsForRest =
+              intent === 'rest' && row.key !== drafts.current?.key
+            return {
+              previewId: draft?.catalog ? draft.id : undefined,
+              choice: defaultsForRest
+                ? defaultMediaChoice
+                : (draft?.choice ?? defaultMediaChoice),
+              mode:
+                defaultsForRest && draft?.catalog?.defaultAvailable === false
+                  ? 'wait'
+                  : intent === 'later'
+                    ? 'later'
+                    : askMedia && !draft?.catalog && !defaultsForRest
+                      ? 'wait'
+                      : 'download',
+            }
+          }
+        )
+        const inputs = identifyCreateInputs(
+          requests,
+          submissionInputs.current,
+          (index) => {
+            const option = choices[index]
+            return option
+              ? JSON.stringify([createRequestScope, option.mode, option.choice])
+              : createRequestScope
+          }
+        )
+        submissionInputs.current = inputs
         for (const [index, originalRequest] of requests.entries()) {
           const request =
             originalRequest.type === 'http'
               ? { ...originalRequest, requestId: inputs[index].id }
               : originalRequest
           try {
-            const row = rowsByLine.get(validLines[index]?.line)
-            const draft = row && drafts.get(row.key)
-            const media =
-              purpose === 'create' &&
-              mediaExtractionEnabled &&
-              request.type === 'http' &&
-              !!row
-            if (intent === 'later' && !media) continue
+            const option = choices[index]
+            if (intent === 'later' && !option) continue
             if (request.type === 'http') rememberPendingCreate(inputs[index])
-            if (
-              media &&
-              (askMedia || draft?.catalog || intent !== 'download')
-            ) {
-              const defaultsForRest =
-                intent === 'rest' && row.key !== drafts.current?.key
-              options[inputs[index].id] = {
-                previewId: draft?.id,
-                choice: defaultsForRest
-                  ? defaultMediaChoice
-                  : (draft?.choice ?? defaultMediaChoice),
-                mode:
-                  defaultsForRest && draft?.catalog?.defaultAvailable === false
-                    ? 'wait'
-                    : intent === 'later'
-                      ? 'later'
-                      : askMedia && !draft?.catalog && !defaultsForRest
-                        ? 'wait'
-                        : 'download',
-              }
+            if (option) {
+              options[inputs[index].id] = option
               mediaBatch.push({ request, index })
               continue
             }
@@ -862,6 +888,7 @@ export function AddTaskForm({
       advancingTorrent,
       batchSubmitting,
       askMedia,
+      autoDetectMediaLinks,
       batchRename,
       drafts,
       onSubmitSuccess,
@@ -1038,6 +1065,7 @@ export function AddTaskForm({
                   onTorrentFilesLoaded={handleLocalTorrentFilesLoaded}
                   allowMagnetDownloadOption={askMagnetFiles}
                   allowVideoPageOption={mediaExtractionEnabled}
+                  autoDetectMediaLinks={autoDetectMediaLinks}
                 />
               )}
             </ScrollAreaContent>
@@ -1064,10 +1092,7 @@ export function AddTaskForm({
                 previewActive &&
                 rows.some((row) => {
                   const d = drafts.get(row.key)
-                  return (
-                    d?.catalog?.defaultAvailable === false &&
-                    d.choice.height === null
-                  )
+                  return !!d?.catalog && !validMediaChoice(d.catalog, d.choice)
                 })
               }
               onDefer={
@@ -1168,6 +1193,7 @@ function TabsSection({
   onLeavePending,
   onTorrentFilesLoaded,
   allowVideoPageOption,
+  autoDetectMediaLinks,
   allowMagnetDownloadOption,
 }: {
   batchRename: BatchRename
@@ -1177,6 +1203,7 @@ function TabsSection({
   onLeavePending: () => void
   onTorrentFilesLoaded: (files: ParsedTorrentFile[]) => void
   allowVideoPageOption: boolean
+  autoDetectMediaLinks: boolean
   allowMagnetDownloadOption: boolean
 }) {
   const { t } = useTranslation()
@@ -1207,6 +1234,7 @@ function TabsSection({
             batchRename={batchRename}
             allowMagnetDownloadOption={allowMagnetDownloadOption}
             allowVideoPageOption={allowVideoPageOption}
+            autoDetectMediaLinks={autoDetectMediaLinks}
             preview={preview}
           />
         )}

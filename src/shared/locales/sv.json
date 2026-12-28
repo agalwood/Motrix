@@ -958,6 +958,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Webbplatsen begränsar antalet förfrågningar. Försök igen senare.",
+      "jsRuntime": "Ingen kompatibel JavaScript-miljö hittades",
+      "checkLink": "Kontrollera att länken är offentlig eller uppdatera yt-dlp och försök igen.",
+      "runtimeHelp": "Installera eller uppdatera Deno",
       "incompatible": "Den här versionen av {{tool}} är inkompatibel. Uppdatera eller välj en annan version.",
       "checkFailed": "Kunde inte kontrollera {{tool}}. Kontrollera installationen och försök igen.",
       "singleOnly": "Enskilda filer kan hämtas. FFmpeg krävs för att slå ihop ljud och video.",
@@ -978,6 +982,7 @@
     "unsupported": "Inga format hittades för hämtning.",
     "invalid": "Ange adressen till en HTTP- eller HTTPS-sida.",
     "video": "Video",
+    "videoOnly": "Utan ljud",
     "audio": "Ljud",
     "format": "Format",
     "codec": "Kodek",
@@ -987,6 +992,7 @@
     "selected": "Valda: {{total}}",
     "downloadNow": "Hämta nu",
     "downloadTo": "Hämta till…",
+    "reselect": "Det tidigare formatet eller undertexterna är inte längre tillgängliga. Välj igen.",
     "unavailable": "Det valda formatet är inte längre tillgängligt. Analysera länken igen.",
     "missingDirectory": "Välj en hämtningsmapp för att fortsätta.",
     "hint": "Välj ett eller flera format att hämta.",
@@ -995,9 +1001,9 @@
   },
   "mediaPicker": {
     "openSettings": "Öppna inställningarna",
-    "enableTool": "Hämtning av webbvideor är avstängd. Aktivera den i inställningarna för att hämta videon.",
+    "enableTool": "Mediehämtning är avstängd. Aktivera den i inställningarna för att hämta videon.",
     "installTool": "Installera och aktivera yt-dlp i inställningarna för att hämta videon.",
-    "installServerTool": "Installera yt-dlp på servern och aktivera sedan hämtning av webbvideor i inställningarna.",
+    "installServerTool": "Installera yt-dlp på servern och aktivera sedan mediehämtning i inställningarna.",
     "defaultUnavailable": "Standardformatet är inte tillgängligt",
     "noSelection": "Inga undertexter",
     "manual": "Manuella",
@@ -1021,7 +1027,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Hämta alla filer från magnetlänkar den här gången",
-      "parseAsVideo": "Tolka som video",
+      "parseAsVideo": "Analysera medier",
       "parseAsVideoDesc": "Använd yt-dlp för att extrahera medieinnehåll från sidan enbart för den här uppgiften.",
       "extraHeaders": "Extra HTTP-huvuden",
       "headerName": "Huvudfältets namn",
@@ -2110,7 +2116,8 @@
         "ffmpegRequired": "Den här hämtningen kräver FFmpeg. Konfigurera det under Inställningar → Integration → Medieverktyg, spara och försök igen.",
         "advanced": "Avancerade alternativ",
         "ytdlp": {
-          "title": "Hämtning av webbvideor",
+          "title": "Mediehämtning",
+          "autoDetectMediaLinks": "Identifiera medielänkar automatiskt",
           "description": "Extrahera ljud och video från videosidor.",
           "refresh": "Sök efter yt-dlp igen",
           "pendingPath": "Spara för att kontrollera den nya sökvägen.",

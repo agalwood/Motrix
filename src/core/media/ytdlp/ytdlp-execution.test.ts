@@ -29,6 +29,62 @@ afterEach(() => {
 })
 
 describe('bounded yt-dlp execution', () => {
+  const quickjs = {
+    executable: path.resolve('missing-test-relay'),
+    worker: path.resolve('missing-test-worker'),
+  }
+  it.each([
+    'https://youtu.be/SampleClip1',
+    'https://youtube.com.example.test/',
+  ])(
+    'keeps normal yt-dlp defaults when preflight is unavailable or the host is unrelated (%s)',
+    async (url) => {
+      const { child, spawnImpl } = fixture()
+      const result = spawnResolve(
+        'fixture',
+        ['--skip-download'],
+        5000,
+        spawnImpl,
+        { input: `${url}\n`, quickjs }
+      )
+      await vi.waitFor(() => expect(spawnImpl).toHaveBeenCalledOnce())
+      const [, args, opts] = vi.mocked(spawnImpl).mock.calls[0]
+      expect(args).toEqual(['--skip-download'])
+      expect(opts.env?.MOTRIX_QJS_TOKEN).toBeUndefined()
+      child.emit('close', 0)
+      await expect(result).resolves.toMatchObject({ code: 0 })
+    }
+  )
+
+  it('cancels queued requests without launching a fallback process or leaking slots', async () => {
+    const input = 'https://www.youtube.com/watch?v=SampleClip1\n'
+    const busy = Array.from({ length: 3 }, () => fixture())
+    const first = busy.map(({ spawnImpl }) =>
+      spawnResolve('fixture', [], 5000, spawnImpl, { input, quickjs })
+    )
+    await vi.waitFor(() => {
+      for (const { spawnImpl } of busy) expect(spawnImpl).toHaveBeenCalledOnce()
+    })
+    const { spawnImpl } = fixture()
+    const controller = new AbortController()
+    const queued = spawnResolve('fixture', [], 5000, spawnImpl, {
+      input,
+      quickjs,
+      signal: controller.signal,
+    })
+    controller.abort('PRIVATE')
+    await expect(queued).rejects.toMatchObject({
+      name: 'AbortError',
+      message: 'Media extraction cancelled',
+    })
+    await expect(
+      spawnResolve('fixture', [], 25, spawnImpl, { input, quickjs })
+    ).rejects.toMatchObject({ reason: 'timeout' })
+    expect(spawnImpl).not.toHaveBeenCalled()
+    for (const { child } of busy) child.emit('close', 0)
+    await Promise.all(first)
+  })
+
   it('does not spawn an already-cancelled request or expose its abort reason', () => {
     const { spawnImpl } = fixture()
     const controller = new AbortController()

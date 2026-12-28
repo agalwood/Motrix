@@ -8,6 +8,10 @@ import {
 } from '@renderer/components/ui/select'
 import { formatDurationHMS } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import {
+  compactMediaFormats,
+  selectedMediaFormat,
+} from '@shared/lib/media-choice'
 import type { MediaCatalog, MediaChoice } from '@shared/schemas/media-selection'
 import { type ReactNode, useState } from 'react'
 import './media-cover.css'
@@ -174,32 +178,57 @@ export function MediaOptions({
   hold?: () => void
 }) {
   const { t } = useTranslation()
+  const selected = selectedMediaFormat(catalog, choice)
+  const options = catalog.formats
+    ? compactMediaFormats(catalog).map((row) => {
+        const quality =
+          row.kind === 'audio'
+            ? t('mediaDownloads.audio')
+            : row.height
+              ? `${row.height}p`
+              : t('mediaDownloads.video')
+        const label = [
+          row.entry && `#${row.entry.index}`,
+          quality,
+          row.videoOnly && t('mediaDownloads.videoOnly'),
+          row.entry?.title,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        return { value: row.key, label }
+      })
+    : catalog.heights.map((height) => ({
+        value: String(height),
+        label: `${height}p`,
+      }))
+  const value =
+    choice.formatKey ??
+    (choice.height !== null
+      ? (selected?.key ?? String(choice.height))
+      : catalog.defaultAvailable === false
+        ? null
+        : 'default')
   return (
     <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <Select
-        value={
-          choice.height !== null
-            ? String(choice.height)
-            : catalog.defaultAvailable === false
-              ? null
-              : 'default'
-        }
+        value={value}
         onOpenChange={(open) => {
           if (open) hold?.()
         }}
         items={[
           { value: 'default', label: t('mediaPicker.default') },
-          ...catalog.heights.map((h) => ({
-            value: String(h),
-            label: `${h}p`,
-          })),
+          ...options,
         ]}
         onValueChange={(v) => {
-          if (v)
-            edit({
-              ...choice,
-              height: v === 'default' ? null : Number(v),
-            })
+          if (!v) return
+          const row = catalog.formats?.find(
+            (f) => f.key === (v === 'default' ? catalog.defaultFormatKey : v)
+          )
+          const subtitles = row?.kind === 'audio' ? [] : choice.subtitles
+          if (v === 'default') edit({ height: null, subtitles })
+          else if (row)
+            edit({ height: row.height ?? null, formatKey: row.key, subtitles })
+          else if (!catalog.formats) edit({ height: Number(v), subtitles })
         }}
       >
         <SelectTrigger
@@ -210,9 +239,16 @@ export function MediaOptions({
           <span className="text-muted-foreground">
             {t('mediaPicker.quality')}
           </span>
-          <SelectValue placeholder={t('mediaPicker.defaultUnavailable')} />
+          <SelectValue
+            className="min-w-0 truncate"
+            placeholder={t('mediaPicker.defaultUnavailable')}
+          />
         </SelectTrigger>
-        <SelectContent position="popper" align="end">
+        <SelectContent
+          position="popper"
+          align="end"
+          className="max-w-[min(26rem,85vw)]"
+        >
           <SelectItem
             value="default"
             disabled={catalog.defaultAvailable === false}
@@ -220,20 +256,24 @@ export function MediaOptions({
             {t('mediaPicker.default')}
             {catalog.defaultHeight ? ` (${catalog.defaultHeight}p)` : ''}
           </SelectItem>
-          {catalog.heights.map((h) => (
-            <SelectItem key={h} value={String(h)}>
-              {h}p
+          {options.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              <span className="truncate" title={item.label}>
+                {item.label}
+              </span>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
 
-      <MediaSubtitleSelect
-        tracks={catalog.subtitles}
-        value={choice.subtitles}
-        onOpen={hold}
-        onChange={(subtitles) => edit({ ...choice, subtitles })}
-      />
+      {catalog.subtitles.length > 0 && selected?.kind !== 'audio' && (
+        <MediaSubtitleSelect
+          tracks={catalog.subtitles}
+          value={choice.subtitles}
+          onOpen={hold}
+          onChange={(subtitles) => edit({ ...choice, subtitles })}
+        />
+      )}
     </div>
   )
 }

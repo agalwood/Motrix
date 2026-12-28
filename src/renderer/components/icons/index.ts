@@ -279,11 +279,6 @@ export const MediaLinkIcon = /* @__PURE__ */ createIcon(
   Link,
   'lucide'
 )
-export const MediaPlayIcon = /* @__PURE__ */ createIcon(
-  'media-play',
-  Play,
-  'lucide'
-)
 export const PasteIcon = /* @__PURE__ */ createIcon(
   'paste',
   Clipboard,

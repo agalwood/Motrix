@@ -81,7 +81,7 @@ const linksTabSchema = z.object({
   urls: z.string().min(1, { message: 'task.add.errors.urlsRequired' }),
   // Bound to the selected page so editing the URL cannot transfer the opt-in.
   parseAsVideoUrl: z.string().optional(),
-  parseAsVideoUrls: z.array(z.string()).optional(),
+  mediaLinkOverrides: z.record(z.string(), z.boolean()).optional(),
   downloadAllMagnetFiles: z.boolean().optional(),
   mediaSelectionId: z.uuid().optional(),
   mediaBatch: mediaBatchSchema.optional(),
@@ -293,7 +293,7 @@ export const addTaskPrefillSchema = z.discriminatedUnion('tab', [
   linksTabSchema
     .omit({
       parseAsVideoUrl: true,
-      parseAsVideoUrls: true,
+      mediaLinkOverrides: true,
       batchRenameEnabled: true,
       batchRenameRule: true,
     })
@@ -406,9 +406,7 @@ export function formValuesToTaskCreateRequests(
       ...v,
       urls: line,
       filename: line.startsWith('magnet:?') ? undefined : names?.[fileIndex++],
-      parseAsVideoUrl: v.parseAsVideoUrls?.includes(line)
-        ? line
-        : parseAsVideoUrl,
+      parseAsVideoUrl,
     })
   )
 }
@@ -447,9 +445,10 @@ export function formValuesToTaskCreateRequest(
       type: 'http',
       uris,
       ...(uris.length === 1 &&
-      v.parseAsVideoUrl === uris[0] &&
-      /^https?:\/\//i.test(uris[0])
-        ? { parseAsVideo: true }
+      /^https?:\/\//i.test(uris[0]) &&
+      (v.mediaLinkOverrides?.[uris[0]] !== undefined ||
+        v.parseAsVideoUrl === uris[0])
+        ? { parseAsVideo: v.mediaLinkOverrides?.[uris[0]] ?? true }
         : {}),
       saveDir: v.saveDir,
       filename: trimmed(v.filename),

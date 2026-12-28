@@ -948,6 +948,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "サイトがアクセスを制限しています。しばらくしてから再試行してください。",
+      "jsRuntime": "対応する JavaScript ランタイムが見つかりません",
+      "checkLink": "公開リンクかどうかを確認するか、yt-dlp を更新して再試行してください。",
+      "runtimeHelp": "Deno のインストールと更新",
       "incompatible": "この {{tool}} は非対応です。更新するか、別のバージョンを選んでください。",
       "checkFailed": "{{tool}} を確認できません。インストールを確認して再試行してください。",
       "singleOnly": "単一ファイルはダウンロードできます。映像と音声の結合には FFmpeg が必要です。",
@@ -968,6 +972,7 @@
     "unsupported": "ダウンロードできる形式が見つかりません。",
     "invalid": "HTTP または HTTPS で始まるページのURLを入力してください。",
     "video": "動画",
+    "videoOnly": "音声なし",
     "audio": "音声",
     "format": "形式",
     "codec": "コーデック",
@@ -977,6 +982,7 @@
     "selected": "{{total}} 件選択中",
     "downloadNow": "今すぐダウンロード",
     "downloadTo": "保存先を指定…",
+    "reselect": "以前の形式または字幕が利用できません。もう一度選択してください。",
     "unavailable": "選択した形式は利用できなくなりました。もう一度リンクを解析してください。",
     "missingDirectory": "ダウンロード先のフォルダーを選択してください。",
     "hint": "ダウンロードする形式を1つ以上選択してください。",
@@ -985,9 +991,9 @@
   },
   "mediaPicker": {
     "openSettings": "設定を開く",
-    "enableTool": "この動画をダウンロードするには、設定で「ウェブ動画のダウンロード」をオンにしてください。",
+    "enableTool": "この動画をダウンロードするには、設定で「メディアのダウンロード」をオンにしてください。",
     "installTool": "この動画をダウンロードするには、設定で yt-dlp をインストールして有効にしてください。",
-    "installServerTool": "サーバーに yt-dlp をインストールしてから、設定で「ウェブ動画のダウンロード」をオンにしてください。",
+    "installServerTool": "サーバーに yt-dlp をインストールしてから、設定で「メディアのダウンロード」をオンにしてください。",
     "defaultUnavailable": "既定の形式は利用できません",
     "noSelection": "字幕なし",
     "manual": "手動",
@@ -1011,7 +1017,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "今回はマグネットリンクの全ファイルをダウンロードする",
-      "parseAsVideo": "動画として解析",
+      "parseAsVideo": "メディアを解析",
       "parseAsVideoDesc": "このタスクだけ yt-dlp を使ってページからメディアを抽出します。",
       "extraHeaders": "追加ヘッダー",
       "headerName": "ヘッダー名",
@@ -2097,7 +2103,8 @@
         "ffmpegRequired": "このダウンロードには FFmpeg が必要です。「設定」→「連携」→「メディアツール」で設定を保存してから、再試行してください。",
         "advanced": "詳細オプション",
         "ytdlp": {
-          "title": "ウェブ動画のダウンロード",
+          "title": "メディアのダウンロード",
+          "autoDetectMediaLinks": "メディアのリンクを自動検出",
           "description": "動画ページから映像と音声を取得します。",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "保存すると新しいパスを確認します。",

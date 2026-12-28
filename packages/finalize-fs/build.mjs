@@ -37,10 +37,7 @@ const selected = parseArgs(process.argv.slice(2))
 const key = `${selected.platform}-${selected.arch}`
 const rustTarget = targets.get(key)
 if (!rustTarget) throw new Error(`unsupported finalize-fs target: ${key}`)
-const binary =
-  selected.platform === 'win32'
-    ? 'motrix-finalize-fs.exe'
-    : 'motrix-finalize-fs'
+const suffix = selected.platform === 'win32' ? '.exe' : ''
 const targetDir = path.join(packageDir, 'target')
 const result = spawnSync(
   process.env.CARGO || 'cargo',
@@ -62,8 +59,11 @@ if (result.status !== 0) {
   throw new Error(`cargo failed for ${key} with exit code ${result.status}`)
 }
 const outputDir = path.join(packageDir, 'dist', key)
-const output = path.join(outputDir, binary)
 await mkdir(outputDir, { recursive: true })
-await copyFile(path.join(targetDir, rustTarget, 'release', binary), output)
-if (selected.platform !== 'win32') await chmod(output, 0o755)
-process.stdout.write(`built ${key}: ${output}\n`)
+for (const name of ['motrix-finalize-fs', 'motrix-qjs']) {
+  const binary = name + suffix
+  const output = path.join(outputDir, binary)
+  await copyFile(path.join(targetDir, rustTarget, 'release', binary), output)
+  if (selected.platform !== 'win32') await chmod(output, 0o755)
+  process.stdout.write(`built ${key}: ${output}\n`)
+}

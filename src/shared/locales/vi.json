@@ -948,6 +948,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Trang web đang giới hạn số yêu cầu. Vui lòng thử lại sau.",
+      "jsRuntime": "Không tìm thấy môi trường chạy JavaScript được hỗ trợ",
+      "checkLink": "Kiểm tra xem liên kết có công khai không hoặc cập nhật yt-dlp rồi thử lại.",
+      "runtimeHelp": "Cài đặt hoặc cập nhật Deno",
       "incompatible": "Phiên bản {{tool}} này không tương thích. Hãy cập nhật hoặc chọn phiên bản khác.",
       "checkFailed": "Không thể kiểm tra {{tool}}. Hãy kiểm tra cài đặt và thử lại.",
       "singleOnly": "Vẫn có thể tải tệp đơn. Cần FFmpeg để ghép âm thanh và video.",
@@ -968,6 +972,7 @@
     "unsupported": "Không tìm thấy định dạng có thể tải xuống.",
     "invalid": "Nhập URL trang bắt đầu bằng HTTP hoặc HTTPS.",
     "video": "Video",
+    "videoOnly": "Không có âm thanh",
     "audio": "Âm thanh",
     "format": "Định dạng",
     "codec": "Bộ mã hóa",
@@ -977,6 +982,7 @@
     "selected": "Đã chọn: {{total}}",
     "downloadNow": "Tải ngay",
     "downloadTo": "Tải xuống thư mục…",
+    "reselect": "Định dạng hoặc phụ đề trước không còn khả dụng. Hãy chọn lại.",
     "unavailable": "Định dạng đã chọn không còn khả dụng. Hãy phân tích lại liên kết.",
     "missingDirectory": "Chọn thư mục tải xuống để tiếp tục.",
     "hint": "Chọn một hoặc nhiều định dạng để tải xuống.",
@@ -985,9 +991,9 @@
   },
   "mediaPicker": {
     "openSettings": "Mở cài đặt",
-    "enableTool": "Để tải video này, hãy bật tính năng tải video từ web trong phần cài đặt.",
+    "enableTool": "Để tải video này, hãy bật tính năng tải nội dung đa phương tiện trong phần cài đặt.",
     "installTool": "Để tải video này, hãy cài đặt và bật yt-dlp trong phần cài đặt.",
-    "installServerTool": "Cài đặt yt-dlp trên máy chủ, sau đó bật tính năng tải video từ web trong phần cài đặt.",
+    "installServerTool": "Cài đặt yt-dlp trên máy chủ, sau đó bật tính năng tải nội dung đa phương tiện trong phần cài đặt.",
     "defaultUnavailable": "Định dạng mặc định không khả dụng",
     "noSelection": "Không tải phụ đề",
     "manual": "Thủ công",
@@ -1011,7 +1017,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Lần này tải tất cả tệp từ liên kết magnet",
-      "parseAsVideo": "Xử lý như video",
+      "parseAsVideo": "Phân tích nội dung",
       "parseAsVideoDesc": "Chỉ dùng yt-dlp để trích xuất nội dung đa phương tiện từ trang cho tác vụ này.",
       "extraHeaders": "Tiêu đề bổ sung",
       "headerName": "Tên tiêu đề",
@@ -2097,7 +2103,8 @@
         "ffmpegRequired": "Lượt tải xuống này cần FFmpeg. Hãy cấu hình trong Cài đặt → Tích hợp → Công cụ đa phương tiện, lưu rồi thử lại.",
         "advanced": "Tùy chọn nâng cao",
         "ytdlp": {
-          "title": "Tải video từ web",
+          "title": "Tải nội dung đa phương tiện",
+          "autoDetectMediaLinks": "Tự động nhận diện liên kết đa phương tiện",
           "description": "Trích xuất âm thanh và video từ trang video.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Lưu để kiểm tra đường dẫn mới.",

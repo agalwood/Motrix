@@ -25,6 +25,7 @@ export const EXTERNAL_URLS = {
       'https://github.com/motrixapp/ffmpeg-static/releases/latest',
     ytdlpReleases: 'https://github.com/yt-dlp/yt-dlp/releases/latest',
     ytdlpManual: 'https://github.com/yt-dlp/yt-dlp#usage-and-options',
+    ytdlpRuntime: 'https://github.com/yt-dlp/yt-dlp/wiki/EJS#deno',
   },
   motrix: {
     updateFeed: 'https://dl.motrix.app/releases/',

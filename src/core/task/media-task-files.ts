@@ -30,7 +30,7 @@ export function createMediaTaskFiles(
         : String(index + (plan.init ? 0 : 1)).padStart(6, '0')
     return {
       path: `${stream}/${order}-${name}`,
-      size: part.byteRange?.length ?? 0,
+      size: part.expectedBytes ?? part.byteRange?.length ?? 0,
       completedBytes: 0,
       progress: 0,
     }

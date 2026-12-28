@@ -4,10 +4,8 @@ import {
   stripHopByHopHeaders,
 } from '@core/bridge-receiver/header-replay'
 import { ensureMediaExtension } from '@core/bridge-receiver/pipelines/media-final-name'
-import {
-  type AdaptedMux,
-  sanitizeFilename,
-} from '@core/bridge-receiver/submit-download-adapter'
+import type { MediaTransfer } from '@core/bridge-receiver/pipelines/mux-pipeline'
+import { sanitizeFilename } from '@core/bridge-receiver/submit-download-adapter'
 import type {
   AddTorrentParams,
   CreateDownloadParams,
@@ -219,10 +217,10 @@ export interface CreateTaskDeps {
   resolveMedia?: MediaResolver
   /** Only the local desktop CreateTask entry point accepts a manual page intent. */
   allowManualPageExtraction?: boolean
-  /** Dispatch an AdaptedMux to the shared MuxPipeline. Paired with a mux
+  /** Dispatch exact tracks to the shared media pipeline. Paired with a mux
    *  resolution; a mux result without it is surfaced as an engine error
    *  rather than a doomed HTTP attempt. */
-  dispatchMux?: (adapted: AdaptedMux) => Promise<{ taskId: string }>
+  dispatchMux?: (adapted: MediaTransfer) => Promise<{ taskId: string }>
   /** Re-adds a terminal BT task against its final layout with integrity
    * checking. Shell command handlers inject the existing reAddTask action. */
   reuseExistingBt?: (taskId: string) => Promise<void>
@@ -293,6 +291,7 @@ export async function handleCreateTask(
       request.uris.length !== 1 ||
       opts.source === 'bridge' ||
       request.mediaHeight ||
+      request.parseAsVideo === false ||
       !(
         kind === 'video-page' ||
         (kind === 'unknown' &&
@@ -319,11 +318,24 @@ export async function handleCreateTask(
       })
   }
   const fingerprint = createRequestFingerprint({ request, opts })
+  const selection = opts.selectionTaskId
+    ? deps.taskManager.getById(opts.selectionTaskId)
+    : undefined
   const receipt =
     request.type === 'http' && request.requestId
       ? {
           createRequestId: request.requestId,
           createRequestFingerprint: fingerprint,
+          ...(request.mediaFormatKey &&
+          selection?.instances[0]?.payload.mediaReplay === true
+            ? {
+                mediaReplay: true as const,
+                mediaFormatKey: request.mediaFormatKey,
+                ...(selection.instances[0].payload.mediaRetry
+                  ? { mediaRetry: true as const }
+                  : {}),
+              }
+            : {}),
         }
       : undefined
   return runCreateRequest(
@@ -865,7 +877,16 @@ async function handleCreateTaskUnderAdmission(
         deps.allowManualPageExtraction === true &&
         req.parseAsVideo === true &&
         (opts.source ?? 'user') === 'user'
-      if (kind === 'video-page' || forcePageExtraction) {
+      // Explicit choices override New Task auto-detection. Leave the master
+      // switch to the resolver so disabled extraction reports the setup action
+      // instead of sending a known watch page to the file download engine.
+      const knownPage =
+        kind === 'video-page' &&
+        (req.mediaFormatKey ||
+          req.mediaHeight ||
+          (req.parseAsVideo ??
+            deps.settingsManager.getMedia().autoDetectMediaLinks !== false))
+      if (knownPage || forcePageExtraction) {
         let taskProxy: string | undefined
         if (req.proxy?.trim()) {
           // aria2 speaks plain HTTP to task proxies, and yt-dlp cannot safely
@@ -949,7 +970,10 @@ async function handleCreateTaskUnderAdmission(
               mediaNameResolved = true
             }
           }
-        } else if (resolution?.kind === 'mux') {
+        } else if (
+          resolution?.kind === 'mux' ||
+          resolution?.kind === 'segments'
+        ) {
           const dispatchMux = deps.dispatchMux
           if (!dispatchMux) {
             throw new AppError(
@@ -964,20 +988,21 @@ async function handleCreateTaskUnderAdmission(
           // DIAGNOSTIC: confirm the resolver returned distinct upos hosts and
           // that the gatekeeper header (Referer) survives sanitize into the
           // MediaJob. Logs HOSTS + header KEY presence only — never values.
-          log.info(
-            {
-              taskId,
-              videoHost: safeHost(muxResult.videoUrl),
-              audioHost: safeHost(muxResult.audioUrl),
-              sameUrl: muxResult.videoUrl === muxResult.audioUrl,
-              container: muxResult.container,
-              ...(taskProxy ? { taskProxy } : {}),
-              rawHeaderKeys: Object.keys(muxResult.headers ?? {}),
-              hasReferer: 'Referer' in sanitizedHeaders,
-              hasUserAgent: 'User-Agent' in sanitizedHeaders,
-            },
-            'mux resolve result'
-          )
+          if (muxResult.kind === 'mux')
+            log.info(
+              {
+                taskId,
+                videoHost: safeHost(muxResult.videoUrl),
+                audioHost: safeHost(muxResult.audioUrl),
+                sameUrl: muxResult.videoUrl === muxResult.audioUrl,
+                container: muxResult.container,
+                ...(taskProxy ? { taskProxy } : {}),
+                rawHeaderKeys: Object.keys(muxResult.headers ?? {}),
+                hasReferer: 'Referer' in sanitizedHeaders,
+                hasUserAgent: 'User-Agent' in sanitizedHeaders,
+              },
+              'mux resolve result'
+            )
           // Prefer the resolver's human title over the URL-derived name (the
           // bvid BV1xxx is meaningless). Sanitize, append the container
           // extension, THEN dedup — the pick must run on the on-disk name.
@@ -991,16 +1016,12 @@ async function handleCreateTaskUnderAdmission(
               true
             )
           )
-          const adaptedMux: AdaptedMux = {
-            kind: 'mux',
+          const common = {
             taskId,
             ...(waiting ? { createdAt: waiting.createdAt } : {}),
             saveDir: effectiveSaveDir,
             finalName,
-            videoUrl: admitHttpSource(muxResult.videoUrl),
-            audioUrl: admitHttpSource(muxResult.audioUrl),
             sanitizedHeaders,
-            container: muxResult.container,
             ...(taskProxy ? { taskProxy } : {}),
             ...(muxResult.durationSec !== undefined
               ? { durationSec: muxResult.durationSec }
@@ -1010,8 +1031,25 @@ async function handleCreateTaskUnderAdmission(
             sourceMeta: null,
             receipt: opts.receipt,
           }
+          const adapted: MediaTransfer =
+            muxResult.kind === 'segments'
+              ? {
+                  ...common,
+                  kind: 'segments',
+                  transport: muxResult.transport,
+                  container: muxResult.container,
+                  video: muxResult.video,
+                  audio: muxResult.audio,
+                }
+              : {
+                  ...common,
+                  kind: 'mux',
+                  container: muxResult.container,
+                  videoUrl: admitHttpSource(muxResult.videoUrl),
+                  audioUrl: admitHttpSource(muxResult.audioUrl),
+                }
           if (deps.revalidateSaveDir) await revalidateOutput()
-          const muxDispatchResult = await dispatchMux(adaptedMux)
+          const muxDispatchResult = await dispatchMux(adapted)
           return {
             outcome: 'created',
             gid: muxDispatchResult.taskId,
@@ -1415,6 +1453,9 @@ async function handleCreateTaskUnderAdmission(
     type: taskType,
     saveDir: effectiveSaveDir,
     createdAt: waiting?.createdAt ?? now,
+    ...(waiting
+      ? { priority: waiting.priority, category: waiting.category }
+      : {}),
     updatedAt: now,
     uris: canonicalUris,
     dlLimit: req.type === 'bt' ? (req.dlLimit ?? 0) : 0,
@@ -1503,10 +1544,11 @@ async function handleCreateTaskUnderAdmission(
       }
     }
     const announceOwnedTask = (): void => {
-      deps.activityRecorder.recordSubmitted({
-        taskId: task.id,
-        occurredAt: task.createdAt,
-      })
+      if (!opts.receipt?.mediaRetry)
+        deps.activityRecorder.recordSubmitted({
+          taskId: task.id,
+          occurredAt: task.createdAt,
+        })
       deps.publishTaskUpdate()
     }
 

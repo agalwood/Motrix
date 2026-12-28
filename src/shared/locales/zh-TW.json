@@ -948,6 +948,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "網站暫時限制了存取，請稍後再試",
+      "jsRuntime": "找不到可用的 JavaScript 執行環境",
+      "checkLink": "請檢查連結是否公開，或更新 yt-dlp 後再試。",
+      "runtimeHelp": "安裝或更新 Deno",
       "incompatible": "目前的 {{tool}} 不相容，請更新或更換版本。",
       "checkFailed": "無法偵測 {{tool}}，請檢查安裝後再試。",
       "singleOnly": "仍可下載單一檔案。合併影音需要 FFmpeg。",
@@ -968,6 +972,7 @@
     "unsupported": "找不到可下載的格式。",
     "invalid": "請輸入 HTTP 或 HTTPS 網頁連結。",
     "video": "影片",
+    "videoOnly": "無音軌",
     "audio": "音訊",
     "format": "格式",
     "codec": "編碼",
@@ -977,6 +982,7 @@
     "selected": "已選取 {{total}} 項",
     "downloadNow": "立即下載",
     "downloadTo": "下載至…",
+    "reselect": "原本的格式或字幕已無法使用，請重新選擇。",
     "unavailable": "所選格式已失效，請重新解析連結。",
     "missingDirectory": "請選擇下載資料夾。",
     "hint": "選擇一或多種格式下載。",
@@ -985,9 +991,9 @@
   },
   "mediaPicker": {
     "openSettings": "開啟設定",
-    "enableTool": "若要下載這部影片，請在設定中開啟「網頁影片下載」。",
+    "enableTool": "請先在設定中開啟「媒體下載」。",
     "installTool": "若要下載這部影片，請先在設定中安裝並啟用 yt-dlp。",
-    "installServerTool": "請先在伺服器上安裝 yt-dlp，再到設定中開啟「網頁影片下載」。",
+    "installServerTool": "請先在伺服器上安裝 yt-dlp，再到設定中開啟「媒體下載」。",
     "defaultUnavailable": "預設格式無法使用",
     "noSelection": "不下載字幕",
     "manual": "人工字幕",
@@ -1011,7 +1017,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "本次下載磁力連結中的所有檔案",
-      "parseAsVideo": "以影片解析",
+      "parseAsVideo": "解析媒體",
       "parseAsVideoDesc": "僅針對這項任務使用 yt-dlp 從頁面擷取媒體。",
       "extraHeaders": "額外請求標頭",
       "headerName": "標頭名稱",
@@ -2097,7 +2103,8 @@
         "ffmpegRequired": "此下載需要 FFmpeg。請在「設定 → 整合 → 媒體工具」中設定並儲存後重試。",
         "advanced": "進階選項",
         "ytdlp": {
-          "title": "網頁影片下載",
+          "title": "媒體下載",
+          "autoDetectMediaLinks": "自動辨識媒體連結",
           "description": "從影片頁面擷取影音。",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "儲存後檢查新路徑。",

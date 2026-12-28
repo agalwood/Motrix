@@ -159,7 +159,7 @@ describe('IntegrationDialog scaffold', () => {
   })
 
   it.each(['darwin', 'web'] as const)(
-    'saves the selection preferences from the yt-dlp advanced options on %s',
+    'saves independent media recognition and selection preferences on %s',
     async (platform) => {
       transport.platform = platform
       const user = userEvent.setup()
@@ -174,20 +174,25 @@ describe('IntegrationDialog scaffold', () => {
       const tool = within(await screen.findByRole('region', { name: 'yt-dlp' }))
       const ask = { name: i18n.t('mediaPicker.ask') }
       const timeout = { name: i18n.t('mediaPicker.timeout') }
-      const advanced = tool.getByRole('button', {
-        name: i18n.t('settings.integration.media.advanced'),
+      const recognition = tool.getByRole('switch', {
+        name: i18n.t('settings.integration.media.ytdlp.autoDetectMediaLinks'),
       })
+      expect(recognition).toBeChecked()
+      expect(recognition).toHaveAttribute('aria-disabled', 'true')
+      await user.click(recognition)
+      expect(recognition).toBeChecked()
       await user.click(
         tool.getByRole('switch', {
           name: i18n.t('settings.integration.media.ytdlp.title'),
         })
       )
-      expect(screen.queryByRole('switch', ask)).toBeNull()
-      await user.click(advanced)
+      expect(recognition).not.toHaveAttribute('aria-disabled', 'true')
+      await user.click(recognition)
+      expect(recognition).not.toBeChecked()
+      expect(tool.getByRole('switch', ask)).not.toBeChecked()
       expect(tool.queryByRole('switch', timeout)).toBeNull()
       await user.click(tool.getByRole('switch', ask))
       await user.click(tool.getByRole('switch', timeout))
-      await user.click(advanced)
       await user.click(
         screen.getByRole('button', { name: i18n.t('common.save') })
       )
@@ -195,6 +200,7 @@ describe('IntegrationDialog scaffold', () => {
         expect(transport.invoke).toHaveBeenCalledWith(Commands.UpdateSettings, {
           media: {
             ytdlpEnabled: true,
+            autoDetectMediaLinks: false,
             selectBeforeDownload: true,
             autoDownloadAfterSelectionTimeout: true,
           },

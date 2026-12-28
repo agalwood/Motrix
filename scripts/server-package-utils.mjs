@@ -241,6 +241,8 @@ export function resolveServerInput(input, target) {
   const replacements = {
     arch: target.arch,
     aria2Binary: target.platform === 'win32' ? 'aria2c.exe' : 'aria2c',
+    quickJsBinary:
+      target.platform === 'win32' ? 'motrix-qjs.exe' : 'motrix-qjs',
     finalizeBinary:
       target.platform === 'win32'
         ? 'motrix-finalize-fs.exe'

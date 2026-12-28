@@ -948,6 +948,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Situs membatasi permintaan. Coba lagi nanti.",
+      "jsRuntime": "Runtime JavaScript yang didukung tidak ditemukan",
+      "checkLink": "Pastikan tautan bersifat publik atau perbarui yt-dlp dan coba lagi.",
+      "runtimeHelp": "Instal atau perbarui Deno",
       "incompatible": "Versi {{tool}} ini tidak kompatibel. Perbarui atau pilih versi lain.",
       "checkFailed": "Tidak dapat memeriksa {{tool}}. Periksa instalasi dan coba lagi.",
       "singleOnly": "File tunggal tetap dapat diunduh. FFmpeg diperlukan untuk menggabungkan audio dan video.",
@@ -968,6 +972,7 @@
     "unsupported": "Tidak ada format yang dapat diunduh.",
     "invalid": "Masukkan URL halaman HTTP atau HTTPS.",
     "video": "Video",
+    "videoOnly": "Tanpa audio",
     "audio": "Audio",
     "format": "Format",
     "codec": "Kodek",
@@ -977,6 +982,7 @@
     "selected": "Dipilih: {{total}}",
     "downloadNow": "Unduh sekarang",
     "downloadTo": "Unduh ke…",
+    "reselect": "Format atau subtitel sebelumnya tidak tersedia lagi. Silakan pilih ulang.",
     "unavailable": "Format yang dipilih tidak lagi tersedia. Analisis ulang tautan.",
     "missingDirectory": "Pilih folder unduhan untuk melanjutkan.",
     "hint": "Pilih satu atau beberapa format untuk diunduh.",
@@ -985,9 +991,9 @@
   },
   "mediaPicker": {
     "openSettings": "Buka pengaturan",
-    "enableTool": "Untuk mengunduh video ini, aktifkan unduhan video web di pengaturan.",
+    "enableTool": "Untuk mengunduh video ini, aktifkan unduhan media di pengaturan.",
     "installTool": "Untuk mengunduh video ini, instal dan aktifkan yt-dlp di pengaturan.",
-    "installServerTool": "Instal yt-dlp di server, lalu aktifkan unduhan video web di pengaturan.",
+    "installServerTool": "Instal yt-dlp di server, lalu aktifkan unduhan media di pengaturan.",
     "defaultUnavailable": "Format default tidak tersedia",
     "noSelection": "Tanpa takarir",
     "manual": "Manual",
@@ -1011,7 +1017,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Unduh semua berkas dari tautan magnet kali ini",
-      "parseAsVideo": "Proses sebagai video",
+      "parseAsVideo": "Analisis media",
       "parseAsVideoDesc": "Gunakan yt-dlp untuk mengekstrak media dari halaman hanya untuk tugas ini.",
       "extraHeaders": "Header tambahan",
       "headerName": "Nama header",
@@ -2097,7 +2103,8 @@
         "ffmpegRequired": "Unduhan ini memerlukan FFmpeg. Atur di Pengaturan → Integrasi → Alat media, simpan, lalu coba lagi.",
         "advanced": "Opsi lanjutan",
         "ytdlp": {
-          "title": "Unduhan video web",
+          "title": "Unduhan media",
+          "autoDetectMediaLinks": "Deteksi tautan media secara otomatis",
           "description": "Mengekstrak audio dan video dari halaman video.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Simpan untuk memeriksa lokasi baru.",

@@ -1,6 +1,6 @@
 import path from 'node:path'
 import type { SegmentPlan } from '@core/media/segment-plan'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type {
   PollScheduler,
   SegmentAria2,
@@ -524,6 +524,90 @@ describe('SegmentDownloader', () => {
       'gid4',
     ])
     expect(caught).toBeInstanceOf(Error)
+  })
+
+  it('assembles only a successful attempt and never reuses a stale checkpoint path', async () => {
+    const fake = makeFakeAria2()
+    const dl = new SegmentDownloader({
+      aria2: fake.aria2,
+      tmpDir: TMP,
+      pollScheduler: neverSchedule,
+    })
+    const done = dl.run(
+      makePlan({ segments: [{ url: 'https://example.test/part' }] }),
+      {},
+      () => {}
+    )
+    await new Promise((r) => setImmediate(r))
+    fake.fireError('gid1')
+    await new Promise((r) => setImmediate(r))
+    const [first, retry] = fake.addUriCalls
+    expect(first.opts.out).not.toBe(retry.opts.out)
+    fake.fireComplete('gid2')
+    await expect(done).resolves.toMatchObject({
+      partPaths: [path.join(TMP, retry.opts.out)],
+    })
+  })
+
+  it('reports the first failure after the retry budget and redacts the temporary path', async () => {
+    const fake = makeFakeAria2()
+    fake.aria2.failureReason = async (gid) =>
+      gid === 'gid1' ? 'Invalid range (aria2 8)' : 'aria2 13'
+    const dl = new SegmentDownloader({
+      aria2: fake.aria2,
+      tmpDir: TMP,
+      pollScheduler: neverSchedule,
+    })
+    const done = dl
+      .run(
+        makePlan({ segments: [{ url: 'https://example.test/part' }] }),
+        {},
+        () => {}
+      )
+      .catch((e: Error) => e.message)
+    for (let i = 1; i <= 4; i++) {
+      await new Promise((r) => setImmediate(r))
+      fake.fireError(`gid${i}`)
+    }
+    const reason = await done
+    expect(reason).toContain('aria2 8')
+    expect(reason).not.toContain('aria2 13')
+    expect(reason).not.toContain(TMP)
+  })
+
+  it('aborts a coalesced link refresh before any new chunks start', async () => {
+    const fake = makeFakeAria2()
+    fake.aria2.failureReason = async () => 'HTTP 403'
+    const plan = makePlan({
+      segments: [
+        { url: 'https://example.test/a' },
+        { url: 'https://example.test/b' },
+      ],
+    })
+    const refresh = vi.fn(
+      (signal: AbortSignal) =>
+        new Promise<undefined>((resolve) => {
+          signal.addEventListener('abort', () => resolve(undefined), {
+            once: true,
+          })
+        })
+    )
+    plan.httpChunks = { headers: {}, refresh }
+    const dl = new SegmentDownloader({
+      aria2: fake.aria2,
+      tmpDir: TMP,
+      pollScheduler: neverSchedule,
+    })
+    const done = dl.run(plan, {}, () => {}).catch((e: Error) => e.message)
+    await new Promise((r) => setImmediate(r))
+    fake.fireError('gid1')
+    fake.fireError('gid2')
+    await new Promise((r) => setImmediate(r))
+    expect(refresh).toHaveBeenCalledOnce()
+    await dl.cancel()
+    expect(await done).toContain('cancelled')
+    expect(refresh.mock.calls[0][0].aborted).toBe(true)
+    expect(fake.addUriCalls).toHaveLength(2)
   })
 
   it('(f) cancel() forceRemoves all tracked gids', async () => {

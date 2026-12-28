@@ -491,11 +491,13 @@ export class TaskInspectorActivityRuntime {
       if (this.tombstones.has(task.id)) return
       await persistParent()
       this.service.markParentDurable(task.id, task.createdAt)
+      // Retrying an existing parent only replaces its transfer instances.
+      const retry = task.instances[0]?.payload.mediaRetry === true
       const input: RuntimeTransitionInput = {
         taskId: task.id,
-        previousStatus: null,
+        previousStatus: retry ? TaskStatus.Error : null,
         nextStatus: task.status,
-        occurredAt: task.createdAt,
+        occurredAt: retry ? task.updatedAt : task.createdAt,
         monotonicAt: this.monotonicNow(),
         accuracy: TaskHistoryAccuracy.Exact,
         errorCode: task.errorCode,

@@ -50,7 +50,7 @@ def fixture(directory, arch, *, replace_payload=False, source=SHA, outer_changes
     header = bytearray(20)
     header[:6] = b'\x7fELF\x02\x01'
     header[18:20] = (0 if wrong_machine else target['machine']).to_bytes(2, 'little')
-    files = {f: bytes(header) for f in ['runtime/bin/node', 'server/bin/aria2c', 'server/bin/motrix-finalize-fs', 'server/sqlite.node']}
+    files = {f: bytes(header) for f in ['runtime/bin/node', 'server/bin/aria2c', 'server/bin/motrix-finalize-fs', 'server/bin/motrix-qjs', 'server/sqlite.node']}
     if foreign_node:
         files['runtime/bin/node'] += b'untrusted executable'
     elf = [{'file': f, 'sha256': hashlib.sha256(b).hexdigest()} for f, b in files.items()]

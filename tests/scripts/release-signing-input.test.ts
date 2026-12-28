@@ -202,6 +202,10 @@ describe('isolated release signing input', () => {
           'packages/finalize-fs/dist/win32-arm64/motrix-finalize-fs.exe',
           'ARM64 finalize filesystem sidecar',
         ],
+        [
+          'packages/finalize-fs/dist/win32-arm64/motrix-qjs.exe',
+          'ARM64 QuickJS relay',
+        ],
         ['release/size-reports/win32-arm64.json', '{}'],
       ],
       [],
@@ -237,6 +241,10 @@ describe('isolated release signing input', () => {
           [
             `packages/finalize-fs/dist/darwin-${arch}/motrix-finalize-fs`,
             'finalize filesystem sidecar',
+          ],
+          [
+            `packages/finalize-fs/dist/darwin-${arch}/motrix-qjs`,
+            'QuickJS relay',
           ],
           [
             `packages/safari-bootstrap/dist/darwin-${arch}/MotrixSafariBootstrap`,
@@ -730,6 +738,7 @@ async function createGeneratedSigningInput(
       'packages/finalize-fs/dist/win32-x64/motrix-finalize-fs.exe',
       'finalize filesystem sidecar',
     ],
+    ['packages/finalize-fs/dist/win32-x64/motrix-qjs.exe', 'QuickJS relay'],
     ['release/size-reports/win32-x64.json', '{}'],
     ...files,
   ] as Array<[string, string]>) {

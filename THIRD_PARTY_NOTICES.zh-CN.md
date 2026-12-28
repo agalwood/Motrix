@@ -31,6 +31,14 @@ Dashboard 速度模式卡片使用新建的兔子、乌龟和松鼠几何模型�
 
 圆卷尾松鼠的轮廓依据用户提供的参考图重建，该参考图的外部作者和许可尚未确认。
 
+## 玻璃质感媒体图标（Glassmorphism media icon）
+
+媒体解析页使用新建的播放键和放大镜模型，沿用所提供的 Glassmorphism 素材集
+`Cloud.blend` 中的玻璃材质和摄影棚灯光。128px 和 256px 无损 WebP
+文件位于 `src/renderer/routes/media/icons/icon-media@1x.webp` 和
+`icon-media@2x.webp`。所提供的源文件没有可确认的作者或许可证声明。
+继承的材质和灯光许可记录为 `NOASSERTION`，未重新授权为 Motrix 的 MIT 许可。
+
 ## 玻璃质感导入图标（Glassmorphism migration import icon）
 
 迁移助手使用新建的紫色玻璃文件夹，以及从左侧进入、指向右侧的箭头，在 Blender 中沿用所提供

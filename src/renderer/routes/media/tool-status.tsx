@@ -1,4 +1,9 @@
-import { RefreshIcon, WarningIcon } from '@renderer/components/icons'
+import {
+  ExternalLinkIcon,
+  RefreshIcon,
+  StatusErrorIcon,
+  WarningIcon,
+} from '@renderer/components/icons'
 import { Button, buttonVariants } from '@renderer/components/ui/button'
 import {
   Popover,
@@ -6,15 +11,18 @@ import {
   PopoverTrigger,
 } from '@renderer/components/ui/popover'
 import { useTransportMirror } from '@renderer/hooks/use-transport-mirror'
+import { mediaInspectionMessages } from '@renderer/lib/media-selection'
 import { openAddTaskDialog } from '@renderer/lib/open-add-task-dialog'
 import { transport } from '@renderer/lib/transport'
 import { usePlatformServices } from '@renderer/platform/services'
+import { EXTERNAL_URLS } from '@shared/external-urls'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { z } from 'zod'
+import { MediaEmptyState } from './media-drop-prompt'
 import { useMediaPage } from './store'
 
 export const mediaSettings = '/settings/integration#integration-media'
@@ -238,17 +246,7 @@ export function FfmpegNotice({
 const messages = {
   invalid: 'mediaDownloads.invalid',
   direct: 'mediaDownloads.issues.direct',
-  unsupported: 'mediaDownloads.unsupported',
-  failed: 'mediaPicker.failed',
-  incompatible: 'mediaDownloads.issues.incompatible',
-  network: 'mediaDownloads.issues.network',
-  timeout: 'mediaDownloads.issues.timeout',
-  restricted: 'mediaDownloads.issues.restricted',
-  drm: 'mediaDownloads.issues.drm',
-  unavailable: 'mediaDownloads.unavailable',
-  proxy: 'mediaDownloads.issues.proxy',
-  missing: 'mediaPicker.installTool',
-  disabled: 'mediaPicker.enableTool',
+  ...mediaInspectionMessages,
   directory: 'mediaDownloads.missingDirectory',
   submission: 'task.add.submissionUnconfirmed',
 } as const
@@ -259,46 +257,89 @@ export function InspectionNotice() {
   const platform = usePlatformServices()
   if (!error) return null
   const target =
-    error === 'directory'
-      ? '/settings/downloads'
-      : error === 'proxy' || error === 'network' || error === 'timeout'
-        ? '/settings/network'
-        : ['missing', 'disabled', 'failed', 'incompatible'].includes(error)
-          ? mediaSettings
-          : null
+    error === 'ffmpeg'
+      ? ffmpegSettings
+      : error === 'directory'
+        ? '/settings/downloads'
+        : error === 'proxy' || error === 'network' || error === 'timeout'
+          ? '/settings/network'
+          : [
+                'missing',
+                'disabled',
+                'failed',
+                'incompatible',
+                'unsupported',
+              ].includes(error)
+            ? mediaSettings
+            : null
   const message =
     error === 'missing' && platform.kind === 'web'
       ? 'mediaPicker.installServerTool'
       : messages[error]
-  return (
-    <div
-      id="media-inspection-error"
-      role={error === 'direct' ? 'status' : 'alert'}
-      className="flex flex-wrap items-center gap-2 text-xs"
-    >
-      <span
-        className={
-          error === 'direct'
-            ? 'min-w-0 flex-[1_1_14rem] text-muted-foreground'
-            : 'min-w-0 flex-[1_1_14rem] leading-relaxed text-destructive'
-        }
+  const text = t(message, { tool: 'yt-dlp' })
+  if (error === 'invalid' || error === 'directory' || error === 'submission') {
+    return (
+      <div
+        id="media-inspection-error"
+        role="alert"
+        className="flex shrink-0 flex-wrap items-center gap-2 text-sm"
       >
-        {t(message, { tool: 'yt-dlp' })}
-      </span>
-      {target && <SettingsLink to={target} />}
+        <StatusErrorIcon aria-hidden className="size-4 text-destructive" />
+        <span className="min-w-0 flex-1">{text}</span>
+        {target && <SettingsLink to={target} />}
+      </div>
+    )
+  }
+  return (
+    <MediaEmptyState>
+      <div
+        id="media-inspection-error"
+        role={error === 'direct' ? 'status' : 'alert'}
+        className="flex w-full max-w-sm flex-col items-center gap-1.5 text-balance"
+      >
+        <p className="font-sans text-base font-medium tracking-tight text-foreground/90">
+          {text}
+        </p>
+        {error === 'unsupported' && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t('mediaDownloads.issues.checkLink')}
+          </p>
+        )}
+      </div>
+      {target && (
+        <div className="mt-3">
+          <SettingsLink to={target} primary={error !== 'unsupported'} />
+        </div>
+      )}
+      {error === 'jsRuntime' && (
+        <a
+          href={EXTERNAL_URLS.github.ytdlpRuntime}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants({
+            variant: 'outline',
+            size: 'sm',
+            className: 'mt-3',
+          })}
+        >
+          {t('mediaDownloads.issues.runtimeHelp')}
+          <ExternalLinkIcon aria-hidden />
+        </a>
+      )}
       {error === 'direct' && url && (
         <Button
-          size="xs"
+          size="sm"
           variant="outline"
+          className="mt-3"
           onClick={() =>
             void openAddTaskDialog({ tab: 'links', urls: url }).catch(() =>
-              platform.notify('error', 'task.add.createFailed')
+              platform.notify('error', 'task.add.submissionUnconfirmed')
             )
           }
         >
           {t('chrome.newTask')}
         </Button>
       )}
-    </div>
+    </MediaEmptyState>
   )
 }

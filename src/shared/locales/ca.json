@@ -2492,7 +2492,8 @@
         "title": "Eines multimèdia",
         "advanced": "Opcions avançades",
         "ytdlp": {
-          "title": "Baixada de vídeos del web",
+          "title": "Baixada de contingut multimèdia",
+          "autoDetectMediaLinks": "Detecta automàticament els enllaços multimèdia",
           "description": "Extreu àudio i vídeo de les pàgines de vídeo.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Deseu els canvis per comprovar el camí nou.",
@@ -2706,6 +2707,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "El lloc limita les sol·licituds. Torna-ho a provar més tard.",
+      "jsRuntime": "No s’ha trobat cap entorn de JavaScript compatible",
+      "checkLink": "Comprova que l’enllaç sigui públic o actualitza el yt-dlp i torna-ho a provar.",
+      "runtimeHelp": "Instal·la o actualitza el Deno",
       "incompatible": "Aquesta versió de {{tool}} no és compatible. Actualitza-la o tria’n una altra.",
       "checkFailed": "No s’ha pogut comprovar {{tool}}. Revisa la instal·lació i torna-ho a provar.",
       "singleOnly": "Pots baixar fitxers individuals. Per unir àudio i vídeo cal FFmpeg.",
@@ -2726,6 +2731,7 @@
     "unsupported": "No s’ha trobat cap format per baixar.",
     "invalid": "Introdueix l’URL d’una pàgina HTTP o HTTPS.",
     "video": "Vídeo",
+    "videoOnly": "Sense àudio",
     "audio": "Àudio",
     "format": "Format",
     "codec": "Còdec",
@@ -2735,6 +2741,7 @@
     "selected": "Selecció: {{total}}",
     "downloadNow": "Baixa ara",
     "downloadTo": "Baixa a…",
+    "reselect": "El format o els subtítols anteriors ja no estan disponibles. Torneu a triar.",
     "unavailable": "El format seleccionat ja no està disponible. Torna a analitzar l’enllaç.",
     "missingDirectory": "Tria una carpeta de baixada per continuar.",
     "hint": "Tria un o més formats per baixar.",
@@ -2743,9 +2750,9 @@
   },
   "mediaPicker": {
     "openSettings": "Obre la configuració",
-    "enableTool": "Per baixar aquest vídeo, activa la baixada de vídeos del web a la configuració.",
+    "enableTool": "Per baixar aquest vídeo, activa la baixada de contingut multimèdia a la configuració.",
     "installTool": "Per baixar aquest vídeo, instal·la i activa el yt-dlp a la configuració.",
-    "installServerTool": "Instal·la el yt-dlp al servidor i activa la baixada de vídeos del web a la configuració.",
+    "installServerTool": "Instal·la el yt-dlp al servidor i activa la baixada de contingut multimèdia a la configuració.",
     "defaultUnavailable": "El format predeterminat no està disponible",
     "noSelection": "Sense subtítols",
     "manual": "Manuals",
@@ -2769,7 +2776,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Baixa tots els fitxers dels enllaços magnet aquesta vegada",
-      "parseAsVideo": "Interpreta com a vídeo",
+      "parseAsVideo": "Analitza el contingut",
       "parseAsVideoDesc": "Utilitza el yt-dlp per extreure el contingut multimèdia de la pàgina només per a aquesta tasca.",
       "extraHeaders": "Capçaleres addicionals",
       "headerName": "Nom de la capçalera",

@@ -27,6 +27,7 @@ export function dispatchSettingsChangedEvents(
 
   if (
     old.media.ytdlpEnabled !== updated.media.ytdlpEnabled ||
+    old.media.autoDetectMediaLinks !== updated.media.autoDetectMediaLinks ||
     old.media.ytdlpBinaryPath !== updated.media.ytdlpBinaryPath ||
     old.media.selectBeforeDownload !== updated.media.selectBeforeDownload
   ) {

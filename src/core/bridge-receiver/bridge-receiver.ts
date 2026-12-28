@@ -471,6 +471,44 @@ export class BridgeReceiver {
           'requested quality is unavailable for this url'
         )
       }
+      if (resolved?.kind === 'segments') {
+        if (!this.mux)
+          throw new BridgeReceiverError(
+            'unsupported-kind',
+            'media pipeline unavailable'
+          )
+        const extract = qualityHint?.audioOnly === true
+        const base =
+          sanitizeFilename(resolved.title).trim() || adapted.finalName
+        const common = {
+          taskId: adapted.taskId,
+          saveDir: adapted.saveDir,
+          sourceMeta: adapted.sourceMeta,
+          durationSec:
+            resolved.durationSec ?? adapted.sourceMeta.durationSec ?? undefined,
+          sanitizedHeaders: stripHopByHopHeaders(resolved.headers ?? {}),
+          finalName: await this.deps.pickName(
+            adapted.saveDir,
+            extract
+              ? ensureMp3Extension(base)
+              : ensureMediaExtension(base, resolved.container, true)
+          ),
+        }
+        if (extract)
+          return this.mux.dispatchExtract({
+            ...common,
+            audioUrl: admitHttpSource(resolved.video.segments[0].url),
+            audioPlan: resolved.video,
+          })
+        return this.mux.dispatch({
+          ...common,
+          kind: 'segments',
+          transport: resolved.transport,
+          container: resolved.container,
+          video: resolved.video,
+          audio: resolved.audio,
+        })
+      }
       if (qualityHint?.audioOnly && resolved?.kind === 'direct') {
         return this.dispatchAudioExtract(adapted, resolved)
       }

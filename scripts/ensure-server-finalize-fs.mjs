@@ -22,6 +22,12 @@ const output = path.join(
 
 if (process.env.MOTRIX_SERVER_FINALIZE_FS_PREBUILT === '1') {
   await access(output)
+  await access(
+    path.join(
+      path.dirname(output),
+      platform === 'win32' ? 'motrix-qjs.exe' : 'motrix-qjs'
+    )
+  )
   process.stdout.write(`[server-finalize-fs] using staged binary: ${output}\n`)
 } else {
   const result = spawnSync(

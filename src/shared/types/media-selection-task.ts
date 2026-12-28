@@ -1,5 +1,14 @@
 import type { DownloadTask, TaskInstance } from './task'
 
+/** No page URL, signed stream or request options travel on this marker. */
+export function hasMediaReplay(task: Pick<DownloadTask, 'instances'>): boolean {
+  return (
+    task.instances?.some(
+      (instance) => instance.payload?.mediaReplay === true
+    ) ?? false
+  )
+}
+
 export type PendingMediaPhase = 'inspecting' | 'ready' | 'starting' | 'failed'
 
 export function mediaSelectionPhase(

@@ -34,6 +34,7 @@ const DEFAULT_BUDGETS_PATH = path.join(
 const EXPECTED_OUTPUTS = [
   'dist/core/plugin/host/quick-js-worker.cjs',
   'dist/main/index.cjs',
+  'dist/main/media-quickjs.cjs',
   'dist/preload/preload.cjs',
   'dist/renderer/index.html',
 ]
@@ -305,6 +306,7 @@ export async function verifyElectronPackage(options) {
     builtins: [],
     legal: [],
     finalizeFs: [],
+    mediaQuickJs: [],
     nativeHost: [],
     resvg: [],
     updateMetadata: [],
@@ -374,9 +376,7 @@ export async function verifyElectronPackage(options) {
       .map((entry) => entry.path)
       .sort()
     if (JSON.stringify(actualOutputs) !== JSON.stringify(EXPECTED_OUTPUTS)) {
-      throw new Error(
-        'stage must contain the exact four Electron build outputs'
-      )
+      throw new Error('stage must contain the expected Electron build outputs')
     }
     for (const output of stage.buildOutputs) {
       if (!archivePaths.has(output.path))
@@ -597,6 +597,12 @@ export async function verifyElectronPackage(options) {
         executable: true,
       },
       { category: 'nativeHost', path: `bin/${hostName}`, executable: true },
+      {
+        category: 'mediaQuickJs',
+        path:
+          target.platform === 'win32' ? 'bin/motrix-qjs.exe' : 'bin/motrix-qjs',
+        executable: true,
+      },
       {
         category: 'finalizeFs',
         path: `bin/${finalizeName}`,

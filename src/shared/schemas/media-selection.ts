@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { taskCreateRequestSchema } from './add-task'
-import { MAX_MEDIA_FORMATS, mediaFormatSchema } from './media-format'
+import {
+  MAX_MEDIA_FORMATS,
+  mediaFormatKeySchema,
+  mediaFormatSchema,
+} from './media-format'
 
 // Only these reasons may cross the transport for a failed detailed preview.
 // Extractor stderr can contain signed links, proxy credentials and local paths.
@@ -13,8 +17,13 @@ export const mediaInspectionFailureSchema = z.strictObject({
     'timeout',
     'network',
     'restricted',
+    'rateLimited',
+    'jsRuntime',
     'drm',
+    'live',
+    'ffmpeg',
     'unsupportedPage',
+    'unsupported',
     'unavailable',
     'failed',
   ]),
@@ -45,15 +54,28 @@ export const mediaCatalogSchema = z.object({
   heights: z.array(z.number().int().positive()),
   subtitles: z.array(subtitleTrackSchema),
   defaultAvailable: z.boolean().optional(),
+  defaultFormatKey: mediaFormatKeySchema.optional(),
   defaultHeight: z.number().int().positive().nullable(),
 })
 export type MediaCatalog = z.infer<typeof mediaCatalogSchema>
 export const mediaChoiceSchema = z.object({
+  formatKey: mediaFormatKeySchema.optional(),
   height: z.number().int().min(1).max(16384).nullable(),
   subtitles: z.array(z.string().max(60)).max(1000),
 })
 export type MediaChoice = z.infer<typeof mediaChoiceSchema>
+export const mediaReopenSchema = z.object({
+  url: z.string().min(1).max(16384),
+  formatKey: mediaFormatKeySchema,
+  subtitles: mediaChoiceSchema.shape.subtitles,
+  saveDir: z.string().min(1),
+  filename: z.string().optional(),
+  proxy: z.string().optional(),
+})
+export type MediaReopen = z.infer<typeof mediaReopenSchema>
+
 export const mediaPreviewActionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('reopen'), id: z.uuid() }),
   z.object({
     action: z.literal('inspect'),
     id: z.uuid(),

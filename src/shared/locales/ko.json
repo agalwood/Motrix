@@ -948,6 +948,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "사이트에서 요청을 제한하고 있습니다. 잠시 후 다시 시도하세요.",
+      "jsRuntime": "지원되는 JavaScript 런타임을 찾을 수 없습니다",
+      "checkLink": "공개 링크인지 확인하거나 yt-dlp를 업데이트한 후 다시 시도하세요.",
+      "runtimeHelp": "Deno 설치 또는 업데이트",
       "incompatible": "현재 {{tool}} 버전은 호환되지 않습니다. 업데이트하거나 다른 버전을 선택하세요.",
       "checkFailed": "{{tool}} 확인에 실패했습니다. 설치를 확인하고 다시 시도하세요.",
       "singleOnly": "단일 파일은 다운로드할 수 있습니다. 영상과 음성을 합치려면 FFmpeg가 필요합니다.",
@@ -968,6 +972,7 @@
     "unsupported": "다운로드할 수 있는 형식이 없습니다.",
     "invalid": "HTTP 또는 HTTPS 페이지 URL을 입력하세요.",
     "video": "동영상",
+    "videoOnly": "오디오 없음",
     "audio": "오디오",
     "format": "형식",
     "codec": "코덱",
@@ -977,6 +982,7 @@
     "selected": "{{total}}개 선택됨",
     "downloadNow": "지금 다운로드",
     "downloadTo": "저장 위치 선택…",
+    "reselect": "이전 형식 또는 자막을 사용할 수 없습니다. 다시 선택하세요.",
     "unavailable": "선택한 형식을 더 이상 사용할 수 없습니다. 링크를 다시 분석하세요.",
     "missingDirectory": "다운로드 폴더를 선택하세요.",
     "hint": "다운로드할 형식을 하나 이상 선택하세요.",
@@ -985,9 +991,9 @@
   },
   "mediaPicker": {
     "openSettings": "설정 열기",
-    "enableTool": "이 동영상을 다운로드하려면 설정에서 웹 동영상 다운로드를 켜세요.",
+    "enableTool": "이 동영상을 다운로드하려면 설정에서 미디어 다운로드를 켜세요.",
     "installTool": "이 동영상을 다운로드하려면 설정에서 yt-dlp를 설치하고 켜세요.",
-    "installServerTool": "서버에 yt-dlp를 설치한 다음 설정에서 웹 동영상 다운로드를 켜세요.",
+    "installServerTool": "서버에 yt-dlp를 설치한 다음 설정에서 미디어 다운로드를 켜세요.",
     "defaultUnavailable": "기본 형식을 사용할 수 없음",
     "noSelection": "자막 다운로드 안 함",
     "manual": "수동 자막",
@@ -1011,7 +1017,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "이번에는 마그넷 링크의 모든 파일 다운로드",
-      "parseAsVideo": "동영상으로 분석",
+      "parseAsVideo": "미디어 분석",
       "parseAsVideoDesc": "이 작업에만 yt-dlp를 사용해 페이지에서 미디어를 추출합니다.",
       "extraHeaders": "추가 헤더",
       "headerName": "헤더 이름",
@@ -2097,7 +2103,8 @@
         "ffmpegRequired": "이 다운로드에는 FFmpeg가 필요합니다. 설정 → 연동 → 미디어 도구에서 설정하고 저장한 후 다시 시도하세요.",
         "advanced": "고급 옵션",
         "ytdlp": {
-          "title": "웹 동영상 다운로드",
+          "title": "미디어 다운로드",
+          "autoDetectMediaLinks": "미디어 링크 자동 감지",
           "description": "동영상 페이지에서 영상과 음성을 추출합니다.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "저장하면 새 경로를 확인합니다.",

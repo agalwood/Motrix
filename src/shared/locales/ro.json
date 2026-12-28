@@ -2492,7 +2492,8 @@
         "title": "Instrumente media",
         "advanced": "Opțiuni avansate",
         "ytdlp": {
-          "title": "Descărcarea videoclipurilor de pe web",
+          "title": "Descărcări media",
+          "autoDetectMediaLinks": "Detectează automat linkurile media",
           "description": "Extrage sunet și imagine din paginile video.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Salvați pentru a verifica noua cale.",
@@ -2706,6 +2707,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Site-ul limitează solicitările. Încearcă din nou mai târziu.",
+      "jsRuntime": "Nu s-a găsit un mediu JavaScript compatibil",
+      "checkLink": "Verifică dacă linkul este public sau actualizează yt-dlp și încearcă din nou.",
+      "runtimeHelp": "Instalează sau actualizează Deno",
       "incompatible": "Această versiune de {{tool}} este incompatibilă. Actualizează sau alege altă versiune.",
       "checkFailed": "Nu s-a putut verifica {{tool}}. Verifică instalarea și încearcă din nou.",
       "singleOnly": "Poți descărca fișiere individuale. Îmbinarea audio și video necesită FFmpeg.",
@@ -2726,6 +2731,7 @@
     "unsupported": "Nu s-au găsit formate de descărcat.",
     "invalid": "Introdu adresa unei pagini HTTP sau HTTPS.",
     "video": "Video",
+    "videoOnly": "Fără sunet",
     "audio": "Audio",
     "format": "Format",
     "codec": "Codec",
@@ -2735,6 +2741,7 @@
     "selected": "Selecție: {{total}}",
     "downloadNow": "Descarcă acum",
     "downloadTo": "Descarcă în…",
+    "reselect": "Formatul sau subtitrările anterioare nu mai sunt disponibile. Alegeți din nou.",
     "unavailable": "Formatul selectat nu mai este disponibil. Analizează din nou linkul.",
     "missingDirectory": "Alege un dosar de descărcare pentru a continua.",
     "hint": "Alege unul sau mai multe formate de descărcat.",
@@ -2743,9 +2750,9 @@
   },
   "mediaPicker": {
     "openSettings": "Deschide setările",
-    "enableTool": "Pentru a descărca acest videoclip, activează descărcarea videoclipurilor de pe web în setări.",
+    "enableTool": "Pentru a descărca acest videoclip, activează descărcările media în setări.",
     "installTool": "Pentru a descărca acest videoclip, instalează și activează yt-dlp în setări.",
-    "installServerTool": "Instalează yt-dlp pe server, apoi activează descărcarea videoclipurilor de pe web în setări.",
+    "installServerTool": "Instalează yt-dlp pe server, apoi activează descărcările media în setări.",
     "defaultUnavailable": "Formatul implicit nu este disponibil",
     "noSelection": "Fără subtitrări",
     "manual": "Manuale",
@@ -2769,7 +2776,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Descarcă de această dată toate fișierele din linkurile magnet",
-      "parseAsVideo": "Procesează ca videoclip",
+      "parseAsVideo": "Analizează conținutul",
       "parseAsVideoDesc": "Folosește yt-dlp pentru a extrage conținutul media din pagină doar pentru această sarcină.",
       "extraHeaders": "Antete suplimentare",
       "headerName": "Numele antetului",

@@ -67,9 +67,12 @@ export default defineConfig({
     sourcemap: false,
     target: 'node20',
     lib: {
-      entry: 'src/main/index.ts',
+      entry: {
+        index: 'src/main/index.ts',
+        'media-quickjs': 'src/core/media/ytdlp/quickjs-worker.ts',
+      },
       formats: ['cjs'],
-      fileName: () => 'index.cjs',
+      fileName: (_format, name) => `${name}.cjs`,
     },
     rollupOptions: {
       output: PRODUCTION_OUTPUT,

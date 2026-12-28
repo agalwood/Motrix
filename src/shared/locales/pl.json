@@ -978,6 +978,10 @@
   },
   "mediaDownloads": {
     "issues": {
+      "rateLimited": "Witryna ogranicza liczbę żądań. Spróbuj ponownie później.",
+      "jsRuntime": "Nie znaleziono obsługiwanego środowiska JavaScript",
+      "checkLink": "Sprawdź, czy link jest publiczny, lub zaktualizuj yt-dlp i spróbuj ponownie.",
+      "runtimeHelp": "Zainstaluj lub zaktualizuj Deno",
       "incompatible": "Ta wersja {{tool}} jest niezgodna. Zaktualizuj program lub wybierz inną wersję.",
       "checkFailed": "Nie udało się sprawdzić {{tool}}. Sprawdź instalację i spróbuj ponownie.",
       "singleOnly": "Możesz pobierać pojedyncze pliki. Łączenie dźwięku z obrazem wymaga FFmpeg.",
@@ -998,6 +1002,7 @@
     "unsupported": "Nie znaleziono formatów do pobrania.",
     "invalid": "Podaj adres strony HTTP lub HTTPS.",
     "video": "Wideo",
+    "videoOnly": "Bez dźwięku",
     "audio": "Dźwięk",
     "format": "Format",
     "codec": "Kodek",
@@ -1007,6 +1012,7 @@
     "selected": "Wybrano: {{total}}",
     "downloadNow": "Pobierz teraz",
     "downloadTo": "Pobierz do…",
+    "reselect": "Poprzedni format lub napisy są już niedostępne. Wybierz ponownie.",
     "unavailable": "Wybrany format nie jest już dostępny. Ponownie przeanalizuj link.",
     "missingDirectory": "Wybierz folder pobierania, aby kontynuować.",
     "hint": "Wybierz co najmniej jeden format do pobrania.",
@@ -1015,9 +1021,9 @@
   },
   "mediaPicker": {
     "openSettings": "Otwórz ustawienia",
-    "enableTool": "Aby pobrać ten film, włącz w ustawieniach pobieranie filmów ze stron internetowych.",
+    "enableTool": "Aby pobrać ten film, włącz w ustawieniach pobieranie multimediów.",
     "installTool": "Aby pobrać ten film, zainstaluj i włącz yt-dlp w ustawieniach.",
-    "installServerTool": "Zainstaluj yt-dlp na serwerze, a następnie włącz w ustawieniach pobieranie filmów ze stron internetowych.",
+    "installServerTool": "Zainstaluj yt-dlp na serwerze, a następnie włącz w ustawieniach pobieranie multimediów.",
     "defaultUnavailable": "Format domyślny jest niedostępny",
     "noSelection": "Bez napisów",
     "manual": "Ręczne",
@@ -1041,7 +1047,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Tym razem pobierz wszystkie pliki z linków magnet",
-      "parseAsVideo": "Przetwórz jako wideo",
+      "parseAsVideo": "Analizuj multimedia",
       "parseAsVideoDesc": "Użyj yt-dlp do wyodrębnienia multimediów ze strony tylko dla tego zadania.",
       "extraHeaders": "Dodatkowe nagłówki",
       "headerName": "Nazwa nagłówka",
@@ -2136,7 +2142,8 @@
         "ffmpegRequired": "To pobieranie wymaga FFmpeg. Skonfiguruj go w Ustawienia → Integracja → Narzędzia multimedialne, zapisz i spróbuj ponownie.",
         "advanced": "Opcje zaawansowane",
         "ytdlp": {
-          "title": "Pobieranie filmów ze stron internetowych",
+          "title": "Pobieranie multimediów",
+          "autoDetectMediaLinks": "Automatycznie rozpoznawaj linki do multimediów",
           "description": "Wyodrębnia obraz i dźwięk ze stron z filmami.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Zapisz zmiany, aby sprawdzić nową ścieżkę.",
