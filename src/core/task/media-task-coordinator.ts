@@ -547,7 +547,7 @@ export class MediaTaskCoordinator {
               grandTotal
             : 0
         const connections = state.downloaders.reduce(
-          (n, d) => n + d.getActiveGidCount(),
+          (n, d) => n + (d.getActiveConnectionCount() ?? 0),
           0
         )
         t.downloadedBytes = downloadedBytes

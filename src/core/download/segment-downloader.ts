@@ -107,6 +107,8 @@ interface Job {
   /** How many re-add attempts remain after the first failure. */
   retriesLeft: number
   knownSize?: number
+  /** Last count aria2 reported. Undefined means unknown; 0 is a real value. */
+  connections?: number
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +170,6 @@ export class SegmentDownloader {
   private readonly activeJobs = new Map<string, Job>()
   /** Set of all gids currently in-flight (submitted but not yet complete/error). */
   private readonly activeGids = new Set<string>()
-  /** Last connection count aria2 reported for each gid (from the byte poll). */
-  private readonly connectionsByGid = new Map<string, number>()
   /** Terminal gids whose durable result deletion has not settled yet. */
   private readonly settlingGids = new Set<string>()
   /** Async add/terminal-cleanup operations that cancel() must drain. */
@@ -201,17 +201,17 @@ export class SegmentDownloader {
   }
 
   /**
-   * Connection count for display (the old name is kept for the coordinator).
-   * A gid with no info yet counts as 1, and the total is at least 1 while a
-   * segment runs.
+   * Total connections of the running segments, from the last poll. Returns 0
+   * when nothing is running, and undefined when no running count is known.
    */
-  getActiveGidCount(): number {
+  getActiveConnectionCount(): number | undefined {
     if (this.activeGids.size === 0) return 0
-    let total = 0
+    let total: number | undefined
     for (const gid of this.activeGids) {
-      total += this.connectionsByGid.get(gid) ?? 1
+      const connections = this.activeJobs.get(gid)?.connections
+      if (connections !== undefined) total = (total ?? 0) + connections
     }
-    return Math.max(1, total)
+    return total
   }
 
   /** Stop the byte-poll loop; idempotent, safe on every exit path. */
@@ -262,7 +262,6 @@ export class SegmentDownloader {
     this.activeJobs.clear()
     this.activeGids.clear()
     this.settlingGids.clear()
-    this.connectionsByGid.clear()
 
     // Build a flat ordered job list: [init?, seg0, seg1, ...]
     const jobs: Job[] = []
@@ -471,12 +470,12 @@ export class SegmentDownloader {
                 if (!s) {
                   const previous = lastSeen.get(gid)
                   if (previous) previous.downloadSpeed = undefined
+                  const job = this.activeJobs.get(gid)
+                  if (job) job.connections = undefined
                 } else {
                   const job = this.activeJobs.get(gid)
                   if (!job || this.cancelled) continue
-                  if (s.connections !== undefined) {
-                    this.connectionsByGid.set(gid, s.connections)
-                  }
+                  job.connections = s.connections
                   recordSize(job, s.totalLength)
                   const totalBytes = job.knownSize ?? 0
                   const downloadedBytes =
@@ -535,6 +534,8 @@ export class SegmentDownloader {
               await this.aria2.forceRemove(gid)
               return
             }
+            // A retry reuses the job record, so drop the old attempt's count.
+            job.connections = undefined
             this.activeJobs.set(gid, job)
             this.activeGids.add(gid)
           })().catch((err: Error) => {

@@ -900,4 +900,98 @@ describe('SegmentDownloader', () => {
 
     await runPromise
   })
+
+  describe('getActiveConnectionCount', () => {
+    const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+    function start(segments: number) {
+      const fake = makeFakeAria2()
+      const clock = makeManualScheduler()
+      // null = the status check fails; {} = no `connections` field.
+      const counts = new Map<string, number | null | undefined>()
+      fake.aria2.tellStatus = async (gid) => {
+        const connections = counts.get(gid)
+        if (connections === null) return null
+        return { completedLength: 1, totalLength: 10, connections }
+      }
+      const dl = new SegmentDownloader({
+        aria2: fake.aria2,
+        tmpDir: TMP,
+        pollScheduler: clock.scheduler,
+      })
+      const run = dl
+        .run(
+          makePlan({
+            segments: Array.from({ length: segments }, (_, i) => ({
+              url: `https://cdn/${i}`,
+            })),
+          }),
+          {},
+          () => {}
+        )
+        .catch(() => {})
+      return { fake, dl, run, counts, tick: clock.tick }
+    }
+
+    it('adds up known counts and keeps zero apart from unknown', async () => {
+      const { dl, run, counts, tick } = start(2)
+      await settle()
+      expect(dl.getActiveConnectionCount()).toBeUndefined()
+      counts.set('gid1', 0)
+      await tick()
+      expect(dl.getActiveConnectionCount()).toBe(0)
+      counts.set('gid1', 8)
+      counts.set('gid2', 10)
+      await tick()
+      expect(dl.getActiveConnectionCount()).toBe(18)
+      await dl.cancel()
+      await run
+    })
+
+    it.each([
+      ['a failed status check', null],
+      ['a missing connections field', undefined],
+    ])('drops the old count after %s', async (_label, next) => {
+      const { dl, run, counts, tick } = start(1)
+      await settle()
+      counts.set('gid1', 8)
+      await tick()
+      counts.set('gid1', next)
+      await tick()
+      expect(dl.getActiveConnectionCount()).toBeUndefined()
+      await dl.cancel()
+      await run
+    })
+
+    it('forgets counts on complete, retry, permanent failure and cancel', async () => {
+      const { fake, dl, run, counts, tick } = start(2)
+      await settle()
+      counts.set('gid1', 8)
+      counts.set('gid2', 10)
+      await tick()
+      fake.fireComplete('gid1')
+      await settle()
+      expect(dl.getActiveConnectionCount()).toBe(10)
+      // gid3 is the retry of gid2's segment and starts as unknown.
+      fake.fireError('gid2')
+      await settle()
+      expect(dl.getActiveConnectionCount()).toBeUndefined()
+      for (const gid of ['gid3', 'gid4', 'gid5']) {
+        counts.set(gid, 4)
+        await tick()
+        fake.fireError(gid)
+        await settle()
+      }
+      await run
+      expect(dl.getActiveConnectionCount()).toBe(0)
+
+      const second = start(1)
+      await settle()
+      second.counts.set('gid1', 8)
+      await second.tick()
+      await second.dl.cancel()
+      await second.run
+      expect(second.dl.getActiveConnectionCount()).toBe(0)
+    })
+  })
 })
