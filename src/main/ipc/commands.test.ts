@@ -715,39 +715,55 @@ describe('buildCommandHandlers', () => {
     expect(result).toEqual({ ok: true })
   })
 
-  it('ResizeWindow moves New Task up when it has no room below', async () => {
+  it.each([
+    {
+      name: 'stays put on a second display',
+      areaX: 1920,
+      from: { x: 2200, y: 400, height: 300 },
+      height: 500,
+      to: { x: 2200, y: 400 },
+    },
+    {
+      name: 'moves up only as far as needed',
+      areaX: 0,
+      from: { x: 300, y: 700, height: 300 },
+      height: 500,
+      to: { x: 300, y: 500 },
+    },
+    {
+      name: 'stays put when it shrinks',
+      areaX: 0,
+      from: { x: 300, y: 600, height: 390 },
+      height: 300,
+      to: { x: 300, y: 600 },
+    },
+    {
+      name: 'stays inside a left display',
+      areaX: -1920,
+      from: { x: -500, y: 400, height: 300 },
+      height: 500,
+      to: { x: -600, y: 400 },
+    },
+  ])('ResizeWindow: New Task $name', async ({ areaX, from, height, to }) => {
     const setBounds = vi.fn()
     fromWebContentsMock.mockReturnValueOnce({
-      isDestroyed: vi.fn(() => false),
-      getSize: vi.fn(() => [600, 300]),
-      getPosition: vi.fn(() => [300, 400]),
-      getBounds: vi.fn(() => ({ x: 300, y: 400, width: 600, height: 300 })),
+      isDestroyed: () => false,
+      getSize: () => [600, from.height],
+      getBounds: () => ({ ...from, width: 600 }),
       setBounds,
     })
     getDisplayMatchingMock.mockReturnValueOnce({
-      workArea: { x: 0, y: 0, width: 1920, height: 1000 },
+      workArea: { x: areaX, y: 0, width: 1920, height: 1000 },
     })
     const ctx = fakeCtx()
     ctx.windowManager = {
       ...ctx.windowManager,
       getWindowIdBySender: vi.fn(() => 'add-task'),
-      get: vi.fn(() => ({
-        isDestroyed: () => false,
-        isVisible: () => true,
-        getBounds: () => ({ x: 100, y: 100, width: 1000, height: 700 }),
-      })),
     } as any
     // @ts-expect-error partial ctx
     const handlers = buildCommandHandlers(ctx)
-    await handlers[Commands.ResizeWindow]?.({} as never, {
-      width: 600,
-      height: 500,
-    })
-    // Main window bottom is 800. Minus the 90 gap is 710, so y = 710 - 500.
-    expect(setBounds).toHaveBeenCalledWith(
-      { x: 300, y: 210, width: 600, height: 500 },
-      true
-    )
+    await handlers[Commands.ResizeWindow]?.({} as never, { width: 600, height })
+    expect(setBounds).toHaveBeenCalledWith({ ...to, width: 600, height }, true)
   })
 
   it('MinimizeCurrentWindow minimizes only its sender window', async () => {
