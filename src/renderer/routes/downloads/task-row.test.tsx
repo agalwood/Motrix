@@ -167,7 +167,7 @@ describe('TaskRow', () => {
         ]}
       />
     )
-    expect(screen.getByText('0.1%')).toBeInTheDocument()
+    expect(screen.getByText('Downloading 0.1%')).toBeInTheDocument()
     const bar = () => screen.getByRole('progressbar')
     expect(bar().querySelector('.bg-blue-500')).not.toBeNull()
     expect(screen.getByRole('progressbar')).toHaveAttribute(
@@ -221,7 +221,7 @@ describe('TaskRow', () => {
     expect(screen.getByText('100.0%')).toBeInTheDocument()
     expect(screen.getByText('Finalizing')).toBeInTheDocument()
     expect(
-      screen.getByRole('progressbar').querySelector('.bg-blue-500')
+      screen.getByRole('progressbar').querySelector('.bg-purple-500')
     ).not.toBeNull()
     expect(screen.queryByText('100 KB/s')).not.toBeInTheDocument()
   })
