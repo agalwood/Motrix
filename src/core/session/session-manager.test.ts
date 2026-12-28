@@ -1377,6 +1377,84 @@ describe('SessionManager', () => {
       expect(db.saveTasksBatch).toHaveBeenCalledTimes(2)
     })
 
+    it('skips settled history but saves in-place progress and republished terminal tasks', async () => {
+      const done = createTask({
+        id: 'done',
+        engineTaskId: 'g1',
+        status: TaskStatus.Completed,
+      })
+      const live = createTask({
+        id: 'live',
+        engineTaskId: 'g2',
+        status: TaskStatus.Downloading,
+      })
+      taskManager.add(done)
+      taskManager.add(live)
+      session.startAutoSave(1000)
+      session.setEngineActive(true)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(db.getTask('done')).not.toBeNull()
+      live.downloadedBytes = 777
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(db.getTask('live')?.task.downloadedBytes).toBe(777)
+      expect(
+        vi
+          .mocked(db.saveTasksBatch)
+          .mock.lastCall?.[0].map((row) => row.task.motrixId)
+      ).toEqual(['live'])
+      done.name = 'renamed'
+      taskManager.set(done.id, done)
+      session.setEngineActive(false)
+      await session.runExclusivePersistence(() => {})
+      expect(db.getTask('done')?.task.name).toBe('renamed')
+      done.name = 'final edit'
+      await session.stopAndDrain()
+      expect(db.getTask('done')?.task.name).toBe('final edit')
+    })
+
+    it('retries failed progress batches and never requeues a deleted task', async () => {
+      const failed = createTask({
+        id: 'failed',
+        engineTaskId: 'g1',
+        status: TaskStatus.Error,
+      })
+      const deleted = createTask({
+        id: 'deleted',
+        engineTaskId: 'g2',
+        status: TaskStatus.Completed,
+      })
+      taskManager.add(failed)
+      taskManager.add(deleted)
+      vi.mocked(db.saveTasksBatch).mockImplementationOnce(() => {
+        taskManager.remove(deleted.id)
+        throw new Error('disk full')
+      })
+      session.startAutoSave(1000)
+      session.setEngineActive(true)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(db.getTask('failed')?.task.aggStatus).toBe(TaskStatus.Error)
+      expect(db.getTask('deleted')).toBeNull()
+    })
+
+    it('keeps the same ID eligible when republished while an earlier snapshot is being built', async () => {
+      const done = createTask({ status: TaskStatus.Completed })
+      taskManager.add(done)
+      const build = session.buildTaskPayload.bind(session)
+      vi.spyOn(session, 'buildTaskPayload').mockImplementationOnce(
+        async (task, now) => {
+          const snapshot = await build(task, now)
+          taskManager.set(task.id, { ...task, name: 'during flush' })
+          return snapshot
+        }
+      )
+      session.startAutoSave(1000)
+      session.setEngineActive(true)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(db.getTask(done.id)?.task.name).toBe(done.name)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(db.getTask(done.id)?.task.name).toBe('during flush')
+    })
+
     it('stopAutoSave clears the timer', async () => {
       const task = createTask()
       taskManager.set(task.id, task)

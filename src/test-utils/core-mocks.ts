@@ -8,6 +8,7 @@ import type {
   TaskWithInstancesAndFiles,
 } from '@core/session/motrix-database'
 import type { SettingsManager } from '@core/settings/settings-manager'
+import { TaskInstancePhase } from '@shared/types/task'
 import { vi } from 'vitest'
 import { type AllSettingsOverrides, makeAppSettings } from './settings'
 
@@ -21,6 +22,11 @@ export function createMockMotrixDb(
   const instances = new Map<string, TaskInstanceRow[]>()
   const fileStore = new Map<string, TaskFileRow[]>()
 
+  const allTasks = () =>
+    [...tasks.values()].map((task) => ({
+      task,
+      instances: instances.get(task.motrixId) ?? [],
+    }))
   const api = {
     init: vi.fn(),
     close: vi.fn(),
@@ -59,11 +65,21 @@ export function createMockMotrixDb(
       rejected: 0,
       results: [],
     })),
-    getAllTasks: vi.fn(() =>
-      [...tasks.values()].map((task) => ({
-        task,
-        instances: instances.get(task.motrixId) ?? [],
-      }))
+    getAllTasks: vi.fn(allTasks),
+    listRecoveryCandidates: vi.fn(
+      (id: string, metadataId: string, hash: string) =>
+        allTasks().filter(
+          ({ task, instances }) =>
+            instances.some((i) => i.gid === id || i.gid === metadataId) ||
+            (task.torrentMetaPath && task.infoHash?.toLowerCase() === hash)
+        )
+    ),
+    listMagnetMetadataTasks: vi.fn(() =>
+      allTasks().filter(({ instances }) =>
+        instances.some(
+          (i) => i.phase === TaskInstancePhase.MagnetMetadataResolution && i.gid
+        )
+      )
     ),
     getTask: vi.fn((motrixId: string) => {
       const task = tasks.get(motrixId)

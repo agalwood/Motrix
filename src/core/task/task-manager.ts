@@ -1,5 +1,6 @@
 import { getLegacyQuarantinedGids } from '@core/legacy-import/legacy-task-policy'
 import type { DownloadTask } from '@shared/types/task'
+import { isStoppedTaskStatus } from '@shared/types/task-actions'
 import { normalizeTerminalRuntimeMetrics } from './normalize-terminal-runtime-metrics'
 import { collectTaskGids } from './task-instance'
 
@@ -9,6 +10,7 @@ export class TaskManager {
   private legacyGidOwners = new Map<string, Set<string>>()
   private indexedLegacyGids = new Map<string, Set<string>>()
   private tasks = new Map<string, DownloadTask>()
+  private readonly autoSaveIds = new Set<string>()
   // Secondary index: every instance gid (and the legacy engineTaskId for
   // back-compat) maps to the parent task's motrixId. Multi-instance tasks
   // (HLS, magnet metadata pending) contribute one entry per instance.
@@ -32,6 +34,25 @@ export class TaskManager {
 
   getAll(): DownloadTask[] {
     return [...this.tasks.values()]
+  }
+
+  // Progress may change in place. Keep nonterminal tasks in the rotation,
+  // but revisit settled history only when set() publishes it again. Consume
+  // IDs before any asynchronous work so a concurrent set() cannot be lost.
+  takeAutoSaveTasks(): DownloadTask[] {
+    const tasks: DownloadTask[] = []
+    for (const id of this.autoSaveIds) {
+      const task = this.tasks.get(id)
+      if (!task) continue
+      tasks.push(task)
+      if (isStoppedTaskStatus(task.status)) this.autoSaveIds.delete(id)
+    }
+    return tasks
+  }
+
+  retryAutoSave(tasks: readonly DownloadTask[]): void {
+    for (const task of tasks)
+      if (this.tasks.has(task.id)) this.autoSaveIds.add(task.id)
   }
 
   getById(id: string): DownloadTask | undefined {
@@ -105,6 +126,7 @@ export class TaskManager {
     }
     this.deindex(id)
     this.tasks.delete(id)
+    this.autoSaveIds.delete(id)
     if (replacement) this.set(id, replacement)
     this.reservedEngineGids.delete(engineTaskId)
     return true
@@ -127,6 +149,7 @@ export class TaskManager {
     if (this.tasks.has(id)) this.deindex(id)
 
     this.tasks.set(id, task)
+    this.autoSaveIds.add(id)
     const legacyGids = getLegacyQuarantinedGids(task)
     for (const gid of legacyGids) {
       const owners = this.legacyGidOwners.get(gid) ?? new Set<string>()
@@ -168,11 +191,13 @@ export class TaskManager {
     ])
     if (this.tasks.has(id)) this.deindex(id)
     for (const gid of gids) this.retireEngineGid(gid)
+    this.autoSaveIds.delete(id)
     return this.tasks.delete(id)
   }
 
   clear(): void {
     this.tasks.clear()
+    this.autoSaveIds.clear()
     this.legacyGidOwners.clear()
     this.indexedLegacyGids.clear()
     this.engineIndex.clear()

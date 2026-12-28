@@ -671,11 +671,22 @@ export class SessionManager {
     }
   }
 
-  private async saveNow(): Promise<void> {
+  private saveProgress(): Promise<void> {
+    return this.runExclusivePersistence(async () => {
+      const tasks = this.taskManager.takeAutoSaveTasks()
+      try {
+        await this.saveNow(tasks)
+      } catch (error) {
+        this.taskManager.retryAutoSave(tasks)
+        throw error
+      }
+    })
+  }
+
+  private async saveNow(tasks = this.taskManager.getAll()): Promise<void> {
     // Capture the task snapshot only after this operation reaches the front of
     // the persistence queue. Clear Stopped can therefore delete memory + DB
     // atomically without an older queued snapshot resurrecting the rows.
-    const tasks = this.taskManager.getAll()
     const now = Date.now()
 
     const payloads: TaskWithInstances[] = await Promise.all(
@@ -712,7 +723,7 @@ export class SessionManager {
   getEngineSessionRecoveryStore(): EngineSessionRecoveryStore {
     return {
       getContext: (task) => {
-        const pairs = this.db.getAllTasks()
+        const pairs = this.recoveryCandidates(task)
         const owners = this.sessionRecoveryOwners(task, pairs)
         return {
           retired: owners.some((pair) =>
@@ -736,9 +747,17 @@ export class SessionManager {
     }
   }
 
+  private recoveryCandidates(task: EngineSessionTask) {
+    return this.db.listRecoveryCandidates(
+      task.engineTaskId,
+      task.metadataTaskId,
+      task.infoHash
+    )
+  }
+
   private sessionRecoveryOwners(
     task: EngineSessionTask,
-    pairs = this.db.getAllTasks()
+    pairs = this.recoveryCandidates(task)
   ): TaskWithInstances[] {
     const owners = pairs.filter((pair) =>
       pair.instances.some(
@@ -1358,8 +1377,9 @@ export class SessionManager {
     // preserves user edits made in a prior session, including for tasks
     // that are paused or whose engine view hasn't fully recovered yet.
     for (const task of this.taskManager.getAll()) {
+      if (!task.bt) continue
       const fileRows = this.db.getTaskFiles(task.id)
-      if (fileRows.length > 0 && task.bt) {
+      if (fileRows.length > 0) {
         task.bt.selectedFiles = fileRows
           .filter((r) => r.selected)
           .map((r) => r.fileIndex)
@@ -1474,7 +1494,7 @@ export class SessionManager {
     if (active) {
       this.armAutoSaveTimer()
     } else {
-      void this.save().catch((err) => {
+      void this.saveProgress().catch((err) => {
         log.error({ err }, 'idle-flush save failed')
       })
       this.stopAutoSave()
@@ -1485,7 +1505,7 @@ export class SessionManager {
     this.stopAutoSave()
     if (!this.engineActive || this.autoSaveIntervalMs === null) return
     this.autoSaveTimer = setInterval(() => {
-      void this.save().catch((err) => {
+      void this.saveProgress().catch((err) => {
         log.error({ err }, 'auto-save failed')
       })
     }, this.autoSaveIntervalMs)

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { hash, randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { getLogger } from '@core/logger'
 import { listSubtitleFiles } from '@core/media/subtitle-files'
@@ -233,9 +233,8 @@ export class MotrixDatabase {
   private db: BetterSqlite3.Database
   // Content signature (task + instances) of the last row this process wrote
   // per motrixId. saveTasksBatch skips re-writing a row whose signature is
-  // unchanged — the periodic save rewrites the whole task list (incl. the
-  // immutable completed history) every active tick, and re-running upsert +
-  // delete/reinsert for unchanged rows is pure WAL/disk churn. Eviction on
+  // unchanged. Re-running upsert + delete/reinsert for unchanged rows
+  // during a full save is pure WAL/disk churn. Eviction on
   // every out-of-band writer (deleteTask / replaceInstances / deleteInstance)
   // keeps it fail-safe: a stale-or-missing entry forces a write, never a skip.
   private readonly lastPersistedSig = new Map<string, string>()
@@ -247,8 +246,14 @@ export class MotrixDatabase {
   private stmtGetTask!: BetterSqlite3.Statement
   private stmtDeleteTask!: BetterSqlite3.Statement
   private stmtListBridgeTasks!: BetterSqlite3.Statement
+  private stmtRecoveryCandidates!: BetterSqlite3.Statement
+  private stmtMagnetMetadataTasks!: BetterSqlite3.Statement
+  private stmtSaveReplay!: BetterSqlite3.Statement
+  private stmtGetReplay!: BetterSqlite3.Statement
+  private stmtMarkReplay!: BetterSqlite3.Statement
   // ── instance-level statements ─────────────────────────
   private stmtInsertInstance!: BetterSqlite3.Statement
+  private stmtUpdateSingleInstance!: BetterSqlite3.Statement
   private stmtDeleteInstancesForTask!: BetterSqlite3.Statement
   private stmtDeleteInstance!: BetterSqlite3.Statement
   private stmtGetInstancesForTask!: BetterSqlite3.Statement
@@ -396,6 +401,37 @@ export class MotrixDatabase {
          AND agg_status IN ('queued', 'downloading', 'paused')`
     )
 
+    // Resolve the two identities independently. A hash match can supply
+    // metadata but does not establish ownership of an engine row.
+    this.stmtRecoveryCandidates = this.db.prepare(`
+      SELECT ${TASK_COLS} FROM tasks WHERE motrix_id IN (
+        SELECT motrix_id FROM task_instances WHERE gid IN (?, ?)
+        UNION ALL
+        SELECT motrix_id FROM tasks
+          WHERE torrent_meta_path IS NOT NULL AND lower(info_hash) = ?
+      )
+      ORDER BY created_at DESC, rowid ASC
+    `)
+    this.stmtMagnetMetadataTasks = this.db.prepare(`
+      SELECT ${TASK_COLS} FROM tasks WHERE motrix_id IN (
+        SELECT motrix_id FROM task_instances WHERE phase = ? AND gid IS NOT NULL
+      )
+      ORDER BY created_at DESC, rowid ASC
+    `)
+
+    this.stmtSaveReplay = this.db.prepare(`
+      INSERT INTO media_replays(task_id, replay_json)
+      SELECT task_id, ? FROM media_selections WHERE id = ? AND task_id = ?
+      ON CONFLICT(task_id) DO UPDATE SET replay_json = excluded.replay_json
+    `)
+    this.stmtGetReplay = this.db
+      .prepare('SELECT replay_json FROM media_replays WHERE task_id = ?')
+      .pluck()
+    this.stmtMarkReplay = this.db.prepare(`
+      UPDATE task_instances SET payload = json_set(payload, '$.mediaReplay', json('true'))
+      WHERE instance_id = ? AND motrix_id = ? AND json_extract(payload, '$.createRequestId') = ?
+    `)
+
     this.stmtInsertInstance = this.db.prepare(`
       INSERT INTO task_instances (
         instance_id, motrix_id, gid, phase, status,
@@ -408,6 +444,21 @@ export class MotrixDatabase {
         @diskPath, @transitionPhase, @uris, @uriHash, @payload,
         @createdAt, @updatedAt
       )
+    `)
+    // Steady-state progress does not change any indexed instance columns.
+    // Only update in place if this is still the entire instance graph.
+    this.stmtUpdateSingleInstance = this.db.prepare(`
+      UPDATE task_instances SET
+        progress = @progress, total_bytes = @totalBytes,
+        downloaded_bytes = @downloadedBytes, uploaded_bytes = @uploadedBytes,
+        disk_path = @diskPath, transition_phase = @transitionPhase, uris = @uris,
+        payload = @payload, created_at = @createdAt, updated_at = @updatedAt
+      WHERE instance_id = @instanceId AND motrix_id = @motrixId
+        AND gid IS @gid AND phase = @phase AND status = @status AND uri_hash IS @uriHash
+        AND NOT EXISTS (
+          SELECT 1 FROM task_instances
+          WHERE motrix_id = @motrixId AND instance_id <> @instanceId
+        )
     `)
     this.stmtDeleteInstancesForTask = this.db.prepare(
       'DELETE FROM task_instances WHERE motrix_id = ?'
@@ -539,13 +590,30 @@ export class MotrixDatabase {
   /** sha256 of the exact content we persist; identical content ⇒ identical
    *  signature, letting saveTasksBatch skip an unchanged row. */
   private rowSignature(row: TaskWithInstances): string {
-    return createHash('sha256').update(JSON.stringify(row)).digest('hex')
+    return hash('sha256', JSON.stringify(row), 'hex')
   }
 
-  /** Upsert the task row and replace its instance rows. */
+  // A nested SQLite transaction only releases a savepoint. Its caller can
+  // still roll back, so neither the old nor the new signature is safe to use.
+  private recordPersisted(id: string, signature: string): void {
+    if (this.db.inTransaction) this.lastPersistedSig.delete(id)
+    else this.lastPersistedSig.set(id, signature)
+  }
+
+  /** Upsert the task and reconcile the complete set of owned instances. */
   private writeRow(row: TaskWithInstances): void {
+    const id = row.task.motrixId
     this.stmtUpsertTask.run(this.serializeTask(row.task))
-    this.stmtDeleteInstancesForTask.run(row.task.motrixId)
+    if (
+      row.instances.length === 1 &&
+      row.instances[0].motrixId === id &&
+      this.lastPersistedSig.has(id) &&
+      this.stmtUpdateSingleInstance.run(
+        this.serializeInstance(row.instances[0])
+      ).changes === 1
+    )
+      return
+    this.stmtDeleteInstancesForTask.run(id)
     for (const inst of row.instances) {
       this.stmtInsertInstance.run(this.serializeInstance(inst))
     }
@@ -575,18 +643,42 @@ export class MotrixDatabase {
     this.lastPersistedSig.delete(payload.task.motrixId)
   }
 
+  // Encryption is asynchronous. Recheck the journal owner at write time.
+  // A pending task gets its marker on admission. For legacy tasks already
+  // admitted, update just the owning instance without rewriting its siblings.
+  saveMediaReplay(
+    selectionId: string,
+    taskId: string,
+    token: string,
+    admittedInstanceId?: string
+  ): boolean {
+    const save = () =>
+      this.stmtSaveReplay.run(token, selectionId, taskId).changes === 1
+    if (admittedInstanceId === undefined) return save()
+    return this.db.transaction(() => {
+      if (!save()) return false
+      if (
+        this.stmtMarkReplay.run(admittedInstanceId, taskId, selectionId)
+          .changes !== 1
+      )
+        throw new Error('Stale media replay owner')
+      this.lastPersistedSig.delete(taskId)
+      return true
+    })()
+  }
+
+  getMediaReplay(taskId: string): string | undefined {
+    return this.stmtGetReplay.get(taskId) as string | undefined
+  }
+
   listSubtitleFiles(taskId: string) {
     return listSubtitleFiles(this.db, taskId)
   }
 
   saveTaskWithInstances(payload: TaskWithInstances): void {
-    this.db.transaction(() => {
-      this.writeRow(payload)
-      this.lastPersistedSig.set(
-        payload.task.motrixId,
-        this.rowSignature(payload)
-      )
-    })()
+    const signature = this.rowSignature(payload)
+    this.db.transaction(() => this.writeRow(payload))()
+    this.recordPersisted(payload.task.motrixId, signature)
   }
 
   /**
@@ -608,7 +700,7 @@ export class MotrixDatabase {
         payload.task.updatedAt
       )
     })()
-    this.lastPersistedSig.set(payload.task.motrixId, signature)
+    this.recordPersisted(payload.task.motrixId, signature)
   }
 
   /**
@@ -629,7 +721,7 @@ export class MotrixDatabase {
       this.writeRow(row)
       this.writeTaskFiles(payload.task.motrixId, payload.files)
     })()
-    this.lastPersistedSig.set(payload.task.motrixId, signature)
+    this.recordPersisted(payload.task.motrixId, signature)
   }
 
   /** Publish paused import graphs and their durable ledger in one transaction. */
@@ -645,23 +737,29 @@ export class MotrixDatabase {
       writeLedger()
     })()
     for (const graph of graphs) {
-      this.lastPersistedSig.set(graph.task.motrixId, this.rowSignature(graph))
+      this.recordPersisted(
+        graph.task.motrixId,
+        this.rowSignature({ task: graph.task, instances: graph.instances })
+      )
     }
   }
 
   saveTasksBatch(payloads: TaskWithInstances[]): void {
-    const tx = this.db.transaction((rows: TaskWithInstances[]) => {
-      for (const row of rows) {
-        const sig = this.rowSignature(row)
-        // Skip rows whose content is byte-identical to what we last wrote —
-        // the dominant case during an active save that walks the whole task
-        // history. Any real change flips the signature and falls through.
-        if (this.lastPersistedSig.get(row.task.motrixId) === sig) continue
-        this.writeRow(row)
-        this.lastPersistedSig.set(row.task.motrixId, sig)
-      }
-    })
-    tx(payloads)
+    const pending = new Map<string, string>()
+    const changed: TaskWithInstances[] = []
+    for (const row of payloads) {
+      const id = row.task.motrixId
+      const sig = this.rowSignature(row)
+      // Duplicate IDs within a batch must observe prior rows in this batch.
+      if ((pending.get(id) ?? this.lastPersistedSig.get(id)) === sig) continue
+      pending.set(id, sig)
+      changed.push(row)
+    }
+    if (!changed.length) return
+    this.db.transaction(() => {
+      for (const row of changed) this.writeRow(row)
+    })()
+    for (const [id, sig] of pending) this.recordPersisted(id, sig)
   }
 
   getAllTasks(): TaskWithInstances[] {
@@ -686,25 +784,39 @@ export class MotrixDatabase {
 
   getTask(motrixId: string): TaskWithInstances | null {
     const taskRaw = this.stmtGetTask.get(motrixId) as RawTaskRow | undefined
-    if (!taskRaw) return null
-    const instRaws = this.stmtGetInstancesForTask.all(
-      motrixId
+    return taskRaw ? this.withInstances(taskRaw) : null
+  }
+
+  private withInstances(raw: RawTaskRow): TaskWithInstances {
+    const instances = this.stmtGetInstancesForTask.all(
+      raw.motrix_id
     ) as RawInstanceRow[]
-    return {
-      task: mapTaskRow(taskRaw),
-      instances: instRaws.map(mapInstanceRow),
-    }
+    return { task: mapTaskRow(raw), instances: instances.map(mapInstanceRow) }
+  }
+
+  listRecoveryCandidates(
+    engineTaskId: string,
+    metadataTaskId: string,
+    infoHash: string
+  ): TaskWithInstances[] {
+    const rows = this.stmtRecoveryCandidates.all(
+      engineTaskId,
+      metadataTaskId,
+      infoHash
+    ) as RawTaskRow[]
+    return rows.map((row) => this.withInstances(row))
+  }
+
+  listMagnetMetadataTasks(): TaskWithInstances[] {
+    const rows = this.stmtMagnetMetadataTasks.all(
+      TaskInstancePhase.MagnetMetadataResolution
+    ) as RawTaskRow[]
+    return rows.map((row) => this.withInstances(row))
   }
 
   listBridgeTasks(): TaskWithInstances[] {
-    const taskRows = this.stmtListBridgeTasks.all() as RawTaskRow[]
-    return taskRows.map((raw) => {
-      const task = mapTaskRow(raw)
-      const instRaws = this.stmtGetInstancesForTask.all(
-        task.motrixId
-      ) as RawInstanceRow[]
-      return { task, instances: instRaws.map(mapInstanceRow) }
-    })
+    const rows = this.stmtListBridgeTasks.all() as RawTaskRow[]
+    return rows.map((row) => this.withInstances(row))
   }
 
   deleteTask(motrixId: string): void {
@@ -818,6 +930,7 @@ export class MotrixDatabase {
     payload: TaskWithInstances,
     occurrence: TaskOccurrence | null
   ): void {
+    const signature = this.rowSignature(payload)
     this.db.transaction(() => {
       this.writeRow(payload)
       if (occurrence) {
@@ -825,11 +938,8 @@ export class MotrixDatabase {
           this.serializeOccurrence(occurrence)
         )
       }
-      this.lastPersistedSig.set(
-        payload.task.motrixId,
-        this.rowSignature(payload)
-      )
     })()
+    this.recordPersisted(payload.task.motrixId, signature)
   }
 
   /**
@@ -937,7 +1047,7 @@ export class MotrixDatabase {
       }
       return admitPostDeliveries(this.durablePostDeliveries, deliveries, quota)
     })()
-    this.lastPersistedSig.set(input.payload.task.motrixId, signature)
+    this.recordPersisted(input.payload.task.motrixId, signature)
     return summary
   }
 
@@ -1666,15 +1776,21 @@ function parseOccurrencePayload(
   return result.data
 }
 
+const TASK_KINDS = Object.values(TaskKind)
+const TASK_TYPES = Object.values(TaskType)
+const INSTANCE_PHASES = Object.values(TaskInstancePhase)
+const TASK_STATUSES = Object.values(TaskStatus)
+const DOWNLOAD_ERROR_CODES = Object.values(DownloadErrorCode)
+
 function toTaskKind(raw: string): TaskKind {
-  if (Object.values(TaskKind).includes(raw as TaskKind)) {
+  if (TASK_KINDS.includes(raw as TaskKind)) {
     return raw as TaskKind
   }
   return TaskKind.Direct
 }
 
 function toTaskType(raw: string): TaskType {
-  if (Object.values(TaskType).includes(raw as TaskType)) {
+  if (TASK_TYPES.includes(raw as TaskType)) {
     return raw as TaskType
   }
   return TaskType.Http
@@ -1689,11 +1805,11 @@ function toDownloadErrorCode(raw: string | null): DownloadErrorCode | null {
 }
 
 function isDownloadErrorCode(raw: string): raw is DownloadErrorCode {
-  return Object.values(DownloadErrorCode).some((value) => value === raw)
+  return DOWNLOAD_ERROR_CODES.some((value) => value === raw)
 }
 
 function toInstancePhase(raw: string): TaskInstancePhase {
-  if (Object.values(TaskInstancePhase).includes(raw as TaskInstancePhase)) {
+  if (INSTANCE_PHASES.includes(raw as TaskInstancePhase)) {
     return raw as TaskInstancePhase
   }
   return TaskInstancePhase.HttpDownload
@@ -1711,7 +1827,7 @@ function toTransitionPhase(raw: string): TransitionPhase {
 }
 
 function toTaskStatus(raw: string): TaskStatus {
-  if (Object.values(TaskStatus).includes(raw as TaskStatus)) {
+  if (TASK_STATUSES.includes(raw as TaskStatus)) {
     return raw as TaskStatus
   }
   return TaskStatus.Queued
