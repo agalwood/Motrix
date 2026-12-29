@@ -47,6 +47,7 @@ import {
   handleCreateTask,
 } from '@core/task/create-task-handler'
 import { DirectResourceValidatorService } from '@core/task/direct-resource-validator'
+import { stopRestoredHttpRetry } from '@core/task/direct-task-retry'
 import type { FileCleanupService } from '@core/task/file-cleanup-service'
 import type { FinalNamePicker } from '@core/task/final-name-picker'
 import type { MediaMetaStore } from '@core/task/media-meta-store'
@@ -80,7 +81,10 @@ import { moveTasksPayloadSchema } from '@shared/schemas/move-tasks'
 import { removeTaskPayloadSchema } from '@shared/schemas/remove-task'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus } from '@shared/types/task'
-import { canRetryMagnetMetadata } from '@shared/types/task-actions'
+import {
+  canRetryMagnetMetadata,
+  getTaskRetryKind,
+} from '@shared/types/task-actions'
 import type { TaskActivityRecorder } from '@shared/types/task-activity'
 import type { TaskOccurrence } from '@shared/types/task-occurrence'
 import { z } from 'zod'
@@ -445,6 +449,21 @@ export function buildCoreTaskCommands(
   )
 
   const mediaSelections = ctx.mediaSelections
+  async function replayTask(id: string) {
+    const task = taskManager.getById(id)
+    if (task && getTaskRetryKind(task) === 'media-retry') return retryMedia(id)
+    await reAddTask(id, reAddDeps)
+  }
+  async function retryMedia(id: string) {
+    if (!mediaSelections)
+      throw new AppError(ErrorCode.TaskNotRetryable, 'Media retry unavailable')
+    await mediaSelections.retryTask(id, async (task) => {
+      await ctx.authorizeTaskWrite?.(task)
+      if (!task.engineTaskId) return
+      await stopRestoredHttpRetry(task, adapter)
+      await adapter.removeDownloadResult(task.engineTaskId)
+    })
+  }
 
   const handlers: CommandHandlerMap = {
     ...(mediaSelections
@@ -694,9 +713,7 @@ export function buildCoreTaskCommands(
     [Commands.ReAddTasks]: async (rawPayload: unknown) => {
       const taskIds = taskIdsPayloadSchema.parse(rawPayload)
       return toBulkTaskCommandResult(
-        await runBulkTaskAction(taskIds, reAddDeps, (id) =>
-          reAddTask(id, reAddDeps)
-        )
+        await runBulkTaskAction(taskIds, reAddDeps, (id) => replayTask(id))
       )
     },
 
@@ -710,7 +727,7 @@ export function buildCoreTaskCommands(
             await magnetTracker.retryMetadata(id)
             return
           }
-          await reAddTask(id, reAddDeps)
+          await replayTask(id)
         })
       )
     },
@@ -739,7 +756,8 @@ export function buildCoreTaskCommands(
 
     [Commands.ReAddTask]: async (rawPayload: unknown) => {
       const { taskId, sha256 } = reAddTaskPayloadSchema.parse(rawPayload)
-      await reAddTask(taskId, reAddDeps, sha256)
+      if (sha256) await reAddTask(taskId, reAddDeps, sha256)
+      else await replayTask(taskId)
       return { ok: true }
     },
 

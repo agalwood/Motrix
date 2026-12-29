@@ -361,3 +361,11 @@ describe('projectActiveToLegacy', () => {
     })
   })
 })
+
+it('distinguishes an incompatible executable from a missing file', async () => {
+  const detection = await probeBinary(process.execPath)
+  expect(detection).toMatchObject({
+    available: false,
+    failureReason: 'version_mismatch',
+  })
+})

@@ -15,6 +15,12 @@ import { V8_SCHEMA_OBJECTS, v8 } from './v8'
 import { v9 } from './v9'
 import { MEDIA_SELECTION_TABLE, v10 } from './v10'
 import { SUBTITLE_FILE_TABLE, v11 } from './v11'
+import {
+  MEDIA_REPLAY_TABLE,
+  V12_JOURNAL_INDEXES,
+  V12_TASK_SCHEMA_OBJECTS,
+  v12,
+} from './v12'
 
 interface Migration {
   version: number
@@ -33,11 +39,25 @@ interface Migration {
 // seeding-time counters without inventing pre-upgrade history. v7 persists
 // task tracker state, v8 adds the legacy-import ledger, and v9 clears the
 // empty-string `task_instances.gid` rows that previously poisoned the global
-// UNIQUE(gid) index.
-const MIGRATIONS: Migration[] = [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11]
+// UNIQUE(gid) index. Versions 10–12 add media selections, subtitles and
+// private replay data. Version 12 also indexes recovery and task cleanup.
+const MIGRATIONS: Migration[] = [
+  v1,
+  v2,
+  v3,
+  v4,
+  v5,
+  v6,
+  v7,
+  v8,
+  v9,
+  v10,
+  v11,
+  v12,
+]
 
 const HIGHEST_KNOWN_VERSION = MIGRATIONS.reduce(
-  (max, m) => (m.version > max ? m.version : max),
+  (max, m) => Math.max(m.version, max),
   0
 )
 
@@ -49,15 +69,8 @@ export class SchemaVersionTooNewError extends Error {
   ) {
     super(
       `Database schema version ${currentVersion} is newer than this ` +
-        `build supports (highest known: v${highestKnownVersion}). This ` +
-        `usually means the database file predates the Plan A rewrite ` +
-        `and still contains the legacy task_metadata schema.\n` +
-        `\n` +
-        `Action: delete the database file and restart the app to ` +
-        `recreate it on the v1 schema.\n` +
-        `  rm '${dbPath}'\n` +
-        `\n` +
-        `If you need the data, downgrade to the pre-Plan-A build first.`
+        `build supports (highest known: v${highestKnownVersion}). ` +
+        `Open '${dbPath}' with a compatible newer build or restore a backup.`
     )
     this.name = 'SchemaVersionTooNewError'
   }
@@ -76,6 +89,7 @@ export class StaleSchemaError extends Error {
       | 'plugin_hook_schema_missing'
       | 'task_tracker_schema_missing'
       | 'media_selection_schema_missing'
+      | 'journal_indexes_missing'
       | 'foreign_key_violation',
     public readonly dbPath: string
   ) {
@@ -106,18 +120,13 @@ export class StaleSchemaError extends Error {
                       : reason === 'task_tracker_schema_missing'
                         ? 'expected task Tracker ownership journal schema is invalid'
                         : reason === 'media_selection_schema_missing'
-                          ? 'expected the media selection task journal'
-                          : 'the canonical schema contains foreign-key violations'
+                          ? 'expected the media selection, subtitle and replay journals'
+                          : reason === 'journal_indexes_missing'
+                            ? 'task journal indexes are missing or invalid'
+                            : 'the canonical schema contains foreign-key violations'
     super(
       `The versioned database schema is incompatible with this build: ` +
-        `${detail}. ` +
-        `This unpublished build updates the canonical v1 schema directly, ` +
-        `so an existing local development database can have a valid version ` +
-        `marker while its substantive tables are stale.\n` +
-        `\n` +
-        `Action: delete the database file and restart the app to ` +
-        `recreate it on the current v1 schema.\n` +
-        `  rm '${dbPath}'`
+        `${detail}. Preserve '${dbPath}' before attempting recovery or restoring a backup.`
     )
     this.name = 'StaleSchemaError'
   }
@@ -140,6 +149,9 @@ function hasExactSchemaObjects(
     name: string
     sql: string | null
   }>
+  // SQLite permits a trigger and an index to share a name. Never let one
+  // hide the other when comparing canonical definitions.
+  if (rows.length !== objects.length) return false
   const sqlByName = new Map(rows.map((row) => [row.name, row.sql ?? '']))
   return objects.every(
     (object) =>
@@ -165,22 +177,23 @@ const INHERITED_SCHEMA_OBJECTS = [
 
 const INHERITED_TABLES = INHERITED_SCHEMA_OBJECTS.map((object) => object.name)
 
-function hasNoExplicitIndexesOrTriggers(
+function hasOnlyExpectedIndexes(
   db: Database.Database,
-  tables: readonly string[]
+  tables: readonly string[],
+  allowed: readonly { name: string }[] = []
 ): boolean {
-  return (
-    db
-      .prepare(
-        `SELECT name
-         FROM sqlite_master
-         WHERE tbl_name IN (${tables.map(() => '?').join(', ')})
-           AND (
-             type = 'trigger'
-             OR (type = 'index' AND sql IS NOT NULL)
-           )`
-      )
-      .all(...tables).length === 0
+  // sqlite_master keeps the spelling used by CREATE TRIGGER, even when it
+  // differs in case from the target table. SQLite resolves both to one table.
+  const objects = db
+    .prepare(
+      `SELECT type, name FROM sqlite_master
+       WHERE tbl_name COLLATE NOCASE IN (${tables.map(() => '?').join(', ')})
+         AND (type = 'trigger' OR (type = 'index' AND sql IS NOT NULL))`
+    )
+    .all(...tables) as { type: string; name: string }[]
+  return objects.every(
+    ({ type, name }) =>
+      type === 'index' && allowed.some((index) => index.name === name)
   )
 }
 
@@ -189,7 +202,7 @@ function hasExactCanonicalInheritedSchema(db: Database.Database): boolean {
     return false
   }
 
-  return hasNoExplicitIndexesOrTriggers(db, INHERITED_TABLES)
+  return hasOnlyExpectedIndexes(db, INHERITED_TABLES)
 }
 
 function assertCanonicalInheritedSchema(db: Database.Database): void {
@@ -204,7 +217,7 @@ function assertCanonicalInheritedSchema(db: Database.Database): void {
 function assertCanonicalSchemaVersion(db: Database.Database): void {
   if (
     !hasExactSchemaObjects(db, SCHEMA_VERSION_OBJECTS) ||
-    !hasNoExplicitIndexesOrTriggers(db, ['schema_version'])
+    !hasOnlyExpectedIndexes(db, ['schema_version'])
   ) {
     throw new StaleSchemaError(
       'inherited_schema_missing',
@@ -231,7 +244,7 @@ function hasExactCanonicalTaskSchema(
     .prepare(
       `SELECT name
        FROM sqlite_master
-       WHERE tbl_name IN (${CANONICAL_TASK_TABLES.map(() => '?').join(', ')})
+       WHERE tbl_name COLLATE NOCASE IN (${CANONICAL_TASK_TABLES.map(() => '?').join(', ')})
          AND (
            type = 'trigger'
            OR (type = 'index' AND sql IS NOT NULL)
@@ -259,11 +272,7 @@ function assertCanonicalTaskSchema(
 function validateCanonicalTaskAndActivitySchema(db: Database.Database): void {
   const dbPath = (db as unknown as { name: string }).name
   assertCanonicalInheritedSchema(db)
-  assertCanonicalTaskSchema(db, V5_TASK_SCHEMA_OBJECTS)
-
-  if (!hasExactSchemaObjects(db, V3_SCHEMA_OBJECTS)) {
-    throw new StaleSchemaError('inspector_activity_schema_missing', dbPath)
-  }
+  assertCanonicalTaskSchema(db, V12_TASK_SCHEMA_OBJECTS)
 
   const unexpectedIndexes = [
     'task_inspector_activity',
@@ -281,7 +290,7 @@ function validateCanonicalTaskAndActivitySchema(db: Database.Database): void {
     .prepare(
       `SELECT name FROM sqlite_master
        WHERE type = 'trigger'
-         AND tbl_name IN (
+         AND tbl_name COLLATE NOCASE IN (
            'task_inspector_activity',
            'task_history_events',
            'task_transfer_samples'
@@ -298,18 +307,35 @@ function validateCanonicalTaskAndActivitySchema(db: Database.Database): void {
 }
 
 function validateCanonicalSchema(db: Database.Database): void {
-  if (!hasExactSchemaObjects(db, V8_SCHEMA_OBJECTS)) {
+  const mediaTables = [
+    MEDIA_SELECTION_TABLE,
+    SUBTITLE_FILE_TABLE,
+    MEDIA_REPLAY_TABLE,
+  ]
+  if (
+    !hasExactSchemaObjects(db, mediaTables) ||
+    !hasOnlyExpectedIndexes(
+      db,
+      mediaTables.map((table) => table.name),
+      V12_JOURNAL_INDEXES
+    )
+  )
+    throw new StaleSchemaError('media_selection_schema_missing', db.name)
+  if (!hasExactSchemaObjects(db, V3_SCHEMA_OBJECTS))
+    throw new StaleSchemaError('inspector_activity_schema_missing', db.name)
+  if (!hasExactSchemaObjects(db, V8_SCHEMA_OBJECTS))
     throw new StaleSchemaError('task_tracker_schema_missing', db.name)
-  }
+  if (!hasExactSchemaObjects(db, V12_JOURNAL_INDEXES))
+    throw new StaleSchemaError('journal_indexes_missing', db.name)
   if (
     !hasExactSchemaObjects(db, V7_SCHEMA_OBJECTS) ||
-    !hasNoExplicitIndexesOrTriggers(db, ['task_tracker_state'])
+    !hasOnlyExpectedIndexes(db, ['task_tracker_state'])
   ) {
     throw new StaleSchemaError('task_tracker_schema_missing', db.name)
   }
   if (
     !hasExactSchemaObjects(db, V6_SCHEMA_OBJECTS) ||
-    !hasNoExplicitIndexesOrTriggers(db, ['task_seeding_activity'])
+    !hasOnlyExpectedIndexes(db, ['task_seeding_activity'])
   ) {
     throw new StaleSchemaError(
       'inspector_activity_schema_missing',
@@ -440,9 +466,11 @@ export function migrate(db: Database.Database): void {
       db,
       current === 1
         ? V1_TASK_SCHEMA_OBJECTS
-        : current >= 5
-          ? V5_TASK_SCHEMA_OBJECTS
-          : V2_TASK_SCHEMA_OBJECTS
+        : current >= v12.version
+          ? V12_TASK_SCHEMA_OBJECTS
+          : current >= 5
+            ? V5_TASK_SCHEMA_OBJECTS
+            : V2_TASK_SCHEMA_OBJECTS
     )
     assertCanonicalInheritedSchema(db)
 
@@ -461,7 +489,7 @@ export function migrate(db: Database.Database): void {
         `SELECT name
          FROM sqlite_master
          WHERE type = 'trigger'
-           AND tbl_name IN ('task_activity_events', 'task_activity_meta')`
+           AND tbl_name COLLATE NOCASE IN ('task_activity_events', 'task_activity_meta')`
       )
       .all()
     const activityIndexes = hasCanonicalActivityObjects
@@ -522,18 +550,20 @@ export function migrate(db: Database.Database): void {
     }
   }
 
-  for (const m of MIGRATIONS) {
-    if (m.version > current) {
-      db.transaction(() => {
-        m.up(db)
-        db.prepare(
-          'INSERT INTO schema_version (version, applied_at) VALUES (?, ?)'
-        ).run(m.version, Date.now())
-      })()
-    }
+  if (current === HIGHEST_KNOWN_VERSION) {
+    validateCanonicalSchema(db)
+    return
   }
 
-  validateCanonicalSchema(db)
-  if (!hasExactSchemaObjects(db, [MEDIA_SELECTION_TABLE, SUBTITLE_FILE_TABLE]))
-    throw new StaleSchemaError('media_selection_schema_missing', db.name)
+  for (const m of MIGRATIONS) {
+    if (m.version <= current) continue
+    db.transaction(() => {
+      m.up(db)
+      db.prepare(
+        'INSERT INTO schema_version (version, applied_at) VALUES (?, ?)'
+      ).run(m.version, Date.now())
+      // Validate before committing the last migration and its version marker.
+      if (m.version === HIGHEST_KNOWN_VERSION) validateCanonicalSchema(db)
+    })()
+  }
 }

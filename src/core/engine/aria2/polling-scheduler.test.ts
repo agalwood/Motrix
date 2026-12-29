@@ -114,6 +114,40 @@ describe('PollingScheduler', () => {
     vi.restoreAllMocks()
   })
 
+  it('keeps internal GIDs out of both notification RPCs and list hydration', async () => {
+    const { files: _files, ...part } = ACTIVE_TASKS[0]
+    const other = { ...ACTIVE_TASKS[0], gid: 'normal' }
+    const pending = { ...part, gid: 'pending', dir: '/media/tmp' }
+    vi.mocked(rpc.multicall).mockResolvedValue([
+      ACTIVE_STAT,
+      [part, other],
+      [pending],
+    ])
+    scheduler = new PollingScheduler(
+      rpc,
+      eventBus,
+      onStats,
+      onTasksUpdate,
+      (raw) => raw.gid === part.gid || raw.dir === pending.dir
+    )
+    scheduler.start()
+    await vi.advanceTimersByTimeAsync(1)
+    await scheduler.handleNotification('aria2.onDownloadStart', {
+      gid: part.gid,
+    })
+    await scheduler.handleNotification('aria2.onDownloadError', {
+      gid: part.gid,
+    })
+    expect(rpc.tellStatus).not.toHaveBeenCalled()
+    expect(rpc.getFiles).not.toHaveBeenCalled()
+    expect(
+      onTasksUpdate.mock.calls
+        .at(-1)?.[0]
+        .map((task: Aria2TaskStatus) => task.gid)
+    ).toEqual(['normal'])
+    expect(onStats).toHaveBeenCalledWith(ACTIVE_STATS_TRANSLATED)
+  })
+
   it('keeps steady list polls compact while refreshing metadata after an option edit', async () => {
     const { files: _files, ...summary } = ACTIVE_TASKS[0]
     vi.mocked(rpc.getFiles).mockResolvedValue([

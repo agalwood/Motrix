@@ -4,7 +4,10 @@ import path from 'node:path'
 import { TaskActivityService, TaskActivityStore } from '@core/activity'
 import { createPairedDownloadPolicy } from '@core/bridge/agent-download'
 import { createDownloadDirectories } from '@core/bridge-receiver/download-directories'
-import { Aria2SegmentClient } from '@core/download/aria2-segment-client'
+import {
+  Aria2SegmentClient,
+  isMediaDirectory,
+} from '@core/download/aria2-segment-client'
 import { Aria2Adapter } from '@core/engine/aria2/aria2-adapter'
 import { Aria2ConfigBuilder } from '@core/engine/aria2/aria2-config-builder'
 import { dnsNetworkSignature } from '@core/engine/aria2/aria2-network-dns'
@@ -58,6 +61,7 @@ import {
   type PageTransfers,
 } from '@core/media/page-transfers'
 import type { MediaResolver } from '@core/media/ytdlp/media-resolver'
+import { mediaQuickJsPaths } from '@core/media/ytdlp/quickjs-session'
 import { NotificationCenter } from '@core/notifications/notification-center'
 import { projectActiveToLegacy } from '@core/plugin/capabilities/ffmpeg-detect'
 import { wireCommandSystem } from '@core/plugin/commands/wire'
@@ -901,7 +905,7 @@ function createMainPolledTasksHandler() {
     shouldSkipRawTask: (raw) =>
       shouldSkipForPendingMagnetMetadata(raw, magnetTracker) ||
       Boolean(segmentClient?.isSegmentGid(raw.gid)) ||
-      Boolean(mediaTmpRoot && raw.dir.startsWith(mediaTmpRoot)),
+      Boolean(mediaTmpRoot && isMediaDirectory(mediaTmpRoot, raw.dir)),
     observeCompletedCleanup: async (translated) =>
       Boolean(await completedEngineTaskCleanup?.observe(translated)),
     runTaskMutation: (taskIds, operation) =>
@@ -2198,7 +2202,10 @@ async function initializeMainProcess(): Promise<void> {
       transferStats?.record(stats)
       eventBus.emit(Events.StatsUpdated, stats)
     },
-    createMainPolledTasksHandler()
+    createMainPolledTasksHandler(),
+    (raw) =>
+      Boolean(segmentClient?.skipPolling(raw.gid)) ||
+      isMediaDirectory(mediaTmpDir, raw.dir)
   )
 
   const natStack = createNatManager({
@@ -2538,6 +2545,11 @@ async function initializeMainProcess(): Promise<void> {
   })
   pageTransfers = transfers
   const shellYtdlpResolver = createShellYtdlpResolver({
+    quickjs: mediaQuickJsPaths(
+      path.join(__dirname, 'media-quickjs.cjs'),
+      path.dirname(platform.extraResourceDir),
+      platform.isDev
+    ),
     installation: ytdlpInstallation,
     getMediaSettings: () => settingsManager.getMedia(),
     getProxySettings: () => settingsManager.getProxy(),
@@ -2898,7 +2910,11 @@ async function initializeMainProcess(): Promise<void> {
       motrixDb,
       taskManager,
       publishTaskUpdate,
-      pluginCapHost.secrets
+      pluginCapHost.secrets,
+      (id) =>
+        mediaMetaStore.remove(
+          path.join(platform.userDataDir, 'media', id, 'files.json')
+        )
     ),
     events: eventBus,
     userDataDir: platform.userDataDir,

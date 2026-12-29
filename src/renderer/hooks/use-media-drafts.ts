@@ -1,9 +1,13 @@
-import { mediaPreview } from '@renderer/lib/media-selection'
+import {
+  inspectMediaPreview,
+  mediaPreview,
+} from '@renderer/lib/media-selection'
 import { analyzeDownloadInput } from '@shared/lib/download-source-input'
-import { classifyMediaUrl } from '@shared/lib/media-url'
+import { mediaLinkIntent } from '@shared/lib/media-url'
 import {
   type MediaCatalog,
   type MediaChoice,
+  type MediaInspectionFailure,
   mediaCatalogSchema,
 } from '@shared/schemas/media-selection'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,23 +17,16 @@ export const defaultMediaChoice: MediaChoice = { height: null, subtitles: [] }
 
 export function videoDraftRows(
   text: string,
-  explicit: string[] | undefined,
-  proxy: string
+  overrides: Record<string, boolean> | undefined,
+  proxy: string,
+  autoDetect: boolean
 ) {
   const seen = new Map<string, number>()
   return analyzeDownloadInput(text).flatMap((line) => {
-    const url = line.url,
-      kind = classifyMediaUrl(url)
-    if (
-      !line.valid ||
-      (kind !== 'video-page' &&
-        !(
-          kind === 'unknown' &&
-          explicit?.includes(url) &&
-          /^https?:\/\//i.test(url)
-        ))
-    )
-      return []
+    const url = line.url
+    if (!line.valid) return []
+    const intent = mediaLinkIntent(url, autoDetect, overrides?.[url])
+    if (!intent || intent === 'off') return []
     const count = seen.get(url) ?? 0
     seen.set(url, count + 1)
     return [
@@ -37,7 +34,7 @@ export function videoDraftRows(
         url,
         key: JSON.stringify([url, count, proxy]),
         line: line.line,
-        explicit: kind === 'unknown',
+        explicit: intent === 'manual',
       },
     ]
   })
@@ -46,6 +43,7 @@ interface Draft {
   id: string
   status: 'loading' | 'ready' | 'failed'
   catalog?: MediaCatalog
+  failure?: MediaInspectionFailure
   coverState?: 'loading' | 'settled'
   choice: MediaChoice
 }
@@ -87,8 +85,7 @@ export function useMediaDrafts(
           choice: defaultMediaChoice,
         }
         map.set(row.key, draft)
-        void mediaPreview({
-          action: 'inspect',
+        void inspectMediaPreview({
           id: draft.id,
           url: row.url,
           explicit: row.explicit,
@@ -96,7 +93,12 @@ export function useMediaDrafts(
         })
           .then((result) => {
             if (map.get(row.key) !== draft) return
-            draft.catalog = mediaCatalogSchema.parse(result)
+            if ('failure' in result) {
+              draft.status = 'failed'
+              draft.failure = result.failure
+              return
+            }
+            draft.catalog = result.catalog
             draft.status = 'ready'
           })
           .catch(() => {
@@ -124,7 +126,10 @@ export function useMediaDrafts(
             draft.catalog &&
             typeof cover === 'string'
           )
-            draft.catalog = { ...draft.catalog, cover }
+            draft.catalog = {
+              ...draft.catalog,
+              cover: mediaCatalogSchema.shape.cover.safeParse(cover).data,
+            }
         })
         .catch(() => {})
         .finally(() => {

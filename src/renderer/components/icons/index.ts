@@ -21,6 +21,7 @@ import {
   CircleFadingArrowUp,
   CircleQuestionMark,
   CircleX,
+  Clipboard,
   Clock3,
   Columns3,
   Copy,
@@ -48,6 +49,7 @@ import {
   Info,
   LayoutDashboard,
   LayoutTemplate,
+  Link,
   ListChecks,
   ListFilter,
   ListOrdered,
@@ -270,6 +272,16 @@ export const HelpIcon = /* @__PURE__ */ createIcon(
 export const HistoryIcon = /* @__PURE__ */ createIcon(
   'history',
   RotateCcwClock,
+  'lucide'
+)
+export const MediaLinkIcon = /* @__PURE__ */ createIcon(
+  'media-link',
+  Link,
+  'lucide'
+)
+export const PasteIcon = /* @__PURE__ */ createIcon(
+  'paste',
+  Clipboard,
   'lucide'
 )
 export const HttpIcon = /* @__PURE__ */ createIcon('http', Globe, 'lucide')

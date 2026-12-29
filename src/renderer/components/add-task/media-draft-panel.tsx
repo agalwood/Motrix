@@ -3,7 +3,9 @@ import { Button } from '@renderer/components/ui/button'
 
 import type { useMediaDrafts } from '@renderer/hooks/use-media-drafts'
 import type { useVideoToolStatus } from '@renderer/hooks/use-video-tool-status'
+import { mediaFailureMessage } from '@renderer/lib/media-selection'
 import { usePlatformServices } from '@renderer/platform/services'
+import { selectedMediaFormat } from '@shared/lib/media-choice'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MediaCard, MediaOptions } from './media-options'
@@ -24,16 +26,23 @@ export function MediaDraftPanel({
   const [expanded, setExpanded] = useState(false)
   const { rows, current, draft } = drafts
   if (!current || tool.status === 'checking') return null
-  if (tool.status === 'missing' || tool.status === 'disabled')
+  if (
+    tool.status === 'missing' ||
+    tool.status === 'incompatible' ||
+    tool.status === 'disabled'
+  )
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/50 px-3 py-2">
         <p className="min-w-0 flex-[1_1_14rem] text-xs leading-relaxed">
           {t(
-            tool.status === 'disabled'
-              ? 'mediaPicker.enableTool'
-              : platform.kind === 'web'
-                ? 'mediaPicker.installServerTool'
-                : 'mediaPicker.installTool'
+            tool.status === 'incompatible'
+              ? 'mediaDownloads.issues.incompatible'
+              : tool.status === 'disabled'
+                ? 'mediaPicker.enableTool'
+                : platform.kind === 'web'
+                  ? 'mediaPicker.installServerTool'
+                  : 'mediaPicker.installTool',
+            { tool: 'yt-dlp' }
           )}
         </p>
         {onOpenSettings && (
@@ -51,8 +60,21 @@ export function MediaDraftPanel({
     )
   const errorNotice = (
     <div className="text-end text-xs text-muted-foreground" role="alert">
-      {t('mediaPicker.failed')}{' '}
+      {t(mediaFailureMessage(draft?.failure, platform.kind === 'web'), {
+        tool: 'yt-dlp',
+      })}{' '}
+      {draft?.failure === 'ffmpeg' && onOpenSettings && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={onOpenSettings}
+        >
+          {t('mediaPicker.openSettings')}
+        </Button>
+      )}
       <Button
+        type="button"
         size="sm"
         variant="ghost"
         onClick={
@@ -65,10 +87,13 @@ export function MediaDraftPanel({
   )
   if (tool.status === 'failed') return errorNotice
   if (!draft) return null
+  const selected =
+    draft.catalog && selectedMediaFormat(draft.catalog, draft.choice)
   const open =
     ask ||
     expanded ||
     draft.catalog?.defaultAvailable === false ||
+    !!draft.choice.formatKey ||
     draft.choice.height != null ||
     !!draft.choice.subtitles.length
   const items = rows.map((row, index) => ({
@@ -108,7 +133,13 @@ export function MediaDraftPanel({
                 ? ` (${draft.catalog.defaultHeight}p)`
                 : ''}
             </span>
-            <span>{t('mediaPicker.noSelection')}</span>
+            {selected?.kind === 'audio' ? (
+              <span>{t('mediaDownloads.audio')}</span>
+            ) : selected?.videoOnly ? (
+              <span>{t('mediaDownloads.videoOnly')}</span>
+            ) : draft.catalog?.subtitles.length ? (
+              <span>{t('mediaPicker.noSelection')}</span>
+            ) : null}
             <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
           </Button>
         )}

@@ -46,7 +46,11 @@ export class PollingScheduler {
     private onTasksUpdate: (
       tasks: Aria2TaskStatus[],
       source: PollingTaskUpdateSource
-    ) => void | Promise<void>
+    ) => void | Promise<void>,
+    private readonly isInternalTask?: (task: {
+      gid: string
+      dir: string
+    }) => boolean
   ) {
     this.metadata = new TaskFileMetadata(rpc)
   }
@@ -106,6 +110,12 @@ export class PollingScheduler {
     event: { gid: string }
   ): Promise<void> {
     if (this.stopped) return
+    // The media coordinator owns per-part status and terminal eviction. Only
+    // keep the global statistics cadence active for these notifications.
+    if (this.isInternalTask?.({ gid: event.gid, dir: '' })) {
+      if (START_NOTIFICATIONS.has(method)) this.switchMode('active')
+      return
+    }
     if (START_NOTIFICATIONS.has(method)) {
       this.switchMode('active')
       await this.syncNotifiedTask(event.gid)
@@ -128,11 +138,13 @@ export class PollingScheduler {
     try {
       const raw = await this.rpc.tellStatus(gid, TASK_STATUS_FIELDS)
       if (this.stopped || epoch !== this.epoch) return
+      if (this.isInternalTask?.(raw)) return
       const task = await this.metadata.hydrate(raw)
       if (this.stopped || epoch !== this.epoch) return
       if (task) await this.onTasksUpdate([task], 'notification')
     } catch (err) {
-      log.debug({ err, gid }, 'notification task sync failed')
+      if (!this.isInternalTask?.({ gid, dir: '' }))
+        log.debug({ err, gid }, 'notification task sync failed')
     }
   }
 
@@ -245,7 +257,9 @@ export class PollingScheduler {
     }
 
     this.onStats(translateGlobalStat(rawStats))
-    const statuses = [...rawActive, ...rawWaiting]
+    const statuses = [...rawActive, ...rawWaiting].filter(
+      (raw) => !this.isInternalTask?.(raw)
+    )
     this.metadata.retain(new Set(statuses.map((task) => task.gid)))
     // Bound metadata fan-out during restore; ordinary list polls do no file IO.
     const tasks: Aria2TaskStatus[] = []

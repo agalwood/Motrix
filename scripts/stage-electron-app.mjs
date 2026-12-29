@@ -34,9 +34,13 @@ import { mdxpRuntimeFilter, pruneBuildOnly } from './staged-package-pruning.mjs'
 const BUILD_OUTPUTS = [
   { directory: 'dist/core/plugin/host', entry: 'quick-js-worker.cjs' },
   { directory: 'dist/main', entry: 'index.cjs' },
+  { directory: 'dist/main', entry: 'media-quickjs.cjs' },
   { directory: 'dist/preload', entry: 'preload.cjs' },
   { directory: 'dist/renderer', entry: 'index.html' },
 ]
+const BUILD_DIRECTORIES = new Set(
+  BUILD_OUTPUTS.map((output) => output.directory)
+)
 const BUILTIN_MODULES = new Set([
   ...builtinModules,
   ...builtinModules.map((name) => `node:${name}`),
@@ -245,12 +249,9 @@ async function collectJavaScriptFiles(directory) {
 
 async function validateStaticExternals(stageRoot) {
   const specifiers = new Set()
-  for (const output of BUILD_OUTPUTS.filter(
-    (entry) => entry.directory !== 'dist/renderer'
-  )) {
-    const files = await collectJavaScriptFiles(
-      path.join(stageRoot, output.directory)
-    )
+  for (const directory of BUILD_DIRECTORIES) {
+    if (directory === 'dist/renderer') continue
+    const files = await collectJavaScriptFiles(path.join(stageRoot, directory))
     for (const file of files) {
       const source = await readFile(file, 'utf8')
       for (const specifier of scanStaticExternals(source)) {
@@ -316,10 +317,10 @@ export async function stageElectronApp(options = {}) {
   )
 
   try {
-    for (const output of BUILD_OUTPUTS) {
+    for (const directory of BUILD_DIRECTORIES) {
       await copyTree(
-        path.join(repoRoot, output.directory),
-        path.join(temporaryRoot, output.directory),
+        path.join(repoRoot, directory),
+        path.join(temporaryRoot, directory),
         canonicalRepoRoot
       )
     }

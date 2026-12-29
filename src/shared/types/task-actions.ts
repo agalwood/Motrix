@@ -5,7 +5,7 @@ import {
 import { legacyBtActivationSchema } from '@shared/schemas/legacy-bt-activation'
 import { legacyHttpActivationSchema } from '@shared/schemas/legacy-http-activation'
 import { legacyTaskMetadataSchema } from '@shared/schemas/legacy-import'
-import { mediaSelectionPhase } from './media-selection-task'
+import { hasMediaReplay, mediaSelectionPhase } from './media-selection-task'
 import {
   type DownloadTask,
   TaskInstancePhase,
@@ -155,7 +155,7 @@ export function canManageBtStorage(t: DownloadTask): boolean {
 export function canRedownload(t: DownloadTask): boolean {
   return (
     !hasLegacyImport(t) &&
-    !isMediaKind(t.kind) &&
+    (!isMediaKind(t.kind) || hasMediaReplay(t)) &&
     t.status === TaskStatus.Completed
   )
 }
@@ -205,7 +205,7 @@ export function isTorrentLike(t: DownloadTask): boolean {
  * persisted because they may contain credentials.
  */
 export function canRebuildTaskInputs(t: DownloadTask): boolean {
-  if (isMediaKind(t.kind)) return false
+  if (isMediaKind(t.kind) || hasMediaReplay(t)) return false
   if (isTorrentLike(t)) return t.torrentMetaPath != null
   if (t.kind !== TaskKind.Direct) return false
 
@@ -237,7 +237,11 @@ export function canRetryMagnetMetadata(t: DownloadTask): boolean {
 }
 
 export type TaskRetryKind =
-  'torrent-readd' | 'direct-readd' | 'magnet-metadata' | 'finalize-recovery'
+  | 'torrent-readd'
+  | 'direct-readd'
+  | 'magnet-metadata'
+  | 'finalize-recovery'
+  | 'media-retry'
 
 const NON_RETRYABLE_DIRECT_RECOVERY_ERRORS = new Set([
   'task.recovery.startup.resumeCheckpointMissing',
@@ -259,6 +263,11 @@ export function getTaskRetryKind(t: DownloadTask): TaskRetryKind | null {
       t.transitionPhase === TransitionPhase.Reseeding)
   )
     return 'finalize-recovery'
+  if (hasMediaReplay(t))
+    return t.status === TaskStatus.Error &&
+      t.transitionPhase === TransitionPhase.Idle
+      ? 'media-retry'
+      : null
   if (canRebuildTaskInputs(t)) {
     if (isTorrentLike(t)) return 'torrent-readd'
     // Removed direct tasks are user-retired occurrences. Only an Error is an
@@ -291,6 +300,7 @@ export function canAttemptRetry(t: DownloadTask): boolean {
 /** Offer a fresh HTTP download form without changing the failed task or bytes. */
 export function canRetryWithParameters(t: DownloadTask): boolean {
   return (
+    !hasMediaReplay(t) &&
     !hasLegacyImport(t) &&
     t.kind === TaskKind.Direct &&
     t.type === TaskType.Http &&

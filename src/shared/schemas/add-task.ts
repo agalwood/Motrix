@@ -8,6 +8,24 @@ import { z } from 'zod'
 import { MAX_MIRROR_URIS, type SourceFailure } from './download-source'
 import { legacyOptionNamesSchema } from './legacy-import'
 import { infoHashToMagnetUri } from './magnet-input'
+import {
+  MAX_MEDIA_FORMATS,
+  mediaFormatKeySchema,
+  mediaFormatSchema,
+} from './media-format'
+
+export const mediaBatchSchema = z.strictObject({
+  draftId: z.uuid(),
+  previewId: z.uuid(),
+  title: z.string().max(500),
+  formats: z
+    .array(mediaFormatSchema)
+    .min(1)
+    .max(MAX_MEDIA_FORMATS)
+    .refine((rows) => new Set(rows.map((row) => row.key)).size === rows.length),
+  subtitles: z.array(z.string().max(60)).max(1000),
+})
+export type MediaBatch = z.infer<typeof mediaBatchSchema>
 
 const torrentFileSchema = z.object({
   index: z.number().int().nonnegative(),
@@ -63,9 +81,10 @@ const linksTabSchema = z.object({
   urls: z.string().min(1, { message: 'task.add.errors.urlsRequired' }),
   // Bound to the selected page so editing the URL cannot transfer the opt-in.
   parseAsVideoUrl: z.string().optional(),
-  parseAsVideoUrls: z.array(z.string()).optional(),
+  mediaLinkOverrides: z.record(z.string(), z.boolean()).optional(),
   downloadAllMagnetFiles: z.boolean().optional(),
   mediaSelectionId: z.uuid().optional(),
+  mediaBatch: mediaBatchSchema.optional(),
   saveDir: z.string().min(1, { message: 'task.add.errors.saveDirRequired' }),
   filename: z.string().optional(),
   batchRenameEnabled: z.boolean().optional(),
@@ -126,6 +145,7 @@ const httpTaskRequestSchema = z.object({
   uris: z.array(z.string()).min(1).max(MAX_MIRROR_URIS),
   parseAsVideo: z.boolean().optional(),
   mediaHeight: z.number().int().min(1).max(16384).optional(),
+  mediaFormatKey: mediaFormatKeySchema.optional(),
   saveDir: z.string().min(1),
   filename: z.string().optional(),
   connections: z.number().int().min(1).max(128).optional(),
@@ -273,7 +293,7 @@ export const addTaskPrefillSchema = z.discriminatedUnion('tab', [
   linksTabSchema
     .omit({
       parseAsVideoUrl: true,
-      parseAsVideoUrls: true,
+      mediaLinkOverrides: true,
       batchRenameEnabled: true,
       batchRenameRule: true,
     })
@@ -386,9 +406,7 @@ export function formValuesToTaskCreateRequests(
       ...v,
       urls: line,
       filename: line.startsWith('magnet:?') ? undefined : names?.[fileIndex++],
-      parseAsVideoUrl: v.parseAsVideoUrls?.includes(line)
-        ? line
-        : parseAsVideoUrl,
+      parseAsVideoUrl,
     })
   )
 }
@@ -427,9 +445,10 @@ export function formValuesToTaskCreateRequest(
       type: 'http',
       uris,
       ...(uris.length === 1 &&
-      v.parseAsVideoUrl === uris[0] &&
-      /^https?:\/\//i.test(uris[0])
-        ? { parseAsVideo: true }
+      /^https?:\/\//i.test(uris[0]) &&
+      (v.mediaLinkOverrides?.[uris[0]] !== undefined ||
+        v.parseAsVideoUrl === uris[0])
+        ? { parseAsVideo: v.mediaLinkOverrides?.[uris[0]] ?? true }
         : {}),
       saveDir: v.saveDir,
       filename: trimmed(v.filename),

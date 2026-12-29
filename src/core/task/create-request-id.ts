@@ -9,6 +9,9 @@ interface TaskOwners {
 export interface CreateRequestReceipt {
   createRequestId: string
   createRequestFingerprint: string
+  mediaReplay?: true
+  mediaRetry?: true
+  mediaFormatKey?: string
 }
 const pending = new WeakMap<
   TaskOwners,

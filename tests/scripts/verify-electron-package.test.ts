@@ -44,6 +44,7 @@ const LARGE_BUDGETS = {
 const OUTPUTS = [
   'dist/core/plugin/host/quick-js-worker.cjs',
   'dist/main/index.cjs',
+  'dist/main/media-quickjs.cjs',
   'dist/preload/preload.cjs',
   'dist/renderer/index.html',
 ]
@@ -215,6 +216,14 @@ async function createFixture(
   )
   await chmod(host, 0o755)
   await chmod(finalize, 0o755)
+  await chmod(
+    await write(
+      resources,
+      target.platform === 'win32' ? 'bin/motrix-qjs.exe' : 'bin/motrix-qjs',
+      executable
+    ),
+    0o755
+  )
   await chmod(engine, 0o755)
   if (target.platform === 'darwin') {
     for (const relative of [
@@ -338,6 +347,7 @@ describe('post-package Electron verification', () => {
     ['stage manifest', '.motrix-package-stage.json', 'stage-manifest'],
     ['packaged manifest', 'package.json', 'stage-manifest'],
     ['main', 'dist/main/index.cjs', 'required-build-outputs'],
+    ['media worker', 'dist/main/media-quickjs.cjs', 'required-build-outputs'],
     ['preload', 'dist/preload/preload.cjs', 'required-build-outputs'],
     [
       'worker',
@@ -509,6 +519,7 @@ describe('post-package Electron verification', () => {
     'extra/darwin/arm64/aria2c',
     'bin/motrix-native-host',
     'bin/motrix-finalize-fs',
+    'bin/motrix-qjs',
     'builtin-plugins/motrix.fixture/motrix-plugin.json',
     'THIRD_PARTY_NOTICES.md',
   ])('rejects a missing external resource %s', async (relativePath) => {

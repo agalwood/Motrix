@@ -511,6 +511,87 @@ describe('saveTasksBatch unchanged-row skip', () => {
     db.close()
   })
 
+  it('retries the entire batch after a later row rolls back earlier writes', () => {
+    const db = new MotrixDatabase(':memory:')
+    db.init()
+    const batch = ['first', 'second'].map((id) => ({
+      task: makeTaskRow(id, TaskKind.Direct),
+      instances: [
+        makeInstanceRow(id, id, 'shared', TaskInstancePhase.HttpDownload),
+      ],
+    }))
+    expect(() => db.saveTasksBatch(batch)).toThrow(/UNIQUE/)
+    expect(db.getAllTasks()).toHaveLength(0)
+    batch[1].instances[0].gid = 'other'
+    db.saveTasksBatch(batch)
+    expect(db.getTask('first')?.instances[0].gid).toBe('shared')
+    expect(db.getTask('second')?.instances[0].gid).toBe('other')
+    db.close()
+  })
+
+  it('does not publish signatures until the outermost transaction commits', () => {
+    const db = new MotrixDatabase(':memory:')
+    db.init()
+    const row = { task: makeTaskRow('nested', TaskKind.Direct), instances: [] }
+    const updated = { ...row, task: { ...row.task, name: 'renamed' } }
+    db.saveTasksBatch([row])
+    expect(
+      db.database.transaction(() => {
+        db.saveTaskWithInstances(updated)
+        throw new Error('journal failed')
+      })
+    ).toThrow('journal failed')
+    expect(db.getTask('nested')?.task.name).toBe('nested')
+    db.saveTasksBatch([updated])
+    expect(db.getTask('nested')?.task.name).toBe('renamed')
+    db.saveTasksBatch([row, updated])
+    expect(db.getTask('nested')?.task.name).toBe('renamed')
+    db.close()
+  })
+
+  it('updates single-instance progress and still replaces siblings and changed identities', () => {
+    const db = new MotrixDatabase(':memory:')
+    db.init()
+    const task = makeTaskRow('progress', TaskKind.Direct)
+    const primary = makeInstanceRow(
+      'primary',
+      task.motrixId,
+      'old',
+      TaskInstancePhase.HttpDownload
+    )
+    const sibling = makeInstanceRow(
+      'sibling',
+      task.motrixId,
+      'new',
+      TaskInstancePhase.HlsAudio
+    )
+    db.saveTaskWithInstances({ task, instances: [primary, sibling] })
+    db.saveTasksBatch([{ task, instances: [primary] }])
+    expect(db.getTask(task.motrixId)?.instances).toEqual([primary])
+    const updated = {
+      ...primary,
+      progress: 57,
+      totalBytes: 100,
+      downloadedBytes: 57,
+      uploadedBytes: 5,
+      diskPath: '/downloads/movie',
+      uris: ['https://example.org/movie'],
+      payload: { mediaReplay: true },
+      updatedAt: primary.updatedAt + 1,
+    }
+    db.saveTaskWithInstances({ task, instances: [updated] })
+    expect(db.getTask(task.motrixId)?.instances).toEqual([updated])
+    const next = {
+      ...updated,
+      gid: 'new',
+      uriHash: 'hash',
+      status: TaskStatus.Paused,
+    }
+    db.saveTasksBatch([{ task, instances: [next] }])
+    expect(db.getTask(task.motrixId)?.instances).toEqual([next])
+    db.close()
+  })
+
   it('rewrites after deleteTask evicts the cached signature', () => {
     const db = new MotrixDatabase(':memory:')
     db.init()
@@ -533,6 +614,84 @@ describe('saveTasksBatch unchanged-row skip', () => {
     db.saveTasksBatch([payload])
     expect(db.getTask('m-evict')?.task.motrixId).toBe('m-evict')
 
+    db.close()
+  })
+})
+
+describe('indexed recovery', () => {
+  it('loads all siblings for both GIDs and mixed-case metadata, once per task in creation order', () => {
+    const db = new MotrixDatabase(':memory:')
+    db.init()
+    const hash = 'ab'.repeat(20)
+    for (const [i, id] of [
+      'parent',
+      'child',
+      'borrowed',
+      'unrelated',
+    ].entries()) {
+      const task = makeTaskRow(id, TaskKind.Bt)
+      task.createdAt += i
+      task.infoHash = id === 'unrelated' ? 'other' : hash.toUpperCase()
+      if (id !== 'parent') task.torrentMetaPath = `${id}.torrent`
+      db.saveTaskWithInstances({
+        task,
+        instances: [
+          makeInstanceRow(`${id}-a`, id, null, TaskInstancePhase.BtDownload),
+          makeInstanceRow(
+            `${id}-b`,
+            id,
+            id,
+            id === 'parent'
+              ? TaskInstancePhase.MagnetMetadataResolution
+              : TaskInstancePhase.BtDownload
+          ),
+        ],
+      })
+    }
+    const pairs = db.listRecoveryCandidates('child', 'parent', hash)
+    expect(pairs.map((p) => p.task.motrixId)).toEqual([
+      'borrowed',
+      'child',
+      'parent',
+    ])
+    expect(pairs.every((p) => p.instances.length === 2)).toBe(true)
+    expect(db.listMagnetMetadataTasks()).toEqual([db.getTask('parent')])
+    db.deleteTask('child')
+    expect(db.listRecoveryCandidates('child', 'missing', 'unknown')).toEqual([])
+    db.close()
+  })
+
+  it('retains the old token and graph if a replay marker cannot be committed', () => {
+    const db = new MotrixDatabase(':memory:')
+    db.init()
+    const row = makeInstanceRow(
+      'primary',
+      'task',
+      null,
+      TaskInstancePhase.HttpDownload
+    )
+    row.payload = { createRequestId: 'choice', keep: true }
+    db.saveTaskWithInstances({
+      task: makeTaskRow('task', TaskKind.Direct),
+      instances: [row],
+    })
+    db.database.exec(
+      "INSERT INTO media_selections VALUES ('choice','task','{}')"
+    )
+    expect(db.saveMediaReplay('choice', 'task', 'first')).toBe(true)
+    expect(() =>
+      db.saveMediaReplay('choice', 'task', 'second', 'wrong')
+    ).toThrow('Stale media')
+    expect(db.getMediaReplay('task')).toBe('first')
+    expect(db.getTask('task')?.instances[0].payload).toEqual(row.payload)
+    expect(db.saveMediaReplay('choice', 'task', 'second', 'primary')).toBe(true)
+    expect(db.getTask('task')?.instances[0].payload).toEqual({
+      ...row.payload,
+      mediaReplay: true,
+    })
+    db.database.exec('DELETE FROM media_selections')
+    expect(db.saveMediaReplay('choice', 'task', 'stale')).toBe(false)
+    expect(db.getMediaReplay('task')).toBe('second')
     db.close()
   })
 })

@@ -25,6 +25,7 @@ export function YtdlpSettingsCard({
 }) {
   const { t } = useTranslation()
   const form = useFormContext<IntegrationFormValues>()
+  const enabled = form.watch('media.ytdlpEnabled')
   const prompt = form.watch('media.selectBeforeDownload')
   const [editor, setEditor] = useState<FormatEditorState>({ editing: false })
   const errors = form.formState.errors.media
@@ -32,6 +33,7 @@ export function YtdlpSettingsCard({
   function toggle(
     name:
       | 'media.ytdlpEnabled'
+      | 'media.autoDetectMediaLinks'
       | 'media.selectBeforeDownload'
       | 'media.autoDownloadAfterSelectionTimeout',
     label: string
@@ -47,6 +49,7 @@ export function YtdlpSettingsCard({
               <Switch
                 ref={field.ref}
                 checked={field.value}
+                disabled={name === 'media.autoDetectMediaLinks' && !enabled}
                 onBlur={field.onBlur}
                 onCheckedChange={field.onChange}
               />
@@ -77,9 +80,11 @@ export function YtdlpSettingsCard({
           {enableSwitch}
         </div>
       )}
-      <MediaAdvancedOptions
-        hasError={Boolean(errors?.ytdlpBinaryPath || errors?.ytdlpFormat)}
-      >
+      <div className="space-y-3 border-t pt-3">
+        {toggle(
+          'media.autoDetectMediaLinks',
+          t('settings.integration.media.ytdlp.autoDetectMediaLinks')
+        )}
         {toggle('media.selectBeforeDownload', t('mediaPicker.ask'))}
         {prompt && (
           <div className="ms-1 border-s ps-3">
@@ -102,8 +107,12 @@ export function YtdlpSettingsCard({
             </SettingsFormRow>
           )}
         />
-        {children}
-      </MediaAdvancedOptions>
+      </div>
+      {children && (
+        <MediaAdvancedOptions hasError={!!errors?.ytdlpBinaryPath}>
+          {children}
+        </MediaAdvancedOptions>
+      )}
     </section>
   )
 }

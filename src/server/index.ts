@@ -52,6 +52,7 @@ import { MediaSelectionRecords } from '@core/media/media-selection-records'
 import { makeResolveMedia } from '@core/media/page-resolver'
 import { createPageTransfers } from '@core/media/page-transfers'
 import { createShellYtdlpResolver } from '@core/media/ytdlp/host-resolver'
+import { mediaQuickJsPaths } from '@core/media/ytdlp/quickjs-session'
 import { NotificationCenter } from '@core/notifications/notification-center'
 import { projectActiveToLegacy } from '@core/plugin/capabilities/ffmpeg-detect'
 import { wireCommandSystem } from '@core/plugin/commands/wire'
@@ -1097,7 +1098,10 @@ async function main() {
       if (acceptingTransferStats) transferStats.record(stats)
       eventBus.emit(Events.StatsUpdated, stats)
     },
-    handlePolledTasks
+    handlePolledTasks,
+    (raw) =>
+      mediaRuntime.segmentAria2.skipPolling(raw.gid) ||
+      mediaRuntime.isSegmentTask(raw)
   )
   shutdownActions.stopPolling = async () => {
     await Promise.all([
@@ -1287,6 +1291,10 @@ async function main() {
     tmpRoot: mediaRuntime.tmpRoot,
   })
   const pageResolver = createShellYtdlpResolver({
+    quickjs: mediaQuickJsPaths(
+      path.join(serverDir, 'media-quickjs.mjs'),
+      path.resolve(serverDir, '..', '..')
+    ),
     getMediaSettings: () => ({
       ...settingsManager.getMedia(),
       ytdlpBinaryPath: '',
@@ -1311,7 +1319,11 @@ async function main() {
       db,
       taskManager,
       publishTaskUpdate,
-      pluginCapHost.secrets
+      pluginCapHost.secrets,
+      (id) =>
+        mediaMetaStore.remove(
+          path.join(platform.userDataDir, 'media', id, 'files.json')
+        )
     ),
     events: eventBus,
     userDataDir: platform.userDataDir,

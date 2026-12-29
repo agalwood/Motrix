@@ -47,6 +47,7 @@ ARG TARGETARCH
 ENV MOTRIX_SERVER_FINALIZE_FS_PREBUILT=1
 WORKDIR /app
 COPY --from=finalize-fs-build /src/target/release/motrix-finalize-fs /tmp/motrix-finalize-fs
+COPY --from=finalize-fs-build /src/target/release/motrix-qjs /tmp/motrix-qjs
 COPY . .
 RUN node node_modules/electron/install.js
 RUN --mount=type=cache,id=motrix-builtins,target=/app/node_modules/.cache/motrix-builtins \
@@ -57,6 +58,7 @@ RUN --mount=type=cache,id=motrix-builtins,target=/app/node_modules/.cache/motrix
     esac \
  && mkdir -p "packages/finalize-fs/dist/linux-${engine_arch}" \
  && install -m 0755 /tmp/motrix-finalize-fs "packages/finalize-fs/dist/linux-${engine_arch}/motrix-finalize-fs" \
+ && install -m 0755 /tmp/motrix-qjs "packages/finalize-fs/dist/linux-${engine_arch}/motrix-qjs" \
  && node scripts/fetch-engine.mjs --platform linux --arch "${engine_arch}" \
  && pnpm run check:third-party-notices \
  && pnpm run build:server \
@@ -85,6 +87,7 @@ COPY --from=build --chown=node:node /app/dist/core/plugin/host ./dist/core/plugi
 COPY --from=build --chown=node:node /app/dist/renderer-web ./dist/renderer-web
 COPY --from=build --chown=node:node /app/dist/server-app/bin/aria2c ./bin/aria2c
 COPY --from=build --chown=node:node /app/dist/server-app/bin/motrix-finalize-fs ./bin/motrix-finalize-fs
+COPY --from=build --chown=node:node /app/dist/server-app/bin/motrix-qjs ./bin/motrix-qjs
 COPY --from=full-root-production-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/extra/aria2.conf ./extra/aria2.conf
 COPY --from=build --chown=node:node /app/dist/builtin-plugins ./builtin-plugins

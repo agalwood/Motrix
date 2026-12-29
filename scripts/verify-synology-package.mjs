@@ -85,6 +85,7 @@ export async function verifySynologyProject(root) {
     'runtime/bin/node',
     'server/bin/aria2c',
     'server/bin/motrix-finalize-fs',
+    'server/bin/motrix-qjs',
   ])
     await verifyFnosBinary(path.join(app, file), arch)
   for (const file of [

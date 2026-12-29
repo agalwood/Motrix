@@ -475,8 +475,22 @@ export async function verifyServerPackage(options) {
   await check('native-binaries', async () => {
     const expectedFormat = FORMAT_BY_PLATFORM[target.platform]
     const selectedPrebuild = `node_modules/better-sqlite3/prebuilds/${betterSqlite3PrebuildName(target)}`
-    const nativeFiles = tree.files.filter((entry) =>
-      entry.path.endsWith('.node')
+    const relay = resolvedResourceInputs.find(
+      (input) =>
+        input.destination ===
+        (target.platform === 'win32' ? 'bin/motrix-qjs.exe' : 'bin/motrix-qjs')
+    )
+    if (relay) {
+      const info = await lstat(path.join(stageRoot, relay.destination))
+      if (
+        !info.isFile() ||
+        (target.platform !== 'win32' && (info.mode & 0o111) === 0)
+      )
+        throw new Error('bundled media runtime relay is not executable')
+    }
+    const nativeFiles = tree.files.filter(
+      (entry) =>
+        entry.path.endsWith('.node') || entry.path === relay?.destination
     )
     betterSqlite3Prebuilds = nativeFiles.filter((entry) =>
       entry.path.startsWith('node_modules/better-sqlite3/prebuilds/')

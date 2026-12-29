@@ -4,7 +4,8 @@ import { Queries } from '@shared/protocol/queries'
 import { useEffect, useRef, useState } from 'react'
 import { useTransportMirror } from './use-transport-mirror'
 
-type Status = 'checking' | 'missing' | 'disabled' | 'ready' | 'failed'
+type Status =
+  'checking' | 'missing' | 'disabled' | 'ready' | 'failed' | 'incompatible'
 
 /** Check on entry to a video draft and on return from tool settings. */
 export function useVideoToolStatus(active: boolean) {
@@ -21,6 +22,7 @@ export function useVideoToolStatus(active: boolean) {
       try {
         const result = (await transport.invoke(Queries.GetYtdlpDetection)) as {
           available: boolean
+          failureReason?: 'unsupported' | 'failed'
           enabled: boolean
         }
         if (
@@ -31,7 +33,11 @@ export function useVideoToolStatus(active: boolean) {
         if (!stale())
           setStatus(
             !result.available
-              ? 'missing'
+              ? result.failureReason === 'unsupported'
+                ? 'incompatible'
+                : result.failureReason === 'failed'
+                  ? 'failed'
+                  : 'missing'
               : result.enabled
                 ? 'ready'
                 : 'disabled'

@@ -8,13 +8,13 @@ export const mediaSettingsSchema = z.object({
   ffmpegBinaryPath: z.string().catch(''),
   ffmpegStagingMB: z.number().int().min(256).max(65536).catch(4096),
   ffmpegOpTimeoutSec: z.number().int().min(60).max(3600).catch(1800),
-  // yt-dlp turns media-site URLs (YouTube, Vimeo, bilibili, …) into real
-  // stream URLs. Empty path means auto-detect from PATH / MOTRIX_YT_DLP_PATH.
-  // Opt-in: disabled when the field is missing or invalid, so settings that
-  // predate it never enable external extraction without an explicit choice.
+  // The master switch stays opt-in. Existing users who enabled yt-dlp
+  // retain automatic detection of known playback URLs in New Task.
+  ytdlpEnabled: z.boolean().catch(false),
+  autoDetectMediaLinks: z.boolean().catch(true),
   selectBeforeDownload: z.boolean().catch(false),
   autoDownloadAfterSelectionTimeout: z.boolean().catch(false),
-  ytdlpEnabled: z.boolean().catch(false),
+  // An empty path uses PATH / MOTRIX_YT_DLP_PATH.
   ytdlpBinaryPath: z.string().catch(''),
   // yt-dlp `-f` selector. Empty means "best video + best audio", degrading to
   // a single progressive stream when no mux pipeline is available.
@@ -22,11 +22,14 @@ export const mediaSettingsSchema = z.object({
   ytdlpMaxHeight: ytdlpMaxHeightSchema.catch(null),
 })
 
-// 兼容旧版快照，保留两个新增媒体选择字段的可选性
+// Old snapshots may omit these media selection preferences.
 export type MediaSettings = Omit<
   z.infer<typeof mediaSettingsSchema>,
-  'selectBeforeDownload' | 'autoDownloadAfterSelectionTimeout'
+  | 'autoDetectMediaLinks'
+  | 'selectBeforeDownload'
+  | 'autoDownloadAfterSelectionTimeout'
 > & {
+  autoDetectMediaLinks?: boolean
   selectBeforeDownload?: boolean
   autoDownloadAfterSelectionTimeout?: boolean
 }

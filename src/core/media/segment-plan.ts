@@ -14,15 +14,14 @@ export interface KeyRef {
 
 export interface InitSegment {
   url: string
+  /** Exact length of a standalone HTTP chunk, independent of Range headers. */
+  expectedBytes?: number
   byteRange?: ByteRange
   key?: KeyRef
 }
 
-export interface MediaPart {
-  url: string
+export interface MediaPart extends InitSegment {
   index: number
-  byteRange?: ByteRange
-  key?: KeyRef
 }
 
 export interface SegmentPlan {
@@ -30,6 +29,13 @@ export interface SegmentPlan {
   init?: InitSegment
   segments: MediaPart[]
   isComplete: boolean
+  /** Ordered HLS timing identity for cross-attempt part validation. */
+  timeline?: string
+  /** Ephemeral signed track, never serialized into task metadata. */
+  httpChunks?: {
+    headers: Record<string, string>
+    refresh: (signal: AbortSignal) => Promise<SegmentPlan | undefined>
+  }
 }
 
 export type MediaErrorCode =

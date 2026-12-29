@@ -1,8 +1,10 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 import {
   isYtdlpAbort,
+  safeYtdlpArgs,
   spawnResolve,
   throwIfYtdlpAborted,
+  YtdlpExecutionError,
 } from './ytdlp-execution'
 
 /**
@@ -17,13 +19,14 @@ export interface YtdlpLocation {
   available: boolean
   binaryPath: string | null
   version: string | null
+  failureReason?: 'unsupported' | 'failed'
 }
 
 export interface YtdlpProbe {
   available: boolean
   version: string | null
   /** Candidate failed the probe; used by Settings UI to explain why. */
-  failureReason?: 'missing' | 'unsupported'
+  failureReason?: 'missing' | 'unsupported' | 'failed'
 }
 
 export type SpawnLike = (
@@ -167,14 +170,13 @@ export async function probeYtdlp(
     return { available: false, version: null, failureReason: 'missing' }
   }
   try {
+    // Exercise the flags used for inspection before accepting an executable.
+    // A date-shaped version alone also matches legacy youtube-dl.
+    const args = safeYtdlpArgs()
+    if (!args) throw new Error('Invalid extractor defaults')
     const result = await spawnResolve(
       binaryPath,
-      [
-        '--ignore-config',
-        '--no-config-locations',
-        '--no-plugin-dirs',
-        '--version',
-      ],
+      [...args, '--ignore-no-formats-error', '--version'],
       timeoutMs,
       spawnImpl,
       { input: '', ...(signal ? { signal } : {}) }
@@ -186,7 +188,13 @@ export async function probeYtdlp(
       : { available: false, version: null, failureReason: 'unsupported' }
   } catch (error) {
     if (isYtdlpAbort(error)) throw error
-    return { available: false, version: null, failureReason: 'missing' }
+    const missing =
+      error instanceof YtdlpExecutionError && error.reason === 'spawn-failed'
+    return {
+      available: false,
+      version: null,
+      failureReason: missing ? 'missing' : 'failed',
+    }
   }
 }
 
@@ -204,6 +212,7 @@ export async function locateYtdlp(
     signal
   ) => probeYtdlp(candidate, undefined, undefined, signal)
 ): Promise<YtdlpLocation> {
+  let failureReason: YtdlpLocation['failureReason']
   for (const candidate of ytdlpCandidatesInOrder(input)) {
     throwIfYtdlpAborted(input.signal)
     if (input.isReservedPath?.(candidate) && candidate !== input.managedPath)
@@ -213,6 +222,13 @@ export async function locateYtdlp(
     if (result.available) {
       return { available: true, binaryPath: candidate, version: result.version }
     }
+    if (result.failureReason && result.failureReason !== 'missing')
+      failureReason ??= result.failureReason
   }
-  return { available: false, binaryPath: null, version: null }
+  return {
+    available: false,
+    binaryPath: null,
+    version: null,
+    ...(failureReason && { failureReason }),
+  }
 }

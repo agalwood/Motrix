@@ -86,7 +86,7 @@ function firefoxIdHint() {
 
 export function TrustedExtensionsSection({ disabled }: { disabled: boolean }) {
   const { t } = useTranslation()
-  const { items, add, remove } = useTrustedExtensions()
+  const { items, add, remove } = useTrustedExtensions(!disabled)
   const [open, setOpen] = useState(false)
   const [newId, setNewId] = useState('')
   const [newBrowser, setNewBrowser] = useState<Browser>('chromium')

@@ -5,11 +5,26 @@ import { ProxyDispatchers } from '@core/proxy/proxy-dispatchers'
 import { classifyMediaUrl } from '@shared/lib/media-url'
 import {
   type MediaCatalog,
+  type MediaInspectionFailure,
   mediaPreviewActionSchema,
 } from '@shared/schemas/media-selection'
 import { Agent, fetch } from 'undici'
 import type { ShellYtdlpResolver } from './ytdlp/host-resolver'
-import { canonicalPublicMediaUrl } from './ytdlp/ytdlp-execution'
+import { MediaInspectionError } from './ytdlp/page-options'
+import {
+  canonicalPublicMediaUrl,
+  isYtdlpAbort,
+  YtdlpExecutionError,
+} from './ytdlp/ytdlp-execution'
+
+export function previewFailure(error: unknown): MediaInspectionFailure {
+  if (error instanceof MediaInspectionError) return error.failure
+  if (error instanceof YtdlpExecutionError) {
+    if (error.reason === 'timeout') return 'timeout'
+    if (error.reason === 'spawn-failed') return 'missing'
+  }
+  return 'failed'
+}
 
 const maxBytes = 256 * 1024
 const blocked = new BlockList()
@@ -147,9 +162,11 @@ export class MediaDraftPreviews {
     raw: unknown,
     owner: string,
     enabled: boolean,
-    validateRoute?: (proxy: string | undefined) => void
+    validateRoute?: (proxy: string | undefined) => void,
+    autoDetect = true
   ) {
     const input = mediaPreviewActionSchema.parse(raw)
+    if (input.action === 'reopen') throw new Error('Expected a draft preview')
     const key = JSON.stringify([owner, input.id])
     for (const [id, row] of this.entries)
       if (row.expires <= Date.now()) this.remove(id)
@@ -166,7 +183,14 @@ export class MediaDraftPreviews {
       return null
     }
     if (this.cancelled.has(key)) throw new Error('Preview cancelled')
-    if (!enabled) throw new Error('Media extraction disabled')
+    if (
+      !enabled ||
+      (input.action === 'inspect' && !autoDetect && !input.explicit)
+    ) {
+      if (input.action === 'inspect' && input.includeFormats)
+        return { failure: 'disabled' }
+      throw new Error('Media extraction disabled')
+    }
     if (input.action === 'cover') {
       const row = this.entries.get(key)
       if (!row?.catalog || !row.image) return null
@@ -181,7 +205,12 @@ export class MediaDraftPreviews {
       return cover
     }
     if (input.action !== 'inspect') return null
-    validateRoute?.(input.proxy)
+    try {
+      validateRoute?.(input.proxy)
+    } catch (error) {
+      if (input.includeFormats) return { failure: 'proxy' }
+      throw error
+    }
     const url = canonicalPublicMediaUrl(input.url)
     const kind = url && classifyMediaUrl(url)
     if (
@@ -217,6 +246,8 @@ export class MediaDraftPreviews {
       return row.catalog
     } catch (error) {
       if (this.entries.get(key) === row) this.remove(key)
+      if (input.includeFormats && !isYtdlpAbort(error))
+        return { failure: previewFailure(error) }
       throw error
     }
   }

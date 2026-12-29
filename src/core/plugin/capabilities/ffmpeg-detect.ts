@@ -9,7 +9,7 @@
 //     layers (manual / userData / env / PATH) in a fixed order, regardless
 //     of which ones are configured. States: 'active' | 'available' |
 //     'missing' | 'untrusted' | 'unconfigured' | 'version_mismatch'. The last
-//     is reserved for a future semver gate and never emitted here. The `probe`
+//     indicates that the executable failed the version probe. The `probe`
 //     argument is for test injection; production callers omit it.
 //
 // Used by shell wrappers (Electron + Server) that supply the candidate list.
@@ -24,7 +24,7 @@ import path from 'node:path'
 // ---------------------------------------------------------------------------
 
 export type FfmpegDetectionFailureReason =
-  'missing' | 'untrusted' | 'verification_unavailable'
+  'missing' | 'untrusted' | 'verification_unavailable' | 'version_mismatch'
 
 export interface FfmpegDetection {
   available: boolean
@@ -79,7 +79,7 @@ export function probeBinary(binaryPath: string): Promise<FfmpegDetection> {
       } catch {
         // ignore kill errors
       }
-      settle({ available: false })
+      settle({ available: false, failureReason: 'verification_unavailable' })
     }, 5_000)
 
     let stdout = ''
@@ -94,15 +94,19 @@ export function probeBinary(binaryPath: string): Promise<FfmpegDetection> {
 
     ch.on('close', (code: number | null) => {
       clearTimeout(timer)
-      if (code !== 0 && code !== null) {
-        settle({ available: false })
+      if (code !== 0) {
+        settle({
+          available: false,
+          failureReason:
+            code === null ? 'verification_unavailable' : 'version_mismatch',
+        })
         return
       }
       const match = VERSION_RE.exec(stdout)
       if (match) {
         settle({ available: true, binaryPath, version: match[1] })
       } else {
-        settle({ available: false })
+        settle({ available: false, failureReason: 'version_mismatch' })
       }
     })
   })
@@ -210,8 +214,7 @@ export function ffmpegCandidatesInOrder(
  *  - Temporarily unavailable verification → `'verification_unavailable'`;
  *    keep looking for another usable candidate.
  *  - Any other probe failure → `'missing'`.
- *  - `'version_mismatch'` is reserved for a future semver gate; this
- *    function never emits it.
+ *  - An incompatible executable reports `'version_mismatch'`.
  *
  * The optional `probe` parameter is for test injection only.
  */

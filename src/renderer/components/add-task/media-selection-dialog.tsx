@@ -1,7 +1,12 @@
 import { Button } from '@renderer/components/ui/button'
 
 import { useTransportMirror } from '@renderer/hooks/use-transport-mirror'
-import { mediaSelection } from '@renderer/lib/media-selection'
+import {
+  mediaFailureMessage,
+  mediaSelection,
+} from '@renderer/lib/media-selection'
+import { usePlatformServices } from '@renderer/platform/services'
+import { validMediaChoice } from '@shared/lib/media-choice'
 import { Events } from '@shared/protocol/events'
 import type {
   MediaChoice,
@@ -50,6 +55,7 @@ export function MediaSelectionPanel({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const platform = usePlatformServices()
   const [selected, select] = useState(ids[0])
   const { items, error, loaded, refresh } = useWaiting(selected)
   const [choices, setChoices] = useState<Record<string, MediaChoice>>({})
@@ -69,7 +75,7 @@ export function MediaSelectionPanel({
   const canConfirm =
     current?.phase === 'ready' &&
     !!current.catalog &&
-    (choice.height !== null || current.catalog.defaultAvailable !== false)
+    validMediaChoice(current.catalog, choice)
   const currentId = current?.id
   useEffect(() => {
     if (currentId && currentId !== selected) select(currentId)
@@ -144,7 +150,13 @@ export function MediaSelectionPanel({
                 {t(
                   current.reason === 'subtitles'
                     ? 'mediaPicker.subtitleFailed'
-                    : 'mediaPicker.failed'
+                    : current.reason === 'format'
+                      ? 'mediaDownloads.unavailable'
+                      : mediaFailureMessage(
+                          current.reason,
+                          platform.kind === 'web'
+                        ),
+                  { tool: 'yt-dlp' }
                 )}
               </p>
               <Button
@@ -166,13 +178,20 @@ export function MediaSelectionPanel({
               </Button>
             </div>
           ) : current?.phase === 'ready' && current.catalog ? (
-            <MediaOptions
-              key={current.id}
-              catalog={current.catalog}
-              choice={choice}
-              edit={edit}
-              hold={hold}
-            />
+            <>
+              {current.reason === 'format' && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t('mediaDownloads.reselect')}
+                </p>
+              )}
+              <MediaOptions
+                key={current.id}
+                catalog={current.catalog}
+                choice={choice}
+                edit={edit}
+                hold={hold}
+              />
+            </>
           ) : (
             <p role="status" className="text-sm text-muted-foreground">
               {t('common.loading')}

@@ -200,6 +200,17 @@
       ]
     },
     {
+      "id": "glassmorphism-media-icon",
+      "name": "Glassmorphism media icon",
+      "scope": "renderer media parser",
+      "licenseDeclared": "NOASSERTION",
+      "noticeMarker": "Glassmorphism media icon",
+      "paths": [
+        "src/renderer/routes/media/icons/icon-media@1x.webp",
+        "src/renderer/routes/media/icons/icon-media@2x.webp"
+      ]
+    },
+    {
       "id": "glassmorphism-migration-import-icon",
       "name": "Glassmorphism migration import icon",
       "scope": "renderer migration assistant",

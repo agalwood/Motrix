@@ -175,7 +175,7 @@ def verify_bundle(directory, version, sha):
                     or report.get('cpuEmulation') != target.get('cpu')):
                 raise ValueError('DSM userspace or CPU validation mismatch')
             elf = {item['file']: item['sha256'] for item in report['elf']}
-            required_elf = {'runtime/bin/node', 'server/bin/aria2c', 'server/bin/motrix-finalize-fs'}
+            required_elf = {'runtime/bin/node', 'server/bin/aria2c', 'server/bin/motrix-finalize-fs', 'server/bin/motrix-qjs'}
             if (not required_elf <= elf.keys() or not any(f.endswith('.node') for f in elf)
                     or elf != shipped_elf or len(elf) != len(report['elf'])):
                 raise ValueError('ABI evidence does not match the package inventory')

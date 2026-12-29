@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { transport } from '@renderer/lib/transport'
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useBridgeStatus } from './use-bridge'
+import { useBridgeStatus, useTrustedExtensions } from './use-bridge'
 
 vi.mock('@renderer/lib/transport', () => ({
   transport: { invoke: vi.fn(), on: vi.fn(), off: vi.fn() },
@@ -83,4 +83,15 @@ describe('useBridgeStatus (Task 21)', () => {
     await waitFor(() => expect(transport.invoke).toHaveBeenCalledWith(STATUS))
     expect(result.current).toBeNull()
   })
+})
+
+it('skips trust queries when opening media settings with the browser bridge disabled', async () => {
+  const invoke = vi.mocked(transport.invoke).mockReset().mockResolvedValue([])
+  const { rerender } = renderHook(
+    (enabled: boolean) => useTrustedExtensions(enabled),
+    { initialProps: false }
+  )
+  expect(invoke).not.toHaveBeenCalled()
+  rerender(true)
+  await waitFor(() => expect(invoke).toHaveBeenCalledOnce())
 })

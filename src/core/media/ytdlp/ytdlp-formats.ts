@@ -6,6 +6,7 @@ import {
   MediaFormatsResultSchema,
 } from '@motrix/mdxp'
 import { classifyMediaUrl } from '@shared/lib/media-url'
+import type { QuickJsPaths } from './quickjs-session'
 import {
   canonicalPublicMediaUrl,
   isPublicMediaUrl,
@@ -39,6 +40,7 @@ export interface YtdlpFormatListerDeps {
   }
   isMediaSite: (url: string) => boolean
   spawnImpl?: SpawnLike
+  quickjs?: QuickJsPaths
 }
 
 export type YtdlpFormatLister = (
@@ -232,7 +234,11 @@ export function createYtdlpFormatLister(
         current.args,
         FORMAT_TIMEOUT_MS,
         deps.spawnImpl ?? (nodeSpawn as unknown as SpawnLike),
-        { ...(signal ? { signal } : {}), input: `${url}\n` }
+        {
+          ...(signal ? { signal } : {}),
+          input: `${url}\n`,
+          quickjs: deps.quickjs,
+        }
       )
       throwIfYtdlpAborted(signal)
       const after = policy()

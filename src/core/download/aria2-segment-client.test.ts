@@ -120,6 +120,47 @@ describe('Aria2SegmentClient', () => {
     expect(options.continue).toBe('false')
   })
 
+  it('owns a GID even before addUri replies and defers very early terminal events', async () => {
+    const { rpc, fireComplete } = makeFakeRpc()
+    const client = new Aria2SegmentClient(rpc, rpc)
+    const done = vi.fn()
+    const lifetime = new AbortController()
+    client.onComplete(done, lifetime.signal)
+    rpc.addUri.mockImplementationOnce(async (_, opts) => {
+      const gid = String(opts.gid)
+      expect(client.skipPolling(gid)).toBe(true)
+      fireComplete(gid)
+      return gid
+    })
+    const gid = await client.addUri(['https://cdn.test/a'], {
+      dir: '/tmp',
+      out: 'part',
+    })
+    expect(done).not.toHaveBeenCalled()
+    await new Promise((r) => setImmediate(r))
+    expect(done).toHaveBeenCalledWith(gid)
+    await client.removeDownloadResult(gid)
+    expect(client.isSegmentGid(gid)).toBe(false)
+    expect(client.skipPolling(gid)).toBe(true)
+    lifetime.abort()
+    fireComplete(gid)
+    expect(done).toHaveBeenCalledOnce()
+  })
+
+  it('exposes a sanitized status and no signed query in the failure reason', async () => {
+    const { rpc } = makeFakeRpc()
+    const client = new Aria2SegmentClient(rpc, rpc)
+    rpc.tellStatus.mockResolvedValueOnce({
+      completedLength: '0',
+      totalLength: '0',
+      ...{
+        errorCode: '22',
+        errorMessage: 'status=403 https://example.test/?secret=private',
+      },
+    })
+    expect(await client.failureReason('failed')).toBe('HTTP 403')
+  })
+
   it('forceRemove stops the gid and purges its durable result', async () => {
     const { rpc, forceRemoveCalls, removeDownloadResultCalls } = makeFakeRpc()
     const client = new Aria2SegmentClient(rpc, rpc)

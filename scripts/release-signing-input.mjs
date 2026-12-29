@@ -47,7 +47,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'scripts/sign-macos.mjs':
     '98bda5c77dce2a3e5d9c9a2f8211f4d5594d060bf9d2839326db50dc41f8c58b',
   'electron-builder.signing.json':
-    'fe26a9c895e3ee548c1caf21f360bda17d959ee7a0935b3034df3e6cac91661c',
+    'b92e2e11f6fdc208065f43b46d804b50e7562c101e4794b606b626c37d2cd5a4',
   'signing-build-resources/256x256.png':
     'dcc14074b89edd296147ccd427e204e592c873cb2710eef539fabf2184ad0031',
   'signing-build-resources/background.tiff':
@@ -81,7 +81,7 @@ const TRUSTED_INPUT_SHA256 = Object.freeze({
   'scripts/native-binary-target.mjs':
     '6f0a42eecf729eb6de2df28b5d7449993590e494deb4e309b99c367094045797',
   'scripts/verify-electron-package.mjs':
-    '83e7a924c43b70def9440dc8561d9c0aa5dd15dc6044b24f3436215eb92e345c',
+    '5c146128a7aa4e96073ec18af8e85fa40adf5e00c0b8444f338787962dec2476',
 })
 
 // Use electron-builder's default resource names so the restricted config can
@@ -386,10 +386,15 @@ function finalizeFsResource(platform, arch) {
   return `packages/finalize-fs/dist/${platform}-${arch}/${executable}`
 }
 
+function mediaRelayResource(platform, arch) {
+  return `packages/finalize-fs/dist/${platform}-${arch}/motrix-qjs${platform === 'win32' ? '.exe' : ''}`
+}
+
 function normalizedMode(relativePath, info, options) {
   if (
     relativePath === targetResource(options.platform, options.arch) ||
     relativePath === nativeHostResource(options.platform, options.arch) ||
+    relativePath === mediaRelayResource(options.platform, options.arch) ||
     relativePath === finalizeFsResource(options.platform, options.arch)
   ) {
     return 0o755
@@ -628,6 +633,10 @@ export async function createSigningInput(options) {
     [
       finalizeFsResource(options.platform, options.arch),
       finalizeFsResource(options.platform, options.arch),
+    ],
+    [
+      mediaRelayResource(options.platform, options.arch),
+      mediaRelayResource(options.platform, options.arch),
     ],
     [
       `release/size-reports/${targetKey}.json`,

@@ -59,6 +59,13 @@ describe('before-pack-verify', () => {
     )
   }
 
+  function relayPath(platform = 'darwin', arch = 'x64') {
+    return join(
+      dirname(finalizePath(platform, arch)),
+      platform === 'win32' ? 'motrix-qjs.exe' : 'motrix-qjs'
+    )
+  }
+
   async function writeStage(
     platform = 'darwin',
     arch = 'x64',
@@ -72,6 +79,7 @@ describe('before-pack-verify', () => {
     for (const relativePath of [
       'dist/core/plugin/host/quick-js-worker.cjs',
       'dist/main/index.cjs',
+      'dist/main/media-quickjs.cjs',
       'dist/preload/preload.cjs',
       'dist/renderer/index.html',
     ]) {
@@ -221,8 +229,16 @@ describe('before-pack-verify', () => {
     await writeBinary(enginePath())
     await writeBinary(hostPath())
     await writeBinary(finalizePath())
+    await writeBinary(relayPath())
 
     await expect(beforePack(context())).resolves.toBeUndefined()
+  })
+
+  it('requires the QuickJS relay before packaging', async () => {
+    await writeBinary(enginePath())
+    await writeBinary(hostPath())
+    await writeBinary(finalizePath())
+    await expect(beforePack(context())).rejects.toThrow(/QuickJS relay/)
   })
 
   it('accepts Windows .exe files without Unix execute bits', async () => {
@@ -230,6 +246,7 @@ describe('before-pack-verify', () => {
     await writeBinary(enginePath('win32'), 0o644, 'win32')
     await writeBinary(hostPath('win32'), 0o644, 'win32')
     await writeBinary(finalizePath('win32'), 0o644, 'win32')
+    await writeBinary(relayPath('win32'), 0o644, 'win32')
 
     await expect(beforePack(context('win32'))).resolves.toBeUndefined()
   })
@@ -239,6 +256,7 @@ describe('before-pack-verify', () => {
     await writeBinary(enginePath('win32', 'arm64'), 0o644, 'win32', 'arm64')
     await writeBinary(hostPath('win32', 'arm64'), 0o644, 'win32', 'arm64')
     await writeBinary(finalizePath('win32', 'arm64'), 0o644, 'win32', 'arm64')
+    await writeBinary(relayPath('win32', 'arm64'), 0o644, 'win32', 'arm64')
 
     const buildContext = {
       ...context('win32', 3),
@@ -273,6 +291,7 @@ describe('before-pack-verify', () => {
     await writeBinary(enginePath('linux'), 0o755, 'linux')
     await writeBinary(hostPath('linux'), 0o755, 'linux')
     await writeBinary(finalizePath('linux'), 0o755, 'linux')
+    await writeBinary(relayPath('linux'), 0o755, 'linux')
 
     await expect(beforePack(context('linux'))).resolves.toBeUndefined()
   })
@@ -282,6 +301,7 @@ describe('before-pack-verify', () => {
     await writeBinary(enginePath('linux', 'arm64'), 0o755, 'linux', 'arm64')
     await writeBinary(hostPath('linux', 'arm64'), 0o755, 'linux', 'arm64')
     await writeBinary(finalizePath('linux', 'arm64'), 0o755, 'linux', 'arm64')
+    await writeBinary(relayPath('linux', 'arm64'), 0o755, 'linux', 'arm64')
 
     await expect(beforePack(context('linux', 3))).resolves.toBeUndefined()
   })
@@ -294,6 +314,7 @@ describe('before-pack-verify', () => {
       'arm64',
     ])
     await writeBinary(finalizePath('darwin', 'arm64'), 0o755, 'darwin', 'arm64')
+    await writeBinary(relayPath('darwin', 'arm64'), 0o755, 'darwin', 'arm64')
 
     await expect(beforePack(context('darwin', 3))).resolves.toBeUndefined()
   })

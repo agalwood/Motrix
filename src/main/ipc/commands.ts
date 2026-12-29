@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { BridgeReceiverError } from '@core/bridge-receiver/errors'
-import type { AdaptedMux } from '@core/bridge-receiver/submit-download-adapter'
+import type { MediaTransfer } from '@core/bridge-receiver/pipelines/mux-pipeline'
 import type { DnsFallbackConsumer } from '@core/engine/aria2/dns-fallback'
 import type { EngineAdapter } from '@core/engine/engine-adapter'
 import type { EngineSupervisor } from '@core/engine/engine-supervisor'
@@ -378,7 +378,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
         )
       )
     },
-    dispatchMux: async (adapted: AdaptedMux) => {
+    dispatchMux: async (adapted: MediaTransfer) => {
       const mux = ctx.pageTransfers?.mux ?? bridgeManager.current?.muxPipeline
       if (!mux) {
         throw new AppError(

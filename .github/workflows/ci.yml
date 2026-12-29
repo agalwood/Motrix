@@ -140,6 +140,7 @@ jobs:
         run: |
           cargo build --manifest-path packages/finalize-fs/Cargo.toml --locked
           test -x packages/finalize-fs/target/debug/motrix-finalize-fs
+          test -x packages/finalize-fs/target/debug/motrix-qjs
       - name: Run complete test partition
         # pnpm test preserves the Node ABI pretest hook. No changed-file filter
         # or relaxed isolation: every root test belongs to exactly one shard.
@@ -443,6 +444,7 @@ jobs:
           MOTRIX_FINALIZE_FS_TEST_BIN: packages/finalize-fs/dist/${{ matrix.platform }}-${{ matrix.arch }}/${{ matrix.platform == 'win32' && 'motrix-finalize-fs.exe' || 'motrix-finalize-fs' }}
         run: >-
           pnpm exec vitest run
+          src/core/media/ytdlp/quickjs-session.integration.test.ts
           src/core/task/direct-task-retry.integration.test.ts
           src/core/task/http-finalize.integration.test.ts
           src/core/engine/aria2/aria2-session-identity-recovery.integration.test.ts
@@ -584,6 +586,7 @@ jobs:
             path.join('legal', 'sbom.spdx.json'),
             path.join('bin', host),
             path.join('bin', finalize),
+            path.join('bin', process.env.TARGET_PLATFORM === 'win32' ? 'motrix-qjs.exe' : 'motrix-qjs'),
             path.join(
               'extra',
               process.env.TARGET_PLATFORM,

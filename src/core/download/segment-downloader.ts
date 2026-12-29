@@ -1,4 +1,6 @@
+import { lstat } from 'node:fs/promises'
 import path from 'node:path'
+import type { PartCache } from '@core/media/segment-cache'
 import type {
   InitSegment,
   MediaPart,
@@ -28,14 +30,6 @@ export interface SegmentAria2 {
   /** Purge a terminal segment from aria2's stopped result and durable store. */
   removeDownloadResult(gid: string): Promise<void>
   /**
-   * Register a single callback to receive completion notifications.
-   * Important: onComplete and onError register a SINGLE callback each.
-   * A fresh SegmentAria2 instance (or a fan-out adapter) MUST be used per
-   * SegmentDownloader instance — sharing one across concurrent runs will
-   * overwrite the callbacks. The adapter wiring (bootstrap) is responsible
-   * for fan-out and filtering by gid.
-   */
-  /**
    * In-progress byte counts for a single segment gid, or null when the gid is
    * unknown / the query failed. Used by the poll loop to derive real byte
    * progress from aria2's own view of each segment.
@@ -45,20 +39,16 @@ export interface SegmentAria2 {
     totalLength: number
     downloadSpeed?: number
   } | null>
-  onComplete(cb: (gid: string) => void): void
-  /**
-   * Register a single callback to receive error notifications.
-   * Important: onComplete and onError register a SINGLE callback each.
-   * A fresh SegmentAria2 instance (or a fan-out adapter) MUST be used per
-   * SegmentDownloader instance — sharing one across concurrent runs will
-   * overwrite the callbacks. The adapter wiring (bootstrap) is responsible
-   * for fan-out and filtering by gid.
-   */
-  onError(cb: (gid: string) => void): void
+  onComplete(cb: (gid: string) => void, signal?: AbortSignal): void
+  /** Sanitized terminal reason, read before aria2 forgets the GID. */
+  failureReason?(gid: string): Promise<string | undefined>
+  onError(cb: (gid: string) => void, signal?: AbortSignal): void
 }
 
 /** Byte-accurate progress emitted by {@link SegmentDownloader.run}. */
 export interface SegmentProgress {
+  /** Restored bytes in this update are progress, not network throughput. */
+  restoredBytes?: number
   /** Aggregate engine-reported bytes/s of the active segments. */
   downloadSpeed?: number
   /** All planned jobs, including partial contributions from active jobs. */
@@ -94,6 +84,14 @@ export type PollScheduler = (cb: () => void | Promise<void>) => () => void
 // Internal types
 // ---------------------------------------------------------------------------
 
+export class SegmentDownloadError extends Error {
+  constructor(index: number, reason?: string) {
+    super(
+      `Segment download failed permanently: ${padIndex(index)}${reason ? ` (${reason})` : ''}`
+    )
+  }
+}
+
 interface Job {
   /** Flat sequential index in the job list (0 = init if present, then segments). */
   jobIndex: number
@@ -106,6 +104,8 @@ interface Job {
   /** How many re-add attempts remain after the first failure. */
   retriesLeft: number
   knownSize?: number
+  firstFailure?: string
+  generation?: number
 }
 
 // ---------------------------------------------------------------------------
@@ -175,6 +175,7 @@ export class SegmentDownloader {
   private rejectRun: ((err: Error) => void) | null = null
   /** Flag to guard against cancel-during-retry race: set when cancel() is called. */
   private cancelled = false
+  private lifetime?: AbortController
 
   private readonly pollScheduler: PollScheduler
   /** Stops the active byte-poll loop; null when no run is in flight. */
@@ -243,9 +244,12 @@ export class SegmentDownloader {
     headers: Record<string, string>,
     onProgress: (p: SegmentProgress) => void,
     onFileProgress?: (p: SegmentFileProgress) => void,
-    taskProxy?: string
+    taskProxy?: string,
+    cache?: PartCache
   ): Promise<{ initPath?: string; partPaths: string[] }> {
     this.cancelled = false
+    const lifetime = new AbortController()
+    this.lifetime = lifetime
     this.rejectRun = null
     this.activeJobs.clear()
     this.activeGids.clear()
@@ -293,9 +297,41 @@ export class SegmentDownloader {
       knownBytes += size - (job.knownSize ?? 0)
       job.knownSize = size
     }
-    for (const job of jobs) recordSize(job, job.part.byteRange?.length ?? 0)
+    for (const job of jobs)
+      recordSize(job, job.part.expectedBytes ?? job.part.byteRange?.length ?? 0)
     const safeBytes = (value: number) =>
       Number.isFinite(value) ? Math.max(0, value) : 0
+    let current = plan
+    let generation = 0
+    let renewing: Promise<boolean> | undefined
+    // Concurrent failures of one signed URL share one refresh. A late
+    // notification from the previous generation reuses the renewed track.
+    const renew = async (job: Job) => {
+      if (job.generation !== generation) return true
+      if (renewing) return renewing
+      if (!current.httpChunks) return false
+      renewing = current.httpChunks
+        .refresh(lifetime.signal)
+        .then((next) => {
+          if (
+            !next?.httpChunks ||
+            lifetime.signal.aborted ||
+            next.segments.length !== jobs.length ||
+            next.segments.some(
+              (p, i) => p.expectedBytes !== plan.segments[i].expectedBytes
+            )
+          )
+            return false
+          current = next
+          generation++
+          return true
+        })
+        .catch(() => false)
+        .finally(() => {
+          renewing = undefined
+        })
+      return renewing
+    }
     return new Promise<{ initPath?: string; partPaths: string[] }>(
       (resolve, reject) => {
         if (total === 0) {
@@ -306,12 +342,13 @@ export class SegmentDownloader {
         this.rejectRun = reject
 
         const fail = (err: Error) => {
+          this.cancelled = true
           this.stopPolling()
           this.rejectRun = null
           reject(err)
         }
 
-        const report = () => {
+        const report = (restoredBytes = 0) => {
           if (this.cancelled) return
           let activeCompleted = 0
           let partialParts = 0
@@ -330,6 +367,7 @@ export class SegmentDownloader {
             completedParts: completed,
             totalParts: total,
             downloadedBytes: finishedBytes + activeCompleted,
+            ...(restoredBytes ? { restoredBytes } : {}),
             ...(downloadSpeed !== undefined ? { downloadSpeed } : {}),
             totalBytes: knownParts === total ? knownBytes : 0,
           })
@@ -346,6 +384,21 @@ export class SegmentDownloader {
           return { initPath, partPaths }
         }
 
+        const finishPart = (job: Job, size: number, restored = false) => {
+          recordSize(job, size)
+          finishedBytes += size
+          completed++
+          onFileProgress?.({
+            index: job.jobIndex,
+            downloadedBytes: size,
+            totalBytes: size,
+            completed: true,
+          })
+          report(restored ? size : 0)
+          releaseSlot()
+          resolveWhenDone()
+        }
+
         const resolveWhenDone = () => {
           if (completed !== total) return
           this.stopPolling()
@@ -354,7 +407,6 @@ export class SegmentDownloader {
           resolve(buildResult())
         }
 
-        // Register callbacks once
         this.aria2.onComplete((gid) => {
           const job = this.activeJobs.get(gid)
           if (!job) return
@@ -370,32 +422,34 @@ export class SegmentDownloader {
               ? null
               : await this.aria2.tellStatus(gid).catch(() => null)
             const size = safeBytes(
-              status?.totalLength ||
+              job.part.expectedBytes ||
+                status?.totalLength ||
                 ls?.total ||
                 job.knownSize ||
                 status?.completedLength ||
                 ls?.completed ||
                 0
             )
-            recordSize(job, size)
+            if (job.part.expectedBytes) {
+              // A CDN that ignored the requested interval must never produce
+              // a concatenation of multiple copies of the entire resource.
+              const actual = await lstat(job.outPath)
+              if (!actual.isFile() || actual.size !== job.part.expectedBytes)
+                throw new SegmentDownloadError(
+                  job.jobIndex,
+                  'unexpected chunk length'
+                )
+            }
             await this.purgeResult(gid)
             this.settlingGids.delete(gid)
             if (this.cancelled) return
+            if (cache) await cache.save(job.jobIndex, job.outPath)
+            if (this.cancelled) return
             lastSeen.delete(gid)
-            finishedBytes += size
-            completed++
-            onFileProgress?.({
-              index: job.jobIndex,
-              downloadedBytes: size,
-              totalBytes: size,
-              completed: true,
-            })
-            report()
-            releaseSlot()
-            resolveWhenDone()
+            finishPart(job, size)
           })().catch((err: Error) => fail(err))
           this.trackOperation(operation)
-        })
+        }, lifetime.signal)
 
         this.aria2.onError((gid) => {
           const job = this.activeJobs.get(gid)
@@ -414,8 +468,20 @@ export class SegmentDownloader {
           })
           report()
           const operation = (async () => {
+            const reason = await this.aria2
+              .failureReason?.(gid)
+              .catch(() => undefined)
+            job.firstFailure ??= reason
             await this.purgeResult(gid)
             this.settlingGids.delete(gid)
+            if (
+              !this.cancelled &&
+              job.retriesLeft > 0 &&
+              current.httpChunks &&
+              (reason === 'HTTP 403' || reason === 'HTTP 410')
+            ) {
+              if (!(await renew(job))) job.retriesLeft = 0
+            }
             running--
 
             if (this.cancelled) return
@@ -423,15 +489,21 @@ export class SegmentDownloader {
               // Re-submit only after the failed durable row is gone. This also
               // keeps the semaphore count stable across retries.
               job.retriesLeft--
+              // Evicting the GID does not remove the partial file or its
+              // checkpoint. Give each attempt its own path in the private
+              // run directory. Assembly sees only the successful attempt.
+              const attempt = MAX_SELF_RETRIES - job.retriesLeft
+              job.outPath = path.join(
+                this.tmpDir,
+                `${padIndex(job.jobIndex)}.retry-${attempt}`
+              )
               submitJob(job)
             } else {
-              fail(
-                new Error(`Segment download failed permanently: ${job.outPath}`)
-              )
+              fail(new SegmentDownloadError(job.jobIndex, job.firstFailure))
             }
           })().catch((err: Error) => fail(err))
           this.trackOperation(operation)
-        })
+        }, lifetime.signal)
 
         // ── Byte poll ────────────────────────────────────────────────────
         // Refresh the live-byte cache for every in-flight gid, then report.
@@ -461,7 +533,7 @@ export class SegmentDownloader {
                 } else {
                   const job = this.activeJobs.get(gid)
                   if (!job || this.cancelled) continue
-                  recordSize(job, s.totalLength)
+                  recordSize(job, job.part.expectedBytes ?? s.totalLength)
                   const totalBytes = job.knownSize ?? 0
                   const downloadedBytes =
                     totalBytes > 0
@@ -496,10 +568,23 @@ export class SegmentDownloader {
             return
           }
           running++
-          const partHeaders = buildHeaders(job.part, headers)
+          job.generation = generation
+          if (current.httpChunks) job.part = current.segments[job.jobIndex]
+          const partHeaders = buildHeaders(
+            job.part,
+            current.httpChunks?.headers ?? headers
+          )
           const operation = (async () => {
             let gid: string
             try {
+              if (cache && job.retriesLeft === MAX_SELF_RETRIES) {
+                const reused = await cache.restore(job.jobIndex, job.outPath)
+                if (this.cancelled) return
+                if (reused !== undefined) {
+                  finishPart(job, reused, true)
+                  return
+                }
+              }
               gid = await this.aria2.addUri([job.part.url], {
                 ...(taskProxy ? { taskProxy } : {}),
                 dir: this.tmpDir,
@@ -536,7 +621,10 @@ export class SegmentDownloader {
         }
 
         const drain = () => {
-          while (running < this.concurrency && nextJob < jobs.length) {
+          const limit = current.httpChunks
+            ? Math.min(3, this.concurrency)
+            : this.concurrency
+          while (!renewing && running < limit && nextJob < jobs.length) {
             const next = jobs[nextJob++]
             if (next !== undefined) submitJob(next)
           }
@@ -546,11 +634,14 @@ export class SegmentDownloader {
         this.stopPoll = this.pollScheduler(pollOnce)
         drain()
       }
-    )
+    ).finally(() => {
+      lifetime.abort()
+    })
   }
 
   async cancel(): Promise<void> {
     this.cancelled = true
+    this.lifetime?.abort()
     this.stopPolling()
     const gids = [...new Set([...this.activeGids, ...this.settlingGids])]
     if (this.rejectRun) {

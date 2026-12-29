@@ -145,7 +145,10 @@ export type MediaUrlKind = 'video-page' | 'direct-file' | 'unknown'
 /** Only positive playback routes are automatic. A media site's other pages can be ordinary HTML. */
 export function classifyMediaUrl(value: string): MediaUrlKind {
   const url = httpUrl(value)
-  if (!url) return 'unknown'
+  return url ? classifyHttpUrl(url) : 'unknown'
+}
+
+function classifyHttpUrl(url: URL): MediaUrlKind {
   const host = url.hostname.replace(/\.$/, '').replace(/^www\./, '')
   let pathname = url.pathname
   try {
@@ -195,11 +198,33 @@ export function classifyMediaUrl(value: string): MediaUrlKind {
     : 'unknown'
 }
 
+/** New Task applies local playback rules only when requested. A per-link
+ * override lasts for the current draft and takes precedence over detection. */
+export function mediaLinkIntent(
+  value: string,
+  autoDetect: boolean,
+  override?: boolean
+) {
+  const url = httpUrl(value)
+  if (!url) return null
+  const kind = classifyHttpUrl(url)
+  if (kind === 'direct-file') return null
+  if (override !== undefined) return override ? 'manual' : 'off'
+  return autoDetect && kind === 'video-page' ? 'auto' : 'off'
+}
+
 const BILIBILI_PLAYBACK =
   /^\/(?:video\/(?:BV\w+|av\d+)|bangumi\/play\/(?:ep|ss)\d+)\/?$/
+const POST_PATH =
+  /^\/(?:[a-z0-9_]{1,15}|i\/web)\/status\/\d+(?:\/video\/\d+)?\/?$/i
 const PLAYBACK_PATHS: Readonly<Partial<Record<string, RegExp>>> = {
   'youtu.be': /^\/[\w-]+\/?$/,
   'youtube-nocookie.com': /^\/embed\/[\w-]+\/?$/,
+  'b23.tv':
+    /^\/(?!(?:search|profile|settings|download|privacy|register)\/?$)(?:BV\w+|av\d+|ep\d+|[a-z0-9]{6,12})\/?$/i,
+  'x.com': POST_PATH,
+  'twitter.com': POST_PATH,
+  'mobile.twitter.com': POST_PATH,
   'bilibili.com': BILIBILI_PLAYBACK,
   'm.bilibili.com': BILIBILI_PLAYBACK,
   'vimeo.com':

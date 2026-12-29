@@ -340,6 +340,9 @@ it.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp()).each([false, true])(
       await expect
         .poll(async () => (await wired.adapter.getTaskStatus(gid))?.status)
         .toBe(TaskStatus.Paused)
+      // File-mode restart needs the session before the test harness can
+      // escalate a slow SIGTERM to SIGKILL. Keep SQLite crash recovery unflushed.
+      if (!sqlite) await wired.rpc.saveSession()
       disconnect?.()
       if (sqlite && handle) {
         // SQLite must recover the paused owner without a shutdown flush.

@@ -1,10 +1,11 @@
-import { createHashRouter, type RouteObject } from 'react-router'
+import { createHashRouter, Navigate, type RouteObject } from 'react-router'
 import { RootRouteFailure, RouteFailure } from './components/renderer-boundary'
 import { AppLayout } from './layouts/app-layout'
 import type { RouteHandle } from './router-types'
 import { DashboardPage } from './routes/dashboard/dashboard-page'
 import { DownloadsEntry } from './routes/downloads/downloads-entry'
 import { DownloadsPage } from './routes/downloads/downloads-page'
+import { MediaParsePage } from './routes/media/parse-page'
 import { NotificationsPage } from './routes/notifications/notifications-page'
 import { PluginDetailPage } from './routes/plugins/plugin-detail-page'
 import { PluginDiagnosticsPage } from './routes/plugins/plugin-diagnostics-page'
@@ -28,6 +29,13 @@ const routes = [
         children: [
           { index: true, element: <DownloadsEntry /> },
           { path: ':filter', element: <DownloadsPage /> },
+        ],
+      },
+      {
+        path: 'media',
+        children: [
+          { index: true, element: <Navigate to="parse" replace /> },
+          { path: 'parse', element: <MediaParsePage /> },
         ],
       },
       { path: 'trackers', element: <TrackersPage /> },

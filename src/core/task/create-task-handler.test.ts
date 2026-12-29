@@ -423,6 +423,7 @@ function makeDeps(overrides: DepOverrides = {}): Deps & {
     adapter.setFeatureReport(overrides.engineFeatureReport)
   }
   const settingsManager = {
+    getMedia: () => ({ ytdlpEnabled: true, autoDetectMediaLinks: true }),
     getApp: () => ({
       defaultSaveDir: overrides.defaultSaveDir ?? '/fallback',
     }),
@@ -3435,6 +3436,35 @@ describe('handleCreateTask mux pre-resolve seam', () => {
       )
       expect(resolveMedia).not.toHaveBeenCalled()
       expect(deps.addUri.mock.calls[0]?.[0]).toEqual(uris)
+    }
+  )
+
+  it.each([
+    [true, false, false],
+    [false, undefined, false],
+    [false, true, true],
+    [true, undefined, true],
+  ] as const)(
+    'honors media auto detection %s and one-task override %s',
+    async (automatic, manual, shouldExtract) => {
+      const deps = makeDeps()
+      const page = 'https://youtu.be/known'
+      const resolveMedia = vi.fn().mockResolvedValue({
+        kind: 'direct',
+        url: 'https://cdn.example/file.mp4',
+      })
+      vi.spyOn(deps.settingsManager, 'getMedia').mockReturnValue({
+        ...deps.settingsManager.getMedia(),
+        autoDetectMediaLinks: automatic,
+      })
+      await handleCreateTask(
+        { ...httpRequest(), uris: [page], parseAsVideo: manual },
+        { ...deps, resolveMedia, allowManualPageExtraction: true }
+      )
+      expect(resolveMedia).toHaveBeenCalledTimes(shouldExtract ? 1 : 0)
+      expect(deps.addUri.mock.calls[0]?.[0]).toEqual([
+        shouldExtract ? 'https://cdn.example/file.mp4' : page,
+      ])
     }
   )
 

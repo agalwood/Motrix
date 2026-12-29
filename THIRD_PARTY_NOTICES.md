@@ -38,6 +38,15 @@ and are not relicensed under Motrix’s MIT license.
 The round curled-tail squirrel silhouette follows a user-supplied reference
 image whose external author and license have not been verified.
 
+## Glassmorphism media icon
+
+The Media parser uses a newly modeled play button and magnifying glass
+rendered with glass materials and studio lighting from the supplied
+Glassmorphism collection’s `Cloud.blend`. The 128px and 256px lossless WebP files are
+`src/renderer/routes/media/icons/icon-media@1x.webp` and `icon-media@2x.webp`.
+The supplied source has no verified author or license declaration. The inherited
+materials and lighting remain `NOASSERTION` and are excluded from the MIT license.
+
 ## Glassmorphism migration import icon
 
 The migration assistant uses a newly modeled purple glass folder and a
@@ -102,8 +111,8 @@ must obtain permission or replace the font before distributing the build.
 Desktop builds bundle an `aria2c` executable pinned by
 `scripts/engine.lock.json`:
 
-- **Version:** 1.37.0-motrix.29
-- **Source:** <https://github.com/motrixapp/aria2/tree/v1.37.0-motrix.29>
+- **Version:** 1.37.0-motrix.30
+- **Source:** <https://github.com/motrixapp/aria2/tree/v1.37.0-motrix.30>
 - **License:** GNU General Public License v2.0 or later (`GPL-2.0-or-later`)
 - **Full license text:** `THIRD_PARTY_LICENSES/aria2-COPYING`
 - **OpenSSL exception / notice:**

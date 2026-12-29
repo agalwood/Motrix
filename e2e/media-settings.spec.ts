@@ -11,6 +11,31 @@ import {
 } from './fixtures/electron-app'
 
 test.describe('media settings', () => {
+  test('opens the parser under Media and keeps its sidebar entry active on reload', async ({
+    mainWindow,
+  }) => {
+    const media = mainWindow.getByRole('link', { name: 'Media', exact: true })
+    await media.click()
+    await expect(mainWindow).toHaveURL(/#\/media\/parse$/)
+    await expect(
+      mainWindow.getByRole('heading', { name: 'Media', exact: true })
+    ).toBeVisible()
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: enUS.mediaDownloads.inspect,
+        exact: true,
+      })
+    ).toBeVisible()
+    await mainWindow.reload()
+    await expect(media).toHaveAttribute('aria-current', 'page')
+    await expect(
+      mainWindow.getByRole('heading', {
+        name: enUS.mediaDownloads.inspect,
+        exact: true,
+      })
+    ).toBeVisible()
+  })
+
   test('the media settings shortcut scrolls the dialog body and keeps its scrollbar in place', async ({
     mainWindow,
     electronApp,

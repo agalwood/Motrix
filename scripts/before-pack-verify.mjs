@@ -1,11 +1,12 @@
 // electron-builder beforePack hook: fail fast when a target's bundled assets
 // are missing, instead of shipping an engine-less app or dying mid-copy.
-// Guards two concrete per-arch executables:
+// Verify each target-specific executable before staging.
 //   extra/<platform>/<arch>/aria2c[.exe]        — the download engine
 //   packages/native-host/dist/<platform>-<arch>/
 //     motrix-native-host[.exe]                  — the browser-bridge host
 //   packages/finalize-fs/dist/<platform>-<arch>/
 //     motrix-finalize-fs[.exe]                  — safe finalize publisher
+//     motrix-qjs[.exe]                          — private media script relay
 import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
 import { access, readFile, stat } from 'node:fs/promises'
@@ -97,7 +98,13 @@ async function verifyStage(projectDir, platform, arch) {
       `[before-pack-verify] stage version ${stage.rootVersion} does not match root version ${rootManifest.version}`
     )
   }
-  if (!Array.isArray(stage.buildOutputs) || stage.buildOutputs.length !== 4) {
+  if (
+    !Array.isArray(stage.buildOutputs) ||
+    stage.buildOutputs.length !== 5 ||
+    !stage.buildOutputs.some(
+      (output) => output?.path === 'dist/main/media-quickjs.cjs'
+    )
+  ) {
     throw new Error(
       '[before-pack-verify] stage build-output inventory is missing'
     )
@@ -177,6 +184,15 @@ export default async function beforePack(context) {
     await verifyExecutable(
       finalize,
       'finalize filesystem binary',
+      platform,
+      arch
+    )
+    await verifyExecutable(
+      path.join(
+        path.dirname(finalize),
+        platform === 'win32' ? 'motrix-qjs.exe' : 'motrix-qjs'
+      ),
+      'QuickJS relay',
       platform,
       arch
     )

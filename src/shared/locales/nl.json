@@ -255,6 +255,7 @@
     "notifications": "Meldingen",
     "plugins": "Plug-ins",
     "settings": "Instellingen",
+    "media": "Media",
     "trackers": "Trackers"
   },
   "notification": {
@@ -2473,7 +2474,8 @@
         "title": "Mediahulpmiddelen",
         "advanced": "Geavanceerde opties",
         "ytdlp": {
-          "title": "Webvideo’s downloaden",
+          "title": "Media downloaden",
+          "autoDetectMediaLinks": "Medialinks automatisch herkennen",
           "description": "Haalt audio en video op van videopagina’s.",
           "refresh": "Re-detect yt-dlp",
           "pendingPath": "Sla op om het nieuwe pad te controleren.",
@@ -2685,11 +2687,54 @@
       }
     }
   },
+  "mediaDownloads": {
+    "issues": {
+      "rateLimited": "De site beperkt het aantal verzoeken. Probeer het later opnieuw.",
+      "jsRuntime": "Geen ondersteunde JavaScript-runtime gevonden",
+      "checkLink": "Controleer of de link openbaar is of werk yt-dlp bij en probeer het opnieuw.",
+      "runtimeHelp": "Deno installeren of bijwerken",
+      "incompatible": "Deze versie van {{tool}} is niet compatibel. Werk deze bij of kies een andere versie.",
+      "checkFailed": "Controle van {{tool}} mislukt. Controleer de installatie en probeer het opnieuw.",
+      "singleOnly": "Losse bestanden zijn beschikbaar. Voor het samenvoegen van beeld en geluid is FFmpeg nodig.",
+      "direct": "Directe bestandslink. Open Nieuwe taak om te downloaden.",
+      "unsupportedPage": "yt-dlp ondersteunt deze pagina niet. Controleer de URL of werk yt-dlp bij.",
+      "network": "Site niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
+      "timeout": "Time-out bij de analyse. Controleer de verbinding en probeer het opnieuw.",
+      "restricted": "Aanmelding of verificatie vereist. Gebruik een openbare link.",
+      "drm": "Downloaden is niet mogelijk vanwege DRM-beveiliging.",
+      "proxy": "yt-dlp ondersteunt geen downloadproxy met verificatie of uitzonderingen. Controleer de proxy-instellingen."
+    },
+    "url": "Pagina-URL",
+    "dropLink": "Sleep een link hierheen",
+    "pasteManually": "Kan geen link lezen. Plak de link rechtstreeks in het veld.",
+    "placeholder": "Video- of audiolink",
+    "inspect": "Analyseren",
+    "analyzing": "Bezig met analyseren…",
+    "unsupported": "Geen downloadbare indelingen gevonden.",
+    "invalid": "Voer de HTTP- of HTTPS-URL van een pagina in.",
+    "video": "Video",
+    "videoOnly": "Zonder audio",
+    "audio": "Audio",
+    "format": "Indeling",
+    "codec": "Codec",
+    "fps": "Beeldsnelheid",
+    "size": "Grootte",
+    "bitrate": "Bitsnelheid",
+    "selected": "Geselecteerd: {{total}}",
+    "downloadNow": "Nu downloaden",
+    "downloadTo": "Downloaden naar…",
+    "reselect": "De vorige indeling of ondertiteling is niet meer beschikbaar. Kies opnieuw.",
+    "unavailable": "De gekozen indeling is niet meer beschikbaar. Analyseer de link opnieuw.",
+    "missingDirectory": "Kies een downloadmap om door te gaan.",
+    "hint": "Kies een of meer indelingen om te downloaden.",
+    "results": "Beschikbare indelingen",
+    "estimated": "Geschatte grootte"
+  },
   "mediaPicker": {
     "openSettings": "Instellingen openen",
-    "enableTool": "Schakel het downloaden van webvideo’s in de instellingen in om deze video te downloaden.",
+    "enableTool": "Schakel ‘Media downloaden’ in de instellingen in om deze video te downloaden.",
     "installTool": "Installeer yt-dlp en schakel het in bij de instellingen om deze video te downloaden.",
-    "installServerTool": "Installeer yt-dlp op de server en schakel daarna het downloaden van webvideo’s in bij de instellingen.",
+    "installServerTool": "Installeer yt-dlp op de server en schakel daarna ‘Media downloaden’ in bij de instellingen.",
     "defaultUnavailable": "Standaardformaat niet beschikbaar",
     "noSelection": "Geen ondertiteling",
     "manual": "Handmatig",
@@ -2713,7 +2758,7 @@
   "task": {
     "add": {
       "downloadAllMagnetFiles": "Deze keer alle bestanden van magnetlinks downloaden",
-      "parseAsVideo": "Verwerken als video",
+      "parseAsVideo": "Media analyseren",
       "parseAsVideoDesc": "Gebruik yt-dlp alleen voor deze taak om media uit de pagina te halen.",
       "extraHeaders": "Extra headers",
       "headerName": "Headernaam",

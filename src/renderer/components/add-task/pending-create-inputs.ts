@@ -32,16 +32,17 @@ export function readPendingCreates(): PendingCreateInput[] {
 export function identifyCreateInputs(
   requests: TaskCreateRequest[],
   previous: PendingCreateInput[],
-  scope?: string
+  scope?: string | ((index: number) => string | undefined)
 ): PendingCreateInput[] {
   const unused = [
     ...new Map(
       [...readPendingCreates(), ...previous].map((input) => [input.id, input])
     ).values(),
   ]
-  return requests.map((request) => {
+  return requests.map((request, position) => {
+    const context = typeof scope === 'function' ? scope(position) : scope
     const identity = createInputIdentity(
-      scope === undefined ? request : { scope, request }
+      context === undefined ? request : { scope: context, request }
     )
     const index = unused.findIndex((input) => input.identity === identity)
     return index < 0 ? { id: uuidv7(), identity } : unused.splice(index, 1)[0]
@@ -49,14 +50,25 @@ export function identifyCreateInputs(
 }
 
 export function rememberPendingCreate(input: PendingCreateInput): void {
+  rememberPendingCreates([input])
+}
+
+export function rememberPendingCreates(inputs: PendingCreateInput[]) {
+  const ids = new Set(inputs.map((input) => input.id))
   savePendingCreates([
-    ...readPendingCreates().filter((entry) => entry.id !== input.id),
-    input,
+    ...readPendingCreates().filter((input) => !ids.has(input.id)),
+    ...inputs,
   ])
 }
 
 export function forgetPendingCreate(id: string): void {
-  savePendingCreates(readPendingCreates().filter((entry) => entry.id !== id))
+  forgetPendingCreates([id])
+}
+export function forgetPendingCreates(ids: string[]) {
+  const remove = new Set(ids)
+  savePendingCreates(
+    readPendingCreates().filter((entry) => !remove.has(entry.id))
+  )
 }
 
 function savePendingCreates(inputs: PendingCreateInput[]): void {

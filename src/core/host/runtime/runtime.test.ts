@@ -14,6 +14,21 @@ import { dispatchSettingsChangedEvents } from './settings-change-dispatcher'
 
 describe('core host runtime helpers', () => {
   describe('dispatchSettingsChangedEvents', () => {
+    it('refreshes open media drafts when only automatic recognition changes', () => {
+      const old = new SettingsManager('/unused-settings.json').get()
+      const updated = structuredClone(old)
+      updated.media.autoDetectMediaLinks = false
+      const eventBus = new EventBus()
+      const refresh = vi.fn()
+      eventBus.on(Events.MediaToolsChanged, refresh)
+      dispatchSettingsChangedEvents(old, updated, {
+        eventBus,
+        geoipManager: { onSettingsChanged: vi.fn() },
+        speedLimitController: { recompute: vi.fn() },
+        scheduleGeoipChange: vi.fn(),
+      })
+      expect(refresh).toHaveBeenCalledOnce()
+    })
     it('emits only changed domain events and forwards geoip/speedLimit updates', () => {
       const defaults = new SettingsManager('/unused-settings.json').get()
       const updated = structuredClone(defaults)

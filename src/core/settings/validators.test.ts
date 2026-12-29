@@ -606,6 +606,7 @@ describe('natSettingsSchema', () => {
 describe('mediaSettingsSchema', () => {
   it('parses defaults from empty object', () => {
     expect(DEFAULT_MEDIA_SETTINGS).toEqual({
+      autoDetectMediaLinks: true,
       selectBeforeDownload: false,
       autoDownloadAfterSelectionTimeout: false,
       ffmpegBinaryPath: '',
@@ -627,6 +628,11 @@ describe('mediaSettingsSchema', () => {
       ffmpegOpTimeoutSec: 600,
     } as MediaSettings)
     expect(upgraded.ytdlpEnabled).toBe(false)
+    expect(upgraded.autoDetectMediaLinks).toBe(true)
+    expect(
+      mediaSettingsSchema.parse({ autoDetectMediaLinks: false })
+        .autoDetectMediaLinks
+    ).toBe(false)
   })
 
   it('keeps legacy custom selectors when the video cap is absent or invalid', () => {
@@ -675,6 +681,7 @@ describe('mediaSettingsSchema', () => {
         ytdlpAllUrls: true,
       })
     ).toEqual({
+      autoDetectMediaLinks: true,
       selectBeforeDownload: false,
       autoDownloadAfterSelectionTimeout: false,
       ffmpegBinaryPath: '/u/bin/ffmpeg',

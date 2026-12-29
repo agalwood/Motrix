@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type {
-  SegmentDownloader,
-  SegmentFileProgress,
-  SegmentProgress,
+import {
+  SegmentDownloadError,
+  type SegmentDownloader,
+  type SegmentFileProgress,
+  type SegmentProgress,
 } from '@core/download/segment-downloader'
 import {
   type FfmpegService,
@@ -17,6 +18,7 @@ import { getLogger } from '@core/logger'
 import type { assembleSegments } from '@core/media/segment-assembler'
 import type { SegmentDecryptor } from '@core/media/segment-decryptor'
 import type { SegmentPlan } from '@core/media/segment-plan'
+import { DownloadErrorCode } from '@shared/errors'
 import type { MediaPhase } from '@shared/schemas/media-progress'
 import type { SourceMeta } from '@shared/types/task'
 import {
@@ -247,6 +249,9 @@ export class MediaTaskCoordinator {
     taskId: string,
     onAccepted?: () => void
   ): Promise<{ taskId: string }> {
+    if (this.running.has(taskId)) throw new Error('Media task already running')
+    const retry = job.receipt?.mediaRetry === true
+    const previous = retry ? this.deps.taskManager.getById(taskId) : undefined
     const admitPlan = (plan: SegmentPlan): SegmentPlan => {
       const admitPart = <T extends { url: string; key?: { uri: string } }>(
         part: T
@@ -278,13 +283,13 @@ export class MediaTaskCoordinator {
     const grandTotal = videoTotal + audioTotal
     const declaredSize = (plan: SegmentPlan): number => {
       const parts = plan.init ? [plan.init, ...plan.segments] : plan.segments
-      return parts.every(
-        (part) =>
-          Number.isFinite(part.byteRange?.length) &&
-          (part.byteRange?.length ?? 0) > 0
-      )
-        ? parts.reduce((sum, part) => sum + (part.byteRange?.length ?? 0), 0)
-        : 0
+      let total = 0
+      for (const part of parts) {
+        const bytes = part.expectedBytes ?? part.byteRange?.length ?? 0
+        if (!Number.isFinite(bytes) || bytes <= 0) return 0
+        total += bytes
+      }
+      return total
     }
     const now = Date.now()
 
@@ -300,6 +305,9 @@ export class MediaTaskCoordinator {
     let finalName = job.finalName
     let finalPath = path.join(job.saveDir, finalName)
     let diskPath = toTempPath(finalPath)
+    // Release only an empty reservation we still own after an interrupted
+    // download. An existing final output or a changed file always wins.
+    let reservation: import('node:fs').Stats | undefined
     const MAX_RESERVE_ATTEMPTS = 10
     for (let attempt = 0; ; attempt++) {
       let claimed = false
@@ -313,7 +321,11 @@ export class MediaTaskCoordinator {
         // overwrite its finished file. rename(2) is atomic, so a sibling is
         // always visible as either its placeholder (the wx above fails) or its
         // final file (this check): there is no in-between state to miss.
-        if (!(await pathExists(finalPath))) break
+        if (!(await pathExists(finalPath))) {
+          if (job.receipt?.mediaReplay)
+            reservation = await fs.promises.lstat(diskPath)
+          break
+        }
         await fs.promises.unlink(diskPath).catch(() => {})
       } catch (err) {
         if (claimed) throw err
@@ -361,19 +373,24 @@ export class MediaTaskCoordinator {
         )
       )
     }
-    instances.push(
-      makeInstance(
-        `mux:${taskId}`,
-        taskId,
-        TaskInstancePhase.FfmpegMux,
-        diskPath,
-        now
+    const passthrough =
+      !!job.video.httpChunks && !job.audio && !job.extractAudio
+    if (!passthrough)
+      instances.push(
+        makeInstance(
+          `mux:${taskId}`,
+          taskId,
+          TaskInstancePhase.FfmpegMux,
+          diskPath,
+          now
+        )
       )
-    )
 
     let mediaMetaPath: string
     try {
-      mediaMetaPath = await this.deps.mediaMetaStore.persist(taskId, job)
+      mediaMetaPath = retry
+        ? await this.deps.mediaMetaStore.persist(taskId, job, true)
+        : await this.deps.mediaMetaStore.persist(taskId, job)
     } catch (error) {
       await fs.promises.unlink(diskPath).catch(() => {})
       throw error
@@ -389,6 +406,10 @@ export class MediaTaskCoordinator {
       instances,
       now
     )
+    if (previous) {
+      task.priority = previous.priority
+      task.category = previous.category
+    }
     const initialVideoBytes = declaredSize(job.video)
     const initialAudioBytes = job.audio ? declaredSize(job.audio) : 0
     setMediaProgress(task, {
@@ -421,7 +442,8 @@ export class MediaTaskCoordinator {
         await this.deps.parentTaskCreated(task, () => this.deps.persist(task))
       }
     } catch (error) {
-      await this.deps.mediaMetaStore.remove(mediaMetaPath).catch(() => {})
+      if (retry) await this.releaseMetadata(mediaMetaPath)
+      else await this.deps.mediaMetaStore.remove(mediaMetaPath).catch(() => {})
       await fs.promises.unlink(diskPath).catch(() => {})
       if (tmpDir) await cleanDir(tmpDir).catch(() => {})
       throw error
@@ -441,10 +463,11 @@ export class MediaTaskCoordinator {
     }
     this.running.set(taskId, state)
     this.deps.taskManager.add(task)
-    this.deps.activityRecorder.recordSubmitted({
-      taskId: task.id,
-      occurredAt: task.createdAt,
-    })
+    if (!retry)
+      this.deps.activityRecorder.recordSubmitted({
+        taskId: task.id,
+        occurredAt: task.createdAt,
+      })
     this.emitUpdate(true)
     onAccepted?.()
 
@@ -605,7 +628,7 @@ export class MediaTaskCoordinator {
           // A retried segment may discard its previous partial file. Count only new bytes.
           const received = Math.max(
             0,
-            p.downloadedBytes - streamBytes.downloaded
+            p.downloadedBytes - streamBytes.downloaded - (p.restoredBytes ?? 0)
           )
           streamBytes.downloaded = p.downloadedBytes
           streamBytes.speed = p.downloadSpeed ?? 0
@@ -650,12 +673,32 @@ export class MediaTaskCoordinator {
           this.deps.mediaMetaStore.update(mediaMetaPath, stream, p)
         }
 
+      const key = job.receipt?.mediaFormatKey
+      const cache = this.deps.mediaMetaStore.partCache
+      const caches =
+        key && cache
+          ? await Promise.all([
+              cache(path.dirname(mediaMetaPath), 'video', key, job.video).catch(
+                () => undefined
+              ),
+              job.audio
+                ? cache(
+                    path.dirname(mediaMetaPath),
+                    'audio',
+                    key,
+                    job.audio
+                  ).catch(() => undefined)
+                : undefined,
+            ])
+          : undefined
+      assertActive()
       const runVideo = videoDownloader.run(
         job.video,
         job.headers,
         onStreamProgress(videoBytes, TaskInstancePhase.HlsSegment),
         onFileProgress('video'),
-        job.taskProxy
+        job.taskProxy,
+        caches?.[0]
       )
 
       const runAudio: Promise<{
@@ -668,7 +711,8 @@ export class MediaTaskCoordinator {
               job.headers,
               onStreamProgress(audioBytes, TaskInstancePhase.HlsAudio),
               onFileProgress('audio'),
-              job.taskProxy
+              job.taskProxy,
+              caches?.[1]
             )
           : Promise.resolve(null)
 
@@ -705,9 +749,12 @@ export class MediaTaskCoordinator {
       // not lie).
       await changePhase('assembling')
       const ext = job.video.container === 'mpegts' ? 'ts' : 'mp4'
-      const videoAssembled = path.join(tmpDir, `video.${ext}`)
+      const videoAssembled = passthrough
+        ? diskPath
+        : path.join(tmpDir, `video.${ext}`)
       await this.deps.assemble({
         outPath: videoAssembled,
+        ...(passthrough ? { reservedBytes: initialVideoBytes } : {}),
         initPath: videoResult.initPath,
         partPaths: videoResult.partPaths,
       })
@@ -728,75 +775,79 @@ export class MediaTaskCoordinator {
       // -----------------------------------------------------------------------
       // Phase: muxing
       // -----------------------------------------------------------------------
-      await changePhase('muxing')
+      // A single byte-sliced stream is already a complete container after
+      // assembly. Preserve the exact bytes and keep FFmpeg optional.
+      if (!passthrough) {
+        await changePhase('muxing')
 
-      // saveDir was already created at reservation time; re-ensure it here in
-      // case the user deleted it during a long download — ffmpeg does NOT
-      // create its output's parent dir and would ENOENT after a full download.
-      await ensureDirectory(job.saveDir)
-      assertActive()
+        // saveDir was already created at reservation time; re-ensure it here in
+        // case the user deleted it during a long download — ffmpeg does NOT
+        // create its output's parent dir and would ENOENT after a full download.
+        await ensureDirectory(job.saveDir)
+        assertActive()
 
-      // DIAGNOSTIC: inspect the assembled inputs right before mux. ffmpeg
-      // exit 234 (EINVAL) means a mapped stream type is absent from an input;
-      // a tiny "text/html?" sig is a 403/error body aria2 saved as complete.
-      // Logging size + signature makes a failed mux self-diagnosing.
-      const videoProbe = await probeInput(videoAssembled)
-      const audioProbe = audioAssembled
-        ? await probeInput(audioAssembled)
-        : null
-      log.info(
-        { taskId, video: videoProbe, audio: audioProbe },
-        'mux inputs before ffmpeg'
-      )
+        // DIAGNOSTIC: inspect the assembled inputs right before mux. ffmpeg
+        // exit 234 (EINVAL) means a mapped stream type is absent from an input;
+        // a tiny "text/html?" sig is a 403/error body aria2 saved as complete.
+        // Logging size + signature makes a failed mux self-diagnosing.
+        const videoProbe = await probeInput(videoAssembled)
+        const audioProbe = audioAssembled
+          ? await probeInput(audioAssembled)
+          : null
+        log.info(
+          { taskId, video: videoProbe, audio: audioProbe },
+          'mux inputs before ffmpeg'
+        )
 
-      assertActive()
-      const ffmpeg = this.deps.makeFfmpeg()
-      state.ffmpeg = ffmpeg
+        assertActive()
+        const ffmpeg = this.deps.makeFfmpeg()
+        state.ffmpeg = ffmpeg
 
-      const ffmpegBinaryPath = await this.deps.resolveFfmpegBinaryPath()
-      assertActive()
-      if (!ffmpegBinaryPath) {
-        throw new Error('mux-failed: ffmpeg executable is unavailable')
-      }
-
-      await ffmpeg.run(
-        {
-          binaryPath: ffmpegBinaryPath,
-          videoPath: videoAssembled,
-          audioPath: audioAssembled,
-          // Mux INTO the placeholder — the final name only appears on disk
-          // once the file is complete (rename below). ffmpeg cannot infer a
-          // muxer from the `.motrix` extension, so pass it explicitly, derived
-          // from the extension of the FINAL name.
-          output: diskPath,
-          format: muxerForOutputName(finalName),
-          fromMpegts: job.video.container === 'mpegts',
-          durationSec: job.durationSec,
-          ...(job.extractAudio ? { extractAudio: true } : {}),
-        },
-        (p) => {
-          if (state.cancelled) return
-          this.updateTask(taskId, (t) => {
-            if (
-              t.status !== TaskStatus.Downloading ||
-              t.mediaProgress?.phase !== 'muxing'
-            )
-              return
-            const progress =
-              p.progress === null
-                ? null
-                : Math.min(0.9999, finiteProgress(p.progress))
-            setMediaProgress(t, { ...t.mediaProgress, muxProgress: progress })
-            setInstanceProgress(
-              t.instances,
-              TaskInstancePhase.FfmpegMux,
-              progress ?? 0
-            )
-          })
+        const ffmpegBinaryPath = await this.deps.resolveFfmpegBinaryPath()
+        assertActive()
+        if (!ffmpegBinaryPath) {
+          throw new Error('mux-failed: ffmpeg executable is unavailable')
         }
-      )
 
-      state.ffmpeg = null
+        await ffmpeg.run(
+          {
+            binaryPath: ffmpegBinaryPath,
+            videoPath: videoAssembled,
+            audioPath: audioAssembled,
+            // Mux INTO the placeholder — the final name only appears on disk
+            // once the file is complete (rename below). ffmpeg cannot infer a
+            // muxer from the `.motrix` extension, so pass it explicitly, derived
+            // from the extension of the FINAL name.
+            output: diskPath,
+            format: muxerForOutputName(finalName),
+            fromMpegts: job.video.container === 'mpegts',
+            durationSec: job.durationSec,
+            ...(job.extractAudio ? { extractAudio: true } : {}),
+          },
+          (p) => {
+            if (state.cancelled) return
+            this.updateTask(taskId, (t) => {
+              if (
+                t.status !== TaskStatus.Downloading ||
+                t.mediaProgress?.phase !== 'muxing'
+              )
+                return
+              const progress =
+                p.progress === null
+                  ? null
+                  : Math.min(0.9999, finiteProgress(p.progress))
+              setMediaProgress(t, { ...t.mediaProgress, muxProgress: progress })
+              setInstanceProgress(
+                t.instances,
+                TaskInstancePhase.FfmpegMux,
+                progress ?? 0
+              )
+            })
+          }
+        )
+
+        state.ffmpeg = null
+      }
       assertActive()
 
       // -----------------------------------------------------------------------
@@ -809,7 +860,7 @@ export class MediaTaskCoordinator {
             setMediaProgress(t, {
               ...t.mediaProgress,
               phase: 'renaming',
-              muxProgress: 1,
+              muxProgress: passthrough ? null : 1,
             })
           assertActive()
           Object.assign(t, applyTerminalTransition(t, TaskStatus.Finalizing))
@@ -833,6 +884,10 @@ export class MediaTaskCoordinator {
           return null
         })
       assertActive()
+      if (job.receipt?.mediaReplay)
+        await this.deps.mediaMetaStore
+          .clearParts?.(path.dirname(mediaMetaPath))
+          .catch(() => {})
       const completedAt = this.now()
 
       await this.transition(
@@ -862,6 +917,19 @@ export class MediaTaskCoordinator {
         state.ffmpeg = null
       }
 
+      if (reservation && task.transitionPhase === TransitionPhase.Idle) {
+        const file = await fs.promises.lstat(diskPath).catch(() => undefined)
+        if (
+          file?.isFile() &&
+          file.dev === reservation.dev &&
+          file.ino === reservation.ino &&
+          file.birthtimeMs === reservation.birthtimeMs &&
+          file.nlink === 1 &&
+          file.size === 0
+        ) {
+          await fs.promises.unlink(diskPath).catch(() => {})
+        }
+      }
       // If cancel() already set mux-aborted, don't overwrite
       if (
         this.running.has(taskId) &&
@@ -873,7 +941,12 @@ export class MediaTaskCoordinator {
           (t) => {
             applyTerminalStatusToTask(t, TaskStatus.Error, {
               errorMessage: mapError(err as Error),
-              errorDetailKey: 'task.error.detail.muxFailed',
+              ...(err instanceof SegmentDownloadError
+                ? {
+                    errorCode: DownloadErrorCode.ServerError,
+                    errorDetailKey: null,
+                  }
+                : { errorDetailKey: 'task.error.detail.muxFailed' as const }),
               errorDetailParams: null,
             })
           },

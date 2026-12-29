@@ -47,6 +47,18 @@ describe('SegmentAssembler', () => {
     expect(output.toString()).toBe('part1-datapart2-datapart3-data')
   })
 
+  it('assembles hundreds of parts with a single output stream', async () => {
+    const { writeFile, readFile } = await import('node:fs/promises')
+    const file = join(tmpDir, 'part.seg')
+    const outPath = join(tmpDir, 'long.mp4')
+    await writeFile(file, 'sample')
+    await assembleSegments({
+      outPath,
+      partPaths: Array<string>(353).fill(file),
+    })
+    expect(await readFile(outPath, 'utf8')).toBe('sample'.repeat(353))
+  })
+
   it('writes init bytes once at the front, then parts', async () => {
     const { writeFileSync, readFileSync } = await import('node:fs')
 
@@ -77,6 +89,21 @@ describe('SegmentAssembler', () => {
     expect(output.toString()).toBe(
       'fmp4-init-segmentmedia-fragment-1media-fragment-2'
     )
+  })
+
+  it('writes a single-track reservation exactly once without truncating an existing file', async () => {
+    const { writeFile, readFile } = await import('node:fs/promises')
+    const part = join(tmpDir, 'part.seg')
+    const outPath = join(tmpDir, 'audio.webm.motrix')
+    await writeFile(part, '123')
+    await writeFile(outPath, '')
+    const args = { partPaths: [part, part], outPath, reservedBytes: 6 }
+    await assembleSegments(args)
+    expect(await readFile(outPath, 'utf8')).toBe('123123')
+    await expect(
+      assembleSegments({ ...args, partPaths: [part] })
+    ).rejects.toThrow('reservation')
+    expect(await readFile(outPath, 'utf8')).toBe('123123')
   })
 
   it('preserves exact byte order with large buffers', async () => {

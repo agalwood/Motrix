@@ -58,7 +58,7 @@ export function usePairedExtensions() {
   return { items, refresh, revoke }
 }
 
-export function useTrustedExtensions() {
+export function useTrustedExtensions(enabled = true) {
   const [items, setItems] = useState<TrustedExtensionInfo[]>([])
 
   const refresh = useCallback(async () => {
@@ -69,8 +69,10 @@ export function useTrustedExtensions() {
   }, [])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    // Opening media settings also mounts this section. A disabled bridge has
+    // no trusted-list handler until the switch is saved and the bridge starts.
+    if (enabled) void refresh().catch(() => setItems([]))
+  }, [enabled, refresh])
 
   const add = useCallback(
     async (id: string, browser: Browser, label?: string) => {

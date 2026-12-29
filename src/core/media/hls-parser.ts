@@ -49,16 +49,18 @@ function parseIvHex(hex: string): Uint8Array {
 interface Variant {
   url: string
   bandwidth: number
+  height?: number
   audioGroup?: string
 }
 
 /**
- * Parse a master HLS playlist → pick the highest-BANDWIDTH variant URL and
- * (if it references an AUDIO group) the matching EXT-X-MEDIA rendition URI.
+ * Select the unique requested rendition, or the highest bandwidth for
+ * automatic downloads, and return the associated audio playlist if present.
  */
 export function parseHlsMaster(
   text: string,
-  url: string
+  url: string,
+  exact?: { height?: number }
 ): { variantUrl: string; audioUrl?: string } {
   const lines = text.split(/\r?\n/)
 
@@ -89,6 +91,7 @@ export function parseHlsMaster(
       variants.push({
         url: resolveUri(url, uriLine),
         bandwidth,
+        height: Number(attr(attrs, 'RESOLUTION')?.split('x')[1]) || undefined,
         audioGroup,
       })
     }
@@ -101,7 +104,19 @@ export function parseHlsMaster(
     )
   }
 
-  const best = variants.reduce((a, b) => (b.bandwidth > a.bandwidth ? b : a))
+  // An exact media-page selection must not silently switch quality or
+  // arbitrarily choose between same-height renditions.
+  const matches = exact?.height
+    ? variants.filter(
+        (v) => v.height === exact.height || (variants.length === 1 && !v.height)
+      )
+    : variants
+  if (exact && matches.length !== 1)
+    throw new MediaParseError(
+      'unsupported-master',
+      'Ambiguous or missing HLS rendition'
+    )
+  const best = matches.reduce((a, b) => (b.bandwidth > a.bandwidth ? b : a))
   const audioUrl =
     best.audioGroup != null ? audioRenditions.get(best.audioGroup) : undefined
 
@@ -123,7 +138,11 @@ export function parseHlsMaster(
  *  - EXT-X-BYTERANGE with running per-resource offset
  *  - Live guard: no ENDLIST and not PLAYLIST-TYPE:VOD → MediaParseError('unsupported-live')
  */
-export function parseHlsMedia(text: string, url: string): SegmentPlan {
+export function parseHlsMedia(
+  text: string,
+  url: string,
+  formatIndex?: number
+): SegmentPlan {
   const lines = text.split(/\r?\n/)
 
   const hasEndlist = lines.some((l) => l.startsWith('#EXT-X-ENDLIST'))
@@ -156,9 +175,14 @@ export function parseHlsMedia(text: string, url: string): SegmentPlan {
 
   const segments: MediaPart[] = []
   let index = 0
-
+  let discontinuity = 0
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? ''
+    if (line.trim() === '#EXT-X-DISCONTINUITY') {
+      discontinuity++
+      continue
+    }
+    if (formatIndex !== undefined && discontinuity > formatIndex) break
 
     // EXT-X-KEY
     if (line.startsWith('#EXT-X-KEY:')) {
@@ -275,6 +299,10 @@ export function parseHlsMedia(text: string, url: string): SegmentPlan {
       // Resolve key with seq-based IV if needed
       const segKey = activeKey ? resolveKeyForSeq(activeKey, seq) : undefined
 
+      if (formatIndex !== undefined && discontinuity !== formatIndex) {
+        seq++
+        continue
+      }
       segments.push({
         url: resolvedUrl,
         index,

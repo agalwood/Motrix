@@ -239,8 +239,7 @@ export class MagnetTracker {
    *  after SessionManager.restore() finishes. */
   primeFromDatabase(): void {
     if (this.stopped) return
-    const all = this.db.getAllTasks()
-    for (const pair of all) {
+    for (const pair of this.db.listMagnetMetadataTasks()) {
       if (this.lifecycle.canRestoreTask?.(pair.task) === false) continue
       const metaInst = pair.instances.find(
         (i) => i.phase === TaskInstancePhase.MagnetMetadataResolution

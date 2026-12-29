@@ -19,6 +19,7 @@ import { YtdlpSettingsCard } from './ytdlp-settings-card'
 import { YtdlpToolHeader } from './ytdlp-tool-header'
 
 interface YtdlpDetectionUI {
+  failureReason?: 'unsupported' | 'failed'
   available: boolean
   binaryPath: string | null
   version: string | null
@@ -65,7 +66,11 @@ export function YtdlpToolsSection() {
       ? detection
       : detection.available
         ? 'found'
-        : 'missing'
+        : detection.failureReason === 'unsupported'
+          ? 'incompatible'
+          : detection.failureReason === 'failed'
+            ? 'failed'
+            : 'missing'
 
   const refresh = useCallback(() => setDetection('checking'), [])
 
@@ -75,9 +80,11 @@ export function YtdlpToolsSection() {
         <YtdlpToolHeader
           version={location?.available ? location.version : null}
           statusLabel={
-            status === 'found'
-              ? t('settings.integration.media.ytdlp.description')
-              : t(`settings.integration.media.detection.status.${status}`)
+            status === 'incompatible'
+              ? t('mediaDownloads.issues.incompatible', { tool: 'yt-dlp' })
+              : status === 'found'
+                ? t('settings.integration.media.ytdlp.description')
+                : t(`settings.integration.media.detection.status.${status}`)
           }
           detecting={detecting}
           refreshDisabled={Boolean(pathDirty) || detecting}

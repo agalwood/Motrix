@@ -20,9 +20,13 @@ import { isMediaSiteUrl } from '@shared/lib/media-url'
 import type { MediaCatalog } from '@shared/schemas/media-selection'
 import type { MediaSettings, ProxySettings } from '@shared/types/settings'
 import type { PublishSubtitle } from '../subtitle-files'
-import { inspectPage, writePageSubtitles } from './page-options'
+import {
+  inspectPage,
+  MediaInspectionError,
+  writePageSubtitles,
+} from './page-options'
+import type { QuickJsPaths } from './quickjs-session'
 import type { SpawnLike } from './ytdlp-locator'
-import { buildQualityFormat } from './ytdlp-resolver'
 
 /**
  * Host wiring shared by the desktop and Server yt-dlp adapters.
@@ -69,6 +73,7 @@ function publicExtractorProxyOptions(proxy: ProxySettings): {
 }
 
 export interface YtdlpShellDeps {
+  quickjs?: QuickJsPaths
   installation?: {
     eligiblePath(signal?: AbortSignal): Promise<string | null>
     isReservedPath(path: string): boolean
@@ -164,6 +169,7 @@ export function createShellYtdlpResolver(
   }
 
   const resolverDeps = {
+    quickjs: deps.quickjs,
     ...(deps.installation ? { spawnImpl: deps.installation.spawn } : {}),
     resolveBinaryPath,
     readOptions: () => {
@@ -186,6 +192,7 @@ export function createShellYtdlpResolver(
   // would decline is also a URL this lister declines (and vice versa), so
   // the picker never promises a quality the submit would refuse.
   const formatLister = createYtdlpFormatLister({
+    quickjs: deps.quickjs,
     ...(deps.installation ? { spawnImpl: deps.installation.spawn } : {}),
     resolveBinaryPath,
     readOptions: () => {
@@ -204,8 +211,8 @@ export function createShellYtdlpResolver(
     signal: AbortSignal
   ) => {
     const opts = resolverDeps.readOptions()
-    if (!opts.enabled) throw new Error('disabled')
-    if (opts.proxyUnsupportedReason) throw new Error('proxy')
+    if (!opts.enabled) throw new MediaInspectionError('disabled')
+    if (opts.proxyUnsupportedReason) throw new MediaInspectionError('proxy')
     const endpoint = taskProxy?.trim()
       ? normalizeProxyUrl(taskProxy.trim())
       : null
@@ -213,12 +220,12 @@ export function createShellYtdlpResolver(
       taskProxy?.trim() &&
       (endpoint?.protocol !== 'http:' || endpoint.username || endpoint.password)
     )
-      throw new Error('proxy')
+      throw new MediaInspectionError('proxy')
     const proxy = endpoint?.href ?? opts.proxy
     if (proxy && (new URL(proxy).username || new URL(proxy).password))
-      throw new Error('proxy')
+      throw new MediaInspectionError('proxy')
     const binary = await resolveBinaryPath(signal)
-    if (!binary) throw new Error('binary-missing')
+    if (!binary) throw new MediaInspectionError('missing')
     const mux = await deps.isMuxAvailable()
     const current = resolverDeps.readOptions()
     if (
@@ -228,15 +235,13 @@ export function createShellYtdlpResolver(
       (!endpoint && current.proxy !== opts.proxy)
     )
       throw new Error('settings-changed')
-    const format = opts.maxHeight
-      ? buildQualityFormat({ height: opts.maxHeight }, mux)
-      : opts.format || buildQualityFormat({}, mux)
     return {
       binary,
       proxy,
-      format,
+      quickjs: deps.quickjs,
+      customFormat: opts.format,
+      maxHeight: opts.maxHeight,
       mux,
-      sortByHeight: !!opts.maxHeight,
       spawn: deps.installation?.spawn ?? (nativeSpawn as unknown as SpawnLike),
     }
   }
