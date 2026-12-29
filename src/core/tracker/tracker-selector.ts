@@ -1,4 +1,5 @@
 import {
+  BUILTIN_TRACKER_BLACKLIST_ID,
   TRACKER_MAX_CANDIDATES,
   TRACKER_PROBE_FRESH_MS,
   TRACKER_SOURCE_MAX_AGE_MS,
@@ -7,6 +8,14 @@ import {
 } from '@shared/schemas/tracker-state'
 import type { TrackerSettings } from '@shared/types/settings'
 import type { TrackerHealth, TrackerSource } from '@shared/types/tracker'
+
+const BUILTIN_BLACKLIST_HOSTNAMES = new Set(['track3r.site'])
+
+function isBuiltinBlacklisted(url: string): boolean {
+  // UDP hostnames retain their case. A final DNS root dot denotes the same host.
+  const hostname = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
+  return BUILTIN_BLACKLIST_HOSTNAMES.has(hostname)
+}
 
 export function sourceKey(kind: 'tracker' | 'blacklist', id: string): string {
   return `${kind}:${id}`
@@ -75,12 +84,17 @@ export function selectTrackers(input: {
   const blockedMap = settings.blacklistEnabled
     ? collectSourceUrls(settings.blacklistSources, snapshots, 'blacklist', now)
     : {}
-  const blocked = new Set(Object.keys(blockedMap))
   const previous = new Set(input.previous)
   const firstSeen = { ...input.firstSeen }
   const candidates = Object.entries(sourceMap)
     .slice(0, TRACKER_MAX_CANDIDATES)
     .map(([url, sourceIds]): TrackerCandidate => {
+      if (settings.blacklistEnabled && isBuiltinBlacklisted(url)) {
+        blockedMap[url] = [
+          ...(blockedMap[url] ?? []),
+          BUILTIN_TRACKER_BLACKLIST_ID,
+        ]
+      }
       firstSeen[url] ??= now
       const sample = health[url]
       const matchingRoute = sample?.routeKey === input.routeKey
@@ -96,7 +110,7 @@ export function selectTrackers(input: {
         url,
         sourceIds,
         firstSeenAt: firstSeen[url],
-        reason: blocked.has(url)
+        reason: blockedMap[url]
           ? 'blacklisted'
           : /^wss?:/.test(url)
             ? 'unsupported'
@@ -163,7 +177,7 @@ export function selectTrackers(input: {
   }
   return {
     effective,
-    blacklist: [...blocked],
+    blacklist: Object.keys(blockedMap),
     sourceMap: Object.fromEntries(
       [...new Set([...Object.keys(blockedMap), ...Object.keys(sourceMap)])].map(
         (url) => [

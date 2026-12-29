@@ -1,5 +1,6 @@
 import { DEFAULT_TRACKER_SETTINGS } from '@shared/schemas/tracker-settings'
 import {
+  BUILTIN_TRACKER_BLACKLIST_ID,
   TRACKER_SOURCE_MAX_AGE_MS,
   type TrackerSourceSnapshot,
 } from '@shared/schemas/tracker-state'
@@ -130,6 +131,51 @@ describe('source-qualified tracker selection', () => {
       'unsupported',
     ])
     expect(result.sourceMap['udp://a:80']).toEqual(['s1', 'b1'])
+  })
+
+  it('matches the exact built-in hostname across protocols and keeps remote rules URL-specific', () => {
+    const input = base()
+    const blocked = [
+      'https://track3r.site/announce',
+      'udp://TRACK3R.SITE:6969/alternate',
+      'http://track3r.site.:8080/announce?key=1',
+    ]
+    const allowed = [
+      'https://sub.track3r.site/announce',
+      'https://nottrack3r.site/announce',
+      'https://track3r.site.example/announce',
+      'https://example.org/track3r.site?host=track3r.site',
+    ]
+    input.snapshots = {
+      'tracker:s1': snapshot('s1', [...blocked, ...allowed]),
+      'blacklist:b1': snapshot(
+        'b1',
+        [blocked[0], 'https://example.org/announce'],
+        'blacklist'
+      ),
+    }
+    const result = selectTrackers(input)
+    expect(result.effective.sort()).toEqual(allowed.sort())
+    expect(result.blacklist.sort()).toEqual(
+      [...blocked, 'https://example.org/announce'].sort()
+    )
+    expect(result.sourceMap[blocked[0]]).toEqual([
+      's1',
+      'b1',
+      BUILTIN_TRACKER_BLACKLIST_ID,
+    ])
+  })
+
+  it('applies the blacklist switch to built-in rules when reselecting cached trackers', () => {
+    const input = base()
+    const url = 'https://track3r.site/announce'
+    input.snapshots['tracker:s1'] = snapshot('s1', [url])
+    input.previous = [url]
+    input.health[url] = healthy(url)
+    input.settings.blacklistEnabled = false
+    expect(selectTrackers(input).effective).toEqual([url])
+    input.settings.blacklistEnabled = true
+    expect(selectTrackers(input).effective).toEqual([])
   })
 
   it('uses recent repeated failures for cooldown, not lifetime failure counts', () => {

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+// Source attribution for local rules, independent of fetched source snapshots.
+export const BUILTIN_TRACKER_BLACKLIST_ID = 'motrix-blacklist'
 export const TRACKER_SOURCE_MAX_AGE_MS = 7 * 86_400_000
 export const TRACKER_HEALTH_MAX_AGE_MS = 7 * 86_400_000
 export const TRACKER_PROBE_FRESH_MS = 12 * 3_600_000
