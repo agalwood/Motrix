@@ -1,11 +1,22 @@
-/**
- * Coarse relative-time formatter (seconds/minutes/hours/days) — good enough
- * for a task row or a notification-center row. Shared by `TasksTile`
- * (dashboard "Failed"/"Recent" rows) and `NotificationsPage`, which
- * previously carried near-identical copies of this function. An invalid or
- * non-positive timestamp renders as an em dash instead of a nonsensical
- * "in -12345 years"-style string.
- */
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+function roundedDuration(ms: number): [number, Intl.RelativeTimeFormatUnit] {
+  if (ms < MINUTE) return [0, 'second']
+  const minutes = Math.round(ms / MINUTE)
+  if (minutes < 60) return [minutes, 'minute']
+  const hours = Math.round(ms / HOUR)
+  if (hours < 24) return [hours, 'hour']
+  return [Math.round(ms / DAY), 'day']
+}
+
+function localDay(timestamp: number): number {
+  const date = new Date(timestamp)
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY
+}
+
+/** Coarse elapsed time for dashboard tiles and notifications. */
 export function formatRelativeTime(
   timestamp: number | null,
   now: number,
@@ -15,19 +26,16 @@ export function formatRelativeTime(
     return '—'
   }
 
-  const deltaMs = timestamp - now
-  const absoluteMs = Math.abs(deltaMs)
-  const formatter = new Intl.RelativeTimeFormat(locale, {
-    numeric: 'auto',
+  // Round the magnitude first so half units carry equally in both directions.
+  const delta = timestamp - now
+  const [magnitude, unit] = roundedDuration(Math.abs(delta))
+  const value = delta < 0 ? -magnitude : magnitude
+  // Only allow words like “yesterday” when the local dates agree with the
+  // rounded duration. A 24-hour span may cross zero or two midnights.
+  const useDayWord =
+    unit !== 'day' || localDay(timestamp) - localDay(now) === value
+  return new Intl.RelativeTimeFormat(locale, {
+    numeric: useDayWord ? 'auto' : 'always',
     style: 'short',
-  })
-
-  if (absoluteMs < 60_000) return formatter.format(0, 'second')
-  // Pick the unit from the rounded value: 59.6 minutes rounds to 60, which
-  // must read "1 hour", not "60 minutes" (likewise 23.6 hours is "1 day").
-  const minutes = Math.round(deltaMs / 60_000)
-  if (Math.abs(minutes) < 60) return formatter.format(minutes, 'minute')
-  const hours = Math.round(deltaMs / 3_600_000)
-  if (Math.abs(hours) < 24) return formatter.format(hours, 'hour')
-  return formatter.format(Math.round(deltaMs / 86_400_000), 'day')
+  }).format(value, unit)
 }
