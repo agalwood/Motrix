@@ -77,10 +77,19 @@ export function semverGte(a: string, b: string): boolean {
  * without it there is no durable row a not-found could be hiding.
  */
 export function hasDurableRemoveSemantics(version: string): boolean {
+  return hasMotrixRevision(version, 3)
+}
+
+// Older builds expose the same retry method but ignore its fourth argument.
+export function hasHttpRetryProxyRefresh(version: string): boolean {
+  return hasMotrixRevision(version, 30)
+}
+
+function hasMotrixRevision(version: string, minimum: number): boolean {
   const match = MOTRIX_VERSION.exec(version)
   if (!match) return false
   const [, base, patch] = match
   if (!semverGte(base, '1.37.0')) return false
-  if (base === '1.37.0') return Number.parseInt(patch, 10) >= 3
+  if (base === '1.37.0') return Number.parseInt(patch, 10) >= minimum
   return true
 }

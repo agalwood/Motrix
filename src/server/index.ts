@@ -1504,6 +1504,7 @@ async function main() {
     geoipManager: activeGeoipManager,
     trackerManager,
     engineAdapter: adapter,
+    appliedDownloadProxyPolicy,
     motrixDatabase: db,
     notificationCenter,
     pluginRegistry,

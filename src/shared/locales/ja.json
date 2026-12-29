@@ -808,6 +808,7 @@
         "remove": "削除",
         "removeConfirmWithFiles": "ダウンロードしたファイルもディスクから削除",
         "batchPartial": "成功 {{ok}} 件、失敗 {{failed}} 件",
+        "retryProxyUnavailable": "ダウンロード済みの部分は保持されています。プロキシ設定を確認するか、ダウンロードエンジンを更新してから再試行してください。",
         "singleTaskFailed": "{{name}}：{{reason}}",
         "stopSeeding": "シードを停止",
         "reseed": "再シード",

@@ -851,6 +851,7 @@
         "retryWithDialog": "Încearcă din nou cu opțiuni… (Alt+clic)",
         "selectFiles": "Selectează fișierele",
         "selectFilesFailed": "Selecția fișierelor nu a putut fi deschisă.",
+        "retryProxyUnavailable": "Fișierul parțial a fost păstrat. Verifică setările proxy sau actualizează motorul de descărcare înainte de a încerca din nou.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Oprește distribuirea",
         "stopSeedingTooltipBatch": "Oprește distribuirea: {{n}} din selecția totală de {{total}}",

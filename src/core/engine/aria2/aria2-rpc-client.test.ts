@@ -182,6 +182,17 @@ describe('Aria2RpcClient', () => {
     }
   )
 
+  it('selects the current proxy only for an explicit inherited-route retry', async () => {
+    await client.connect(6800)
+    const args = ['gid', 'https://example.test/item', '/out'] as const
+    await client.retryHttpDownloadV1(...args)
+    await client.retryHttpDownloadV1(...args, true)
+    expect(fakeProtocol.calls.map((call) => call.params)).toEqual([
+      ['token:my-secret', ...args],
+      ['token:my-secret', ...args, 'current-global-proxy'],
+    ])
+  })
+
   describe('DNS cache after a network change', () => {
     let network: string
     beforeEach(async () => {

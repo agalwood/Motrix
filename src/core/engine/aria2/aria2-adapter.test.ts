@@ -38,10 +38,140 @@ describe('native HTTP continuation', () => {
     uri: 'https://example.com/file',
     outputPath: '/downloads/file.motrix',
   }
+  const proxyOptions = {
+    'all-proxy': 'http://127.0.0.1:8080',
+    'all-proxy-user': 'synthetic-user',
+    'all-proxy-passwd': 'synthetic-pass',
+    'http-proxy': '',
+    'http-proxy-user': '',
+    'http-proxy-passwd': '',
+    'https-proxy': '',
+    'https-proxy-user': '',
+    'https-proxy-passwd': '',
+    'no-proxy': '',
+    'proxy-method': 'get',
+  }
+
+  it.each([
+    ['1.37.0-motrix.29', 'saved'],
+    ['1.37.0-motrix.30', 'current'],
+    ['1.37.0-motrix.31', 'current'],
+    ['1.37.0', 'saved'],
+  ] as const)(
+    'checks the running engine %s before requesting a new route',
+    async (version, mode) => {
+      const rpc = createMockRpc()
+      const adapter = new Aria2Adapter(rpc)
+      adapter.setFeatureReport(featureReport({ version }))
+      vi.mocked(rpc.getOption).mockResolvedValue(proxyOptions)
+      vi.mocked(rpc.getGlobalOption).mockResolvedValue(proxyOptions)
+      expect(
+        await adapter.getHttpRetryProxyMode(input.engineTaskId, false)
+      ).toBe(mode)
+      if (mode === 'current') {
+        expect(rpc.getOption).not.toHaveBeenCalled()
+        expect(rpc.getGlobalOption).not.toHaveBeenCalled()
+      }
+    }
+  )
+
+  it.each([
+    'all-proxy',
+    'all-proxy-passwd',
+    'no-proxy',
+    'proxy-method',
+    'https-proxy-user',
+  ])(
+    'rejects a change to %s on old engines or with retained proxy credentials',
+    async (key) => {
+      const rpc = createMockRpc()
+      const adapter = new Aria2Adapter(rpc)
+      vi.mocked(rpc.getOption).mockResolvedValue({
+        ...proxyOptions,
+        header: 'Accept: */*\r\npRoXy-AuThOrIzAtIoN: Basic synthetic',
+      })
+      vi.mocked(rpc.getGlobalOption).mockResolvedValue({
+        ...proxyOptions,
+        [key]: 'different',
+      })
+      adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.29' }))
+      expect(
+        await adapter.getHttpRetryProxyMode(input.engineTaskId, true)
+      ).toBe('unsupported')
+      adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.30' }))
+      expect(
+        await adapter.getHttpRetryProxyMode(input.engineTaskId, true)
+      ).toBe('blocked')
+      expect(rpc.retryHttpDownloadV1).not.toHaveBeenCalled()
+    }
+  )
+
+  it('checks header arrays and fails closed on incomplete or unreadable route data', async () => {
+    const rpc = createMockRpc()
+    const adapter = new Aria2Adapter(rpc)
+    adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.30' }))
+    vi.mocked(rpc.getOption).mockResolvedValue({
+      ...proxyOptions,
+      header: ['X-Test: yes', 'Proxy-Authorization: Basic synthetic'],
+    } as unknown as Record<string, string>)
+    vi.mocked(rpc.getGlobalOption)
+      .mockResolvedValueOnce(proxyOptions)
+      .mockResolvedValueOnce({})
+    expect(await adapter.getHttpRetryProxyMode(input.engineTaskId, true)).toBe(
+      'saved'
+    )
+    expect(await adapter.getHttpRetryProxyMode(input.engineTaskId, true)).toBe(
+      'blocked'
+    )
+    vi.mocked(rpc.getOption).mockResolvedValueOnce(proxyOptions)
+    expect(await adapter.getHttpRetryProxyMode(input.engineTaskId, true)).toBe(
+      'blocked'
+    )
+    vi.mocked(rpc.getOption).mockRejectedValueOnce(
+      new Error('private diagnostic')
+    )
+    expect(await adapter.getHttpRetryProxyMode(input.engineTaskId, true)).toBe(
+      'blocked'
+    )
+    vi.mocked(rpc.getOption).mockResolvedValueOnce({
+      header: 'Authorization: Bearer synthetic',
+    })
+    expect(await adapter.getHttpRetryProxyMode(input.engineTaskId, true)).toBe(
+      'current'
+    )
+  })
+
+  it('drops the decision if the engine changes during option lookup', async () => {
+    const rpc = createMockRpc()
+    const adapter = new Aria2Adapter(rpc)
+    adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.29' }))
+    const pending = Promise.withResolvers<Record<string, string>>()
+    vi.mocked(rpc.getOption).mockReturnValueOnce(pending.promise)
+    const checking = adapter.getHttpRetryProxyMode(input.engineTaskId, false)
+    adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.30' }))
+    pending.resolve(proxyOptions)
+    expect(await checking).toBe('blocked')
+    expect(rpc.getGlobalOption).not.toHaveBeenCalled()
+  })
+
+  it('never sends a refresh request to a legacy engine advertising the same method', async () => {
+    const rpc = createMockRpc()
+    const adapter = new Aria2Adapter(rpc)
+    adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.29' }))
+    vi.mocked(rpc.listMethods).mockResolvedValue([
+      'aria2.getHttpRetryStatusV1',
+      'aria2.retryHttpDownloadV1',
+    ])
+    await expect(
+      adapter.retryDirectTask({ ...input, useGlobalProxy: true })
+    ).rejects.toMatchObject({ code: ErrorCode.EngineFeatureUnavailable })
+    expect(rpc.retryHttpDownloadV1).not.toHaveBeenCalled()
+  })
+
   it('enables response identity capture only when the complete native contract is advertised', async () => {
     const rpc = createMockRpc()
     const adapter = new Aria2Adapter(rpc)
-    adapter.setFeatureReport(featureReport())
+    adapter.setFeatureReport(featureReport({ version: '1.37.0-motrix.30' }))
     vi.mocked(rpc.listMethods).mockResolvedValue([
       'aria2.getHttpRetryStatusV1',
       'aria2.retryHttpDownloadV1',
@@ -69,7 +199,15 @@ describe('native HTTP continuation', () => {
     expect(rpc.retryHttpDownloadV1).toHaveBeenCalledWith(
       input.engineTaskId,
       input.uri,
-      input.outputPath
+      input.outputPath,
+      false
+    )
+    await adapter.retryDirectTask({ ...input, useGlobalProxy: true })
+    expect(rpc.retryHttpDownloadV1).toHaveBeenLastCalledWith(
+      input.engineTaskId,
+      input.uri,
+      input.outputPath,
+      true
     )
     expect(rpc.addUriWithCookies).toHaveBeenCalledTimes(1)
     expect(rpc.removeDownloadResult).not.toHaveBeenCalled()

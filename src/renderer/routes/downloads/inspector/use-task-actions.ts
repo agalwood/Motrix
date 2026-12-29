@@ -245,7 +245,11 @@ export function useTaskActions(
         toast.add({
           title: t('panel.downloads.action.singleTaskFailed', {
             name: failures[0].task.name,
-            reason: failures[0].reason,
+            reason:
+              failures[0].reason ===
+              'panel.downloads.action.retryProxyUnavailable'
+                ? t('panel.downloads.action.retryProxyUnavailable')
+                : failures[0].reason,
           }),
           type: 'error',
         })

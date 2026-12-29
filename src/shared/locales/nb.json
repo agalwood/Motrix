@@ -848,6 +848,7 @@
         "retryWithDialog": "Prøv igjen med alternativer… (Alt+klikk)",
         "selectFiles": "Velg filer",
         "selectFilesFailed": "Kunne ikke åpne filvalget.",
+        "retryProxyUnavailable": "Den delvis nedlastede filen er beholdt. Kontroller proxyinnstillingene eller oppdater nedlastingsmotoren før du prøver på nytt.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Stopp deling",
         "stopSeedingTooltipBatch": "Stopp deling: {{n}} / {{total}} i utvalget",

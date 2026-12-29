@@ -818,6 +818,7 @@
         "remove": "Remove",
         "removeConfirmWithFiles": "Also delete the downloaded file(s) from disk",
         "batchPartial": "{{ok}} succeeded, {{failed}} failed",
+        "retryProxyUnavailable": "The partial file was preserved. Check the proxy settings or update the download engine before retrying.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Stop seeding",
         "reseed": "Re-seed",

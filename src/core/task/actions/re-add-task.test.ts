@@ -25,6 +25,7 @@ import { DIRECT_RESOURCE_METADATA_PROFILE } from '../../engine/engine-adapter'
 import type { EventBus } from '../../events/event-bus'
 import type { Logger } from '../../logger'
 import { DirectResourceValidatorService } from '../direct-resource-validator'
+import { createGetTaskHttpRetryAvailabilityHandler } from '../direct-task-retry'
 import { TaskManager } from '../task-manager'
 import type { TorrentMetaStore } from '../torrent-meta-store'
 import { reAddTask } from './re-add-task'
@@ -457,6 +458,120 @@ function withPrimaryInstance(task: DownloadTask): DownloadTask {
 }
 
 describe('reAddTask (HTTP path)', () => {
+  it.each([
+    { modifiers: [], known: true, inherit: true },
+    { modifiers: ['cookies', 'headers'], known: true, inherit: true },
+    { modifiers: ['proxy'], known: true, inherit: false },
+    { modifiers: ['extraEngineOptions'], known: true, inherit: false },
+    { modifiers: ['engineGlobalOptions'], known: true, inherit: false },
+    { modifiers: ['proxy'], known: false, inherit: false },
+  ])(
+    'selects a retry route from the recorded request and applied proxy: %j',
+    async ({ modifiers, known, inherit }) => {
+      const task = makeHttpTask()
+      task.instances[0].payload.directReplay = {
+        version: 1,
+        engineContextVersion: 1,
+        requestModifiers: modifiers,
+        replayability: modifiers.length ? 'requires-credentials' : 'uri-only',
+      }
+      const deps = makeDeps(task)
+      deps.adapter.getHttpRetryProxyMode = vi.fn().mockResolvedValue('current')
+      deps.adapter.canRetryDirectTask = vi.fn().mockResolvedValue(true)
+      deps.adapter.retryDirectTask = vi.fn().mockResolvedValue(undefined)
+      const policy = new AppliedDownloadProxyPolicy(
+        known ? { noProxy: '', proxy: 'http://127.0.0.1:8888' } : null
+      )
+      await reAddTask(task.id, { ...deps, directResourceProxyPolicy: policy })
+      if (inherit) {
+        expect(deps.adapter.getHttpRetryProxyMode).toHaveBeenCalledWith(
+          task.engineTaskId,
+          modifiers.includes('headers')
+        )
+      } else {
+        expect(deps.adapter.getHttpRetryProxyMode).not.toHaveBeenCalled()
+      }
+      expect(deps.adapter.retryDirectTask).toHaveBeenCalledExactlyOnceWith({
+        engineTaskId: task.engineTaskId,
+        uri: task.uris[0],
+        outputPath: task.diskPath,
+        ...(inherit ? { useGlobalProxy: true } : {}),
+      })
+      expect(deps.adapter.createDownload).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([{ modifiers: [] }, { modifiers: ['headers'] }])(
+    'blocks inherited retries during a failed proxy transition (%j)',
+    async ({ modifiers }) => {
+      const task = makeHttpTask()
+      task.instances[0].payload.directReplay = {
+        version: 1,
+        engineContextVersion: 1,
+        requestModifiers: modifiers,
+        replayability: modifiers.length ? 'requires-credentials' : 'uri-only',
+      }
+      const deps = makeDeps(task)
+      deps.adapter.canRetryDirectTask = vi.fn().mockResolvedValue(true)
+      deps.adapter.retryDirectTask = vi.fn()
+      deps.adapter.getHttpRetryProxyMode = vi.fn().mockResolvedValue('current')
+      const policy = new AppliedDownloadProxyPolicy({
+        noProxy: '',
+        proxy: 'http://127.0.0.1:8888',
+      })
+      const available = createGetTaskHttpRetryAvailabilityHandler(
+        deps.taskManager,
+        deps.adapter,
+        policy
+      )
+      expect(await available([task.id])).toEqual([task.id])
+      await expect(
+        policy.applyTransition(async () => {
+          throw new Error('partial proxy update')
+        })
+      ).rejects.toThrow('partial proxy update')
+      expect(await available([task.id])).toEqual([])
+      await expect(
+        reAddTask(task.id, { ...deps, directResourceProxyPolicy: policy })
+      ).rejects.toMatchObject({ code: ErrorCode.TaskNotRetryable })
+      expect(deps.adapter.retryDirectTask).not.toHaveBeenCalled()
+      expect(deps.adapter.removeDownloadResult).not.toHaveBeenCalled()
+      expect(deps.adapter.createDownload).not.toHaveBeenCalled()
+      expect(deps.persistTask).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(['blocked', 'unsupported'] as const)(
+    'preserves a retained task when its proxy mode is %s',
+    async (mode) => {
+      const task = makeHttpTask()
+      task.instances[0].payload.directReplay = {
+        version: 1,
+        engineContextVersion: 1,
+        requestModifiers: [],
+        replayability: 'uri-only',
+      }
+      const deps = makeDeps(task)
+      deps.adapter.canRetryDirectTask = vi.fn().mockResolvedValue(true)
+      deps.adapter.retryDirectTask = vi.fn()
+      deps.adapter.getHttpRetryProxyMode = vi.fn().mockResolvedValue(mode)
+      const policy = new AppliedDownloadProxyPolicy({ noProxy: '' })
+      await expect(
+        reAddTask(task.id, { ...deps, directResourceProxyPolicy: policy })
+      ).rejects.toMatchObject({
+        code:
+          mode === 'unsupported'
+            ? ErrorCode.EngineFeatureUnavailable
+            : ErrorCode.TaskNotRetryable,
+        message: 'panel.downloads.action.retryProxyUnavailable',
+      })
+      expect(deps.adapter.createDownload).not.toHaveBeenCalled()
+      expect(deps.adapter.retryDirectTask).not.toHaveBeenCalled()
+      expect(deps.adapter.removeDownloadResult).not.toHaveBeenCalled()
+      expect(deps.persistTask).not.toHaveBeenCalled()
+    }
+  )
+
   it.each([true, false])(
     'recomputes retention when falling back to a safe request rebuild: supported=%s',
     async (supported) => {

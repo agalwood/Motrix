@@ -845,6 +845,7 @@
         "retryWithDialog": "ลองอีกครั้งพร้อมตัวเลือก… (Alt+คลิก)",
         "selectFiles": "เลือกไฟล์",
         "selectFilesFailed": "เปิดหน้าต่างเลือกไฟล์ไม่ได้",
+        "retryProxyUnavailable": "เก็บไฟล์ที่ดาวน์โหลดไว้บางส่วนแล้ว ตรวจสอบการตั้งค่าพร็อกซีหรืออัปเดตเอนจินดาวน์โหลดก่อนลองอีกครั้ง",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "หยุดปล่อยไฟล์",
         "stopSeedingTooltipBatch": "หยุดปล่อยไฟล์ {{n}} จาก {{total}} งานที่เลือก",

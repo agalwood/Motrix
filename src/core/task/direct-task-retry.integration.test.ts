@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { DIRECT_RESOURCE_METADATA_PROFILE } from '@core/engine/engine-adapter'
+import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { SessionManager } from '@core/session/session-manager'
 import { ErrorCode } from '@shared/errors'
@@ -42,6 +44,12 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
     })
     it.for([
       { empty: false, restart: false },
+      { empty: true, restart: false, route: 'switch' },
+      { empty: true, restart: true, route: 'switch' },
+      { empty: true, restart: true, route: 'explicit' },
+      { empty: true, restart: false, route: 'proxy-header' },
+      { empty: true, restart: true, route: 'proxy-header' },
+      { empty: true, restart: true, route: 'blocked-header' },
       { empty: true, restart: false },
       { empty: false, restart: true },
       { empty: true, restart: true },
@@ -53,7 +61,7 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
     ])(
       'retries or removes a failed transfer: %j',
       { timeout: 30000 },
-      async ({ empty, restart, removal }, context) => {
+      async ({ empty, restart, removal, route }, context) => {
         const root = await mkdtemp(
           path.join(tmpdir(), 'motrix-http-continuation-')
         )
@@ -61,11 +69,19 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
         await mkdir(saveDir)
         const payload = Buffer.alloc(4 * 1024 * 1024, 0x6d)
         let interrupted = true
-        const requests: Array<{ range?: string; cookie?: string }> = []
+        const requests: Array<{
+          range?: string
+          cookie?: string
+          viaProxy: boolean
+          customProxyAuth: boolean
+        }> = []
         const server = createServer((req, res) => {
           requests.push({
             range: req.headers.range,
             cookie: req.headers.cookie,
+            viaProxy: req.url?.startsWith('http://') === true,
+            customProxyAuth:
+              req.headers['proxy-authorization'] === 'Basic synthetic-test',
           })
           const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '')
           const offset = Number(range?.[1] ?? 0)
@@ -90,7 +106,26 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
         const address = server.address()
         if (!address || typeof address === 'string')
           throw new Error('missing address')
-        const uri = `http://127.0.0.1:${address.port}/fixture.bin`
+        const originalProxy = `http://127.0.0.1:${address.port}`
+        const uri = `${originalProxy}/fixture.bin`
+        const proxyHeader =
+          route === 'proxy-header' || route === 'blocked-header'
+        let switched = 0
+        // Count the second proxy independently from the common payload fixture.
+        const replacement = createServer((req, res) => {
+          switched++
+          server.emit('request', req, res)
+        })
+        let nextProxy = originalProxy
+        if (route && route !== 'proxy-header') {
+          await new Promise<void>((resolve) =>
+            replacement.listen(0, '127.0.0.1', resolve)
+          )
+          const next = replacement.address()
+          if (!next || typeof next === 'string')
+            throw new Error('missing proxy address')
+          nextProxy = `http://127.0.0.1:${next.port}`
+        }
         const extraArgs = [
           '--enable-sqlite3-persistence=true',
           `--sqlite3-db-path=${path.join(root, 'aria2.db')}`,
@@ -99,6 +134,21 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
           '--file-allocation=none',
           '--split=1',
           '--max-connection-per-server=1',
+          ...(route
+            ? [
+                `--all-proxy=${originalProxy}`,
+                '--all-proxy-user=',
+                '--all-proxy-passwd=',
+                '--http-proxy=',
+                '--http-proxy-user=',
+                '--http-proxy-passwd=',
+                '--https-proxy=',
+                '--https-proxy-user=',
+                '--https-proxy-passwd=',
+                '--no-proxy=',
+                '--proxy-method=get',
+              ]
+            : []),
         ]
         let handle = await spawnAria2ForTest({ baseDir: root, extraArgs })
         let wired = await connectAdapter(handle)
@@ -140,13 +190,25 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
             publishTaskUpdate: vi.fn(),
             persistTask: (task: DownloadTask) => session.persistTask(task),
           } as unknown as Parameters<typeof handleCreateTask>[1]
+          if (route)
+            wired.adapter.setDirectResourceMetadataProfile(
+              DIRECT_RESOURCE_METADATA_PROFILE
+            )
           const created = await handleCreateTask(
             {
               type: 'http',
               uris: [uri],
               saveDir,
               filename: 'fixture.bin',
-              headers: [{ name: 'Referer', value: uri }],
+              headers: proxyHeader
+                ? [
+                    {
+                      name: 'pRoXy-Authorization',
+                      value: 'Basic synthetic-test',
+                    },
+                  ]
+                : [{ name: 'Referer', value: uri }],
+              ...(route === 'explicit' ? { proxy: originalProxy } : {}),
             },
             deps,
             {
@@ -200,7 +262,19 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
           if (restart) {
             wired.disconnect()
             await handle.kill()
-            handle = await spawnAria2ForTest({ baseDir: root, extraArgs })
+            // Restore under the new route when the user switched before restart.
+            const startupArgs =
+              route === 'switch'
+                ? extraArgs.map((arg) =>
+                    arg.startsWith('--all-proxy=')
+                      ? `--all-proxy=${nextProxy}`
+                      : arg
+                  )
+                : extraArgs
+            handle = await spawnAria2ForTest({
+              baseDir: root,
+              extraArgs: startupArgs,
+            })
             wired = await connectAdapter(handle)
             tasks = new TaskManager()
             session = new SessionManager(
@@ -224,7 +298,16 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
           const persisted = vi.fn((task: DownloadTask) =>
             session.persistTask(task)
           )
+          if (route) {
+            expect(switched).toBe(0)
+            if (!restart || route !== 'switch')
+              await wired.rpc.changeGlobalOption({ 'all-proxy': nextProxy })
+          }
+          const policy = new AppliedDownloadProxyPolicy(
+            route ? { proxy: nextProxy, noProxy: '' } : { noProxy: '' }
+          )
           const retryDeps = {
+            directResourceProxyPolicy: policy,
             adapter: wired.adapter,
             taskManager: tasks,
             eventBus: deps.eventBus,
@@ -245,12 +328,26 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
               eventBus: deps.eventBus,
             }),
           } as unknown as ReAddTaskDeps
-          expect(
-            await createGetTaskHttpRetryAvailabilityHandler(
-              tasks,
-              wired.adapter
-            )([original.id])
-          ).toEqual([original.id])
+          const available = await createGetTaskHttpRetryAvailabilityHandler(
+            tasks,
+            wired.adapter,
+            policy
+          )([original.id])
+          if (route === 'blocked-header') {
+            expect(available).toEqual([])
+            await expect(
+              reAddTask(original.id, retryDeps)
+            ).rejects.toMatchObject({ code: ErrorCode.TaskNotRetryable })
+            expect(requests).toHaveLength(mark)
+            expect(switched).toBe(0)
+            expect((await readFile(original.diskPath)).equals(before)).toBe(
+              true
+            )
+            expect(tasks.getById(original.id)?.engineTaskId).toBe(created.gid)
+            expect(persisted).not.toHaveBeenCalled()
+            return
+          }
+          expect(available).toEqual([original.id])
           if (removal) {
             const removeDeps: RemoveTaskDeps = {
               ...retryDeps,
@@ -336,6 +433,22 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
             downloadedBytes: Number(failed.completedLength),
           })
           expect(persisted).toHaveBeenCalled()
+          if (route) {
+            expect(
+              requests
+                .slice(mark)
+                .every(
+                  (req) => req.viaProxy && req.customProxyAuth === proxyHeader
+                )
+            ).toBe(true)
+          }
+          if (route === 'switch') {
+            expect(switched).toBeGreaterThan(0)
+            expect(switched).toBe(requests.length - mark)
+          } else {
+            expect(switched).toBe(0)
+          }
+          expect(JSON.stringify(tasks.getAll())).not.toContain('synthetic-test')
           const downloaded = await readFile(original.diskPath)
           // Compare every byte natively. Deep object equality walks millions of
           // Buffer properties and can exhaust the test deadline on Intel CI.
@@ -364,6 +477,11 @@ describe.skipIf(!requireNativeHttpRetry && !nativeRetryEnvironmentAvailable)(
           wired.disconnect()
           await handle.kill()
           database?.close()
+          replacement.closeAllConnections()
+          if (replacement.listening)
+            await new Promise<void>((resolve) =>
+              replacement.close(() => resolve())
+            )
           server.closeAllConnections()
           await new Promise<void>((resolve) => server.close(() => resolve()))
           await rm(root, { recursive: true, force: true })

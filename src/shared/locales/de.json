@@ -818,6 +818,7 @@
         "remove": "Entfernen",
         "removeConfirmWithFiles": "Auch die heruntergeladenen Dateien vom Datenträger löschen",
         "batchPartial": "{{ok}} erfolgreich, {{failed}} fehlgeschlagen",
+        "retryProxyUnavailable": "Die Teildatei bleibt erhalten. Prüfe die Proxy-Einstellungen oder aktualisiere die Download-Engine vor dem nächsten Versuch.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Seeding stoppen",
         "reseed": "Erneut seeden",

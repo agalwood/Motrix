@@ -82,7 +82,9 @@ test('retry parameters create a fresh download and preserve the failed task and 
       `${baseUrl}/missing.zip`
     )
     await expect(dialog.getByLabel('Authorization')).toHaveValue('')
-    await expect(dialog.getByLabel('Filename')).toHaveValue('archive.zip')
+    await expect(
+      dialog.getByRole('textbox', { name: 'Filename', exact: true })
+    ).toHaveValue('archive.zip')
     await mainWindow.screenshot({
       path: testInfo.outputPath('retry-parameters-dialog.png'),
     })

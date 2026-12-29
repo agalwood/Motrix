@@ -12,8 +12,15 @@ import {
   waitForEngineReady,
 } from './fixtures/electron-app'
 
-for (const restart of [false, true]) {
-  test(`HTTP Retry continues the original task after network loss (restart=${restart})`, async ({
+for (const { restart, retryOffline } of [
+  { restart: false, retryOffline: false },
+  { restart: true, retryOffline: false },
+  { restart: true, retryOffline: true },
+]) {
+  const scenario = retryOffline
+    ? 'failed retry while offline, then restart'
+    : `restart=${restart}`
+  test(`HTTP Retry continues the original task after network loss (${scenario})`, async ({
     mainWindow,
     electronApp,
     userDataDir,
@@ -23,6 +30,7 @@ for (const restart of [false, true]) {
     let page = mainWindow
     let restarted: ElectronApplication | undefined
     let interrupted = true
+    let offline = false
     const payload = Buffer.alloc(4 * 1024 * 1024, 0x6d)
     const requests: Array<{ range?: string; authorization?: string }> = []
     const server = createServer((request, response) => {
@@ -30,6 +38,10 @@ for (const restart of [false, true]) {
         range: request.headers.range,
         authorization: request.headers.authorization,
       })
+      if (offline) {
+        response.destroy()
+        return
+      }
       if (request.headers.authorization !== 'Bearer synthetic-resume-token') {
         response.writeHead(401).end()
         return
@@ -104,6 +116,17 @@ for (const restart of [false, true]) {
       expect(recipe?.engineContextVersion).toBe(1)
       const partial = await readFile(original.diskPath)
       expect(partial.length).toBeGreaterThan(0)
+      if (retryOffline) {
+        const beforeRetry = requests.length
+        offline = true
+        await invoke(page, Commands.RetryTasks, [original.id])
+        // Require a new request so the previous Error cannot satisfy this wait.
+        await expect.poll(() => requests.length).toBeGreaterThan(beforeRetry)
+        await expect
+          .poll(async () => (await tasks())[0]?.status, { timeout: 20000 })
+          .toBe('error')
+        expect(await readFile(original.diskPath)).toEqual(partial)
+      }
       const mark = requests.length
       if (restart) {
         await electronApp.close()
@@ -113,6 +136,7 @@ for (const restart of [false, true]) {
         await expect.poll(async () => (await tasks())[0]?.status).toBe('error')
         expect(requests).toHaveLength(mark)
       }
+      offline = false
       interrupted = false
       await page.getByRole('link', { name: 'Downloads', exact: true }).click()
       await page.locator(`[data-task-id="${original.id}"]`).dblclick()

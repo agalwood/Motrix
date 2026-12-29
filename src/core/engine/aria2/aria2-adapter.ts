@@ -46,6 +46,7 @@ import type {
   DirectResourceMetadataProfile,
   DownloadCookie,
   EngineAdapter,
+  HttpRetryProxyMode,
   LegacyBtBindingProof,
   LegacyHttpBindingProof,
 } from '../engine-adapter'
@@ -71,7 +72,7 @@ import { prepareAria2TaskCookies } from './task-cookies'
  * defaults to unlimited) and merges them into tellStopped.
  */
 const REMOVE_RESULT_CHUNK_SIZE = 100
-const RESERVED_TASK_PROXY_OPTIONS = new Set([
+const HTTP_PROXY_OPTIONS = [
   'all-proxy',
   'all-proxy-user',
   'all-proxy-passwd',
@@ -81,11 +82,14 @@ const RESERVED_TASK_PROXY_OPTIONS = new Set([
   'https-proxy',
   'https-proxy-user',
   'https-proxy-passwd',
+  'no-proxy',
+  'proxy-method',
+] as const
+const RESERVED_TASK_PROXY_OPTIONS = new Set([
+  ...HTTP_PROXY_OPTIONS,
   'ftp-proxy',
   'ftp-proxy-user',
   'ftp-proxy-passwd',
-  'no-proxy',
-  'proxy-method',
 ])
 
 // 禁止通过 extraEngineOptions 覆盖引擎路径、会话落盘与外部钩子命令选项
@@ -190,6 +194,7 @@ export async function directResourceMetadataProfileFromGlobalOptions(
 import {
   buildFeatureReport,
   hasDurableRemoveSemantics,
+  hasHttpRetryProxyRefresh,
   isMotrixFork,
   STANDARD_ARIA2_CONNECTION_LIMIT,
 } from './feature-report'
@@ -1209,12 +1214,67 @@ export class Aria2Adapter implements EngineAdapter {
     return result.available === 'true'
   }
 
+  async getHttpRetryProxyMode(
+    gid: string,
+    hasRequestHeaders: boolean
+  ): Promise<HttpRetryProxyMode> {
+    const refresh = hasHttpRetryProxyRefresh(this.featureReport.version)
+    if (refresh && !hasRequestHeaders) return 'current'
+
+    // A retained Proxy-Authorization header belongs to the original route.
+    // The engine refuses a refresh even when the proxy did not change.
+    // Older engines silently ignore refreshes. In both cases require proof
+    // that the saved route matches before allowing a three-argument retry.
+    const generation = this.httpRetryGeneration
+    try {
+      const saved = await this.getEngineTaskOptions(gid)
+      if (!saved || generation !== this.httpRetryGeneration) return 'blocked'
+      const header = saved.header
+      const lines = Array.isArray(header) ? header : [header]
+      if (
+        hasRequestHeaders &&
+        (!lines.length ||
+          lines.some((line) => typeof line !== 'string' || !line.trim()))
+      )
+        return 'blocked'
+      if (
+        refresh &&
+        !lines.some(
+          (line) =>
+            typeof line === 'string' &&
+            /^\s*proxy-authorization\s*:/im.test(line)
+        )
+      ) {
+        return 'current'
+      }
+      const active = await this.rpc.getGlobalOption()
+      if (generation !== this.httpRetryGeneration) return 'blocked'
+      if (
+        HTTP_PROXY_OPTIONS.every(
+          (key) => typeof saved[key] === 'string' && saved[key] === active[key]
+        )
+      )
+        return 'saved'
+      return refresh ? 'blocked' : 'unsupported'
+    } catch {
+      // Never include RPC errors or option values in a retry diagnostic.
+      return 'blocked'
+    }
+  }
+
   async retryDirectTask(input: {
     engineTaskId: string
     uri: string
     outputPath: string
+    useGlobalProxy?: boolean
   }): Promise<void> {
-    if (!(await this.supportsDirectTaskRetry()))
+    const generation = this.httpRetryGeneration
+    if (
+      !(await this.supportsDirectTaskRetry()) ||
+      generation !== this.httpRetryGeneration ||
+      (input.useGlobalProxy &&
+        !hasHttpRetryProxyRefresh(this.featureReport.version))
+    )
       throw new AppError(
         ErrorCode.EngineFeatureUnavailable,
         'HTTP continuation is unavailable'
@@ -1222,7 +1282,8 @@ export class Aria2Adapter implements EngineAdapter {
     const gid = await this.rpc.retryHttpDownloadV1(
       input.engineTaskId,
       input.uri,
-      input.outputPath
+      input.outputPath,
+      input.useGlobalProxy === true
     )
     if (gid !== input.engineTaskId)
       throw new Error('HTTP continuation changed the engine task identity')

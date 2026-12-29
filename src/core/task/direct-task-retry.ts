@@ -1,7 +1,12 @@
-import type { EngineAdapter } from '@core/engine/engine-adapter'
+import type {
+  EngineAdapter,
+  HttpRetryProxyMode,
+} from '@core/engine/engine-adapter'
+import type { AppliedDownloadProxyPolicyReader } from '@core/proxy/applied-download-proxy-policy'
 import type { TaskManager } from '@core/task/task-manager'
 import { AppError, ErrorCode } from '@shared/errors'
 import { taskIdsPayloadSchema } from '@shared/schemas/bulk-task-command'
+import { parseDirectReplayRecipe } from '@shared/schemas/direct-replay-recipe'
 import {
   type DownloadTask,
   TaskInstancePhase,
@@ -34,9 +39,39 @@ export function directTaskRetryInput(task: DownloadTask) {
   }
 }
 
+// Only a known inherited policy can move. Explicit request proxies, opaque
+// engine options and legacy records keep the route held by the engine.
+export async function directTaskRetryProxyMode(
+  task: DownloadTask,
+  adapter: EngineAdapter,
+  policyKnown: boolean
+): Promise<HttpRetryProxyMode> {
+  const primary = task.instances.find(
+    (instance) => instance.phase === TaskInstancePhase.HttpDownload
+  )
+  const recipe = parseDirectReplayRecipe(primary?.payload)
+  if (
+    !task.engineTaskId ||
+    recipe?.engineContextVersion !== 1 ||
+    !recipe.requestModifiers.every(
+      (modifier) => modifier === 'headers' || modifier === 'cookies'
+    )
+  )
+    return 'saved'
+  // A failed hot update can leave the engine and proxy bridge out of sync.
+  // An inherited request must wait for the new policy to be confirmed.
+  if (!policyKnown) return 'blocked'
+  if (!adapter.getHttpRetryProxyMode) return 'unsupported'
+  return adapter.getHttpRetryProxyMode(
+    task.engineTaskId,
+    recipe.requestModifiers.includes('headers')
+  )
+}
+
 export function createGetTaskHttpRetryAvailabilityHandler(
   taskManager: TaskManager,
-  adapter: EngineAdapter
+  adapter: EngineAdapter,
+  policy?: Pick<AppliedDownloadProxyPolicyReader, 'snapshot'>
 ) {
   return async (payload: unknown): Promise<string[]> => {
     const ids = [...new Set(taskIdsPayloadSchema.max(1000).parse(payload))]
@@ -46,7 +81,14 @@ export function createGetTaskHttpRetryAvailabilityHandler(
     for (const id of ids) {
       const task = taskManager.getById(id)
       const input = task && directTaskRetryInput(task)
-      if (input && (await adapter.canRetryDirectTask(input))) available.push(id)
+      if (!task || !input || !(await adapter.canRetryDirectTask(input)))
+        continue
+      const mode = await directTaskRetryProxyMode(
+        task,
+        adapter,
+        policy?.snapshot() != null
+      )
+      if (mode === 'current' || mode === 'saved') available.push(id)
     }
     return available
   }

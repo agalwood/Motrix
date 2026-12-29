@@ -199,6 +199,8 @@ export interface LegacyHttpBindingProof {
   >
 }
 
+export type HttpRetryProxyMode = 'saved' | 'current' | 'unsupported' | 'blocked'
+
 export interface EngineAdapter {
   /** Prove the original output, source and version-pinned HTTP request belong to this GID. */
   verifyLegacyHttpBinding?(input: LegacyHttpBindingProof): Promise<boolean>
@@ -238,10 +240,17 @@ export interface EngineAdapter {
     uri: string
     outputPath: string
   }): Promise<boolean>
+  /** Decide inside the adapter. Never return credentials or retained headers. */
+  getHttpRetryProxyMode?(
+    engineTaskId: string,
+    hasRequestHeaders: boolean
+  ): Promise<HttpRetryProxyMode>
   retryDirectTask?(input: {
     engineTaskId: string
     uri: string
     outputPath: string
+    /** Use the active download proxy policy for an inherited route. */
+    useGlobalProxy?: boolean
   }): Promise<void>
   removeTask(engineTaskId: string): Promise<void>
 

@@ -808,6 +808,7 @@
         "remove": "Hapus",
         "removeConfirmWithFiles": "Hapus juga berkas unduhan dari disk",
         "batchPartial": "{{ok}} berhasil, {{failed}} gagal",
+        "retryProxyUnavailable": "Berkas yang diunduh sebagian tetap disimpan. Periksa pengaturan proksi atau perbarui mesin unduhan sebelum mencoba lagi.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Hentikan seeding",
         "reseed": "Mulai seeding lagi",

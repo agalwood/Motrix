@@ -808,6 +808,7 @@
         "remove": "Xóa khỏi danh sách",
         "removeConfirmWithFiles": "Đồng thời xóa các tệp đã tải xuống khỏi ổ đĩa",
         "batchPartial": "{{ok}} thành công, {{failed}} thất bại",
+        "retryProxyUnavailable": "Đã giữ lại tệp tải xuống một phần. Kiểm tra cài đặt proxy hoặc cập nhật công cụ tải xuống trước khi thử lại.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Dừng chia sẻ",
         "reseed": "Chia sẻ lại",

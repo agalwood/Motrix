@@ -808,6 +808,7 @@
         "remove": "제거",
         "removeConfirmWithFiles": "다운로드한 파일도 디스크에서 삭제",
         "batchPartial": "{{ok}}개 성공, {{failed}}개 실패",
+        "retryProxyUnavailable": "부분 다운로드 파일이 보존되었습니다. 다시 시도하기 전에 프록시 설정을 확인하거나 다운로드 엔진을 업데이트하세요.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "시딩 중지",
         "reseed": "시딩 다시 시작",

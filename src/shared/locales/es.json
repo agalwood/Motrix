@@ -828,6 +828,7 @@
         "remove": "Quitar",
         "removeConfirmWithFiles": "Eliminar también del disco los archivos descargados",
         "batchPartial": "Correctas: {{ok}}; fallidas: {{failed}}",
+        "retryProxyUnavailable": "Se conservó el archivo parcial. Revisa la configuración del proxy o actualiza el motor de descarga antes de volver a intentarlo.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Dejar de compartir",
         "reseed": "Volver a compartir",
