@@ -32,7 +32,7 @@ export function NotificationsNavItem() {
 
   return (
     <SidebarMenuItem>
-      <NavLink to="/notifications">
+      <NavLink to="/notifications" draggable={false}>
         {({ isActive }) => (
           <SidebarMenuButton
             render={<span />}
