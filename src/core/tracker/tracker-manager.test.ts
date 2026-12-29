@@ -532,6 +532,28 @@ describe('TrackerManager', () => {
     expect(manager.getCuratedList().pendingEngineApply).toBe(false)
   })
 
+  it('excludes built-in blacklist matches before probing and applying defaults without remote lists', async () => {
+    settings.get().tracker.blacklistEnabled = true
+    const allowed = 'https://tracker.example/announce'
+    const urls = ['https://track3r.site:443/announce', allowed]
+    syncer.fetch.mockResolvedValueOnce({
+      trackers: urls,
+      sourceStatus: { s1: { ok: true, count: urls.length, urls } },
+    })
+    prober.probe.mockResolvedValueOnce([])
+
+    await manager.syncAndCurate()
+
+    expect(prober.probe).toHaveBeenCalledWith([allowed], expect.anything())
+    expect(manager.getCuratedList().candidates?.[0]).toMatchObject({
+      url: 'https://track3r.site/announce',
+      reason: 'blacklisted',
+    })
+    expect(rpc.changeGlobalOption.mock.lastCall?.[0]['bt-tracker']).toBe(
+      allowed
+    )
+  })
+
   it('filters blacklisted additions before sending them to the engine without pausing tasks', async () => {
     settings.get().tracker.blacklistEnabled = true
     settings.get().tracker.blacklistSources.push({

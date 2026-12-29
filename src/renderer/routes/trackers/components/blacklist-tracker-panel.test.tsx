@@ -3,6 +3,7 @@ import '@renderer/lib/i18n'
 import { transport } from '@renderer/lib/transport'
 import { Commands } from '@shared/protocol/commands'
 import { Queries } from '@shared/protocol/queries'
+import { BUILTIN_TRACKER_BLACKLIST_ID } from '@shared/schemas/tracker-state'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -34,7 +35,7 @@ const LIST_RESPONSE = {
   effective: [],
   blacklist: ['udp://bad-tracker:80'],
   healthMap: {},
-  sourceMap: { 'udp://bad-tracker:80': ['bl'] },
+  sourceMap: { 'udp://bad-tracker:80': ['bl', BUILTIN_TRACKER_BLACKLIST_ID] },
   lastSyncAt: 0,
   lastProbeAt: 0,
 }
@@ -59,6 +60,11 @@ describe('<BlacklistTrackerPanel>', () => {
   it('renders blacklist URLs', async () => {
     render(<BlacklistTrackerPanel />)
     expect(await screen.findByText('udp://bad-tracker:80')).toBeInTheDocument()
+  })
+
+  it('labels built-in matches alongside any subscribed blacklist source', async () => {
+    render(<BlacklistTrackerPanel />)
+    expect(await screen.findByText('BL, builtin')).toBeInTheDocument()
   })
 
   it('switch toggle calls UpdateSettings with blacklistEnabled', async () => {
