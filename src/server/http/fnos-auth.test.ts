@@ -7,6 +7,7 @@ import { BridgeCommands, BridgeQueries } from '@shared/protocol/bridge'
 import {
   FNOS_EVENT_PROTOCOL,
   FNOS_EVENT_TICKET_PREFIX,
+  operatorStatusSchema,
   WEB_ORIGIN_HEADER,
 } from '@shared/schemas/operator-auth'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +16,7 @@ import { parseRemoteExtensionConfig } from '../bridge/remote-extension-config'
 import { listenFnos } from '../platform/fnos/runtime'
 import { currentNasApprover, currentNasUser } from '../platform/nas/identity'
 import { type AppOptions, createApp } from './app'
+import type { FnosAuthOptions } from './fnos-auth'
 
 const cleanup: (() => Promise<unknown>)[] = []
 afterEach(async () => {
@@ -36,7 +38,8 @@ async function fixture(
     | 'bridgeQueryHandlers'
     | 'bridgeCommandHandlers'
     | 'remoteExtensionConfig'
-  > = {}
+  > = {},
+  clientListenerState?: FnosAuthOptions['clientListenerState']
 ) {
   const root = await mkdtemp('/tmp/mtx-fnos-')
   cleanup.push(() => rm(root, { force: true, recursive: true }))
@@ -45,7 +48,7 @@ async function fixture(
   const app = await createApp({
     ...options,
     basePath: '/app/motrix',
-    fnosGateway: { socketPath, now },
+    fnosGateway: { socketPath, now, clientListenerState },
     rendererDir: root,
     eventBus: new EventBus(),
   })
@@ -100,6 +103,80 @@ async function fixture(
 }
 
 describe('fnOS gateway control plane', () => {
+  it.each([
+    { cli: false, issue: 'unsupported' },
+    { cli: true, issue: 'disabled' },
+    { cli: true, issue: 'invalidConfiguration' },
+  ])(
+    'explains $issue pairing only to administrators',
+    async ({ cli, issue }) => {
+      const config = parseRemoteExtensionConfig(
+        issue === 'invalidConfiguration'
+          ? {
+              MOTRIX_REMOTE_EXTENSION_ENABLED: 'true',
+              MOTRIX_REMOTE_EXTENSION_PUBLIC_URL: 'ws://bridge.example:16802',
+              MOTRIX_PUBLIC_URL: 'http://nas.local:5666/app/motrix/',
+            }
+          : {},
+        { requireWebOperator: true }
+      )
+      const clientPairing = { cli, extension: false }
+      const { call } = await fixture(Date.now, {
+        clientPairing,
+        remoteExtensionConfig: config,
+      })
+      const path = '/app/motrix/rpc/auth/status'
+      const response = await call(path)
+      expect(
+        operatorStatusSchema.parse(JSON.parse(response.body))
+      ).toMatchObject({
+        clientPairing,
+        extensionPairingIssue: issue,
+      })
+      expect(response.body).not.toMatch(/bridge\.example|nas\.local|MOTRIX_/)
+      const denied = await call(path, { ...admin, 'x-trim-isadmin': 'false' })
+      expect(denied.status).toBe(401)
+      expect(denied.body).not.toContain('extensionPairingIssue')
+    }
+  )
+
+  it('reports listener recovery and origin changes without removing pairing controls', async () => {
+    let state: 'disabled' | 'unavailable' | 'listening' = 'disabled'
+    const clientPairing = { cli: true, extension: true }
+    const { call } = await fixture(
+      Date.now,
+      {
+        clientPairing,
+        remoteExtensionConfig: parseRemoteExtensionConfig(
+          {
+            MOTRIX_REMOTE_EXTENSION_ENABLED: 'true',
+            MOTRIX_REMOTE_EXTENSION_PUBLIC_URL: 'wss://bridge.example',
+            MOTRIX_PUBLIC_URL: 'https://nas.local/app/motrix/',
+          },
+          { requireWebOperator: true }
+        ),
+      },
+      () => state
+    )
+    const issue = async (origin = 'https://nas.local') => {
+      const response = await call('/app/motrix/rpc/auth/status', {
+        ...admin,
+        origin,
+        [WEB_ORIGIN_HEADER]: origin,
+      })
+      const status = operatorStatusSchema.parse(JSON.parse(response.body))
+      expect(status.clientPairing).toEqual(clientPairing)
+      return status.extensionPairingIssue
+    }
+    expect(await issue()).toBe('bridgeDisabled')
+    state = 'unavailable'
+    expect(await issue()).toBe('listenerUnavailable')
+    state = 'listening'
+    expect(await issue('http://nas.local:5666')).toBe('originMismatch')
+    expect(await issue('https://other.example')).toBe('originMismatch')
+    expect(await issue()).toBeUndefined()
+  })
+
   it('does not let an HTTPS operator URL authorize a code on a different gateway browser origin', async () => {
     const claim = vi.fn(async () => ({
       ok: true,

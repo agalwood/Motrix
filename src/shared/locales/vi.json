@@ -1763,6 +1763,12 @@
     "integration": {
       "clientPairingUnavailable": "Client pairing is not available in this installation.",
       "extensionPairingUnavailable": "Browser extension pairing is not available in this installation.",
+      "fnos": {
+        "setup": "Trong cài đặt ứng dụng Motrix trên fnOS, bật tiện ích mở rộng trình duyệt và nhập URL của tiện ích cùng địa chỉ web Motrix. Lưu rồi khởi động lại Motrix.",
+        "invalidConfiguration": "Kiểm tra URL WS/WSS và địa chỉ web. Chỉ cho phép HTTP một cách rõ ràng trên mạng đáng tin cậy.",
+        "listenerUnavailable": "Dịch vụ máy khách không khả dụng. Kiểm tra cổng máy khách rồi khởi động lại Motrix.",
+        "originMismatch": "Mở Motrix tại địa chỉ web đã cấu hình để nhận mã ghép nối."
+      },
       "clients": {
         "masterSwitch": "Allow external clients to connect",
         "masterSwitchDesc": "Approve each client before it can manage downloads."

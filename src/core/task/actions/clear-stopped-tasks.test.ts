@@ -60,6 +60,10 @@ function createDeps(initial: readonly DownloadTask[]) {
   const deps = {
     taskManager,
     adapter: {
+      getTaskStatus: vi.fn<(id: string) => Promise<DownloadTask | null>>(
+        async () => null
+      ),
+      forceRemoveTask: vi.fn(async () => undefined),
       removeDownloadResults: vi.fn<
         (gids: readonly string[]) => Promise<PromiseSettledResult<void>[]>
       >(async (gids) =>
@@ -96,6 +100,82 @@ function createDeps(initial: readonly DownloadTask[]) {
 }
 
 describe('clearStoppedTasks', () => {
+  it.each([
+    'active',
+    'different-path',
+    'different-source',
+    'different-terminal-path',
+    'still-paused',
+    'offline',
+  ])(
+    'keeps an unconfirmed HTTP owner while clearing unrelated history: %s',
+    async (scenario) => {
+      const failed = task('failed', TaskStatus.Error, {
+        instanceGids: ['gid-failed'],
+      })
+      failed.diskPath = '/downloads/test.motrix'
+      const primary = failed.instances[0]
+      primary.diskPath = failed.diskPath
+      primary.uris = ['https://example.org/test']
+      primary.payload.directReplay = {
+        version: 1,
+        engineContextVersion: 1,
+        requestModifiers: [],
+        replayability: 'uri-only',
+      }
+      const { deps, tasks } = createDeps([
+        failed,
+        task('completed', TaskStatus.Completed),
+      ])
+      if (scenario === 'offline') {
+        deps.adapter.getTaskStatus.mockRejectedValue(new Error('offline'))
+      } else {
+        deps.adapter.getTaskStatus.mockResolvedValue({
+          ...failed,
+          status:
+            scenario === 'active'
+              ? TaskStatus.Downloading
+              : scenario === 'different-terminal-path'
+                ? TaskStatus.Completed
+                : TaskStatus.Paused,
+          uris:
+            scenario === 'different-source'
+              ? ['https://example.org/other']
+              : primary.uris,
+          diskPath: scenario.endsWith('path')
+            ? '/downloads/other'
+            : failed.diskPath,
+        })
+      }
+      const result = await clearStoppedTasks(deps)
+      expect(result.succeeded).toEqual(['completed'])
+      expect(result.failed.map((item) => item.taskId)).toEqual(['failed'])
+      expect(tasks.get('failed')).toBe(failed)
+      expect(deps.adapter.forceRemoveTask).toHaveBeenCalledTimes(
+        scenario === 'still-paused' ? 1 : 0
+      )
+      expect(
+        deps.adapter.removeDownloadResults
+      ).toHaveBeenCalledExactlyOnceWith(['gid-completed'])
+    }
+  )
+
+  it('rechecks the selection after a concurrent retry acquires the task first', async () => {
+    const initial = task('failed', TaskStatus.Error)
+    const { deps, tasks } = createDeps([initial])
+    const result = await clearStoppedTasks({
+      ...deps,
+      runTaskMutation: async (ids, run) => {
+        expect(ids).toEqual(['failed'])
+        tasks.set('failed', { ...initial, status: TaskStatus.Downloading })
+        return run()
+      },
+    })
+    expect(result.failed.map((item) => item.taskId)).toEqual(['failed'])
+    expect(deps.adapter.removeDownloadResults).not.toHaveBeenCalled()
+    expect(deps.db.deleteTasks).not.toHaveBeenCalled()
+  })
+
   it('cleans metadata only for successfully deleted media tasks', async () => {
     const completed = task('media-done', TaskStatus.Completed, {
       engineTaskId: '',
@@ -249,6 +329,19 @@ describe('clearStoppedTasks', () => {
     )
     expect(deps.db.deleteTasks).not.toHaveBeenCalled()
     expect([...tasks.keys()].sort()).toEqual(['b-1', 'b-2', 'b-3'])
+  })
+
+  it('keeps a task when one of its GIDs has no cleanup acknowledgement', async () => {
+    const { deps, tasks } = createDeps([
+      task('multi', TaskStatus.Error, { instanceGids: ['other'] }),
+    ])
+    deps.adapter.removeDownloadResults.mockResolvedValue([
+      { status: 'fulfilled', value: undefined },
+    ])
+    const result = await clearStoppedTasks(deps)
+    expect(result.failed.map((item) => item.taskId)).toEqual(['multi'])
+    expect(deps.db.deleteTasks).not.toHaveBeenCalled()
+    expect(tasks.has('multi')).toBe(true)
   })
 
   it('retains every task when the whole batch RPC fails', async () => {

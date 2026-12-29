@@ -2246,6 +2246,12 @@
     "integration": {
       "clientPairingUnavailable": "Client pairing is not available in this installation.",
       "extensionPairingUnavailable": "Browser extension pairing is not available in this installation.",
+      "fnos": {
+        "setup": "في إعدادات تطبيق Motrix في fnOS، فعّل إضافات المتصفح وأدخل عنوان الإضافة وعنوان صفحة Motrix. احفظ التغييرات وأعد تشغيل Motrix.",
+        "invalidConfiguration": "تحقّق من عنوان WS/WSS وعنوان الويب. يتطلب HTTP إذنًا صريحًا على شبكة موثوقة.",
+        "listenerUnavailable": "خدمة العملاء غير متاحة. تحقّق من منفذ الاتصال وأعد تشغيل Motrix.",
+        "originMismatch": "افتح Motrix على عنوان الويب المحدد للحصول على رمز الاقتران."
+      },
       "clients": {
         "masterSwitch": "Allow external clients to connect",
         "masterSwitchDesc": "Approve each client before it can manage downloads."

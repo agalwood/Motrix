@@ -21,6 +21,13 @@ export default defineConfig({
         {
           tag: 'meta',
           attrs: {
+            name: 'viewport',
+            content: 'width=device-width, initial-scale=1',
+          },
+        },
+        {
+          tag: 'meta',
+          attrs: {
             name: 'motrix-integration',
             content: fnos ? 'fnos' : 'server',
           },

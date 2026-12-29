@@ -35,6 +35,10 @@ export const EXTERNAL_URLS = {
     releaseNotes: 'https://motrix.app/release-notes/',
     manual: {
       home: 'https://motrix.app/manual/',
+      fnos: {
+        en: 'https://motrix.app/manual/fnos/',
+        zh: 'https://motrix.app/zh/manual/fnos/',
+      },
       ffmpeg: {
         en: 'https://motrix.app/manual/ffmpeg/',
         zh: 'https://motrix.app/zh/manual/ffmpeg/',
@@ -56,6 +60,11 @@ export const EXTERNAL_URLS = {
     },
   },
 } as const
+
+export function getFnosManualUrl(language: string): string {
+  const locale = language.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+  return EXTERNAL_URLS.motrix.manual.fnos[locale]
+}
 
 export function getFfmpegManualUrl(language: string): string {
   const locale = language.toLowerCase().startsWith('zh') ? 'zh' : 'en'

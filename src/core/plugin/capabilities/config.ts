@@ -42,7 +42,7 @@ export type ConfigChangeHandler = (changes: ConfigChange[]) => void
 
 export interface ConfigOptions {
   pluginId: string
-  /** Pulls appSettings.plugins[pluginId].config (or empty object). */
+  /** Reads the latest appSettings.plugins[pluginId] (or an empty object). */
   readValues: () => Record<string, unknown>
   /** Collected from manifest contributes.configuration schema defaults. */
   schemaDefaults: Record<string, unknown>
@@ -70,33 +70,30 @@ export class ConfigCapabilityHost {
    *   2. Schema default if no stored value.
    *   3. undefined if neither is present.
    *
-   * If the resolved value is a string and the key is secret, it is decrypted
-   * via `decryptSecret`. If no decryptSecret is injected for a stored secret
-   * string, throws ConfigError('plugin.lifecycle.secrets_seed_missing', ...).
+   * Only stored strings can be encrypted. Manifest defaults are plain JSON.
    */
   async get(key: string): Promise<unknown> {
     const stored = this.opts.readValues()
     const storedValue = Object.hasOwn(stored, key) ? stored[key] : undefined
 
-    const resolved =
-      storedValue !== undefined ? storedValue : this.opts.schemaDefaults[key]
-
-    // Only decrypt if the resolved value is a string and the key is secret.
-    if (
-      resolved !== undefined &&
-      typeof resolved === 'string' &&
-      this.opts.secretFields.has(key)
-    ) {
-      if (!this.opts.decryptSecret) {
-        throw new ConfigError(
-          'plugin.lifecycle.secrets_seed_missing',
-          `plugin "${this.opts.pluginId}" config key "${key}" is secret but no decryptSecret function was injected`
-        )
-      }
-      return this.opts.decryptSecret(resolved)
+    if (storedValue === undefined) {
+      const defaults = this.opts.schemaDefaults
+      return Object.hasOwn(defaults, key) ? defaults[key] : undefined
     }
+    if (typeof storedValue === 'string' && this.opts.secretFields.has(key)) {
+      return this.decryptSecret(key, storedValue)
+    }
+    return storedValue
+  }
 
-    return resolved
+  private decryptSecret(key: string, cipher: string): Promise<string> {
+    if (!this.opts.decryptSecret) {
+      throw new ConfigError(
+        'plugin.lifecycle.secrets_seed_missing',
+        `plugin "${this.opts.pluginId}" config key "${key}" is secret but no decryptSecret function was injected`
+      )
+    }
+    return this.opts.decryptSecret(cipher)
   }
 
   /**
@@ -113,26 +110,16 @@ export class ConfigCapabilityHost {
    * Secret fields appear as decrypted plaintext in the result.
    */
   async getAll(): Promise<Record<string, unknown>> {
-    const merged: Record<string, unknown> = {
-      ...this.opts.schemaDefaults,
-      ...this.opts.readValues(),
+    const stored: Record<string, unknown> = Object.create(null)
+    for (const [key, value] of Object.entries(this.opts.readValues())) {
+      // Cleared optional fields can remain undefined until settings are reloaded.
+      if (value === undefined) continue
+      stored[key] =
+        typeof value === 'string' && this.opts.secretFields.has(key)
+          ? await this.decryptSecret(key, value)
+          : value
     }
-
-    // Decrypt any secret fields that hold a string value.
-    for (const key of this.opts.secretFields) {
-      const val = merged[key]
-      if (typeof val === 'string') {
-        if (!this.opts.decryptSecret) {
-          throw new ConfigError(
-            'plugin.lifecycle.secrets_seed_missing',
-            `plugin "${this.opts.pluginId}" config key "${key}" is secret but no decryptSecret function was injected`
-          )
-        }
-        merged[key] = await this.opts.decryptSecret(val)
-      }
-    }
-
-    return merged
+    return { ...this.opts.schemaDefaults, ...stored }
   }
 
   /**

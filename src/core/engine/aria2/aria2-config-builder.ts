@@ -235,9 +235,7 @@ export class Aria2ConfigBuilder {
     )
     const sqliteActive =
       hasSqlitePersistence && settings.sqlite3Persistence === true
-    if (!sqliteActive) {
-      args.push('--auto-save-interval=10')
-    }
+    args.push('--auto-save-interval=10')
     if (loadTextSession && !sqliteActive) {
       args.push(`--input-file=${this.saveSessionPath}`)
     } else if (this.configuredInputFile) {

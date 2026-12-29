@@ -1787,6 +1787,12 @@
     "integration": {
       "clientPairingUnavailable": "Client pairing is not available in this installation.",
       "extensionPairingUnavailable": "Browser extension pairing is not available in this installation.",
+      "fnos": {
+        "setup": "En los ajustes de Motrix en fnOS, activa las extensiones del navegador e introduce las URL de la extensión y de la web de Motrix. Guarda y reinicia Motrix.",
+        "invalidConfiguration": "Comprueba la URL WS/WSS y la URL web. HTTP requiere permiso explícito en una red de confianza.",
+        "listenerUnavailable": "El servicio de clientes no está disponible. Comprueba el puerto de conexión y reinicia Motrix.",
+        "originMismatch": "Abre Motrix en la dirección web configurada para obtener un código de vinculación."
+      },
       "clients": {
         "masterSwitch": "Allow external clients to connect",
         "masterSwitchDesc": "Approve each client before it can manage downloads."

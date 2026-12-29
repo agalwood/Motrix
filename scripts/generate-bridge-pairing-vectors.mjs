@@ -656,7 +656,7 @@ const out = {
     'are lowercase hex.',
   generator: {
     library:
-      '@noble/curves 2.5.0, @noble/hashes 2.5.0, node:crypto AES-256-GCM',
+      '@noble/curves 2.5.2, @noble/hashes 2.5.1, node:crypto AES-256-GCM',
     coreValidation:
       'RFC 9382 Appendix B vectors #1-#4 (P-256) reproduced exactly',
   },

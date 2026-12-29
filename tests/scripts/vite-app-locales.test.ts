@@ -23,6 +23,7 @@ describe('desktop main locale projection', () => {
       expect(result.operatorAdmin).toBeUndefined()
       expect(result.operatorToken).toBeUndefined()
       expect(result.settings.integration.browser).toBeUndefined()
+      expect(result.settings.integration.fnos).toBeUndefined()
       expect(result.settings.integration.media.ytdlp).toBeUndefined()
       expect(result.settings.downloads).toBeUndefined()
       expect(result.task.add.duplicate).toBeUndefined()
@@ -36,6 +37,7 @@ describe('desktop main locale projection', () => {
       delete original.operatorToken
       original.createTorrent = { menuLabel: original.createTorrent.menuLabel }
       delete original.settings.integration.browser
+      delete original.settings.integration.fnos
       delete original.settings.integration.media.ytdlp
       delete original.settings.downloads
       delete original.task.add.duplicate
@@ -76,6 +78,7 @@ describe('desktop main locale projection', () => {
         host === 'renderer' ? 'installServerTool' : 'installTool'
       ]
       if (host === 'renderer') {
+        delete original.settings.integration.fnos
         delete original.settings.integration.media.pipelineUnavailable
         delete original.errors.task.create.mediaExtractionDisabled
         delete original.errors.task.create.mediaExtractionFailed
@@ -85,6 +88,7 @@ describe('desktop main locale projection', () => {
       expect(original.task.add.parseAsVideo).toBeTruthy()
       expect(original.task.add.parseAsVideoDesc).toBeTruthy()
       if (host === 'renderer.web') {
+        expect(projected.settings.integration.fnos.setup).toBeTruthy()
         const controls = original.settings.integration.media.ytdlp
         for (const key of [
           'description',

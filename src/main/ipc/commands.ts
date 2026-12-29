@@ -96,6 +96,8 @@ import {
   dialog,
   ipcMain,
   type OpenDialogOptions,
+  type Rectangle,
+  screen,
   shell,
 } from 'electron'
 import { z } from 'zod'
@@ -266,6 +268,17 @@ function sendToAddTaskWindow(
 
 // biome-ignore lint/suspicious/noExplicitAny: sender is typed at registration
 type WebContents = any
+
+// Moves a window only as far as needed to fit inside the area.
+function fitToWorkArea(next: Rectangle, area: Rectangle): Rectangle {
+  const maxX = area.x + area.width - next.width
+  const maxY = area.y + area.height - next.height
+  return {
+    ...next,
+    x: Math.max(area.x, Math.min(next.x, maxX)),
+    y: Math.max(area.y, Math.min(next.y, maxY)),
+  }
+}
 
 export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
   const {
@@ -831,7 +844,21 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
       if (win && !win.isDestroyed()) {
         const [currentWidth, currentHeight] = win.getSize()
         if (currentWidth !== params.width || currentHeight !== params.height) {
-          win.setBounds({ width: params.width, height: params.height }, true)
+          if (windowManager.getWindowIdBySender(sender) === 'add-task') {
+            // New Task: move only if the new size would not fit on screen.
+            const bounds = win.getBounds()
+            const { workArea } = screen.getDisplayMatching(bounds)
+            const next = {
+              ...bounds,
+              width: params.width,
+              height: params.height,
+            }
+            win.setBounds(fitToWorkArea(next, workArea), true)
+          } else {
+            // Electron #42258: setSize cannot shrink non-resizable windows on
+            // Windows and Linux. Partial bounds preserve the window position.
+            win.setBounds({ width: params.width, height: params.height }, true)
+          }
         }
       }
       return { ok: true }

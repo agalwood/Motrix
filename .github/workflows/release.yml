@@ -637,7 +637,7 @@ jobs:
             electron_builder_args: --mac --arm64
             resources_dir: release/mac-arm64/Motrix.app/Contents/Resources
             app_path: release/mac-arm64/Motrix.app
-            electron_sha256: 953b6663354bfe9cc51a2a75eb272d1f661a5c508bb0dab0f00cc94325d595ac
+            electron_sha256: 4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e
           - target: darwin-x64
             os: macos-26-intel
             platform: darwin
@@ -646,7 +646,7 @@ jobs:
             electron_builder_args: --mac --x64
             resources_dir: release/mac/Motrix.app/Contents/Resources
             app_path: release/mac/Motrix.app
-            electron_sha256: 437f2d5572d70ba33109620f246045075849a2042bc2f3c487cf04adb1f5752f
+            electron_sha256: 5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f
           - target: win32-x64
             os: windows-2025
             platform: win32
@@ -655,7 +655,7 @@ jobs:
             electron_builder_args: --win nsis zip --x64
             resources_dir: release/win-unpacked/resources
             app_path: release/win-unpacked
-            electron_sha256: 79952d052efe63056a11e868b1261585222a2bad42591d92ee90e7c0e10d1178
+            electron_sha256: 995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3
           - target: win32-arm64
             os: windows-11-arm
             platform: win32
@@ -664,7 +664,7 @@ jobs:
             electron_builder_args: --win nsis zip --arm64 '-c.nsis.artifactName=Motrix-Setup-${version}-arm64.exe' '-c.win.artifactName=Motrix-${version}-win-arm64.${ext}'
             resources_dir: release/win-arm64-unpacked/resources
             app_path: release/win-arm64-unpacked
-            electron_sha256: 88142a20c6212ad9cadaa18210c803b2913c8621b246f4555fcd410ce7a73bdd
+            electron_sha256: 5d12016a128e277d8f765daccd6102ceae349f526b6f77879fb7b75fe8a55e94
     env:
       CUSTOM_DMGBUILD_PATH: ''
       ELECTRON_BUILDER_7ZIP_PATH: ''
@@ -941,7 +941,7 @@ jobs:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_PLATFORM: ${{ matrix.platform }}
           # Updated only after reviewing the verifier source itself.
-          VERIFIER_SHA256: fd1a092aaee4dbb1bb06e6f7d2b7df49c7ed4db704175d73adf14783f4909df1
+          VERIFIER_SHA256: 7ed1e86e4cc9195ff7412815cb5534db2f6d70019b7a58ec9c2d229529b55975
         run: |
           const crypto = require('node:crypto')
           const fs = require('node:fs')
@@ -1099,7 +1099,7 @@ jobs:
           cp \
             signing-input/signing-policy/installer.nsh \
             signing-input/trusted/installer.nsh
-          url="https://github.com/electron/electron/releases/download/v45.8.1/electron-v45.8.1-${{ matrix.platform }}-${{ matrix.arch }}.zip"
+          url="https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-${{ matrix.platform }}-${{ matrix.arch }}.zip"
           curl --fail --location --proto '=https' --tlsv1.2 \
             "$url" --output signing-input/trusted/electron.zip
           node - <<'NODE'

@@ -13,6 +13,7 @@ import { browserDisplayName } from '@renderer/lib/browser-name'
 import { useOperatorSession } from '@renderer/lib/operator-auth'
 import { cn } from '@renderer/lib/utils'
 import type { PairedClientInfo } from '@shared/protocol/bridge'
+import { isNasAuthMode } from '@shared/schemas/operator-auth'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { BrowserExtensionInstalls } from './browser-extension-installs'
@@ -64,8 +65,8 @@ export function BrowserExtensionsSection() {
   const status = useBridgeStatus()
   const accountName = useOperatorSession((session) =>
     session.state === 'authenticated' &&
-    session.status?.mode === 'synologyDsm' &&
-    session.status.clientPairing?.extension
+    isNasAuthMode(session.status?.mode) &&
+    session.status?.clientPairing?.extension
       ? session.status.username
       : undefined
   )

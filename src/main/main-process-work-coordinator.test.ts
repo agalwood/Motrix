@@ -417,6 +417,8 @@ describe('MainProcessWorkCoordinator', () => {
       cleanup
     )
     const bridge = source.indexOf("safely('bridge'", cancellation)
+    const media = source.indexOf("safely('media-transfers'", cancellation)
+    const drain = source.indexOf('await mediaDrain', cancellation)
     const engine = source.indexOf("safely('engine'", cancellation)
     const shellDrain = source.indexOf(
       "await safely('main-process-work'",
@@ -425,7 +427,12 @@ describe('MainProcessWorkCoordinator', () => {
 
     expect(cancellation).toBeGreaterThan(cleanup)
     expect(bridge).toBeGreaterThan(cancellation)
-    expect(engine).toBeGreaterThan(bridge)
+    expect(media).toBeGreaterThan(cancellation)
+    expect(drain).toBeGreaterThan(Math.max(bridge, media))
+    expect(engine).toBeGreaterThan(drain)
+    expect(source.slice(bridge, engine)).not.toContain(
+      'await cancellationDrain'
+    )
     expect(shellDrain).toBeGreaterThan(bridge)
     expect(shellDrain).toBeGreaterThan(engine)
   })

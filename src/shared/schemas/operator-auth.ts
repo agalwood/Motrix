@@ -18,6 +18,17 @@ export type ClientPairingCapabilities = z.infer<
   typeof clientPairingCapabilitiesSchema
 >
 
+// Advisory only. Keep URLs, credentials and raw configuration errors private.
+const extensionPairingIssueSchema = z.enum([
+  'unsupported',
+  'disabled',
+  'invalidConfiguration',
+  'bridgeDisabled',
+  'listenerUnavailable',
+  'originMismatch',
+])
+export type ExtensionPairingIssue = z.infer<typeof extensionPairingIssueSchema>
+
 export const nasCapabilitiesSchema = z
   .object({
     settings: z.boolean(),
@@ -71,6 +82,9 @@ export const operatorStatusSchema = z.object({
   tokenSource: z.enum(['file', 'env']).optional(),
   eventOriginMatches: z.boolean().optional(),
   clientPairing: clientPairingCapabilitiesSchema.optional(),
+  extensionPairingIssue: extensionPairingIssueSchema
+    .optional()
+    .catch(undefined),
   nasAuthDiagnostic: nasAuthDiagnosticSchema.optional(),
   nasCapabilities: nasCapabilitiesSchema.optional(),
   nasUnavailableDownloadRoots: z
