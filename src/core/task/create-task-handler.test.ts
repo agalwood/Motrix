@@ -3280,6 +3280,8 @@ describe('handleCreateTask mux pre-resolve seam', () => {
     const muxPair = {
       kind: 'mux' as const,
       videoUrl: 'https://video.example/v.mp4',
+      videoBytes: 6291456,
+      audioBytes: 2097152,
       audioUrl: 'https://audio.example/a.m4a',
       container: 'mp4' as const,
       headers: { 'x-test': 'yes' },
@@ -3295,6 +3297,7 @@ describe('handleCreateTask mux pre-resolve seam', () => {
         uris: ['https://www.youtube.com/watch?v=abc'],
         saveDir: '/d',
         headers: [],
+        connections: 1,
       },
       {
         ...deps,
@@ -3314,6 +3317,9 @@ describe('handleCreateTask mux pre-resolve seam', () => {
     expect(adapted.kind).toBe('mux')
     expect(adapted.videoUrl).toBe(muxPair.videoUrl)
     expect(adapted.audioUrl).toBe(muxPair.audioUrl)
+    expect(adapted.connections).toBe(1)
+    expect(adapted.videoBytes).toBe(muxPair.videoBytes)
+    expect(adapted.audioBytes).toBe(muxPair.audioBytes)
     expect(adapted.container).toBe('mp4')
     expect(probe).not.toHaveBeenCalled()
     expect(capture).not.toHaveBeenCalled()

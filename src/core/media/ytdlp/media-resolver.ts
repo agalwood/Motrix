@@ -20,6 +20,8 @@ export interface MuxResolution {
   kind: 'mux'
   videoUrl: string
   audioUrl: string
+  videoBytes?: number
+  audioBytes?: number
   container: 'mp4' | 'mkv'
   headers?: Record<string, string>
   title?: string

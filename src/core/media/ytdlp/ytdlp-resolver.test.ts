@@ -83,6 +83,7 @@ describe('mapYtdlpInfo', () => {
       requested_formats: [
         {
           url: 'https://video.example/137.mp4',
+          filesize: 6291456,
           ext: 'mp4',
           vcodec: 'avc1',
           acodec: 'none',
@@ -90,6 +91,7 @@ describe('mapYtdlpInfo', () => {
         },
         {
           url: 'https://audio.example/140.m4a',
+          filesize: 2097152,
           ext: 'm4a',
           vcodec: 'none',
           acodec: 'mp4a',
@@ -99,6 +101,8 @@ describe('mapYtdlpInfo', () => {
     expect(resolution).toMatchObject({
       kind: 'mux',
       videoUrl: 'https://video.example/137.mp4',
+      videoBytes: 6291456,
+      audioBytes: 2097152,
       audioUrl: 'https://audio.example/140.m4a',
       container: 'mp4',
       title: 'Big Buck Bunny',

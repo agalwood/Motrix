@@ -63,22 +63,28 @@ async function download(options: {
   engineMinSplitSize: number
   profile: 'auto' | 'custom' | 'maximum'
   size: number
+  wholeStream?: boolean
   header?: string[]
 }) {
   const dir = await mkdtemp(path.join(tmpdir(), 'motrix-segment-split-'))
-  const server = await startServer()
-  const aria2 = await spawnAria2ForTest({
-    baseDir: dir,
-    extraArgs: [
-      // Motrix does not preallocate files under 64 MiB (extra/aria2.conf).
-      '--file-allocation=none',
-      '--split=16',
-      '--max-connection-per-server=64',
-      `--min-split-size=${options.engineMinSplitSize}`,
-    ],
-  })
-  const { rpc, disconnect } = await connectAdapter(aria2)
+  let server: Awaited<ReturnType<typeof startServer>> | undefined
+  let aria2: Awaited<ReturnType<typeof spawnAria2ForTest>> | undefined
+  let disconnect: (() => void) | undefined
   try {
+    server = await startServer()
+    aria2 = await spawnAria2ForTest({
+      baseDir: dir,
+      extraArgs: [
+        // Motrix does not preallocate files under 64 MiB (extra/aria2.conf).
+        '--file-allocation=none',
+        '--split=16',
+        '--max-connection-per-server=64',
+        `--min-split-size=${options.engineMinSplitSize}`,
+      ],
+    })
+    const connected = await connectAdapter(aria2)
+    const { rpc } = connected
+    disconnect = connected.disconnect
     const client = new Aria2SegmentClient(
       rpc,
       {
@@ -95,9 +101,10 @@ async function download(options: {
       dir,
       out: 'segment',
       header: options.header,
+      wholeStream: options.wholeStream,
+      streamBytes: options.size,
     })
-    // A byte-range download ends in an aria2 error both with and without this
-    // change, so wait for it to stop instead of for success.
+    // Record the terminal state separately from the bytes on disk.
     await vi.waitFor(
       async () => {
         const { status } = await rpc.tellStatus(gid, ['status'])
@@ -105,11 +112,20 @@ async function download(options: {
       },
       { timeout: 15_000, interval: 50 }
     )
-    return { ...server.stats, file: await readFile(path.join(dir, 'segment')) }
+    const { status, errorCode } = await rpc.tellStatus(gid, [
+      'status',
+      'errorCode',
+    ])
+    return {
+      ...server.stats,
+      status,
+      errorCode,
+      file: await readFile(path.join(dir, 'segment')),
+    }
   } finally {
-    disconnect()
-    await aria2.kill()
-    await server.close()
+    disconnect?.()
+    await aria2?.kill()
+    await server?.close()
     await rm(dir, { recursive: true, force: true })
   }
 }
@@ -117,13 +133,16 @@ async function download(options: {
 describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
   'segment split options with the released aria2 binary',
   () => {
-    it('uses more connections for a small segment on Auto', async () => {
+    it('bounds additional connections for a standalone stream on Auto', async () => {
       const result = await download({
         engineMinSplitSize: 4 * MIB,
         profile: 'auto',
+        wholeStream: true,
         size: 6 * MIB,
       })
+      expect(result.status).toBe('complete')
       expect(result.peak).toBeGreaterThan(1)
+      expect(result.peak).toBeLessThanOrEqual(4)
       expect(result.file.equals(BODY.subarray(0, 6 * MIB))).toBe(true)
     }, 30_000)
 
@@ -136,14 +155,39 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
         const result = await download({
           engineMinSplitSize,
           profile,
+          wholeStream: true,
           size: 6 * MIB,
         })
+        expect(result.status).toBe('complete')
         expect(result.peak).toBe(1)
       },
       30_000
     )
 
-    it('writes only the requested bytes for a byte-range segment', async () => {
+    it('downloads a playlist fragment with one request even on a fast disk', async () => {
+      const result = await download({
+        engineMinSplitSize: MIB,
+        profile: 'auto',
+        size: 6 * MIB,
+      })
+      expect(result.status).toBe('complete')
+      expect(result.requests).toBe(1)
+      expect(result.file.equals(BODY.subarray(0, 6 * MIB))).toBe(true)
+    }, 30_000)
+
+    it('completes a whole-resource Range without parallel duplicate requests', async () => {
+      const result = await download({
+        engineMinSplitSize: MIB,
+        profile: 'maximum',
+        size: 6 * MIB,
+        header: [`Range: bytes=0-${6 * MIB - 1}`],
+      })
+      expect(result.status).toBe('complete')
+      expect(result.requests).toBe(1)
+      expect(result.file.equals(BODY.subarray(0, 6 * MIB))).toBe(true)
+    }, 30_000)
+
+    it('keeps a bounded partial Range serial and surfaces the engine result', async () => {
       // The Maximum profile runs the engine with a 1 MiB split size.
       const result = await download({
         engineMinSplitSize: MIB,
@@ -152,6 +196,9 @@ describe.skipIf(!bundledAria2Exists() || !canBindLoopbackTcp())(
         header: [`Range: bytes=${2 * MIB}-${8 * MIB - 1}`],
       })
       expect(result.peak).toBe(1)
+      // Current engines treat the full resource as the target size. A
+      // correct partial file alone must never turn error 8 into success.
+      if (result.status === 'error') expect(result.errorCode).toBe('8')
       expect(result.file.equals(BODY.subarray(2 * MIB, 8 * MIB))).toBe(true)
     }, 30_000)
   }

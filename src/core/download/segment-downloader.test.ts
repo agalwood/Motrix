@@ -39,6 +39,9 @@ function makeManualScheduler() {
 interface FakeAddUriCall {
   uris: string[]
   opts: {
+    wholeStream?: boolean
+    streamBytes?: number
+    connections?: number
     dir: string
     out: string
     header?: string[]
@@ -336,6 +339,36 @@ describe('SegmentDownloader', () => {
     expect(updates.get(2)).toMatchObject({ totalBytes: 0, completed: true })
   })
 
+  it.each([undefined, 3])(
+    'retains the task limit %s on retry without automatic tuning',
+    async (connections) => {
+      const fake = makeFakeAria2()
+      const dl = new SegmentDownloader({
+        aria2: fake.aria2,
+        tmpDir: TMP,
+        pollScheduler: neverSchedule,
+      })
+      const plan = makePlan({
+        segments: [{ url: 'https://cdn.example/video.mp4' }],
+      })
+      plan.container = 'single'
+      plan.streamBytes = 6291456
+      plan.connections = connections
+      const run = dl.run(plan, {}, () => {})
+      await new Promise((resolve) => setImmediate(resolve))
+      expect(fake.addUriCalls[0].opts.wholeStream).toBe(true)
+      expect(fake.addUriCalls[0].opts.connections).toBe(connections)
+      expect(fake.addUriCalls[0].opts.streamBytes).toBe(6291456)
+      fake.fireError('gid1')
+      await new Promise((resolve) => setImmediate(resolve))
+      expect(fake.addUriCalls[1].opts.wholeStream).toBe(true)
+      expect(fake.addUriCalls[1].opts.connections).toBe(connections)
+      expect(fake.addUriCalls[1].opts.streamBytes).toBeUndefined()
+      fake.fireComplete('gid2')
+      await run
+    }
+  )
+
   it('(a) submits exactly one addUri per part — uris array length is always 1', async () => {
     const fake = makeFakeAria2()
     const dl = new SegmentDownloader({
@@ -359,6 +392,7 @@ describe('SegmentDownloader', () => {
     // Each call's uris array must have exactly 1 element
     for (const call of fake.addUriCalls) {
       expect(call.uris).toHaveLength(1)
+      expect(call.opts.wholeStream).not.toBe(true)
     }
     expect(fake.addUriCalls).toHaveLength(3)
 

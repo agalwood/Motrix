@@ -278,19 +278,231 @@ describe('Aria2SegmentClient split options', () => {
     await client.addUri(['https://example.com/a.seg'], {
       dir: '/tmp/x',
       out: 'a.seg',
+      wholeStream: true,
+      streamBytes: 6 * MIB,
       header,
     })
     return addUriCalls[0]?.options
   }
 
-  const engineUses = (bytes: number) => () =>
-    Promise.resolve({ 'min-split-size': String(bytes) })
+  const engineUses = (bytes: number) => (): Promise<Record<string, string>> =>
+    Promise.resolve({
+      'min-split-size': String(bytes),
+      split: '16',
+      'max-connection-per-server': '64',
+    })
 
   it('lowers the split size on the Auto profile', async () => {
     const options = await optionsFor('auto', engineUses(4 * MIB))
     expect(options?.['min-split-size']).toBe('1M')
-    expect(options?.split).toBeUndefined()
+    expect(options?.split).toBe('4')
   })
+
+  it.each([
+    { connections: 1, header: undefined, expected: '1' },
+    { connections: 3, header: undefined, expected: '3' },
+    { connections: 3, header: ['rAnGe: bytes=10-19'], expected: '1' },
+  ])(
+    'respects task overrides and fixed ranges on Auto: %j',
+    async ({ connections, header, expected }) => {
+      const { rpc, addUriCalls } = makeFakeRpc()
+      const getGlobalOption = vi.fn(engineUses(4 * MIB))
+      const client = new Aria2SegmentClient(
+        { ...rpc, getGlobalOption },
+        rpc,
+        () => 'auto'
+      )
+      await client.addUri(['https://example.com/video'], {
+        dir: '/tmp',
+        out: 'video',
+        wholeStream: true,
+        streamBytes: 6 * MIB,
+        connections,
+        header,
+      })
+      expect(getGlobalOption).not.toHaveBeenCalled()
+      expect(addUriCalls[0].options).toMatchObject({
+        split: expected,
+        'max-connection-per-server': expected,
+      })
+      expect(addUriCalls[0].options['min-split-size']).toBeUndefined()
+    }
+  )
+
+  it('never raises the running connection or split limit', async () => {
+    const options = await optionsFor('auto', async () => ({
+      'min-split-size': String(4 * MIB),
+      split: '2',
+      'max-connection-per-server': '3',
+    }))
+    expect(options?.split).toBe('2')
+  })
+
+  it('keeps parallel playlist fragments single-connection without polling global options', async () => {
+    const { rpc, addUriCalls } = makeFakeRpc()
+    const getGlobalOption = vi.fn(engineUses(4 * MIB))
+    const client = new Aria2SegmentClient(
+      { ...rpc, getGlobalOption },
+      rpc,
+      () => 'auto'
+    )
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) =>
+        client.addUri([`https://cdn.example/${i}`], {
+          dir: '/tmp/x',
+          out: String(i),
+        })
+      )
+    )
+    expect(getGlobalOption).not.toHaveBeenCalled()
+    for (const { options } of addUriCalls) {
+      expect(options.split).toBe('1')
+      expect(options['max-connection-per-server']).toBe('1')
+      expect(options['min-split-size']).toBeUndefined()
+    }
+  })
+
+  it.each([undefined, 0, MIB, 64 * MIB])(
+    'inherits engine tuning for a whole stream of %s bytes',
+    async (streamBytes) => {
+      const { rpc, addUriCalls } = makeFakeRpc()
+      const getGlobalOption = vi.fn(engineUses(4 * MIB))
+      const client = new Aria2SegmentClient(
+        { ...rpc, getGlobalOption },
+        rpc,
+        () => 'auto'
+      )
+      await client.addUri(['https://cdn.example/large'], {
+        dir: '/tmp/x',
+        out: 'large',
+        wholeStream: true,
+        streamBytes,
+      })
+      expect(getGlobalOption).not.toHaveBeenCalled()
+      expect(addUriCalls[0].options.split).toBeUndefined()
+      expect(addUriCalls[0].options['min-split-size']).toBeUndefined()
+    }
+  )
+
+  it('reserves the first stream before polling and releases it independently of durable cleanup', async () => {
+    const { rpc, addUriCalls, fireComplete } = makeFakeRpc()
+    const gate = Promise.withResolvers<Record<string, string>>()
+    const getGlobalOption = vi
+      .fn(engineUses(4 * MIB))
+      .mockReturnValueOnce(gate.promise)
+    rpc.addUri.mockImplementation(async (uris, options) => {
+      addUriCalls.push({ uris, options })
+      return options.out as string
+    })
+    const client = new Aria2SegmentClient(
+      { ...rpc, getGlobalOption },
+      rpc,
+      () => 'auto'
+    )
+    const add = (name: string) =>
+      client.addUri([`https://cdn.example/${name}`], {
+        dir: '/tmp/x',
+        out: name,
+        wholeStream: true,
+        streamBytes: 6 * MIB,
+      })
+    const video = add('video')
+    const audio = add('audio')
+    gate.resolve(await engineUses(4 * MIB)())
+    await Promise.all([video, audio])
+    expect(getGlobalOption).toHaveBeenCalledOnce()
+    const splits = (name: string) =>
+      addUriCalls.find((c) => c.options.out === name)?.options.split
+    expect(splits('video')).toBe('4')
+    expect(splits('audio')).toBe('1')
+    fireComplete('audio')
+    await add('third')
+    expect(splits('third')).toBe('1')
+    fireComplete('video')
+    rpc.removeDownloadResult.mockRejectedValueOnce(new Error('busy'))
+    await expect(client.removeDownloadResult('video')).rejects.toThrow('busy')
+    expect(client.isSegmentGid('video')).toBe(true)
+    await add('next')
+    expect(splits('next')).toBe('4')
+    await client.removeDownloadResult('video')
+    await add('last')
+    expect(splits('last')).toBe('1')
+  })
+
+  it('does not submit a cancelled stream after an option lookup', async () => {
+    const { rpc, addUriCalls } = makeFakeRpc()
+    const gate = Promise.withResolvers<Record<string, string>>()
+    const getGlobalOption = vi
+      .fn(engineUses(4 * MIB))
+      .mockReturnValueOnce(gate.promise)
+    const client = new Aria2SegmentClient(
+      { ...rpc, getGlobalOption },
+      rpc,
+      () => 'auto'
+    )
+    const ctrl = new AbortController()
+    const add = (signal?: AbortSignal) =>
+      client.addUri(['https://cdn.example/video'], {
+        dir: '/tmp/x',
+        out: 'video',
+        wholeStream: true,
+        streamBytes: 6 * MIB,
+        signal,
+      })
+    const rejected = expect(add(ctrl.signal)).rejects.toThrow()
+    ctrl.abort()
+    await rejected
+    gate.resolve(await engineUses(4 * MIB)())
+    expect(addUriCalls).toHaveLength(0)
+    await add()
+    expect(addUriCalls[0].options.split).toBe('4')
+  })
+
+  it('stops waiting for a stalled options call and uses the engine defaults', async () => {
+    vi.useFakeTimers()
+    try {
+      const pending = optionsFor('auto', () => new Promise(() => {}))
+      await vi.advanceTimersByTimeAsync(1000)
+      const options = await pending
+      expect(options?.['min-split-size']).toBeUndefined()
+      expect(options?.split).toBeUndefined()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('releases an origin when submission fails', async () => {
+    const { rpc, addUriCalls } = makeFakeRpc()
+    const client = new Aria2SegmentClient(
+      { ...rpc, getGlobalOption: engineUses(4 * MIB) },
+      rpc,
+      () => 'auto'
+    )
+    rpc.addUri.mockRejectedValueOnce(new Error('disconnected'))
+    const add = () =>
+      client.addUri(['https://cdn.example/video'], {
+        dir: '/tmp/x',
+        out: 'video',
+        wholeStream: true,
+        streamBytes: 6 * MIB,
+      })
+    await expect(add()).rejects.toThrow('disconnected')
+    await add()
+    expect(addUriCalls[0].options.split).toBe('4')
+  })
+
+  it.each(['', '0', '-1', 'invalid'])(
+    'ignores an invalid running minimum of %j',
+    async (size) => {
+      const options = await optionsFor('auto', async () => ({
+        'min-split-size': size,
+        split: '16',
+        'max-connection-per-server': '64',
+      }))
+      expect(options?.['min-split-size']).toBeUndefined()
+    }
+  )
 
   it.each(['balanced', 'high', 'maximum', 'custom'] as const)(
     'keeps the configured split settings on the %s profile',
