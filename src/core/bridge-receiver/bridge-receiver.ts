@@ -504,6 +504,8 @@ export class BridgeReceiver {
           finalName,
           videoUrl: admitHttpSource(m.videoUrl),
           audioUrl: admitHttpSource(m.audioUrl),
+          videoBytes: m.videoBytes,
+          audioBytes: m.audioBytes,
           sanitizedHeaders: m.headers
             ? stripHopByHopHeaders(m.headers)
             : mediaRequestHeaders(

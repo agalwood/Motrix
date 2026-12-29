@@ -76,6 +76,9 @@ export interface AdaptedMux {
   finalName: string
   videoUrl: string
   audioUrl: string
+  connections?: number
+  videoBytes?: number
+  audioBytes?: number
   sanitizedHeaders: Record<string, string>
   container: 'mp4' | 'mkv'
   /** BridgeSourceMeta for bridge-originated mux tasks; null for desktop

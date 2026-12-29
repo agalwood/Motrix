@@ -137,7 +137,9 @@ function TaskRowBase({
       : eta === null
         ? unknownMetric
         : formatDurationHMS(eta),
-    connections: getTaskConnections(task),
+    connections:
+      getTaskConnections(task) ??
+      (task.status === TaskStatus.Downloading ? unknownMetric : null),
     createdAt: (
       <TaskTimestamp timestamp={getTaskTimestamp(task, 'createdAt')} />
     ),

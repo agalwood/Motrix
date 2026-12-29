@@ -20,6 +20,11 @@ export interface SegmentAria2 {
       out: string
       header?: string[]
       taskProxy?: string
+      /** Only complete, standalone streams can benefit from extra splits. */
+      wholeStream?: boolean
+      streamBytes?: number
+      connections?: number
+      signal?: AbortSignal
       'max-tries'?: number
       'retry-wait'?: number
     }
@@ -43,6 +48,7 @@ export interface SegmentAria2 {
   tellStatus(gid: string): Promise<{
     completedLength: number
     totalLength: number
+    connections?: number
     downloadSpeed?: number
   } | null>
   onComplete(cb: (gid: string) => void): void
@@ -106,6 +112,8 @@ interface Job {
   /** How many re-add attempts remain after the first failure. */
   retriesLeft: number
   knownSize?: number
+  /** Last count aria2 reported. Undefined means unknown; 0 is a real value. */
+  connections?: number
 }
 
 // ---------------------------------------------------------------------------
@@ -165,6 +173,8 @@ export class SegmentDownloader {
 
   /** Maps a live gid → its Job record. */
   private readonly activeJobs = new Map<string, Job>()
+  // Slots still being submitted or refilled have no GID to poll yet.
+  private expectedActive = 0
   /** Set of all gids currently in-flight (submitted but not yet complete/error). */
   private readonly activeGids = new Set<string>()
   /** Terminal gids whose durable result deletion has not settled yet. */
@@ -175,6 +185,7 @@ export class SegmentDownloader {
   private rejectRun: ((err: Error) => void) | null = null
   /** Flag to guard against cancel-during-retry race: set when cancel() is called. */
   private cancelled = false
+  private submission?: AbortController
 
   private readonly pollScheduler: PollScheduler
   /** Stops the active byte-poll loop; null when no run is in flight. */
@@ -197,13 +208,23 @@ export class SegmentDownloader {
     return [...this.activeGids]
   }
 
-  /** Count of in-flight segment gids (allocation-free — for progress polling). */
-  getActiveGidCount(): number {
-    return this.activeGids.size
+  /**
+   * Report a total only when every active segment has a current sample.
+   * An idle stream contributes zero even while the other stream downloads.
+   */
+  getActiveConnectionCount(): number | undefined {
+    if (this.activeJobs.size < this.expectedActive) return undefined
+    let total = 0
+    for (const job of this.activeJobs.values()) {
+      if (job.connections === undefined) return undefined
+      total += job.connections
+    }
+    return total
   }
 
   /** Stop the byte-poll loop; idempotent, safe on every exit path. */
   private stopPolling(): void {
+    this.expectedActive = 0
     if (this.stopPoll) {
       this.stopPoll()
       this.stopPoll = null
@@ -278,6 +299,13 @@ export class SegmentDownloader {
     }
 
     const total = jobs.length
+    const wholeStream =
+      plan.container === 'single' &&
+      plan.isComplete &&
+      !plan.init &&
+      total === 1
+    this.submission = wholeStream ? new AbortController() : undefined
+    this.expectedActive = Math.min(this.concurrency, total)
     let completed = 0
 
     const lastSeen = new Map<
@@ -384,6 +412,7 @@ export class SegmentDownloader {
             lastSeen.delete(gid)
             finishedBytes += size
             completed++
+            this.expectedActive = Math.min(this.concurrency, total - completed)
             onFileProgress?.({
               index: job.jobIndex,
               downloadedBytes: size,
@@ -458,9 +487,12 @@ export class SegmentDownloader {
                 if (!s) {
                   const previous = lastSeen.get(gid)
                   if (previous) previous.downloadSpeed = undefined
+                  const job = this.activeJobs.get(gid)
+                  if (job) job.connections = undefined
                 } else {
                   const job = this.activeJobs.get(gid)
                   if (!job || this.cancelled) continue
+                  job.connections = s.connections
                   recordSize(job, s.totalLength)
                   const totalBytes = job.knownSize ?? 0
                   const downloadedBytes =
@@ -502,6 +534,14 @@ export class SegmentDownloader {
             try {
               gid = await this.aria2.addUri([job.part.url], {
                 ...(taskProxy ? { taskProxy } : {}),
+                wholeStream,
+                connections: wholeStream ? plan.connections : undefined,
+                // Retries inherit the original engine limits without an extra split.
+                streamBytes:
+                  job.retriesLeft === MAX_SELF_RETRIES
+                    ? plan.streamBytes
+                    : undefined,
+                signal: this.submission?.signal,
                 dir: this.tmpDir,
                 out: path.basename(job.outPath),
                 header: partHeaders.length > 0 ? partHeaders : undefined,
@@ -519,6 +559,8 @@ export class SegmentDownloader {
               await this.aria2.forceRemove(gid)
               return
             }
+            // A retry reuses the job record, so drop the old attempt's count.
+            job.connections = undefined
             this.activeJobs.set(gid, job)
             this.activeGids.add(gid)
           })().catch((err: Error) => {
@@ -551,6 +593,7 @@ export class SegmentDownloader {
 
   async cancel(): Promise<void> {
     this.cancelled = true
+    this.submission?.abort()
     this.stopPolling()
     const gids = [...new Set([...this.activeGids, ...this.settlingGids])]
     if (this.rejectRun) {

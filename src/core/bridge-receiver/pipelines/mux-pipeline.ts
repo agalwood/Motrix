@@ -56,11 +56,15 @@ export class MuxPipeline {
       ...(adapted.taskProxy ? { taskProxy: adapted.taskProxy } : {}),
       video: {
         container: 'single',
+        connections: adapted.connections,
+        streamBytes: adapted.videoBytes,
         segments: [{ url: adapted.videoUrl, index: 0 }],
         isComplete: true,
       },
       audio: {
         container: 'single',
+        connections: adapted.connections,
+        streamBytes: adapted.audioBytes,
         segments: [{ url: adapted.audioUrl, index: 0 }],
         isComplete: true,
       },

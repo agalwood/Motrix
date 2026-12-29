@@ -168,6 +168,8 @@ describe('TaskRow', () => {
       />
     )
     expect(screen.getByText('Downloading 0.1%')).toBeInTheDocument()
+    const bar = () => screen.getByRole('progressbar')
+    expect(bar().querySelector('.bg-blue-500')).not.toBeNull()
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
       '0.1'
@@ -198,6 +200,7 @@ describe('TaskRow', () => {
       />
     )
     expect(screen.getByText('Merging 42.0%')).toBeInTheDocument()
+    expect(bar().querySelector('.bg-purple-500')).not.toBeNull()
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
       '42'
@@ -217,6 +220,9 @@ describe('TaskRow', () => {
     )
     expect(screen.getByText('100.0%')).toBeInTheDocument()
     expect(screen.getByText('Finalizing')).toBeInTheDocument()
+    expect(
+      screen.getByRole('progressbar').querySelector('.bg-purple-500')
+    ).not.toBeNull()
     expect(screen.queryByText('100 KB/s')).not.toBeInTheDocument()
   })
 
@@ -254,6 +260,26 @@ describe('TaskRow', () => {
         .map((cell) => cell.textContent)
     ).toEqual(['', '', '', ''])
   })
+
+  it.each([null, 0, 8])(
+    'distinguishes an incomplete media count from %s connections',
+    (connections) => {
+      render(
+        <TaskRow
+          task={fake({
+            kind: TaskKind.Mux,
+            mediaProgress: makeMediaProgress(),
+            connections,
+          })}
+          rowProps={rowProps}
+          columns={[{ id: 'connections', width: 100, visible: true }]}
+        />
+      )
+      expect(screen.getAllByRole('gridcell')[1]).toHaveTextContent(
+        connections === null ? '–' : String(connections)
+      )
+    }
+  )
 
   it.each([0, 7])(
     'shows %i actual HTTP connections while downloading',
