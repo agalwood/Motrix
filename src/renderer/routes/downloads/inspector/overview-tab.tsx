@@ -310,7 +310,7 @@ export function OverviewTab({
           ) : (
             <Row
               label={t('panel.downloads.inspector.overview.connections')}
-              value={task.connections}
+              value={task.connections ?? '—'}
             />
           )}
         </Card>

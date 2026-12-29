@@ -47,7 +47,11 @@ describe('MuxPipeline', () => {
       }),
     }
 
-    const adapted = makeAdaptedMux()
+    const adapted = makeAdaptedMux({
+      connections: 1,
+      videoBytes: 6291456,
+      audioBytes: 2097152,
+    })
     const pipeline = new MuxPipeline({ coordinator })
     const result = await pipeline.dispatch(adapted)
 
@@ -69,6 +73,10 @@ describe('MuxPipeline', () => {
       segments: [{ url: adapted.videoUrl, index: 0 }],
     })
     expect(job.video.init).toBeUndefined()
+    expect(job.video.connections).toBe(1)
+    expect(job.audio?.connections).toBe(1)
+    expect(job.video.streamBytes).toBe(6291456)
+    expect(job.audio?.streamBytes).toBe(2097152)
 
     // Audio plan: single-part, container='single', url=audioUrl
     expect(job.audio).toBeDefined()

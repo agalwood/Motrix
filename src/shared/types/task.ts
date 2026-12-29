@@ -108,7 +108,8 @@ export interface DownloadTask {
   fileCount: number
 
   // ── connection & metadata ────────────────────────
-  connections: number
+  /** Null while any active media segment lacks a current sample. */
+  connections: number | null
   // aria2 piece size in bytes. Applies to direct HTTP/FTP downloads as
   // well as BitTorrent; persisted so completed tasks can reconstruct their
   // fully-downloaded piece map after the engine result has been retired.

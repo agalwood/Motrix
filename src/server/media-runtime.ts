@@ -7,10 +7,15 @@ export function createServerMediaRuntime(opts: {
   rpcClient: ConstructorParameters<typeof Aria2SegmentClient>[0]
   adapter: ConstructorParameters<typeof Aria2SegmentClient>[1]
   tempDir: string
+  getPerformanceProfile?: ConstructorParameters<typeof Aria2SegmentClient>[2]
   detectFfmpeg: () => Promise<FfmpegDetectionResult>
 }) {
   const tmpRoot = path.join(opts.tempDir, 'motrix-media')
-  const segmentAria2 = new Aria2SegmentClient(opts.rpcClient, opts.adapter)
+  const segmentAria2 = new Aria2SegmentClient(
+    opts.rpcClient,
+    opts.adapter,
+    opts.getPerformanceProfile
+  )
   const resolveFfmpegBinaryPath = async (): Promise<string | null> =>
     (await opts.detectFfmpeg()).active?.path ?? null
 

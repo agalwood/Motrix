@@ -52,7 +52,14 @@ export interface YtdlpResolveOptions {
   spawnImpl?: SpawnLike
 }
 
+export function safeSize(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined
+}
+
 interface RawFormat {
+  filesize?: unknown
   url?: string
   ext?: string
   protocol?: string
@@ -145,6 +152,8 @@ export function mapYtdlpInfo(info: RawInfo): MediaResolution | null {
         kind: 'mux',
         videoUrl: video.url,
         audioUrl: audio.url,
+        videoBytes: safeSize(video.filesize),
+        audioBytes: safeSize(audio.filesize),
         container: containerForFormats(video.ext, audio.ext),
         headers: headerSet(video.http_headers, audio.http_headers, headers),
         ...(info.title ? { title: info.title } : {}),
