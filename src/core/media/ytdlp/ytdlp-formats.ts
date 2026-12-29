@@ -16,7 +16,7 @@ import {
   YtdlpExecutionError,
 } from './ytdlp-execution'
 import type { SpawnLike } from './ytdlp-locator'
-import { looksUnsupported, parseYtdlpStdout } from './ytdlp-resolver'
+import { looksUnsupported, parseYtdlpStdout, safeSize } from './ytdlp-resolver'
 
 const FORMAT_TIMEOUT_MS = 60_000
 const MAX_VIDEO_ROWS = 12
@@ -110,12 +110,6 @@ function directFormats(info: RawFormatsInfo): RawListFormat[] {
 
 function hasCodec(value: unknown): boolean {
   return typeof value === 'string' && value.length > 0 && value !== 'none'
-}
-
-function safeSize(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
-    ? value
-    : undefined
 }
 
 /** Offer only HTTP(S) choices the current direct/mux resolver can execute. */

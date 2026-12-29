@@ -20,6 +20,11 @@ export interface SegmentAria2 {
       out: string
       header?: string[]
       taskProxy?: string
+      /** Only complete, standalone streams can benefit from extra splits. */
+      wholeStream?: boolean
+      streamBytes?: number
+      connections?: number
+      signal?: AbortSignal
       'max-tries'?: number
       'retry-wait'?: number
     }
@@ -180,6 +185,7 @@ export class SegmentDownloader {
   private rejectRun: ((err: Error) => void) | null = null
   /** Flag to guard against cancel-during-retry race: set when cancel() is called. */
   private cancelled = false
+  private submission?: AbortController
 
   private readonly pollScheduler: PollScheduler
   /** Stops the active byte-poll loop; null when no run is in flight. */
@@ -293,6 +299,12 @@ export class SegmentDownloader {
     }
 
     const total = jobs.length
+    const wholeStream =
+      plan.container === 'single' &&
+      plan.isComplete &&
+      !plan.init &&
+      total === 1
+    this.submission = wholeStream ? new AbortController() : undefined
     this.expectedActive = Math.min(this.concurrency, total)
     let completed = 0
 
@@ -522,6 +534,14 @@ export class SegmentDownloader {
             try {
               gid = await this.aria2.addUri([job.part.url], {
                 ...(taskProxy ? { taskProxy } : {}),
+                wholeStream,
+                connections: wholeStream ? plan.connections : undefined,
+                // Retries inherit the original engine limits without an extra split.
+                streamBytes:
+                  job.retriesLeft === MAX_SELF_RETRIES
+                    ? plan.streamBytes
+                    : undefined,
+                signal: this.submission?.signal,
                 dir: this.tmpDir,
                 out: path.basename(job.outPath),
                 header: partHeaders.length > 0 ? partHeaders : undefined,
@@ -573,6 +593,7 @@ export class SegmentDownloader {
 
   async cancel(): Promise<void> {
     this.cancelled = true
+    this.submission?.abort()
     this.stopPolling()
     const gids = [...new Set([...this.activeGids, ...this.settlingGids])]
     if (this.rejectRun) {

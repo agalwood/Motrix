@@ -27,6 +27,10 @@ export interface MediaPart {
 
 export interface SegmentPlan {
   container: Container
+  /** Exact size hint for split selection only. Never used to validate bytes. */
+  streamBytes?: number
+  /** Explicit task override for a standalone stream. */
+  connections?: number
   init?: InitSegment
   segments: MediaPart[]
   isComplete: boolean

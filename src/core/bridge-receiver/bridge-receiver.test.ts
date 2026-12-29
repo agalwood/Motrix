@@ -585,6 +585,8 @@ describe('BridgeReceiver', () => {
       const resolveMedia = vi.fn(async (_url: string) => ({
         kind: 'mux' as const,
         videoUrl: 'https://rr1.googlevideo.com/video.mp4',
+        videoBytes: 6291456,
+        audioBytes: 2097152,
         audioUrl: 'https://rr1.googlevideo.com/audio.mp4',
         container: 'mp4' as const,
         headers: { 'x-ytdl': '1' },
@@ -637,6 +639,7 @@ describe('BridgeReceiver', () => {
       expect(muxArg.videoUrl).toBe('https://rr1.googlevideo.com/video.mp4')
       expect(muxArg.audioUrl).toBe('https://rr1.googlevideo.com/audio.mp4')
       expect(muxArg.container).toBe('mp4')
+      expect(muxArg).toMatchObject({ videoBytes: 6291456, audioBytes: 2097152 })
     })
 
     it('re-picks the resolver title WITH its container extension (dedup runs on the on-disk name)', async () => {
