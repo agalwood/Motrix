@@ -818,6 +818,7 @@
         "remove": "Listeden kaldır",
         "removeConfirmWithFiles": "İndirilen dosyaları diskten de sil",
         "batchPartial": "{{ok}} başarılı, {{failed}} başarısız",
+        "retryProxyUnavailable": "Kısmi dosya korundu. Yeniden denemeden önce proxy ayarlarını kontrol edin veya indirme motorunu güncelleyin.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Paylaşımı durdur",
         "reseed": "Yeniden paylaş",

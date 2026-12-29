@@ -20,6 +20,7 @@ import {
   readPluginConfig,
 } from '@core/plugin/queries'
 import type { RegistryClient } from '@core/plugin/registry/registry-client'
+import type { AppliedDownloadProxyPolicyReader } from '@core/proxy/applied-download-proxy-policy'
 import type { MotrixDatabase } from '@core/session/motrix-database'
 import { createDirectoryPreferencesHandlers } from '@core/settings/directory-preferences'
 import { createGetDownloadsSettingsDraftHandler } from '@core/settings/downloads-settings'
@@ -69,6 +70,10 @@ export interface CoreQueryContext {
   settingsManager: SettingsManager
   trackerManager: TrackerManager
   engineAdapter: EngineAdapter
+  appliedDownloadProxyPolicy?: Pick<
+    AppliedDownloadProxyPolicyReader,
+    'snapshot'
+  >
   mediaMetaStore: MediaMetaStore
   motrixDatabase: MotrixDatabase
   geoipManager: Pick<GeoIPManager, 'getStatus' | 'isEnabled' | 'lookupCountry'>
@@ -165,7 +170,11 @@ export function buildCoreQueryHandlers(ctx: CoreQueryContext): QueryHandlerMap {
     [Queries.GetSpeedLimitState]: async () => speedLimitController.getState(),
 
     [Queries.GetTaskHttpRetryAvailability]:
-      createGetTaskHttpRetryAvailabilityHandler(taskManager, engineAdapter),
+      createGetTaskHttpRetryAvailabilityHandler(
+        taskManager,
+        engineAdapter,
+        ctx.appliedDownloadProxyPolicy
+      ),
     [Queries.GetTaskFiles]: createGetTaskFilesHandler({
       mediaMetaStore,
       db: motrixDatabase,

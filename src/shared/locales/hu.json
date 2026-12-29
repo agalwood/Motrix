@@ -818,6 +818,7 @@
         "remove": "Eltávolítás",
         "removeConfirmWithFiles": "A letöltött fájlok törlése a lemezről is",
         "batchPartial": "{{ok}} sikeres, {{failed}} sikertelen",
+        "retryProxyUnavailable": "A részleges fájl megmaradt. Újrapróbálkozás előtt ellenőrizze a proxybeállításokat vagy frissítse a letöltőmotort.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Visszaosztás leállítása",
         "reseed": "Visszaosztás újraindítása",

@@ -818,6 +818,7 @@
         "remove": "Ta bort",
         "removeConfirmWithFiles": "Radera även de hämtade filerna från disken",
         "batchPartial": "Lyckades: {{ok}}, misslyckades: {{failed}}",
+        "retryProxyUnavailable": "Den delvis hämtade filen har sparats. Kontrollera proxyinställningarna eller uppdatera nedladdningsmotorn innan du försöker igen.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Sluta dela",
         "reseed": "Dela igen",

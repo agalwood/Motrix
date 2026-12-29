@@ -848,6 +848,7 @@
         "retryWithDialog": "Opnieuw proberen met opties… (Alt+klik)",
         "selectFiles": "Bestanden selecteren",
         "selectFilesFailed": "De bestandsselectie kon niet worden geopend.",
+        "retryProxyUnavailable": "Het gedeeltelijke bestand is bewaard. Controleer de proxyinstellingen of werk de downloadengine bij voordat je het opnieuw probeert.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Seeden stoppen",
         "stopSeedingTooltipBatch": "Seeden stoppen voor {{n}} van de {{total}} geselecteerde taken",

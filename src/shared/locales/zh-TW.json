@@ -808,6 +808,7 @@
         "remove": "移除",
         "removeConfirmWithFiles": "同時從磁碟刪除已下載的檔案",
         "batchPartial": "{{ok}} 項成功，{{failed}} 項失敗",
+        "retryProxyUnavailable": "已保留部分檔案。請檢查代理伺服器設定或更新下載引擎後再試一次。",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "停止做種",
         "reseed": "重新做種",

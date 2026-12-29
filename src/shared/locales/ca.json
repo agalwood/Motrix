@@ -851,6 +851,7 @@
         "retryWithDialog": "Tornar-ho a provar amb opcions… (Alt+clic)",
         "selectFiles": "Seleccionar fitxers",
         "selectFilesFailed": "No s'ha pogut obrir la selecció de fitxers.",
+        "retryProxyUnavailable": "S’ha conservat el fitxer parcial. Reviseu la configuració del servidor intermediari o actualitzeu el motor de baixades abans de tornar-ho a provar.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Aturar la distribució",
         "stopSeedingTooltipBatch": "Aturar la distribució de {{n}} de {{total}} tasques seleccionades",

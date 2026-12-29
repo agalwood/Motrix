@@ -851,6 +851,7 @@
         "retryWithDialog": "Réessayer avec des options… (Alt+clic)",
         "selectFiles": "Sélectionner les fichiers",
         "selectFilesFailed": "Impossible d’ouvrir la sélection des fichiers.",
+        "retryProxyUnavailable": "Le fichier partiel a été conservé. Vérifiez les paramètres du proxy ou mettez à jour le moteur de téléchargement avant de réessayer.",
         "singleTaskFailed": "{{name}} : {{reason}}",
         "stopSeeding": "Arrêter le partage",
         "stopSeedingTooltipBatch": "Arrêter le partage de {{n}} des {{total}} tâches sélectionnées",

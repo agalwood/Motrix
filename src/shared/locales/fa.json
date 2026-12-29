@@ -848,6 +848,7 @@
         "retryWithDialog": "تلاش دوباره با گزینه‌ها… (Alt+کلیک)",
         "selectFiles": "انتخاب فایل‌ها",
         "selectFilesFailed": "باز کردن انتخاب فایل ممکن نشد.",
+        "retryProxyUnavailable": "فایل ناقص حفظ شد. پیش از تلاش دوباره، تنظیمات پروکسی را بررسی کنید یا موتور دانلود را به‌روز کنید.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "توقف توزیع",
         "stopSeedingTooltipBatch": "توقف توزیع {{n}} مورد از {{total}} مورد انتخاب‌شده",

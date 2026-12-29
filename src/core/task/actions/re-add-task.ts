@@ -46,7 +46,10 @@ import {
   type DirectResourceProxyOptionsProvider,
   DirectResourceValidatorService,
 } from '../direct-resource-validator'
-import { directTaskRetryInput } from '../direct-task-retry'
+import {
+  directTaskRetryInput,
+  directTaskRetryProxyMode,
+} from '../direct-task-retry'
 import type { TorrentMetaStore } from '../torrent-meta-store'
 import { commitTaskUpdate, getTaskOrWarn, type TaskActionDeps } from './shared'
 
@@ -582,25 +585,28 @@ async function reAddTaskUnderMutation(
     deps.adapter.retryDirectTask &&
     (await deps.adapter.canRetryDirectTask(nativeInput))
   ) {
-    // Older tasks and tasks with their own proxy must keep the retained
-    // route. Only opt in when we know both the request shape and the
-    // currently applied download policy (including an explicit direct route).
-    const primary = task.instances.find(
-      (instance) => instance.phase === TaskInstancePhase.HttpDownload
-    )
-    const recipe = parseDirectReplayRecipe(primary?.payload)
-    const useGlobalProxy =
-      recipe?.engineContextVersion === 1 &&
-      recipe.requestModifiers.every(
-        (modifier) => modifier === 'headers' || modifier === 'cookies'
-      ) &&
+    const mode = await directTaskRetryProxyMode(
+      task,
+      deps.adapter,
       getProxyOptions() !== null
+    )
     assertProxyCurrent?.()
+    if (mode === 'unsupported' || mode === 'blocked') {
+      // Do not fall through to rebuilding the request or retiring its GID.
+      throw new AppError(
+        mode === 'unsupported'
+          ? ErrorCode.EngineFeatureUnavailable
+          : ErrorCode.TaskNotRetryable,
+        'panel.downloads.action.retryProxyUnavailable'
+      )
+    }
     // The engine owns the original request, cookies, checkpoint and response
     // identity. It commits before queueing and preserves the GID, so a lost
     // response never requires deleting or guessing a replacement owner.
     await deps.adapter.retryDirectTask(
-      useGlobalProxy ? { ...nativeInput, useGlobalProxy } : nativeInput
+      mode === 'current'
+        ? { ...nativeInput, useGlobalProxy: true }
+        : nativeInput
     )
     const current = deps.taskManager.getById(taskId)
     if (

@@ -838,6 +838,7 @@
         "remove": "Usuń",
         "removeConfirmWithFiles": "Usuń także pobrane pliki z dysku",
         "batchPartial": "Ukończone operacje: {{ok}}, nieudane: {{failed}}",
+        "retryProxyUnavailable": "Zachowano częściowo pobrany plik. Przed ponowną próbą sprawdź ustawienia serwera proxy lub zaktualizuj silnik pobierania.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Zatrzymaj udostępnianie",
         "reseed": "Wznów udostępnianie",

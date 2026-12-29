@@ -860,6 +860,7 @@
         "retryWithDialog": "إعادة المحاولة مع خيارات… (Alt+نقر)",
         "selectFiles": "تحديد الملفات",
         "selectFilesFailed": "تعذّر فتح اختيار الملفات.",
+        "retryProxyUnavailable": "تم الاحتفاظ بالملف الجزئي. تحقّق من إعدادات الوكيل أو حدّث محرك التنزيل قبل إعادة المحاولة.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "إيقاف التوزيع",
         "stopSeedingTooltipBatch": "إيقاف التوزيع: {{n}} من المهام المحددة ({{total}})",

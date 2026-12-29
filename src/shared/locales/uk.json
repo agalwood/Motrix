@@ -854,6 +854,7 @@
         "retryWithDialog": "Повторити з параметрами… (Alt+клацання)",
         "selectFiles": "Вибрати файли",
         "selectFilesFailed": "Не вдалося відкрити вибір файлів.",
+        "retryProxyUnavailable": "Частково завантажений файл збережено. Перед повторною спробою перевірте налаштування проксі або оновіть рушій завантаження.",
         "singleTaskFailed": "{{name}}: {{reason}}",
         "stopSeeding": "Зупинити роздавання",
         "stopSeedingTooltipBatch": "Зупинити роздавання для {{n}} з {{total}} вибраних",

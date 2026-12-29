@@ -3038,6 +3038,7 @@ async function initializeMainProcess(): Promise<void> {
     natManager,
     trackerManager,
     engineAdapter: adapter,
+    appliedDownloadProxyPolicy,
     motrixDatabase: motrixDb,
     geoipManager,
     pluginRegistry,

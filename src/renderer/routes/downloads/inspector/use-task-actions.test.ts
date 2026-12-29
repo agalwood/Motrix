@@ -337,6 +337,75 @@ describe('useTaskActions', () => {
     expect(transport.invoke).toHaveBeenCalledWith(Commands.RetryTasks, ['bt'])
   })
 
+  it('explains a blocked proxy change without exposing technical details', async () => {
+    const task = makeTask({
+      id: 'retry',
+      status: TaskStatus.Error,
+      instances: [
+        {
+          ...makeRetryableMagnetMetadataTask('http').instances[0],
+          phase: TaskInstancePhase.HttpDownload,
+          uris: ['https://example.com/archive.zip'],
+          payload: {
+            directReplay: {
+              version: 1,
+              engineContextVersion: 1,
+              requestModifiers: [],
+              replayability: 'uri-only',
+            },
+          },
+        },
+      ],
+    })
+    vi.mocked(transport.invoke).mockResolvedValueOnce({
+      succeeded: [],
+      failed: [
+        {
+          taskId: 'retry',
+          reason: 'panel.downloads.action.retryProxyUnavailable',
+        },
+      ],
+    })
+    const { result } = renderHook(() => useTaskActions([task]))
+    await result.current.onRetry()
+    expect(toastAddMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: expect.stringContaining(
+          'Check the proxy settings or update the download engine'
+        ),
+      })
+    )
+  })
+
+  it('offers parameters for a retained header task when native continuation is unsafe', async () => {
+    const task = makeTask({
+      status: TaskStatus.Error,
+      instances: [
+        {
+          ...makeRetryableMagnetMetadataTask('http').instances[0],
+          phase: TaskInstancePhase.HttpDownload,
+          uris: ['https://example.com/archive.zip'],
+          payload: {
+            directReplay: {
+              version: 1,
+              engineContextVersion: 1,
+              requestModifiers: ['headers'],
+              replayability: 'requires-credentials',
+            },
+          },
+        },
+      ],
+    })
+    vi.mocked(transport.invoke).mockResolvedValueOnce([])
+    const { result } = renderHook(() => useTaskActions([task]))
+    await result.current.onRetry()
+    expect(transport.invoke).toHaveBeenCalledExactlyOnceWith(
+      Queries.GetTaskHttpRetryAvailability,
+      [task.id]
+    )
+    expect(useRetryParametersStore.getState().targets).toEqual([task])
+  })
+
   it('uses native continuation when the engine retains the original authenticated request', async () => {
     const task = makeTask({ id: 'retained', status: TaskStatus.Error })
     vi.mocked(transport.invoke).mockResolvedValueOnce([task.id])
