@@ -10,16 +10,14 @@ interface Aria2Rpc {
     uris: string[],
     options: Record<string, string | string[]>
   ): Promise<string>
-  // aria2 returns every numeric field as a string (JSON-RPC convention). We
-  // only need byte counts and transfer rate, so pass an explicit key filter to keep the
-  // response small. Typed structurally (not via Aria2RawStatus) so this file
-  // stays free of engine/aria2 internal types.
+  // aria2 returns transfer counters as strings. Request just those fields.
   tellStatus(
     gid: string,
     keys?: string[]
   ): Promise<{
     completedLength?: string
     totalLength?: string
+    connections?: string
     downloadSpeed?: string
   }>
   onDownloadComplete(handler: (event: Aria2Event) => void): void
@@ -114,22 +112,19 @@ export class Aria2SegmentClient implements SegmentAria2 {
     return gid
   }
 
-  /**
-   * In-progress byte counts for a single segment gid. Delegates to
-   * aria2.tellStatus, requesting the length and speed fields, and parses the
-   * string values to numbers. Returns null on any RPC error, on an unknown
-   * gid, or when a field is absent / non-numeric — callers treat null as "no
-   * byte info for this gid this tick" and simply skip it.
-   */
+  // RPC and length failures invalidate the sample. Speed and connection
+  // count are independent optional metrics.
   async tellStatus(gid: string): Promise<{
     completedLength: number
     totalLength: number
+    connections?: number
     downloadSpeed?: number
   } | null> {
     try {
       const raw = await this.rpc.tellStatus(gid, [
         'completedLength',
         'totalLength',
+        'connections',
         'downloadSpeed',
       ])
       const completedLength = Number(raw.completedLength)
@@ -137,10 +132,15 @@ export class Aria2SegmentClient implements SegmentAria2 {
       if (!Number.isFinite(completedLength) || !Number.isFinite(totalLength)) {
         return null
       }
+      const connections =
+        typeof raw.connections === 'string' && /^\d+$/.test(raw.connections)
+          ? Number(raw.connections)
+          : Number.NaN
       const speed = Number(raw.downloadSpeed)
       return {
         completedLength,
         totalLength,
+        ...(Number.isSafeInteger(connections) ? { connections } : {}),
         ...(Number.isFinite(speed) && speed >= 0
           ? { downloadSpeed: speed }
           : {}),

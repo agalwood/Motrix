@@ -498,6 +498,7 @@ export class MediaTaskCoordinator {
       // empty downloader list and the segment run would start uncancellable.
       const toDownloading = (t: DownloadTask): void => {
         t.status = TaskStatus.Downloading
+        t.connections = null
         if (t.mediaProgress)
           setMediaProgress(t, { ...t.mediaProgress, phase: 'downloading' })
         setInstanceStatus(
@@ -546,10 +547,15 @@ export class MediaTaskCoordinator {
                 audioBytes.fraction * audioTotal) /
               grandTotal
             : 0
-        const connections = state.downloaders.reduce(
-          (n, d) => n + d.getActiveGidCount(),
-          0
-        )
+        let connections: number | null = 0
+        for (const downloader of state.downloaders) {
+          const count = downloader.getActiveConnectionCount()
+          if (count === undefined) {
+            connections = null
+            break
+          }
+          connections += count
+        }
         t.downloadedBytes = downloadedBytes
         if (t.mediaProgress)
           setMediaProgress(t, {

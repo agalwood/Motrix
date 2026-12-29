@@ -106,7 +106,8 @@ function makeDownloaderFake(opts?: {
     run: runFn,
     cancel: cancelFn,
     getActiveGids: () => opts?.activeGids ?? [],
-    getActiveGidCount: () => (opts?.activeGids ?? []).length,
+    getActiveConnectionCount: (): number | undefined =>
+      (opts?.activeGids ?? []).length,
     _rejectRun: () =>
       rejectRun?.call(null, new Error('SegmentDownloader: cancelled')),
   }
@@ -403,7 +404,11 @@ describe('MediaTaskCoordinator.start', () => {
     let nextGid = 0
     const engine: SegmentAria2 = {
       addUri: async () => `part-${++nextGid}`,
-      tellStatus: async () => ({ completedLength: 100, totalLength: 100 }),
+      tellStatus: async () => ({
+        completedLength: 100,
+        totalLength: 100,
+        connections: 3,
+      }),
       forceRemove: async () => {},
       removeDownloadResult: async () => {},
       onComplete: (cb) => {
@@ -433,6 +438,7 @@ describe('MediaTaskCoordinator.start', () => {
     await vi.waitFor(() => expect(nextGid).toBe(1))
     await poll()
     let task = taskManager.getById(taskId)!
+    expect(task.connections).toBe(3)
     expect(task.progress).toBeLessThan(0.001)
     expect(task.totalBytes).toBe(0)
     complete('part-1')
@@ -444,6 +450,7 @@ describe('MediaTaskCoordinator.start', () => {
     )
     task = taskManager.getById(taskId)!
     expect(task.progress).toBe(0.001)
+    expect(task.connections).toBeNull()
     expect(task.mediaProgress?.download).toEqual({
       progress: 0.001,
       completedParts: 1,
@@ -453,6 +460,8 @@ describe('MediaTaskCoordinator.start', () => {
     expect(task.sizeWhenDone).toBe(0)
     expect(task.etaSeconds).toBe(0)
     expect(MediaProgressSchema.safeParse(task.mediaProgress).success).toBe(true)
+    await poll()
+    expect(taskManager.getById(taskId)?.connections).toBe(3)
     await coordinator.stopAndDrain()
     const cancelled = structuredClone(taskManager.getById(taskId))
     complete('part-2')
@@ -1105,7 +1114,7 @@ describe('MediaTaskCoordinator.start', () => {
       run: runFn,
       cancel: cancelFn,
       getActiveGids: () => [],
-      getActiveGidCount: () => 0,
+      getActiveConnectionCount: () => 0,
     }
 
     const { deps, taskManager } = makeDeps({
@@ -1342,6 +1351,48 @@ describe('MediaTaskCoordinator.start', () => {
     expect(task?.downloadSpeed).toBe(0)
   })
 
+  it('keeps incomplete video and audio connection totals unknown', async () => {
+    const video = makeDownloaderFake({ hang: true })
+    const audio = makeDownloaderFake({ hang: true })
+    let videoCount: number | undefined = 5
+    let audioCount: number | undefined = 13
+    video.getActiveConnectionCount = () => videoCount
+    audio.getActiveConnectionCount = () => audioCount
+    const { deps, taskManager } = makeDeps({
+      makeDownloader: (dir) =>
+        (dir.endsWith('audio') ? audio : video) as unknown as SegmentDownloader,
+    })
+    const coordinator = new MediaTaskCoordinator(deps)
+    const job = baseJob()
+    const { taskId } = await coordinator.submit({ ...job, audio: job.video })
+    await vi.waitFor(() => expect(audio.run).toHaveBeenCalledOnce())
+    const report = () =>
+      video.run.mock.calls[0][2]({
+        downloadedBytes: 1,
+        totalBytes: 10,
+        fraction: 0.1,
+        completedParts: 0,
+        totalParts: 1,
+      })
+    const connections = () => taskManager.getById(taskId)?.connections
+
+    expect(connections()).toBeNull()
+    report()
+    expect(connections()).toBe(18)
+    audioCount = undefined
+    report()
+    expect(connections()).toBeNull()
+    videoCount = undefined
+    report()
+    expect(connections()).toBeNull()
+    videoCount = 0
+    audioCount = 0
+    report()
+    expect(connections()).toBe(0)
+
+    await coordinator.cancel(taskId)
+  })
+
   // Perf follow-up: coalesce pure byte-progress emits, but never drop a status
   // change (terminal Completed/Error must always reach bridge consumers).
   it('throttles progress emits but always flushes status changes', async () => {
@@ -1525,7 +1576,7 @@ describe('MediaTaskCoordinator.start', () => {
             rejectRun?.(new Error('SegmentDownloader: cancelled'))
           }),
           getActiveGids: () => gids,
-          getActiveGidCount: () => gids.length,
+          getActiveConnectionCount: () => gids.length,
         }
         return fake as unknown as import('@core/download/segment-downloader').SegmentDownloader
       },
