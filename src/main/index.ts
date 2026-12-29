@@ -616,8 +616,8 @@ function performCleanup(): Promise<void> {
       safely('completed-engine-tasks', () =>
         completedEngineTaskCleanup?.stopAndDrain()
       ),
-      // The bridge owns long-lived HLS/DASH/mux jobs. Closing it cancels media
-      // work and drains accepted bridge handlers.
+      // Accepted bridge requests may be waiting for engine readiness.
+      // Let them drain in parallel with engine shutdown.
       safely('bridge', () => bridgeManager?.stop()),
       safely('rpc-notifications', () => {
         for (const unsubscribe of pollingNotificationUnsubscribers.splice(0)) {
@@ -647,9 +647,6 @@ function performCleanup(): Promise<void> {
         }
       }),
       safely('media-selections', () => mediaSelections?.stopAndDrain()),
-      safely('media-transfers', () =>
-        pageTransfers?.coordinator.stopAndDrain()
-      ),
       safely('magnet', () => magnetTracker?.stopAndDrain()),
       safely('speed-limit', () => speedLimitController?.stop()),
       safely('geoip', () => geoipManager?.stop()),
@@ -658,10 +655,16 @@ function performCleanup(): Promise<void> {
         await natManager?.stop()
       }),
     ])
+    // The bridge and the desktop share this coordinator. Its cancellation
+    // removes aria2 rows and needs RPC until those removals finish.
+    const mediaDrain = safely('media-transfers', () =>
+      pageTransfers?.coordinator.stopAndDrain()
+    )
     // Tracker edits pause active tasks while changing bt-tracker. Drain their
     // unconditional resume compensation while both Session persistence and
     // engine RPC are still available.
     await safely('tracker', () => trackerManager?.stopAndDrain())
+    await mediaDrain
     await Promise.all([
       cancellationDrain,
       safely('session', () => sessionManager?.stopAndDrain()),
@@ -1172,6 +1175,8 @@ async function startEngineAndRestore(
     await durableFinalizeRuntime.recoverAll()
   })
 
+  // Shutdown may have already stopped the engine while recovery was pending.
+  if (!mainProcessWork.isAccepting()) return
   try {
     await supervisor.start(platform.aria2BinaryPath)
   } catch (err) {
@@ -1556,6 +1561,9 @@ async function initializeMainProcess(): Promise<void> {
       !gate.isAccepted() && requested !== 'onboarding'
         ? 'onboarding'
         : requested,
+    // A query can be cancelled. Keep the engine available until Windows
+    // confirms session end or normal app shutdown begins.
+    onSessionEndQuery: () => quitController.markSessionEnding(),
     onSessionEnd: prepareForSessionEnd,
     retentionPolicy: {
       releaseMainOnDismiss: () => {
@@ -1971,14 +1979,7 @@ async function initializeMainProcess(): Promise<void> {
     userDataDir: app.getPath('userData'),
     pluginsDir,
     settingsManager,
-    // TODO Task 22: wire settingsManager.snapshot()?.plugins?.[pluginId] ?? {}
-    configReader: (_pluginId) => ({}),
-    // TODO Plan F: derive from manifest contributes.configuration schema
-    secretFieldsFor: (_pluginId) => new Set(),
-    manifestCommandIdsFor: (pluginId) => {
-      const cmds = pluginRegistry.get(pluginId)?.manifest.contributes.commands
-      return new Set(cmds?.map((c) => c.id) ?? [])
-    },
+    manifestFor: (pluginId) => pluginRegistry.get(pluginId)?.manifest,
     localeSnapshotFor: (pluginId) =>
       pluginRegistry.getLocaleDictionaries(pluginId),
   })
@@ -3135,6 +3136,7 @@ async function initializeMainProcess(): Promise<void> {
       // aria2 route. This prevents a late non-Ready apply result from
       // overwriting the Ready snapshot.
       await proxyReady
+      if (!mainProcessWork.isAccepting()) return
       return startEngineAndRestore(engineSettings.sessionSaveInterval, adapter)
     })
     .catch((err) => {
@@ -3232,9 +3234,8 @@ function beginShutdown(): void {
 }
 
 function prepareForSessionEnd(): void {
-  // This callback runs from Windows query-session-end/session-end and the
-  // cross-platform powerMonitor shutdown event. Mark the child exit expected
-  // synchronously; the ordinary quit flow performs the graceful stop later.
+  // Mark exit expected on session-end or powerMonitor shutdown. The
+  // ordinary quit flow performs the graceful stop later.
   supervisor?.prepareForShutdown()
   quitController.markSessionEnding()
 }

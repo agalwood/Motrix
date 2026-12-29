@@ -151,6 +151,68 @@ test.describe('add task', () => {
     await expect(filename).toHaveValue('release-2.zip')
   })
 
+  test('window stays on screen when Advanced opens and tabs switch', async ({
+    electronApp,
+    mainWindow,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const page = await findAddTaskWindow(electronApp)
+    const urls = page.getByRole('textbox', { name: 'URLs' })
+    await expect(urls).toBeVisible()
+    // Windows screen scaling may round the height by 1 px.
+    await expect
+      .poll(async () =>
+        Math.abs(
+          (await page.evaluate(() => innerHeight)) - ADD_TASK_COLLAPSED_HEIGHT
+        )
+      )
+      .toBeLessThanOrEqual(1)
+    const native = await electronApp.browserWindow(page)
+    const bounds = () => native.evaluate((win) => win.getBounds())
+    const area = await electronApp.evaluate(
+      ({ screen }, rect) => screen.getDisplayMatching(rect).workArea,
+      await bounds()
+    )
+    const areaBottom = area.y + area.height
+    // Put the window at the very bottom of the work area.
+    await native.evaluate((win, bottom) => {
+      const { x, height } = win.getBounds()
+      win.setPosition(x, bottom - height)
+    }, areaBottom)
+    const low = await bounds()
+    const bottomGap = async () => {
+      const { y, height } = await bounds()
+      return areaBottom - (y + height)
+    }
+
+    const advanced = page.getByRole('button', { name: 'Advanced', exact: true })
+    await advanced.click()
+    await expect
+      .poll(async () => (await bounds()).height)
+      .toBeGreaterThan(low.height)
+    // It moves up only as far as needed, so it still touches the bottom.
+    await expect.poll(bottomGap).toBeGreaterThanOrEqual(-2)
+    await expect.poll(bottomGap).toBeLessThanOrEqual(2)
+    const open = await bounds()
+    expect(Math.abs(open.x - low.x)).toBeLessThanOrEqual(2)
+
+    await advanced.click()
+    await expect
+      .poll(async () => (await bounds()).height)
+      .toBeLessThan(open.height)
+    expect(Math.abs((await bounds()).y - open.y)).toBeLessThanOrEqual(2)
+
+    await page.getByText('Torrent', { exact: true }).click()
+    await expect(urls).toBeHidden()
+    await page.waitForTimeout(500)
+    expect(await bottomGap()).toBeGreaterThanOrEqual(-2)
+    await page.getByText('Links', { exact: true }).click()
+    await expect(urls).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(await bottomGap()).toBeGreaterThanOrEqual(-2)
+  })
+
   test('URL editor highlights tokens and keeps diagnostics aligned through wrapping, scrolling and resizing', async ({
     electronApp,
     mainWindow,
@@ -540,13 +602,7 @@ test.describe('add task', () => {
     })
   }
 
-  test('previews and saves numbered files in link order ahead of the global template', async ({
-    electronApp,
-    mainWindow,
-    httpFixture,
-    userDataDir,
-  }, testInfo) => {
-    await waitForEngineReady(mainWindow)
+  async function setGlobalTemplate(mainWindow: Page) {
     await mainWindow.evaluate(
       (command) =>
         window.motrix.invoke(command, {
@@ -555,6 +611,35 @@ test.describe('add task', () => {
         }),
       Commands.UpdatePluginConfig
     )
+  }
+
+  test('applies the saved plugin template when no filename is specified', async ({
+    electronApp,
+    mainWindow,
+    httpFixture,
+    userDataDir,
+  }) => {
+    await waitForEngineReady(mainWindow)
+    await setGlobalTemplate(mainWindow)
+    await mainWindow.getByRole('button', { name: 'New task' }).click()
+    const page = await findAddTaskWindow(electronApp)
+    await page.getByRole('textbox', { name: 'URLs' }).fill(httpFixture.fileUrl)
+    await page.getByRole('button', { name: 'Download', exact: true }).click()
+
+    const output = path.join(userDataDir, 'downloads', 'global-test.bin')
+    await expect(async () => {
+      expect(await httpFixture.verifyFile(output)).toBe(true)
+    }).toPass({ timeout: 30_000 })
+  })
+
+  test('previews and saves numbered files in link order ahead of the global template', async ({
+    electronApp,
+    mainWindow,
+    httpFixture,
+    userDataDir,
+  }, testInfo) => {
+    await waitForEngineReady(mainWindow)
+    await setGlobalTemplate(mainWindow)
     const second = await startHttpFixture({ pathname: '/other.bin' })
     try {
       await mainWindow.getByRole('button', { name: 'New task' }).click()

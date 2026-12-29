@@ -101,7 +101,7 @@ modules:
         set -e
         output="$(src/aria2c --version)"
         printf '%s\n' "$output"
-        printf '%s\n' "$output" | grep -qF 'aria2 version 1.37.0-motrix.28'
+        printf '%s\n' "$output" | grep -qF 'aria2 version 1.37.0-motrix.29'
         for feature in \
           'Async DNS' \
           'BitTorrent' \
@@ -123,8 +123,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/motrixapp/aria2.git
-        tag: v1.37.0-motrix.28
-        commit: edcb29f175b5ced881a57cea7da4280349f90835
+        tag: v1.37.0-motrix.29
+        commit: f3bbc9d7f0d225087c186df700817bd3d3bac1fd
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+-motrix\.\d+)$
@@ -136,9 +136,9 @@ modules:
         commands:
           - |
             sed -i -E \
-              's/AC_INIT\(\[aria2\],\[[^]]+\]/AC_INIT([aria2],[1.37.0-motrix.28]/' \
+              's/AC_INIT\(\[aria2\],\[[^]]+\]/AC_INIT([aria2],[1.37.0-motrix.29]/' \
               configure.ac
-            grep -qF 'AC_INIT([aria2],[1.37.0-motrix.28]' configure.ac
+            grep -qF 'AC_INIT([aria2],[1.37.0-motrix.29]' configure.ac
       - type: script
         dest-filename: autogen.sh
         commands:
@@ -161,7 +161,7 @@ modules:
         # Must track the electron version in package.json — generated-sources
         # unpacks that release's headers here, and electron-rebuild's gyp run
         # fails on a dangling path.
-        npm_config_nodedir: /run/build/motrix/flatpak-node/cache/node-gyp/45.8.1
+        npm_config_nodedir: /run/build/motrix/flatpak-node/cache/node-gyp/45.8.2
         npm_config_offline: 'true'
         CARGO_HOME: /run/build/motrix/cargo
         CARGO_NET_OFFLINE: 'true'

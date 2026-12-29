@@ -25,6 +25,8 @@ import { buildFeatureReport } from './feature-report'
 
 const log = getLogger('aria2')
 
+// aria2.shutdown schedules a halt after 3s. Leave time for the final flush.
+const RPC_SHUTDOWN_GRACE_MS = 8_000
 const OWNER_RECORD_VERSION = 1
 const STDERR_TAIL_LIMIT = 32 * 1024
 // Windows 上杀软实时扫描或更新覆盖可能短暂锁住 aria2c.exe，设置单次探针超时与短退避重试
@@ -369,13 +371,28 @@ export class Aria2ProcessManager {
     }
   }
 
-  gracefulStop(timeoutMs = 5000): Promise<void> {
+  async gracefulStop(
+    timeoutMs = 5000,
+    requestShutdown?: () => Promise<unknown>
+  ): Promise<void> {
     const child = this.process
-    if (!child || !this.running) {
-      return Promise.resolve()
-    }
+    if (!child || !this.running) return
 
     const exited = this.exited
+    if (requestShutdown) {
+      // The socket can close before the reply arrives. Only the captured
+      // child's exit confirms that it has finished writing its session.
+      void requestShutdown().catch(() => undefined)
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, RPC_SHUTDOWN_GRACE_MS)
+        void exited.then(() => {
+          clearTimeout(timer)
+          resolve()
+        })
+      })
+      if (this.process !== child || !this.running) return
+    }
+
     return new Promise<void>((resolve, reject) => {
       let forceTimer: ReturnType<typeof setTimeout> | undefined
       const failed = () =>

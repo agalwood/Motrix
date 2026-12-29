@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   EXTERNAL_URLS,
   getFfmpegManualUrl,
+  getFnosManualUrl,
   getNatTroubleshootingUrl,
 } from './external-urls'
+
+it('links Chinese fnOS users to the localized setup guide and falls back to English', () => {
+  expect(getFnosManualUrl('zh-CN')).toBe('https://motrix.app/zh/manual/fnos/')
+  expect(getFnosManualUrl('zh-TW')).toBe('https://motrix.app/zh/manual/fnos/')
+  expect(getFnosManualUrl('fr')).toBe('https://motrix.app/manual/fnos/')
+})
 
 describe('getFfmpegManualUrl', () => {
   it.each(['zh-CN', 'zh-TW', 'zh-Hant-TW', 'ZH-cn'])(

@@ -2195,6 +2195,12 @@
     "integration": {
       "clientPairingUnavailable": "Client pairing is not available in this installation.",
       "extensionPairingUnavailable": "Browser extension pairing is not available in this installation.",
+      "fnos": {
+        "setup": "În setările aplicației Motrix din fnOS, activează extensiile de browser și introdu adresa extensiei și adresa web Motrix. Salvează și repornește Motrix.",
+        "invalidConfiguration": "Verifică adresa WS/WSS și adresa web. Permite explicit HTTP doar într-o rețea de încredere.",
+        "listenerUnavailable": "Serviciul pentru clienți nu este disponibil. Verifică portul de conectare și repornește Motrix.",
+        "originMismatch": "Deschide Motrix la adresa web configurată pentru a obține un cod de asociere."
+      },
       "clients": {
         "masterSwitch": "Allow external clients to connect",
         "masterSwitchDesc": "Approve each client before it can manage downloads."

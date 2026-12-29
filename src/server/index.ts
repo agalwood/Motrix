@@ -55,7 +55,6 @@ import { createShellYtdlpResolver } from '@core/media/ytdlp/host-resolver'
 import { NotificationCenter } from '@core/notifications/notification-center'
 import { projectActiveToLegacy } from '@core/plugin/capabilities/ffmpeg-detect'
 import { wireCommandSystem } from '@core/plugin/commands/wire'
-import { pluginSecretFields } from '@core/plugin/configuration-schema'
 import { resolveFinalizeSidecarPath } from '@core/plugin/finalize/sidecar-path'
 import { GrantsManager } from '@core/plugin/grants/grants-manager'
 import { ActivationDispatcher } from '@core/plugin/host/activation-dispatcher'
@@ -637,13 +636,7 @@ async function main() {
     userDataDir: platform.userDataDir,
     pluginsDir,
     settingsManager,
-    configReader: (pluginId) => settingsManager.get().plugins[pluginId] ?? {},
-    secretFieldsFor: (pluginId) =>
-      pluginSecretFields(pluginRegistry.get(pluginId)?.manifest),
-    manifestCommandIdsFor: (pluginId) => {
-      const cmds = pluginRegistry.get(pluginId)?.manifest.contributes.commands
-      return new Set(cmds?.map((c) => c.id) ?? [])
-    },
+    manifestFor: (pluginId) => pluginRegistry.get(pluginId)?.manifest,
     localeSnapshotFor: (pluginId) =>
       pluginRegistry.getLocaleDictionaries(pluginId),
   })
@@ -1560,7 +1553,16 @@ async function main() {
         remoteExtensionConfig.status === 'enabled',
     },
     basePath: process.env.MOTRIX_WEB_BASE_PATH,
-    fnosGateway: fnos,
+    fnosGateway: fnos
+      ? {
+          ...fnos,
+          clientListenerState() {
+            if (!settingsManager.getApp().browserBridgeEnabled)
+              return 'disabled'
+            return bridgeManager.current ? 'listening' : 'unavailable'
+          },
+        }
+      : undefined,
     nasGateway:
       synology && dsmAccounts
         ? synologyGateway(synology.socketPath, dsmAccounts)

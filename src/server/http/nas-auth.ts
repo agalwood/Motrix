@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { getLogger } from '@core/logger'
 import {
   type ClientPairingCapabilities,
+  type ExtensionPairingIssue,
   FNOS_EVENT_PROTOCOL,
   FNOS_EVENT_TICKET_PREFIX,
   type NasCapabilities,
@@ -25,6 +26,7 @@ export interface NasGatewayOptions {
   ): Principal | undefined | Promise<Principal | undefined>
   hasIdentity(req: FastifyRequest): boolean
   diagnostic?(req: FastifyRequest): object | undefined
+  extensionPairingIssue?(origin?: string): ExtensionPairingIssue | undefined
   publicShell?: boolean
   capabilities?: NasCapabilities
   unavailableDownloadRoots?: readonly string[]
@@ -184,6 +186,13 @@ export function registerNasAuth(
       canLogout: false,
       username: identities.get(req)?.username,
       clientPairing,
+      ...(identities.has(req) && opts.extensionPairingIssue
+        ? {
+            extensionPairingIssue: opts.extensionPairingIssue(
+              requestOrigin(req)
+            ),
+          }
+        : {}),
       ...(opts.capabilities ? { nasCapabilities: opts.capabilities } : {}),
       ...(identities.has(req) && opts.unavailableDownloadRoots?.length
         ? { nasUnavailableDownloadRoots: opts.unavailableDownloadRoots }

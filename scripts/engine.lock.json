@@ -1,56 +1,56 @@
 {
   "engine": "aria2",
   "repo": "motrixapp/aria2",
-  "tag": "v1.37.0-motrix.28",
-  "version": "1.37.0-motrix.28",
+  "tag": "v1.37.0-motrix.29",
+  "version": "1.37.0-motrix.29",
   "assets": {
     "darwin-arm64": {
-      "file": "aria2c-1.37.0-motrix.28-darwin-arm64.tar.gz",
+      "file": "aria2c-1.37.0-motrix.29-darwin-arm64.tar.gz",
       "bin": "aria2c",
-      "archiveSha256": "6b80f9ac0b8b2b4a328985848ed8ca520be1716d52f7286981c1c5d8765699ea",
-      "binarySha256": "cc0891105e19017cc947990529c942e941fde0b7303054362803e92a22cac091"
+      "archiveSha256": "47105bbea5105981e6d9ab4ea99174d550b4a9d276a1bee09fd0d1c44c039df4",
+      "binarySha256": "92a986605a666aa9988ef3738a7525962d749ade0b9779a3471dc4f13dbea8bb"
     },
     "darwin-x64": {
-      "file": "aria2c-1.37.0-motrix.28-darwin-x64.tar.gz",
+      "file": "aria2c-1.37.0-motrix.29-darwin-x64.tar.gz",
       "bin": "aria2c",
-      "archiveSha256": "ef0abfc7e6cfce64053b10c15deb3422656169f3736c02766a3a10a5e514eeb2",
-      "binarySha256": "11f3d161dfdd29913d6bf95b6fa2c51c316658b97c864a660eb6908d45b47d27"
+      "archiveSha256": "37a03c354f16bf8f932c8c43c6c2a6d7aa577d83055c9572b4c420c594b7f026",
+      "binarySha256": "9c42226871157494ba5409ee1afc57eebe6278802259a367f0e6a3185ff6c66d"
     },
     "win32-arm64": {
-      "file": "aria2c-1.37.0-motrix.28-win32-arm64.zip",
+      "file": "aria2c-1.37.0-motrix.29-win32-arm64.zip",
       "bin": "aria2c.exe",
-      "archiveSha256": "2436c89f061aac48bd22b1361b1c0fe741ad2488cd08bab2ec832dcbd35243ec",
-      "binarySha256": "6c2cbc29b61f167a3716e00ee3984f3562ebfba3b018cb45ccddee21d455e29d"
+      "archiveSha256": "4b5c11f97e410c9544bf1da141cd6429b1ebf2b31580b7ac6dbaa7edca2f71aa",
+      "binarySha256": "44c7286c4e9b771c05ad573c56c39feef18980af4ad0dc59352552f8cfc28b6b"
     },
     "win32-x64": {
-      "file": "aria2c-1.37.0-motrix.28-win32-x64.zip",
+      "file": "aria2c-1.37.0-motrix.29-win32-x64.zip",
       "bin": "aria2c.exe",
-      "archiveSha256": "05d1116cb253eef51f1b5b3c8e98d47aed2ed299495114ab68e130855cffe7f6",
-      "binarySha256": "12dd42b236874949295708ad4611732f9b869d33fc17bea4a1da9d7a8c4ecdeb"
+      "archiveSha256": "0cd309a886db7bd1193888ef77ba6be2864f9f346af27b1895345278483337e9",
+      "binarySha256": "6018e38616de72e9e782fb7500dc336a5de91045c78b7c649a575184e7e79ab6"
     },
     "win32-ia32": {
-      "file": "aria2c-1.37.0-motrix.28-win32-ia32.zip",
+      "file": "aria2c-1.37.0-motrix.29-win32-ia32.zip",
       "bin": "aria2c.exe",
-      "archiveSha256": "fe22ba43de7a807c3388987df596010c263ef8ac8759040e4bb766643444d931",
-      "binarySha256": "1749a4fbb8c703cac32ec443452b2c84f47986c9aea4b20711e35e4d4fcf5cb3"
+      "archiveSha256": "a7db15b3fcd7da90638faa0c10b0fab584290326e64e0b2cefb6185c80e928c8",
+      "binarySha256": "8b4c6dbf6efb4765ecea789e80441a5aa21e512425d65d630ad70056c520a460"
     },
     "linux-x64": {
-      "file": "aria2c-1.37.0-motrix.28-linux-x64.tar.gz",
+      "file": "aria2c-1.37.0-motrix.29-linux-x64.tar.gz",
       "bin": "aria2c",
-      "archiveSha256": "b7a15e35309e59b26a4d36dd8d35d21dab407f4a5e5bbc55254ddbe2769fc3e9",
-      "binarySha256": "af1da9cf3a58d8a2b09dfbc99d838ccf3262d50b119975df1a6a892c0020c57c"
+      "archiveSha256": "3d52b024c386f5a92370fe05f99492efd93141cf7972b1b7057aab7d1b00d548",
+      "binarySha256": "5d4388f4f9fa584bbbdbcda04da463431628766c66ddecdb68e0a3d3d264dd1e"
     },
     "linux-arm64": {
-      "file": "aria2c-1.37.0-motrix.28-linux-arm64.tar.gz",
+      "file": "aria2c-1.37.0-motrix.29-linux-arm64.tar.gz",
       "bin": "aria2c",
-      "archiveSha256": "2b67269740ee61b86a14f5aec21b85024a3d4fe543549cc774accd5c52322fd8",
-      "binarySha256": "597b3676ede3f5632338fc607d8c2a65945615fbc4cc42e82013881932313b67"
+      "archiveSha256": "1d814d481a00c967fda5030d082b7248aed9c303c2155ce1bd4816c95de06d0f",
+      "binarySha256": "d56efb2e7075c4b58ca83da54bcf57badd0e133df580d2bf6d477078e44c8010"
     },
     "linux-arm": {
-      "file": "aria2c-1.37.0-motrix.28-linux-armv7l.tar.gz",
+      "file": "aria2c-1.37.0-motrix.29-linux-armv7l.tar.gz",
       "bin": "aria2c",
-      "archiveSha256": "afd4648de738385c8849d26098ca87bcc5b9ee0f443fffb4ff542bd25e65434b",
-      "binarySha256": "a21d63d87ca6a0267feca975ff1d01c17cc3d73335469b2c229d58626363e454"
+      "archiveSha256": "54378e65c39fccba7c549e5f2ea9a26d36a97899857148f29f39e2665068e21c",
+      "binarySha256": "b766d50b0d72e1f3970dd9ff21b26f717bba9d8227fe2dac5b36722ff9aaf0f6"
     }
   }
 }

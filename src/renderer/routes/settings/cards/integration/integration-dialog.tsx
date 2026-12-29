@@ -26,13 +26,17 @@ import {
 import { Separator } from '@renderer/components/ui/separator'
 import { toast } from '@renderer/components/ui/toast'
 import { pickDirty } from '@renderer/lib/form-utils'
-import { useOperatorSession } from '@renderer/lib/operator-auth'
+import {
+  refreshOperatorSession,
+  useOperatorSession,
+} from '@renderer/lib/operator-auth'
 import { saveSettings } from '@renderer/lib/settings-save'
 import { transport } from '@renderer/lib/transport'
+import { getFnosManualUrl } from '@shared/external-urls'
 import { DEFAULT_APP_SETTINGS, DEFAULT_MEDIA_SETTINGS } from '@shared/schemas'
 import { supportsClientPairing } from '@shared/schemas/operator-auth'
 import type { AppSettings } from '@shared/types/settings'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
@@ -60,6 +64,67 @@ const DEFAULTS: IntegrationFormValues = {
   media: { ...DEFAULT_MEDIA_SETTINGS },
 }
 
+function PairingNotice({
+  cli,
+  extension,
+}: {
+  cli: boolean
+  extension: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const status = useOperatorSession((session) => session.status)
+  const fnos = status?.mode === 'fnosGateway' && cli
+  const issue = fnos ? status.extensionPairingIssue : undefined
+  const runtimeIssue =
+    issue === 'listenerUnavailable' || issue === 'originMismatch'
+  // When the user has switched off the listener, the switch itself shows this.
+  if (extension && !runtimeIssue) return null
+
+  // Older fnOS servers only advertise capabilities. CLI support means the
+  // administrator can check the package settings even without a reason code.
+  if (fnos && issue !== 'unsupported') {
+    return (
+      <Alert>
+        <AlertDescription>
+          {issue === 'invalidConfiguration' && (
+            <p>{t('settings.integration.fnos.invalidConfiguration')}</p>
+          )}
+          {runtimeIssue
+            ? t(`settings.integration.fnos.${issue}`)
+            : t('settings.integration.fnos.setup')}
+          <a
+            className="mt-2 block"
+            href={getFnosManualUrl(i18n.language)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t('settings.common.openHelp')}
+          </a>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+  return (
+    <Alert>
+      <AlertDescription>
+        {t(
+          cli
+            ? 'settings.integration.extensionPairingUnavailable'
+            : 'settings.integration.clientPairingUnavailable'
+        )}
+      </AlertDescription>
+      {status?.nasCapabilities?.settings && (
+        <a
+          className="mt-2 inline-block text-xs underline underline-offset-4"
+          href="#/settings/nas"
+        >
+          {t('settings.nas.openSettings')}
+        </a>
+      )}
+    </Alert>
+  )
+}
+
 export function IntegrationDialog({
   open,
   onClose,
@@ -68,8 +133,8 @@ export function IntegrationDialog({
 }: SettingsCardDialogProps) {
   const { t } = useTranslation()
   const isWeb = transport.platform === 'web'
-  const nasSettings = useOperatorSession(
-    (session) => session.status?.nasCapabilities?.settings === true
+  const fnos = useOperatorSession(
+    (session) => session.status?.mode === 'fnosGateway'
   )
   const cliPairing = useOperatorSession((session) =>
     supportsClientPairing(session.status, 'cli')
@@ -77,6 +142,9 @@ export function IntegrationDialog({
   const extensionPairing = useOperatorSession((session) =>
     supportsClientPairing(session.status, 'extension')
   )
+  useEffect(() => {
+    if (open && fnos && extensionPairing) void refreshOperatorSession()
+  }, [open, fnos, extensionPairing])
   const [protocolRevision, setProtocolRevision] = useState(0)
   const [saveError, setSaveError] = useState<string | null>(null)
   const form = useSettingsForm<IntegrationFormValues>(
@@ -181,25 +249,11 @@ export function IntegrationDialog({
                   disabled={!load.ready || form.formState.isSubmitting}
                   className="min-w-0 flex flex-col gap-6"
                 >
-                  {!extensionPairing ? (
-                    <Alert>
-                      <AlertDescription>
-                        {t(
-                          cliPairing
-                            ? 'settings.integration.extensionPairingUnavailable'
-                            : 'settings.integration.clientPairingUnavailable'
-                        )}
-                      </AlertDescription>
-                      {nasSettings && (
-                        <a
-                          className="mt-2 inline-block text-xs underline underline-offset-4"
-                          href="#/settings/nas"
-                        >
-                          {t('settings.nas.openSettings')}
-                        </a>
-                      )}
-                    </Alert>
-                  ) : (
+                  <PairingNotice
+                    cli={cliPairing}
+                    extension={extensionPairing}
+                  />
+                  {extensionPairing && (
                     <>
                       <section
                         aria-labelledby="integration-browser"

@@ -68,6 +68,11 @@
   </screenshots>
 
   <releases>
+    <release version="2.7.2" date="2026-12-23">
+      <description>
+        <p>Fixes duplicate stopped downloads and incorrect counts after a restart, clears restored transfers when removing failed HTTP tasks, and applies saved plugin settings and defaults.</p>
+      </description>
+    </release>
     <release version="2.7.1" date="2026-12-19">
       <description>
         <p>Updates the Electron 45.8.1 release finalization digests and includes direct filename editing, numbered batch rename previews, the macOS login window fix, plugin FFmpeg sandboxing, HTTP header and filename validation, bare-Node server path defaults, and compatible dependency updates from 2.7.0.</p>

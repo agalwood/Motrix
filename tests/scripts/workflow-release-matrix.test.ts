@@ -1468,7 +1468,7 @@ describe('release workflow publication contract', () => {
     expect(stringField(devDeps, 'electron-builder')).toBe('26.18.1')
 
     const electronVersion = stringField(devDeps, 'electron')
-    expect(electronVersion).toBe('45.8.1')
+    expect(electronVersion).toBe('45.8.2')
     expect(stringField(signingConfig, 'electronVersion')).toBe(electronVersion)
     expect(signingInputSource).toContain(
       `const ELECTRON_VERSION = '${electronVersion}'`
@@ -2711,7 +2711,7 @@ describe('release workflow publication contract', () => {
       stringField(asRecord(config.directories, 'signing directories'), 'app')
     ).toBe('dist/electron-app')
     expect(stringField(config, 'electronDist')).toBe('trusted/electron.zip')
-    expect(stringField(config, 'electronVersion')).toBe('45.8.1')
+    expect(stringField(config, 'electronVersion')).toBe('45.8.2')
     expect(signingInputSource).toContain(
       "config.directories?.app !== 'dist/electron-app'"
     )

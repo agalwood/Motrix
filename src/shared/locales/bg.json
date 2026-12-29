@@ -2178,6 +2178,12 @@
     "integration": {
       "clientPairingUnavailable": "Client pairing is not available in this installation.",
       "extensionPairingUnavailable": "Browser extension pairing is not available in this installation.",
+      "fnos": {
+        "setup": "В настройките на Motrix във fnOS включете разширенията за браузър и въведете адресите на разширението и уеб страницата на Motrix. Запазете и рестартирайте Motrix.",
+        "invalidConfiguration": "Проверете WS/WSS и уеб адреса. HTTP изисква изрично разрешение в доверена мрежа.",
+        "listenerUnavailable": "Услугата за клиенти е недостъпна. Проверете порта и рестартирайте Motrix.",
+        "originMismatch": "Отворете Motrix на зададения уеб адрес, за да получите код за сдвояване."
+      },
       "clients": {
         "masterSwitch": "Allow external clients to connect",
         "masterSwitchDesc": "Approve each client before it can manage downloads."

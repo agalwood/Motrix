@@ -19,12 +19,11 @@ The same core powers two ways to run Motrix:
 - **Desktop app:** Runs on macOS, Windows, and Linux
 - **Headless server:** Runs without a desktop environment, either directly on Node.js or in Docker, and includes a web UI for NAS devices and home servers
 
-## Motrix 2.7.1
+## Motrix 2.7.2
 
-Adds direct filename editing and numbered batch rename previews when creating downloads, fixes the macOS login window preference, and delivers security hardening for plugin FFmpeg sandboxing, HTTP headers, filenames, and bare-Node server path defaults.
-Updates Electron to 45.8.1, `@motrix/mdxp` to 0.10.1, and compatible dependencies.
-Download [v2.7.1 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.7.1)
-and read the [full release notes](./docs/release-notes/2.7.1.md).
+Motrix now lists each stopped download once and keeps the counters in sync after a restart. Removing a failed HTTP download also clears its restored transfer. This update fixes plugin settings, improves the Web interface on phones and clarifies browser extension setup on fnOS.
+Download [v2.7.2 from GitHub Releases](https://github.com/agalwood/Motrix/releases/tag/v2.7.2)
+and read the [full release notes](./docs/release-notes/2.7.2.md).
 
 Back up your existing Motrix profile and downloads before upgrading. The bundled
 engine upgrades its SQLite database to schema 6 and keeps a pre-upgrade backup;
@@ -187,7 +186,7 @@ included `compose.yaml` keeps Server state separate from downloaded resources:
 ```bash
 mkdir -p motrix-data downloads
 sudo chown 1000:1000 motrix-data downloads
-export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.7.1'
+export MOTRIX_IMAGE='docker.io/motrixapp/motrix-server:2.7.2'
 export MOTRIX_PUBLIC_URL='http://nas.example.lan:8080'
 docker compose pull server
 docker compose up -d --wait
