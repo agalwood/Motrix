@@ -168,6 +168,8 @@ export class SegmentDownloader {
 
   /** Maps a live gid → its Job record. */
   private readonly activeJobs = new Map<string, Job>()
+  // Slots still being submitted or refilled have no GID to poll yet.
+  private expectedActive = 0
   /** Set of all gids currently in-flight (submitted but not yet complete/error). */
   private readonly activeGids = new Set<string>()
   /** Terminal gids whose durable result deletion has not settled yet. */
@@ -201,21 +203,22 @@ export class SegmentDownloader {
   }
 
   /**
-   * Total connections of the running segments, from the last poll. Returns 0
-   * when nothing is running, and undefined when no running count is known.
+   * Report a total only when every active segment has a current sample.
+   * An idle stream contributes zero even while the other stream downloads.
    */
   getActiveConnectionCount(): number | undefined {
-    if (this.activeGids.size === 0) return 0
-    let total: number | undefined
-    for (const gid of this.activeGids) {
-      const connections = this.activeJobs.get(gid)?.connections
-      if (connections !== undefined) total = (total ?? 0) + connections
+    if (this.activeJobs.size < this.expectedActive) return undefined
+    let total = 0
+    for (const job of this.activeJobs.values()) {
+      if (job.connections === undefined) return undefined
+      total += job.connections
     }
     return total
   }
 
   /** Stop the byte-poll loop; idempotent, safe on every exit path. */
   private stopPolling(): void {
+    this.expectedActive = 0
     if (this.stopPoll) {
       this.stopPoll()
       this.stopPoll = null
@@ -290,6 +293,7 @@ export class SegmentDownloader {
     }
 
     const total = jobs.length
+    this.expectedActive = Math.min(this.concurrency, total)
     let completed = 0
 
     const lastSeen = new Map<
@@ -396,6 +400,7 @@ export class SegmentDownloader {
             lastSeen.delete(gid)
             finishedBytes += size
             completed++
+            this.expectedActive = Math.min(this.concurrency, total - completed)
             onFileProgress?.({
               index: job.jobIndex,
               downloadedBytes: size,

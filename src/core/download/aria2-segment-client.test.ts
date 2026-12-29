@@ -22,6 +22,7 @@ function makeFakeRpc() {
   ) => Promise<{
     completedLength?: string
     totalLength?: string
+    connections?: string
     downloadSpeed?: string
   }> = () => Promise.resolve({ completedLength: '0', totalLength: '0' })
 
@@ -61,6 +62,7 @@ function makeFakeRpc() {
       ) => Promise<{
         completedLength?: string
         totalLength?: string
+        connections?: string
         downloadSpeed?: string
       }>
     ) => {
@@ -240,6 +242,25 @@ describe('Aria2SegmentClient', () => {
         ],
       },
     ])
+  })
+
+  it.each([
+    ['0', 0],
+    ['12', 12],
+    ['', undefined],
+    ['-1', undefined],
+    ['2.5', undefined],
+    ['9007199254740992', undefined],
+  ] as const)('parses a connection count of %j', async (raw, expected) => {
+    const { rpc, setTellStatus } = makeFakeRpc()
+    setTellStatus(async () => ({
+      completedLength: '1',
+      totalLength: '2',
+      connections: raw,
+    }))
+    const result = await new Aria2SegmentClient(rpc, rpc).tellStatus('gid')
+    expect(result?.connections).toBe(expected)
+    expect(result?.completedLength).toBe(1)
   })
 
   it('tellStatus returns null when the RPC rejects (unknown gid / error)', async () => {

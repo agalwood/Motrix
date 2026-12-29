@@ -261,6 +261,26 @@ describe('TaskRow', () => {
     ).toEqual(['', '', '', ''])
   })
 
+  it.each([null, 0, 8])(
+    'distinguishes an incomplete media count from %s connections',
+    (connections) => {
+      render(
+        <TaskRow
+          task={fake({
+            kind: TaskKind.Mux,
+            mediaProgress: makeMediaProgress(),
+            connections,
+          })}
+          rowProps={rowProps}
+          columns={[{ id: 'connections', width: 100, visible: true }]}
+        />
+      )
+      expect(screen.getAllByRole('gridcell')[1]).toHaveTextContent(
+        connections === null ? '–' : String(connections)
+      )
+    }
+  )
+
   it.each([0, 7])(
     'shows %i actual HTTP connections while downloading',
     (connections) => {

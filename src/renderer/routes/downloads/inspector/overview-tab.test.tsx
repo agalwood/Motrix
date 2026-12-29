@@ -142,6 +142,21 @@ describe('OverviewTab', () => {
     expect(screen.queryByText('3/8')).not.toBeInTheDocument()
   })
 
+  it.each([null, 0, 8])(
+    'shows the media connection count (%s)',
+    (connections) => {
+      renderOverviewTab({
+        ...task,
+        kind: TaskKind.Mux,
+        type: TaskType.Http,
+        connections,
+      })
+      expect(
+        screen.getByText('Connections').nextElementSibling
+      ).toHaveTextContent(connections === null ? '—' : String(connections))
+    }
+  )
+
   it('copies the raw info hash', async () => {
     renderOverviewTab(task)
     await userEvent.click(screen.getByRole('button'))

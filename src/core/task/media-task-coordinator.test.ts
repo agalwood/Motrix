@@ -404,7 +404,11 @@ describe('MediaTaskCoordinator.start', () => {
     let nextGid = 0
     const engine: SegmentAria2 = {
       addUri: async () => `part-${++nextGid}`,
-      tellStatus: async () => ({ completedLength: 100, totalLength: 100 }),
+      tellStatus: async () => ({
+        completedLength: 100,
+        totalLength: 100,
+        connections: 3,
+      }),
       forceRemove: async () => {},
       removeDownloadResult: async () => {},
       onComplete: (cb) => {
@@ -434,6 +438,7 @@ describe('MediaTaskCoordinator.start', () => {
     await vi.waitFor(() => expect(nextGid).toBe(1))
     await poll()
     let task = taskManager.getById(taskId)!
+    expect(task.connections).toBe(3)
     expect(task.progress).toBeLessThan(0.001)
     expect(task.totalBytes).toBe(0)
     complete('part-1')
@@ -445,6 +450,7 @@ describe('MediaTaskCoordinator.start', () => {
     )
     task = taskManager.getById(taskId)!
     expect(task.progress).toBe(0.001)
+    expect(task.connections).toBeNull()
     expect(task.mediaProgress?.download).toEqual({
       progress: 0.001,
       completedParts: 1,
@@ -454,6 +460,8 @@ describe('MediaTaskCoordinator.start', () => {
     expect(task.sizeWhenDone).toBe(0)
     expect(task.etaSeconds).toBe(0)
     expect(MediaProgressSchema.safeParse(task.mediaProgress).success).toBe(true)
+    await poll()
+    expect(taskManager.getById(taskId)?.connections).toBe(3)
     await coordinator.stopAndDrain()
     const cancelled = structuredClone(taskManager.getById(taskId))
     complete('part-2')
@@ -1343,7 +1351,7 @@ describe('MediaTaskCoordinator.start', () => {
     expect(task?.downloadSpeed).toBe(0)
   })
 
-  it('adds up video and audio connections, counting unknown as 0', async () => {
+  it('keeps incomplete video and audio connection totals unknown', async () => {
     const video = makeDownloaderFake({ hang: true })
     const audio = makeDownloaderFake({ hang: true })
     let videoCount: number | undefined = 5
@@ -1368,12 +1376,17 @@ describe('MediaTaskCoordinator.start', () => {
       })
     const connections = () => taskManager.getById(taskId)?.connections
 
+    expect(connections()).toBeNull()
     report()
     expect(connections()).toBe(18)
     audioCount = undefined
     report()
-    expect(connections()).toBe(5)
+    expect(connections()).toBeNull()
+    videoCount = undefined
+    report()
+    expect(connections()).toBeNull()
     videoCount = 0
+    audioCount = 0
     report()
     expect(connections()).toBe(0)
 
