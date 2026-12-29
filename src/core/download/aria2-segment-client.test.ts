@@ -1,6 +1,7 @@
 import type { EnginePerformanceProfile } from '@shared/constants/engine-performance-profiles'
 import { describe, expect, it, vi } from 'vitest'
 import { Aria2SegmentClient } from './aria2-segment-client'
+import { SegmentDownloader } from './segment-downloader'
 
 interface Aria2Event {
   gid: string
@@ -23,6 +24,7 @@ function makeFakeRpc() {
   ) => Promise<{
     completedLength?: string
     totalLength?: string
+    connections?: string
     downloadSpeed?: string
   }> = () => Promise.resolve({ completedLength: '0', totalLength: '0' })
 
@@ -62,6 +64,7 @@ function makeFakeRpc() {
       ) => Promise<{
         completedLength?: string
         totalLength?: string
+        connections?: string
         downloadSpeed?: string
       }>
     ) => {
@@ -233,9 +236,33 @@ describe('Aria2SegmentClient', () => {
     expect(tellStatusCalls).toEqual([
       {
         gid: 'gid-7',
-        keys: ['completedLength', 'totalLength', 'downloadSpeed'],
+        keys: [
+          'completedLength',
+          'totalLength',
+          'connections',
+          'downloadSpeed',
+        ],
       },
     ])
+  })
+
+  it.each([
+    ['0', 0],
+    ['12', 12],
+    ['', undefined],
+    ['-1', undefined],
+    ['2.5', undefined],
+    ['9007199254740992', undefined],
+  ] as const)('parses a connection count of %j', async (raw, expected) => {
+    const { rpc, setTellStatus } = makeFakeRpc()
+    setTellStatus(async () => ({
+      completedLength: '1',
+      totalLength: '2',
+      connections: raw,
+    }))
+    const result = await new Aria2SegmentClient(rpc, rpc).tellStatus('gid')
+    expect(result?.connections).toBe(expected)
+    expect(result?.completedLength).toBe(1)
   })
 
   it('tellStatus returns null when the RPC rejects (unknown gid / error)', async () => {
@@ -429,8 +456,8 @@ describe('Aria2SegmentClient split options', () => {
     expect(splits('last')).toBe('1')
   })
 
-  it('does not submit a cancelled stream after an option lookup', async () => {
-    const { rpc, addUriCalls } = makeFakeRpc()
+  it('cancels a pending split decision and reports sampled connections on the next run', async () => {
+    const { rpc, addUriCalls, setTellStatus, fireComplete } = makeFakeRpc()
     const gate = Promise.withResolvers<Record<string, string>>()
     const getGlobalOption = vi
       .fn(engineUses(4 * MIB))
@@ -440,22 +467,51 @@ describe('Aria2SegmentClient split options', () => {
       rpc,
       () => 'auto'
     )
-    const ctrl = new AbortController()
-    const add = (signal?: AbortSignal) =>
-      client.addUri(['https://cdn.example/video'], {
-        dir: '/tmp/x',
-        out: 'video',
-        wholeStream: true,
-        streamBytes: 6 * MIB,
-        signal,
+    let poll!: () => void | Promise<void>
+    const makeDownloader = () =>
+      new SegmentDownloader({
+        aria2: client,
+        tmpDir: '/tmp/x',
+        pollScheduler: (cb) => {
+          poll = cb
+          return () => {}
+        },
       })
-    const rejected = expect(add(ctrl.signal)).rejects.toThrow()
-    ctrl.abort()
-    await rejected
+    const run = (downloader: SegmentDownloader) =>
+      downloader.run(
+        {
+          container: 'single',
+          isComplete: true,
+          streamBytes: 6 * MIB,
+          segments: [{ url: 'https://cdn.example/video', index: 0 }],
+        },
+        {},
+        () => {}
+      )
+    const first = makeDownloader()
+    const cancelled = expect(run(first)).rejects.toThrow('cancelled')
+    expect(getGlobalOption).toHaveBeenCalledOnce()
+    expect(first.getActiveConnectionCount()).toBeUndefined()
+    await first.cancel()
+    await cancelled
     gate.resolve(await engineUses(4 * MIB)())
     expect(addUriCalls).toHaveLength(0)
-    await add()
+
+    const downloader = makeDownloader()
+    const next = run(downloader)
+    await new Promise((resolve) => setImmediate(resolve))
     expect(addUriCalls[0].options.split).toBe('4')
+    expect(downloader.getActiveConnectionCount()).toBeUndefined()
+    setTellStatus(async () => ({
+      completedLength: '10',
+      totalLength: '100',
+      connections: '2',
+    }))
+    await poll()
+    expect(downloader.getActiveConnectionCount()).toBe(2)
+    fireComplete('gid-1')
+    await next
+    expect(downloader.getActiveConnectionCount()).toBe(0)
   })
 
   it('stops waiting for a stalled options call and uses the engine defaults', async () => {
