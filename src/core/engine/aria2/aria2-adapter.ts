@@ -553,6 +553,7 @@ export class Aria2Adapter implements EngineAdapter {
       assertSafeOutputFilename(params.saveDir, params.filename)
       options.out = params.filename
     }
+    if (params.useSystemDns) options['async-dns'] = 'false'
     if (params.dlLimit) {
       options['max-download-limit'] = String(params.dlLimit)
     }

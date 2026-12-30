@@ -114,6 +114,8 @@ export interface PreparedDownloadCookies {
 }
 
 export interface CreateDownloadParams {
+  /** Resolve this request through the OS without changing the session default. */
+  useSystemDns?: boolean
   /** Require durable native request retention; fail if the engine changed. */
   retainRequestContext?: boolean
   /** Explicit in-place legacy HTTP activation after content verification. */
