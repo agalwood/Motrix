@@ -65,7 +65,6 @@ const flags = new Set([
   '--silent',
   '-S',
   '--show-error',
-  '-sS',
   '-f',
   '--fail',
   '-O',
@@ -120,11 +119,22 @@ export const curlInterpreter: UrlInputInterpreter = {
     }
     for (let i = 0; i < tokens.length; i++) {
       let flag = tokens[i]
+      let inline: string | undefined
+      // Like curl, read -LO as -L -O and -Lofile as -L -o file.
+      if (flag.length > 2 && /^-[^-]/.test(flag)) {
+        let at = 1
+        while (flags.has(`-${flag[at]}`)) {
+          if (flag[at] === 'g') globoff = true
+          at++
+        }
+        if (at === flag.length) continue
+        inline = flag.slice(at + 1) || undefined
+        flag = `-${flag[at]}`
+      }
       if (flags.has(flag)) {
         if (flag === '-g' || flag === '--globoff') globoff = true
         continue
       }
-      let inline: string | undefined
       if (flag.startsWith('--') && flag.includes('=')) {
         const at = flag.indexOf('=')
         inline = flag.slice(at + 1)
