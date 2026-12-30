@@ -201,7 +201,8 @@
       "quit": "Вийти з Motrix",
       "show": "Показати Motrix",
       "title": "Motrix",
-      "unhide": "Показати всі"
+      "unhide": "Показати всі",
+      "clearRecentDownloads": "Очистити останні завантаження"
     },
     "edit": {
       "copy": "Копіювати",

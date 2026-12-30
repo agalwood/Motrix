@@ -201,7 +201,8 @@
       "quit": "Ieși din Motrix",
       "show": "Arată Motrix",
       "title": "Motrix",
-      "unhide": "Arată tot"
+      "unhide": "Arată tot",
+      "clearRecentDownloads": "Șterge descărcările recente"
     },
     "edit": {
       "copy": "Copiază",

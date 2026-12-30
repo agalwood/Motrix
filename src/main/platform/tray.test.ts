@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   appDock,
+  dockMenu,
+  dockMenuFactory,
   iconProviderFactory,
   icon,
   iconProvider,
@@ -25,7 +27,14 @@ const {
   }
 
   return {
-    appDock: { hide: vi.fn(), show: vi.fn() },
+    appDock: {
+      clearRecentDocuments: vi.fn(),
+      hide: vi.fn(),
+      setMenu: vi.fn(),
+      show: vi.fn(),
+    },
+    dockMenu: { kind: 'dock-menu' },
+    dockMenuFactory: vi.fn(),
     iconProviderFactory: vi.fn(),
     icon: { kind: 'tray-icon' },
     iconProvider: {
@@ -50,7 +59,11 @@ const {
 })
 
 vi.mock('electron', () => ({
-  app: { dock: appDock },
+  app: {
+    clearRecentDocuments: appDock.clearRecentDocuments,
+    dock: appDock,
+  },
+  Menu: { buildFromTemplate: dockMenuFactory },
   nativeTheme: nativeThemeMock,
   systemPreferences: systemPreferencesMock,
   Tray: class {
@@ -132,6 +145,7 @@ function getThemeUpdatedHandler(): () => Promise<void> {
 describe('setupTray', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    dockMenuFactory.mockReturnValue(dockMenu)
     speedometerFactory.mockReturnValue(speedometer)
     iconProviderFactory.mockReturnValue(iconProvider)
     iconProvider.getIcon.mockReturnValue(icon)
@@ -165,6 +179,29 @@ describe('setupTray', () => {
     await vi.waitFor(() => {
       expect(trayConstructor).toHaveBeenCalledWith(icon)
     })
+
+    handle.destroy()
+  })
+
+  it('adds a macOS Dock action that clears recent download records', async () => {
+    Object.defineProperty(process, 'platform', { value: 'darwin' })
+
+    const handle = setupTray(createDeps())
+    await vi.waitFor(() => expect(trayConstructor).toHaveBeenCalledOnce())
+
+    expect(dockMenuFactory).toHaveBeenCalledWith([
+      expect.objectContaining({
+        label: expect.any(String),
+        click: expect.any(Function),
+      }),
+    ])
+    expect(appDock.setMenu).toHaveBeenCalledExactlyOnceWith(dockMenu)
+
+    const template = dockMenuFactory.mock.calls[0]?.[0] as Array<{
+      click?: () => void
+    }>
+    template[0]?.click?.()
+    expect(appDock.clearRecentDocuments).toHaveBeenCalledOnce()
 
     handle.destroy()
   })

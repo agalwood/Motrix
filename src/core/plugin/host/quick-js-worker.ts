@@ -1065,6 +1065,15 @@ const URL_STRING_FIELDS = [
   'password',
 ] as const
 
+function optionalUrlBase(
+  vm: QuickJSContext,
+  baseHandle: QuickJSHandle | undefined
+): string | undefined {
+  if (baseHandle === undefined) return undefined
+  const base = vm.dump(baseHandle)
+  return base === undefined ? undefined : String(base)
+}
+
 /**
  * QuickJS does not ship WHATWG URL globals. Parse with Node's standards-based
  * implementation and copy only string fields/functions into guest-owned VM
@@ -1073,8 +1082,7 @@ const URL_STRING_FIELDS = [
 function installUrlGlobals(vm: QuickJSContext): void {
   const urlConstructor = vm.newFunction('URL', (inputHandle, baseHandle) => {
     const input = String(vm.dump(inputHandle))
-    const base =
-      baseHandle === undefined ? undefined : String(vm.dump(baseHandle))
+    const base = optionalUrlBase(vm, baseHandle)
     const parsed = new URL(input, base)
     const object = vm.newObject()
     const syncFields = () => {
@@ -1105,8 +1113,7 @@ function installUrlGlobals(vm: QuickJSContext): void {
   })
   const canParse = vm.newFunction('canParse', (inputHandle, baseHandle) => {
     const input = String(vm.dump(inputHandle))
-    const base =
-      baseHandle === undefined ? undefined : String(vm.dump(baseHandle))
+    const base = optionalUrlBase(vm, baseHandle)
     return URL.canParse(input, base) ? vm.true : vm.false
   })
   vm.setProp(vm.global, '__motrixCreateURL', urlConstructor)

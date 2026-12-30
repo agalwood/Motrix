@@ -201,7 +201,8 @@
       "quit": "Quitter Motrix",
       "show": "Afficher Motrix",
       "title": "Motrix",
-      "unhide": "Tout afficher"
+      "unhide": "Tout afficher",
+      "clearRecentDownloads": "Effacer les téléchargements récents"
     },
     "edit": {
       "copy": "Copier",

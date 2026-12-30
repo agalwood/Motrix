@@ -167,6 +167,24 @@ describe('AppSidebar', () => {
     expect(trackers?.getAttribute('aria-current')).toBe('page')
   })
 
+  it('disables native link dragging for every sidebar navigation entry', () => {
+    render(wrap(<AppSidebar />))
+
+    for (const label of [
+      'Dashboard',
+      'Downloads',
+      'Trackers',
+      'Plugins',
+      'Notifications',
+      'Settings',
+    ]) {
+      expect(screen.getByText(label).closest('a')).toHaveAttribute(
+        'draggable',
+        'false'
+      )
+    }
+  })
+
   it('renders the Notifications entry before a separator before Settings in the footer', () => {
     render(wrap(<AppSidebar />))
 

@@ -7,7 +7,8 @@ import { RunMode } from '@shared/constants'
 import { Events } from '@shared/protocol/events'
 import { resolveByteUnitSystem } from '@shared/schemas/byte-unit-system'
 import type { AppSettings } from '@shared/types/settings'
-import { app, type Menu, nativeTheme, systemPreferences, Tray } from 'electron'
+import { app, Menu, nativeTheme, systemPreferences, Tray } from 'electron'
+import { i18n } from '../lib/i18n'
 import type { MenuManager } from '../menu/menu-manager'
 import { resolveDesktopBackgroundPolicy } from './desktop-background-policy'
 import type { createProtocolManager } from './protocol-manager'
@@ -31,6 +32,18 @@ function applyMenuToTray(tray: Tray, menu: Menu): void {
   if (process.platform !== 'darwin') {
     tray.setContextMenu(menu)
   }
+}
+
+function rebuildDockMenu(): void {
+  if (process.platform !== 'darwin' || !app.dock) return
+  app.dock.setMenu(
+    Menu.buildFromTemplate([
+      {
+        label: i18n.t('menu.app.clearRecentDownloads'),
+        click: () => app.clearRecentDocuments(),
+      },
+    ])
+  )
 }
 
 export interface TrayDeps {
@@ -67,6 +80,7 @@ export function setupTray(deps: TrayDeps): TrayHandle {
   let iconProvider: TrayIconProvider | null = null
   let speedometer: SpeedometerHandle | null = null
   let offTrayRebuilt: (() => void) | null = null
+  const onLanguageChanged = (): void => rebuildDockMenu()
   let isActive = false
   let isDisposed = false
 
@@ -324,6 +338,9 @@ export function setupTray(deps: TrayDeps): TrayHandle {
     runMode,
   })
 
+  rebuildDockMenu()
+  i18n.on('languageChanged', onLanguageChanged)
+
   if (policy.keepTray) {
     createTray().catch((err) => log.error({ err }, 'tray creation failed'))
   }
@@ -348,6 +365,7 @@ export function setupTray(deps: TrayDeps): TrayHandle {
     if (process.platform === 'linux') {
       nativeTheme.off('updated', onNativeThemeUpdated)
     }
+    i18n.off('languageChanged', onLanguageChanged)
   }
 
   return {

@@ -201,7 +201,8 @@
       "quit": "Sortir del Motrix",
       "show": "Mostrar el Motrix",
       "title": "Motrix",
-      "unhide": "Mostrar-ho tot"
+      "unhide": "Mostrar-ho tot",
+      "clearRecentDownloads": "Esborra les baixades recents"
     },
     "edit": {
       "copy": "Copiar",

@@ -201,7 +201,8 @@
       "quit": "خروج از Motrix",
       "show": "نمایش Motrix",
       "title": "Motrix",
-      "unhide": "نمایش همه"
+      "unhide": "نمایش همه",
+      "clearRecentDownloads": "پاک کردن دانلودهای اخیر"
     },
     "edit": {
       "copy": "کپی",

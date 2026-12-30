@@ -8,6 +8,7 @@ import type {
 import { legacyTaskMetadataSchema } from '@shared/schemas/legacy-import'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskInstancePhase, TaskStatus, TaskType } from '@shared/types/task'
+import { isTorrentLikeType } from '@shared/types/task-actions'
 import { getBtOutputReservations } from './bt-output-reservation'
 import { getBtDirectStorageLayout } from './bt-storage-layout'
 import { outputPathIdentity } from './output-path-identity'
@@ -226,7 +227,10 @@ export function reservedBtFinalNames(
   const targetDir = canonicalBtPath(saveDir)
   return tasks
     .filter(
-      (task) => task.id !== excludeTaskId && task.status !== TaskStatus.Removed
+      (task) =>
+        isTorrentLikeType(task.type) &&
+        task.id !== excludeTaskId &&
+        task.status !== TaskStatus.Removed
     )
     .flatMap((task) => {
       const names: string[] = []

@@ -201,7 +201,8 @@
       "quit": "Motrix afsluiten",
       "show": "Motrix tonen",
       "title": "Motrix",
-      "unhide": "Alles tonen"
+      "unhide": "Alles tonen",
+      "clearRecentDownloads": "Recente downloads wissen"
     },
     "edit": {
       "copy": "Kopiëren",
