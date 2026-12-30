@@ -72,6 +72,26 @@ function renderForm(props = {}, services: PlatformServices = mockServices) {
 }
 
 describe('AddTaskForm', () => {
+  it('moves to Links when Redownload asks for a hidden Yt-dlp tab', async () => {
+    invokeMock.mockImplementation(async () => ({
+      media: { ytdlpEnabled: false },
+      app: { autofillClipboardLinks: false },
+    }))
+    const { transport } = await import('@renderer/lib/transport')
+    vi.mocked(transport.on).mockClear()
+    renderForm({ subscribeEvents: true })
+    const setMode = vi
+      .mocked(transport.on)
+      .mock.calls.find(([channel]) => channel === Events.SetAddTaskMode)?.[1]
+    await act(async () => {})
+    act(() => {
+      setMode?.({ tab: 'ytdlp', urls: 'https://example.com/v' })
+    })
+    expect(await screen.findByRole('textbox', { name: 'URLs' })).toHaveValue(
+      'https://example.com/v'
+    )
+  })
+
   describe('per-task video page extraction', () => {
     const firstPage = 'https://first.example/watch'
     const nextPage = 'https://next.example/watch'

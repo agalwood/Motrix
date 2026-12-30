@@ -6,7 +6,10 @@
 //
 // 'ts' is an HLS *input* container; the remuxed output is still .mp4, so it
 // maps to an mp4 output extension here.
-const KNOWN_MEDIA_EXT = /\.(mp4|mkv|webm|mov|m4v|ts|flv|m4a|aac|mp3|opus)$/i
+// avi and ogv are for plain files from other sites (the yt-dlp tab). Keep this
+// list in sync with EXT_TO_MUXER in ffmpeg-service.ts.
+const KNOWN_MEDIA_EXT =
+  /\.(mp4|mkv|webm|mov|m4v|ts|flv|m4a|aac|mp3|opus|avi|ogv)$/i
 
 export function ensureMediaExtension(
   finalName: string,

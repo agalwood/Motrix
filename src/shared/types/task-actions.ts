@@ -14,6 +14,7 @@ import {
   TaskType,
   TransitionPhase,
 } from './task'
+import { readYtdlpRedownload } from './ytdlp-restart'
 
 /** Coordinator-managed media task (Mux/Hls) — has no single aria2 handle. */
 /**
@@ -56,8 +57,17 @@ export function isStoppedTaskStatus(status: TaskStatus): boolean {
   return isTerminalTaskStatus(status) || status === TaskStatus.Removed
 }
 
+/**
+ * A download that yt-dlp runs by itself. It has no engine handle: pause stops
+ * the process and keeps the partial files.
+ */
+export function isYtdlpDirectTask(t: DownloadTask): boolean {
+  return t.instances.some((i) => i.payload?.ytdlpDirect === true)
+}
+
 export function canPause(t: DownloadTask): boolean {
   if (mediaSelectionPhase(t)) return false
+  if (isYtdlpDirectTask(t)) return t.status === TaskStatus.Downloading
   // A media task keeps status=Downloading through the ffmpeg mux phase, but
   // there are no segment gids to pause once muxing has started — so gate on the
   // mux instance instead of status alone (status alone would leave the Pause
@@ -153,11 +163,9 @@ export function canManageBtStorage(t: DownloadTask): boolean {
 
 /** Completed regular downloads can be downloaded again. */
 export function canRedownload(t: DownloadTask): boolean {
-  return (
-    !hasLegacyImport(t) &&
-    !isMediaKind(t.kind) &&
-    t.status === TaskStatus.Completed
-  )
+  if (hasLegacyImport(t) || t.status !== TaskStatus.Completed) return false
+  if (isMediaKind(t.kind)) return readYtdlpRedownload(t) !== null
+  return true
 }
 
 export function canRetry(t: DownloadTask): boolean {
