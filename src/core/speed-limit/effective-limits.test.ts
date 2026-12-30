@@ -66,6 +66,32 @@ describe('withinWindow', () => {
       })
     ).toBe(false)
   })
+  // 2026-06-08 is a Monday; the window opens Monday 22:00, ends Tuesday 06:00.
+  it.each([
+    ['before it opens on the selected day', 8, 21, 59, false],
+    ['when it opens on the selected day', 8, 22, 0, true],
+    ['after midnight on the following day', 9, 2, 0, true],
+    ['when it ends on the following day', 9, 6, 0, false],
+    ['the next evening, which is not selected', 9, 23, 0, false],
+    ['early on the selected day, before any window', 8, 2, 0, false],
+  ])(
+    'overnight window belongs to its start day: %s',
+    (_, day, hour, minute, expected) => {
+      expect(
+        withinWindow(new Date(2026, 5, day, hour, minute), {
+          enabled: true,
+          from: '22:00',
+          to: '06:00',
+          days: [1],
+        })
+      ).toBe(expected)
+    }
+  )
+  it('overnight window wraps from Saturday into Sunday', () => {
+    const schedule = { enabled: true, from: '22:00', to: '06:00', days: [6] }
+    expect(withinWindow(new Date(2026, 5, 14, 2, 0), schedule)).toBe(true)
+    expect(withinWindow(new Date(2026, 5, 13, 2, 0), schedule)).toBe(false)
+  })
   it('degenerate window (from === to) is always false', () => {
     expect(
       withinWindow(new Date(2026, 5, 10, 10, 0), {

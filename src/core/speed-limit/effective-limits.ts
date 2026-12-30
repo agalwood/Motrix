@@ -28,16 +28,19 @@ function toMinutes(hhmm: string): number {
   return Number(h) * 60 + Number(m)
 }
 
+/** `days` selects the day a window starts on; empty means every day. */
 export function withinWindow(now: Date, schedule: SpeedLimitSchedule): boolean {
-  if (schedule.days.length > 0 && !schedule.days.includes(now.getDay())) {
-    return false
-  }
   const cur = now.getHours() * 60 + now.getMinutes()
   const from = toMinutes(schedule.from)
   const to = toMinutes(schedule.to)
   if (from === to) return false // empty/degenerate window
-  if (from < to) return cur >= from && cur < to // same-day
-  return cur >= from || cur < to // midnight wrap
+  const today = now.getDay()
+  const startsOn = (day: number) =>
+    schedule.days.length === 0 || schedule.days.includes(day)
+  if (from < to) return cur >= from && cur < to && startsOn(today) // same-day
+  // Midnight wrap: the early-morning part belongs to the previous day's window.
+  if (cur >= from) return startsOn(today)
+  return cur < to && startsOn((today + 6) % 7)
 }
 
 export function computeEffectiveLimits(
