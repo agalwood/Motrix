@@ -68,6 +68,11 @@
   </screenshots>
 
   <releases>
+    <release version="2.7.3" date="2026-12-30">
+      <description>
+        <p>Saves download progress every 10 seconds, refreshes inherited proxy settings for HTTP retries, improves media downloads and filters blocked tracker hosts before health checks.</p>
+      </description>
+    </release>
     <release version="2.7.2" date="2026-12-23">
       <description>
         <p>Fixes duplicate stopped downloads and incorrect counts after a restart, clears restored transfers when removing failed HTTP tasks, and applies saved plugin settings and defaults.</p>
