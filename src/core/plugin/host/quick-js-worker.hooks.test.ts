@@ -549,4 +549,21 @@ describe('QuickJS Worker Hook contract', () => {
       paramsAll: ['1', '2'],
     })
   }, 20_000)
+
+  it('treats undefined URL and URLSearchParams arguments as omitted', async () => {
+    const spawned = await spawn('test.hook-sdk-2-0')
+    await expect(
+      spawned.callPlugin('test.hook-sdk-2-0.url-optional-arguments', undefined)
+    ).resolves.toEqual({
+      omittedBase: 'example.test',
+      undefinedBase: 'example.test',
+      canParseAbsolute: true,
+      canParseRelative: false,
+      canParseWithBase: true,
+      omittedInit: '',
+      undefinedInit: '',
+      hasAnyValue: true,
+      afterDelete: '',
+    })
+  }, 20_000)
 })

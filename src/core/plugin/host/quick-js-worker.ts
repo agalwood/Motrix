@@ -1065,6 +1065,15 @@ const URL_STRING_FIELDS = [
   'password',
 ] as const
 
+/** An omitted argument has no handle, an explicit `undefined` does. */
+function optionalStringFromVm(
+  vm: QuickJSContext,
+  handle: QuickJSHandle | undefined
+): string | undefined {
+  const value = handle === undefined ? undefined : vm.dump(handle)
+  return value === undefined ? undefined : String(value)
+}
+
 /**
  * QuickJS does not ship WHATWG URL globals. Parse with Node's standards-based
  * implementation and copy only string fields/functions into guest-owned VM
@@ -1073,8 +1082,7 @@ const URL_STRING_FIELDS = [
 function installUrlGlobals(vm: QuickJSContext): void {
   const urlConstructor = vm.newFunction('URL', (inputHandle, baseHandle) => {
     const input = String(vm.dump(inputHandle))
-    const base =
-      baseHandle === undefined ? undefined : String(vm.dump(baseHandle))
+    const base = optionalStringFromVm(vm, baseHandle)
     const parsed = new URL(input, base)
     const object = vm.newObject()
     const syncFields = () => {
@@ -1105,8 +1113,7 @@ function installUrlGlobals(vm: QuickJSContext): void {
   })
   const canParse = vm.newFunction('canParse', (inputHandle, baseHandle) => {
     const input = String(vm.dump(inputHandle))
-    const base =
-      baseHandle === undefined ? undefined : String(vm.dump(baseHandle))
+    const base = optionalStringFromVm(vm, baseHandle)
     return URL.canParse(input, base) ? vm.true : vm.false
   })
   vm.setProp(vm.global, '__motrixCreateURL', urlConstructor)
@@ -1161,8 +1168,8 @@ function urlSearchParamsFromVm(
   vm: QuickJSContext,
   initHandle: QuickJSHandle | undefined
 ): URLSearchParams {
-  if (initHandle === undefined) return new URLSearchParams()
-  const init = vm.dump(initHandle)
+  const init = initHandle === undefined ? undefined : vm.dump(initHandle)
+  if (init === undefined) return new URLSearchParams()
   if (typeof init === 'string') return new URLSearchParams(init)
   if (Array.isArray(init)) {
     const pairs = init.map((entry) => {
@@ -1204,8 +1211,9 @@ function makeUrlSearchParamsHandle(
 
   const deleteFn = vm.newFunction('delete', (nameHandle, valueHandle) => {
     const name = String(vm.dump(nameHandle))
-    if (valueHandle === undefined) params.delete(name)
-    else params.delete(name, String(vm.dump(valueHandle)))
+    const value = optionalStringFromVm(vm, valueHandle)
+    if (value === undefined) params.delete(name)
+    else params.delete(name, value)
     mutated()
     return vm.undefined
   })
@@ -1227,10 +1235,9 @@ function makeUrlSearchParamsHandle(
 
   const has = vm.newFunction('has', (nameHandle, valueHandle) => {
     const name = String(vm.dump(nameHandle))
+    const value = optionalStringFromVm(vm, valueHandle)
     const present =
-      valueHandle === undefined
-        ? params.has(name)
-        : params.has(name, String(vm.dump(valueHandle)))
+      value === undefined ? params.has(name) : params.has(name, value)
     return present ? vm.true : vm.false
   })
   vm.setProp(object, 'has', has)
