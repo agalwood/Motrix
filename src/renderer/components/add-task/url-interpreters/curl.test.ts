@@ -150,3 +150,58 @@ describe('curlInterpreter — composite', () => {
     expect(r.urls).toEqual(['https://a/b'])
   })
 })
+
+describe('curlInterpreter — grouped short options', () => {
+  it.each([
+    'curl -LO https://a/b',
+    'curl -fsSL https://a/b',
+    'curl -fsSLO https://a/b',
+    'curl -XGET https://a/b',
+    'curl -sXGET https://a/b',
+  ])('imports %s', (input) => {
+    const r = interpretOrFail(input)
+    expect(r).toMatchObject({ urls: ['https://a/b'], filename: undefined })
+    expect(r.rejected).toBeUndefined()
+  })
+
+  it.each([
+    'curl -Lo out.bin https://a/b',
+    'curl -fsSLo out.bin https://a/b',
+    'curl -oout.bin https://a/b',
+    'curl https://a/b -Loout.bin',
+  ])('reads the file name from %s', (input) => {
+    expect(interpretOrFail(input)).toMatchObject({
+      urls: ['https://a/b'],
+      filename: 'out.bin',
+    })
+  })
+
+  it('reads attached and following header values', () => {
+    const r = interpretOrFail(
+      `curl -H'X-Token: a=b' -LH 'X-Other: c' -sbk=v https://a/b`
+    )
+    expect(r.headers).toEqual({
+      'X-Token': 'a=b',
+      'X-Other': 'c',
+      Cookie: 'k=v',
+    })
+  })
+
+  it('honors -g inside a group', () => {
+    expect(interpretOrFail('curl -Lg https://a/[1]').urls).toEqual([
+      'https://a/[1]',
+    ])
+  })
+
+  it.each([
+    'curl -Lk https://a/b',
+    'curl -kL https://a/b',
+    'curl -LI https://a/b',
+    'curl -LXPOST https://a/b',
+    'curl -sSd x https://a/b',
+    'curl -L-url=https://a/b',
+    'curl https://a/b -Lo',
+  ])('still rejects %s', (input) => {
+    expect(interpret(input)).toMatchObject({ rejected: true })
+  })
+})
