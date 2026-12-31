@@ -120,7 +120,8 @@
     "trackers": "Spårare",
     "plugins": "Tillägg",
     "notifications": "Aviseringar",
-    "settings": "Inställningar"
+    "settings": "Inställningar",
+    "queues": "Köer"
   },
   "chrome": {
     "minimize": "Minimera",
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Ange ditt nuvarande lösenord.",
     "requiredNew": "Ange ett nytt lösenord.",
     "tooLong": "Lösenordet är för långt. Korta ned det och försök igen."
+  },
+  "queues": {
+    "title": "Nedladdningsköer",
+    "newQueue": "Ny kö",
+    "intro": "Nedladdningar i en kö startar i ordning inom köns gräns. Den globala gränsen på {{limit}} samtidiga nedladdningar gäller fortfarande.",
+    "loading": "Läser in köer…",
+    "defaultName": "Huvudkö",
+    "start": "Starta",
+    "pause": "Pausa",
+    "startNamed": "Starta {{name}}",
+    "pauseNamed": "Pausa {{name}}",
+    "enableQueue": "Aktivera {{name}}",
+    "edit": "Redigera",
+    "editNamed": "Redigera {{name}}",
+    "deleteNamed": "Ta bort {{name}}",
+    "downloads": "Nedladdningar",
+    "active": "Aktiva",
+    "limit": "Gräns",
+    "moveUp": "Flytta upp {{name}}",
+    "moveDown": "Flytta ned {{name}}",
+    "moveTo": "Flytta till",
+    "moveNamed": "Flytta {{name}} till en annan kö",
+    "remove": "Ta ur",
+    "removeNamed": "Ta ur {{name}} ur kön",
+    "empty": "Kön är tom. Lägg till nedladdningar via ”Ny uppgift” eller listan.",
+    "engineError": "Nedladdningsmotorn godtog inte senaste begäran. Ett nytt försök görs.",
+    "rowBadge": "Kö: {{name}}",
+    "delete": {
+      "title": "Ta bort ”{{name}}”?",
+      "description": "Nedladdningarna behålls i sitt nuvarande skick.",
+      "confirm": "Ta bort"
+    },
+    "status": {
+      "disabled": "Inaktiverad",
+      "paused": "Pausad",
+      "scheduled": "Väntar på schemalagd start",
+      "scheduleStopped": "Pausad: schemalagd period slut",
+      "scheduleFinished": "Schemat klart",
+      "running": "Laddar ned",
+      "idle": "Redo"
+    },
+    "itemState": {
+      "active": "Laddar ned",
+      "held": "Pausad av dig",
+      "waiting": "Väntar",
+      "completed": "Klar",
+      "failed": "Misslyckades",
+      "other": "Annat"
+    },
+    "editor": {
+      "newTitle": "Ny kö",
+      "editTitle": "Redigera kö",
+      "description": "Ange hur många nedladdningar som körs samtidigt och eventuellt när.",
+      "name": "Namn",
+      "concurrency": "Samtidiga nedladdningar",
+      "customConcurrency": "Eget antal samtidiga nedladdningar",
+      "globalLimit": "Den globala gränsen på {{limit}} gäller också.",
+      "save": "Spara"
+    },
+    "schedule": {
+      "label": "Schema",
+      "off": "Av",
+      "enable": "Kör enligt schema",
+      "repeat": "Upprepning",
+      "weekly": "Varje vecka",
+      "once": "En gång",
+      "date": "Datum",
+      "days": "Dagar",
+      "everyDay": "Varje dag",
+      "weekdays": "Vardagar",
+      "startTime": "Starttid",
+      "stopTime": "Stopptid",
+      "overnight": "Stopptiden är nästa dag.",
+      "localTime": "Tiderna följer datorns lokala tidszon. Schemalagda nedladdningar körs bara när Motrix är öppet.",
+      "nextStart": "Nästa start",
+      "nextStop": "Nästa stopp"
+    },
+    "validation": {
+      "name": "Ange ett könamn.",
+      "limit": "Ange ett heltal från 1 till {{max}}.",
+      "sameTime": "Start- och stopptid måste skilja sig.",
+      "noDays": "Välj minst en dag.",
+      "schedule": "Fyll i datum och båda tiderna."
+    },
+    "errors": {
+      "invalid": "Köinställningarna är ogiltiga.",
+      "notFound": "Den kön eller nedladdningen finns inte längre.",
+      "duplicateName": "Det finns redan en kö med det namnet.",
+      "defaultQueue": "Standardkön kan inte tas bort.",
+      "unsupportedTask": "Den här nedladdningen kan inte läggas i en kö.",
+      "saveFailed": "Köinställningarna kunde inte sparas.",
+      "requestFailed": "Köbegäran misslyckades."
+    },
+    "addTask": {
+      "label": "Kö",
+      "none": "Ingen kö (starta nu)",
+      "create": "Skapa",
+      "unavailable": "Videonedladdningar och magnetlänkar med filval kan inte köas här.",
+      "willWait": "Nedladdningarna startar inte än. Köns status: {{status}}"
+    },
+    "menu": {
+      "add": "Lägg till i kö",
+      "move": "Flytta till kö",
+      "remove": "Ta bort från kö",
+      "start": "Starta {{name}}",
+      "pause": "Pausa {{name}}"
+    }
   }
 }

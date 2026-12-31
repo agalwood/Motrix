@@ -18,6 +18,9 @@ const { recordRecentMock, invokeMock } = vi.hoisted(() => ({
   recordRecentMock: vi.fn().mockResolvedValue(undefined),
   invokeMock: vi.fn().mockResolvedValue({ gid: 'test-gid' }),
 }))
+// The queue selector has its own tests; keep its snapshot query out of the
+// exact transport call sequences asserted here.
+vi.mock('./queue-field', () => ({ QueueField: () => null }))
 vi.mock('@renderer/hooks/use-task-list', () => ({
   invalidateTaskList: vi.fn(),
 }))

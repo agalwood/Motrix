@@ -50,6 +50,9 @@ beforeEach(() => {
   })
 })
 
+// Queue actions have their own tests; keep their snapshot query out of the
+// exact transport call sequences asserted here.
+vi.mock('./queue-menu-items', () => ({ useQueueMenuItems: () => null }))
 vi.mock('@renderer/features/plugin-operations/operation-task-menu', () => ({
   OperationTaskMenuItems: () => null,
 }))

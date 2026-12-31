@@ -255,7 +255,8 @@
     "notifications": "Varsler",
     "plugins": "Programtillegg",
     "settings": "Innstillinger",
-    "trackers": "Trackere"
+    "trackers": "Trackere",
+    "queues": "Køer"
   },
   "notification": {
     "center": {
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Nedlastingskøer",
+    "newQueue": "Ny kø",
+    "intro": "Nedlastinger i en kø starter i rekkefølge innenfor køens grense. Den globale grensen på {{limit}} samtidige nedlastinger gjelder fortsatt.",
+    "loading": "Laster inn køer…",
+    "defaultName": "Hovedkø",
+    "start": "Start",
+    "pause": "Pause",
+    "startNamed": "Start {{name}}",
+    "pauseNamed": "Sett {{name}} på pause",
+    "enableQueue": "Aktiver {{name}}",
+    "edit": "Rediger",
+    "editNamed": "Rediger {{name}}",
+    "deleteNamed": "Slett {{name}}",
+    "downloads": "Nedlastinger",
+    "active": "Aktive",
+    "limit": "Grense",
+    "moveUp": "Flytt {{name}} opp",
+    "moveDown": "Flytt {{name}} ned",
+    "moveTo": "Flytt til",
+    "moveNamed": "Flytt {{name}} til en annen kø",
+    "remove": "Fjern",
+    "removeNamed": "Fjern {{name}} fra køen",
+    "empty": "Køen er tom. Legg til nedlastinger fra «Ny oppgave» eller listen.",
+    "engineError": "Nedlastingsmotoren godtok ikke siste forespørsel. Den prøves på nytt.",
+    "rowBadge": "Kø: {{name}}",
+    "delete": {
+      "title": "Slette «{{name}}»?",
+      "description": "Nedlastingene beholdes i nåværende tilstand.",
+      "confirm": "Slett"
+    },
+    "status": {
+      "disabled": "Deaktivert",
+      "paused": "Satt på pause",
+      "scheduled": "Venter på planlagt start",
+      "scheduleStopped": "Pause: planlagt periode er over",
+      "scheduleFinished": "Tidsplanen er ferdig",
+      "running": "Laster ned",
+      "idle": "Klar"
+    },
+    "itemState": {
+      "active": "Laster ned",
+      "held": "Satt på pause av deg",
+      "waiting": "Venter",
+      "completed": "Fullført",
+      "failed": "Mislyktes",
+      "other": "Annet"
+    },
+    "editor": {
+      "newTitle": "Ny kø",
+      "editTitle": "Rediger kø",
+      "description": "Velg hvor mange nedlastinger som kjøres samtidig, og eventuelt når.",
+      "name": "Navn",
+      "concurrency": "Samtidige nedlastinger",
+      "customConcurrency": "Eget antall samtidige nedlastinger",
+      "globalLimit": "Den globale grensen på {{limit}} gjelder også.",
+      "save": "Lagre"
+    },
+    "schedule": {
+      "label": "Tidsplan",
+      "off": "Av",
+      "enable": "Kjør etter tidsplan",
+      "repeat": "Gjentakelse",
+      "weekly": "Ukentlig",
+      "once": "Én gang",
+      "date": "Dato",
+      "days": "Dager",
+      "everyDay": "Hver dag",
+      "weekdays": "Hverdager",
+      "startTime": "Starttid",
+      "stopTime": "Stopptid",
+      "overnight": "Stopptiden er neste dag.",
+      "localTime": "Tidene følger datamaskinens lokale tidssone. Planlagte nedlastinger kjøres bare når Motrix er åpen.",
+      "nextStart": "Neste start",
+      "nextStop": "Neste stopp"
+    },
+    "validation": {
+      "name": "Skriv inn et kønavn.",
+      "limit": "Skriv inn et heltall fra 1 til {{max}}.",
+      "sameTime": "Start- og stopptid må være forskjellige.",
+      "noDays": "Velg minst én dag.",
+      "schedule": "Fyll ut dato og begge tidene."
+    },
+    "errors": {
+      "invalid": "Køinnstillingene er ugyldige.",
+      "notFound": "Køen eller nedlastingen finnes ikke lenger.",
+      "duplicateName": "Det finnes allerede en kø med dette navnet.",
+      "defaultQueue": "Standardkøen kan ikke slettes.",
+      "unsupportedTask": "Denne nedlastingen kan ikke legges i en kø.",
+      "saveFailed": "Køinnstillingene kunne ikke lagres.",
+      "requestFailed": "Køforespørselen mislyktes."
+    },
+    "addTask": {
+      "label": "Kø",
+      "none": "Ingen kø (start nå)",
+      "create": "Opprett",
+      "unavailable": "Videonedlastinger og magnetlenker med filvalg kan ikke legges i kø her.",
+      "willWait": "Nedlastingene starter ikke ennå. Køstatus: {{status}}"
+    },
+    "menu": {
+      "add": "Legg til i kø",
+      "move": "Flytt til kø",
+      "remove": "Fjern fra kø",
+      "start": "Start {{name}}",
+      "pause": "Sett {{name}} på pause"
+    }
   }
 }

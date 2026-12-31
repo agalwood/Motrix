@@ -122,7 +122,8 @@
     "trackers": "Trackery",
     "plugins": "Wtyczki",
     "notifications": "Powiadomienia",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "queues": "Kolejki"
   },
   "chrome": {
     "minimize": "Minimalizuj",
@@ -3407,5 +3408,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Kolejki pobierania",
+    "newQueue": "Nowa kolejka",
+    "intro": "Pobierania w kolejce startują po kolei w ramach jej limitu. Nadal obowiązuje globalny limit {{limit}} jednoczesnych pobrań.",
+    "loading": "Wczytywanie kolejek…",
+    "defaultName": "Kolejka główna",
+    "start": "Uruchom",
+    "pause": "Wstrzymaj",
+    "startNamed": "Uruchom {{name}}",
+    "pauseNamed": "Wstrzymaj {{name}}",
+    "enableQueue": "Włącz {{name}}",
+    "edit": "Edytuj",
+    "editNamed": "Edytuj {{name}}",
+    "deleteNamed": "Usuń {{name}}",
+    "downloads": "Pobierania",
+    "active": "Aktywne",
+    "limit": "Limit",
+    "moveUp": "Przesuń {{name}} w górę",
+    "moveDown": "Przesuń {{name}} w dół",
+    "moveTo": "Przenieś",
+    "moveNamed": "Przenieś {{name}} do innej kolejki",
+    "remove": "Wyjmij",
+    "removeNamed": "Wyjmij {{name}} z kolejki",
+    "empty": "Ta kolejka jest pusta. Dodaj pobierania w oknie „Nowe zadanie” lub z listy.",
+    "engineError": "Silnik pobierania nie przyjął ostatniego żądania. Zostanie ono ponowione.",
+    "rowBadge": "Kolejka: {{name}}",
+    "delete": {
+      "title": "Usunąć „{{name}}”?",
+      "description": "Pobierania zostaną zachowane w obecnym stanie.",
+      "confirm": "Usuń"
+    },
+    "status": {
+      "disabled": "Wyłączona",
+      "paused": "Wstrzymana",
+      "scheduled": "Czeka na zaplanowany start",
+      "scheduleStopped": "Wstrzymana: koniec zaplanowanego okresu",
+      "scheduleFinished": "Harmonogram zakończony",
+      "running": "Pobieranie",
+      "idle": "Gotowa"
+    },
+    "itemState": {
+      "active": "Pobieranie",
+      "held": "Wstrzymane przez ciebie",
+      "waiting": "Oczekuje",
+      "completed": "Ukończone",
+      "failed": "Nieudane",
+      "other": "Inne"
+    },
+    "editor": {
+      "newTitle": "Nowa kolejka",
+      "editTitle": "Edytuj kolejkę",
+      "description": "Ustaw liczbę jednoczesnych pobrań i opcjonalnie ich czas.",
+      "name": "Nazwa",
+      "concurrency": "Jednoczesne pobrania",
+      "customConcurrency": "Własna liczba jednoczesnych pobrań",
+      "globalLimit": "Obowiązuje też globalny limit {{limit}}.",
+      "save": "Zapisz"
+    },
+    "schedule": {
+      "label": "Harmonogram",
+      "off": "Wyłączony",
+      "enable": "Uruchamiaj według harmonogramu",
+      "repeat": "Powtarzanie",
+      "weekly": "Co tydzień",
+      "once": "Jednorazowo",
+      "date": "Data",
+      "days": "Dni",
+      "everyDay": "Codziennie",
+      "weekdays": "Dni robocze",
+      "startTime": "Godzina startu",
+      "stopTime": "Godzina zatrzymania",
+      "overnight": "Godzina zatrzymania przypada następnego dnia.",
+      "localTime": "Używana jest lokalna strefa czasowa komputera. Harmonogram działa tylko, gdy Motrix jest otwarty.",
+      "nextStart": "Następny start",
+      "nextStop": "Następne zatrzymanie"
+    },
+    "validation": {
+      "name": "Podaj nazwę kolejki.",
+      "limit": "Podaj liczbę całkowitą od 1 do {{max}}.",
+      "sameTime": "Godziny startu i zatrzymania muszą się różnić.",
+      "noDays": "Wybierz co najmniej jeden dzień.",
+      "schedule": "Uzupełnij datę i obie godziny."
+    },
+    "errors": {
+      "invalid": "Ustawienia kolejki są nieprawidłowe.",
+      "notFound": "Ta kolejka lub pobieranie już nie istnieje.",
+      "duplicateName": "Kolejka o tej nazwie już istnieje.",
+      "defaultQueue": "Nie można usunąć kolejki domyślnej.",
+      "unsupportedTask": "Tego pobierania nie można dodać do kolejki.",
+      "saveFailed": "Nie udało się zapisać ustawień kolejki.",
+      "requestFailed": "Żądanie dotyczące kolejki nie powiodło się."
+    },
+    "addTask": {
+      "label": "Kolejka",
+      "none": "Bez kolejki (start teraz)",
+      "create": "Utwórz",
+      "unavailable": "Filmów i odnośników magnet z wyborem plików nie można tu dodać do kolejki.",
+      "willWait": "Pobierania jeszcze się nie rozpoczną. Stan kolejki: {{status}}"
+    },
+    "menu": {
+      "add": "Dodaj do kolejki",
+      "move": "Przenieś do kolejki",
+      "remove": "Usuń z kolejki",
+      "start": "Uruchom {{name}}",
+      "pause": "Wstrzymaj {{name}}"
+    }
   }
 }

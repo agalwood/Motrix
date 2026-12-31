@@ -84,6 +84,8 @@ import { PluginStateStore } from '@core/plugin/state/plugin-state-store'
 import { BuiltinUpdater } from '@core/plugin/update/builtin-updater'
 import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
 import { ProxyBridgeManager } from '@core/proxy/proxy-bridge-manager'
+import { createDownloadQueues } from '@core/queue/create-download-queues'
+import type { DownloadQueueManager } from '@core/queue/download-queue-manager'
 import {
   DownloadHandoffJournal,
   readHandoffActivationOwners,
@@ -336,6 +338,7 @@ const eventBus = new EventBus({
     log.warn({ err, channel }, 'event listener threw'),
 })
 const taskManager = new TaskManager()
+let activeDownloadQueues: DownloadQueueManager | null = null
 // Coalesces the per-commit TaskUpdated fan-out (see
 // docs/superpowers/specs/2026-08-07-task-updated-emit-coalescing-design.md).
 // Phase 1: only commitTaskUpdate routes through it, via the optional
@@ -612,6 +615,7 @@ function performCleanup(): Promise<void> {
     postDeliveryAbortController?.abort()
     await ingressClose
     const cancellationDrain = Promise.all([
+      safely('download-queues', () => activeDownloadQueues?.stop()),
       safely('polling', () => pollingScheduler?.stopAndDrain()),
       safely('completed-engine-tasks', () =>
         completedEngineTaskCleanup?.stopAndDrain()
@@ -1314,6 +1318,8 @@ async function startEngineAndRestore(
     // the query barrier so both paths converge on the restored task list.
     // publishNow: startup's first paint must not wait out the window.
     publishTaskUpdateNow()
+    // Queues start only now: an unrestored task list would look empty.
+    await activeDownloadQueues?.start()
 
     const activePluginHookRuntime = pluginHookRuntime
     if (!activePluginHookRuntime) {
@@ -2335,6 +2341,34 @@ async function initializeMainProcess(): Promise<void> {
   })
   if (!mainProcessWork.isAccepting()) return
 
+  const downloadQueues = createDownloadQueues({
+    userDataDir: platform.userDataDir,
+    supervisor,
+    settingsManager,
+    actions: {
+      taskManager,
+      adapter,
+      eventBus,
+      log,
+      persistTask,
+      persistTaskWithOccurrence,
+      occurrenceDispatcher,
+      recordTransition: (input) =>
+        activeTaskInspectorActivityRuntime.recordTransition(input),
+      runTaskMutation: (taskIds, operation) =>
+        activeTaskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
+      publishTaskUpdate,
+      publishTaskUpdateNow,
+      // A queue stop or start supersedes a tracker edit's pause lease.
+      onPauseRequested: (taskId) =>
+        trackerManager?.noteTaskControl(taskId, true),
+      onResumeRequested: (taskId) =>
+        trackerManager?.noteTaskControl(taskId, false),
+    },
+  })
+  await downloadQueues.load()
+  activeDownloadQueues = downloadQueues
+
   const trackerStorePath = path.join(platform.userDataDir, 'tracker.json')
   const trackerStore = new TrackerStore(trackerStorePath)
   const trackerSyncer = new TrackerSyncer()
@@ -2432,6 +2466,7 @@ async function initializeMainProcess(): Promise<void> {
 
   const commandDeps: CommandDeps = {
     recoverInterface: () => rendererRecovery?.recoverFocused(),
+    queueControl: activeDownloadQueues ?? undefined,
     taskManager,
     settingsManager,
     adapter,
@@ -2660,6 +2695,7 @@ async function initializeMainProcess(): Promise<void> {
     // control-plane. getMediaSegmentGids is lazy over bridgeManager.current
     // (same as the IPC command path in commands.ts).
     const mediaActionDeps = {
+      queueControl: downloadQueues,
       onPauseRequested: (taskId: string) =>
         trackerManager?.noteTaskControl(taskId, true),
       onResumeRequested: (taskId: string) =>
@@ -2924,6 +2960,7 @@ async function initializeMainProcess(): Promise<void> {
   })
   mediaSelections = selections
   const disposeCommandHandlers = registerCommandHandlers({
+    downloadQueues,
     pageTransfers: transfers,
     mediaSelections: selections,
     bindMediaCreate: (fn) => {
@@ -3016,6 +3053,7 @@ async function initializeMainProcess(): Promise<void> {
     overlayDir,
   })
   const disposeQueryHandlers = registerQueryHandlers({
+    downloadQueues,
     ytdlpInstaller: ytdlpInstallation.installer,
     detectYtdlp: () => {
       shellYtdlpResolver.invalidate()

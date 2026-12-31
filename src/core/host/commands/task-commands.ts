@@ -10,6 +10,7 @@ import {
   type AppliedDownloadProxyPolicy,
   UNAVAILABLE_APPLIED_DOWNLOAD_PROXY_POLICY,
 } from '@core/proxy/applied-download-proxy-policy'
+import type { DownloadQueueManager } from '@core/queue/download-queue-manager'
 import type { DurableFinalizeRuntime } from '@core/session/durable-finalize-runtime'
 import type { MotrixDatabase } from '@core/session/motrix-database'
 import type { SessionManager } from '@core/session/session-manager'
@@ -114,6 +115,7 @@ export interface CoreTaskCommandContext {
   bindTaskRetry?: (fn: (taskId: string) => Promise<unknown>) => void
   recoverFinalization?: (taskId: string, sha256?: string) => Promise<void>
   waitForTasksReady?: () => Promise<void>
+  downloadQueues?: DownloadQueueManager
   prepareSaveDir: (requested: string) => Promise<string>
   /** 仅当宿主需要对 magnet 替换 BT 的目标目录做额外策略校验时提供（如 Server 路径白名单）。 */
   prepareSwapSaveDir?: (requested: string) => Promise<string>
@@ -261,9 +263,11 @@ export function buildCoreTaskCommands(
       await waitForTasksReady?.()
     },
     assertEngineReady: () => supervisor.assertReady(),
+    downloadQueues: ctx.downloadQueues,
   }
 
   const pauseResumeDeps = {
+    queueControl: ctx.downloadQueues,
     authorizeTaskWrite: ctx.authorizeTaskWrite,
     getMediaSegmentGids: ctx.getMediaSegmentGids,
     onPauseRequested: (taskId: string) =>
@@ -447,6 +451,12 @@ export function buildCoreTaskCommands(
   const mediaSelections = ctx.mediaSelections
 
   const handlers: CommandHandlerMap = {
+    [Commands.DownloadQueue]: async (payload: unknown) => {
+      if (!ctx.downloadQueues) return { ok: false, error: 'invalid' }
+      await waitForTasksReady?.()
+      return ctx.downloadQueues.execute(payload)
+    },
+
     ...(mediaSelections
       ? {
           [Commands.MediaPreview]: (raw: unknown) =>

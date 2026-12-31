@@ -119,7 +119,8 @@
     "trackers": "Pelacak",
     "plugins": "Plugin",
     "notifications": "Notifikasi",
-    "settings": "Pengaturan"
+    "settings": "Pengaturan",
+    "queues": "Antrean"
   },
   "chrome": {
     "minimize": "Minimalkan",
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Antrean unduhan",
+    "newQueue": "Antrean baru",
+    "intro": "Unduhan dalam antrean dimulai berurutan sesuai batas antrean. Batas global {{limit}} unduhan bersamaan tetap berlaku.",
+    "loading": "Memuat antrean…",
+    "defaultName": "Antrean utama",
+    "start": "Mulai",
+    "pause": "Jeda",
+    "startNamed": "Mulai {{name}}",
+    "pauseNamed": "Jeda {{name}}",
+    "enableQueue": "Aktifkan {{name}}",
+    "edit": "Ubah",
+    "editNamed": "Ubah {{name}}",
+    "deleteNamed": "Hapus {{name}}",
+    "downloads": "Unduhan",
+    "active": "Aktif",
+    "limit": "Batas",
+    "moveUp": "Naikkan {{name}}",
+    "moveDown": "Turunkan {{name}}",
+    "moveTo": "Pindahkan",
+    "moveNamed": "Pindahkan {{name}} ke antrean lain",
+    "remove": "Keluarkan",
+    "removeNamed": "Keluarkan {{name}} dari antrean",
+    "empty": "Antrean ini kosong. Tambahkan unduhan dari “Tugas baru” atau daftar unduhan.",
+    "engineError": "Mesin unduhan tidak menerima permintaan terakhir. Akan dicoba lagi.",
+    "rowBadge": "Antrean: {{name}}",
+    "delete": {
+      "title": "Hapus “{{name}}”?",
+      "description": "Unduhan di dalamnya disimpan dalam kondisi saat ini.",
+      "confirm": "Hapus"
+    },
+    "status": {
+      "disabled": "Nonaktif",
+      "paused": "Dijeda",
+      "scheduled": "Menunggu waktu mulai terjadwal",
+      "scheduleStopped": "Dijeda: periode terjadwal berakhir",
+      "scheduleFinished": "Jadwal selesai",
+      "running": "Mengunduh",
+      "idle": "Siap"
+    },
+    "itemState": {
+      "active": "Mengunduh",
+      "held": "Dijeda oleh Anda",
+      "waiting": "Menunggu",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "other": "Lainnya"
+    },
+    "editor": {
+      "newTitle": "Antrean baru",
+      "editTitle": "Ubah antrean",
+      "description": "Atur jumlah unduhan bersamaan dan, jika perlu, waktunya.",
+      "name": "Nama",
+      "concurrency": "Unduhan bersamaan",
+      "customConcurrency": "Jumlah unduhan bersamaan khusus",
+      "globalLimit": "Batas global {{limit}} juga berlaku.",
+      "save": "Simpan"
+    },
+    "schedule": {
+      "label": "Jadwal",
+      "off": "Mati",
+      "enable": "Jalankan sesuai jadwal",
+      "repeat": "Pengulangan",
+      "weekly": "Mingguan",
+      "once": "Sekali",
+      "date": "Tanggal",
+      "days": "Hari",
+      "everyDay": "Setiap hari",
+      "weekdays": "Hari kerja",
+      "startTime": "Waktu mulai",
+      "stopTime": "Waktu berhenti",
+      "overnight": "Waktu berhenti jatuh pada hari berikutnya.",
+      "localTime": "Waktu mengikuti zona waktu lokal komputer ini. Unduhan terjadwal hanya berjalan saat Motrix terbuka.",
+      "nextStart": "Mulai berikutnya",
+      "nextStop": "Berhenti berikutnya"
+    },
+    "validation": {
+      "name": "Masukkan nama antrean.",
+      "limit": "Masukkan bilangan bulat dari 1 sampai {{max}}.",
+      "sameTime": "Waktu mulai dan berhenti harus berbeda.",
+      "noDays": "Pilih setidaknya satu hari.",
+      "schedule": "Lengkapi tanggal dan kedua waktu."
+    },
+    "errors": {
+      "invalid": "Pengaturan antrean tidak valid.",
+      "notFound": "Antrean atau unduhan itu sudah tidak ada.",
+      "duplicateName": "Antrean dengan nama ini sudah ada.",
+      "defaultQueue": "Antrean bawaan tidak bisa dihapus.",
+      "unsupportedTask": "Unduhan ini tidak bisa dimasukkan ke antrean.",
+      "saveFailed": "Pengaturan antrean tidak dapat disimpan.",
+      "requestFailed": "Permintaan antrean gagal."
+    },
+    "addTask": {
+      "label": "Antrean",
+      "none": "Tanpa antrean (mulai sekarang)",
+      "create": "Buat",
+      "unavailable": "Unduhan video dan tautan magnet dengan pilihan berkas tidak bisa diantrekan di sini.",
+      "willWait": "Unduhan belum akan dimulai. Status antrean: {{status}}"
+    },
+    "menu": {
+      "add": "Tambah ke antrean",
+      "move": "Pindah ke antrean",
+      "remove": "Keluarkan dari antrean",
+      "start": "Mulai {{name}}",
+      "pause": "Jeda {{name}}"
+    }
   }
 }

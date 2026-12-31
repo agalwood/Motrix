@@ -21,6 +21,7 @@ import {
 } from '@core/plugin/queries'
 import type { RegistryClient } from '@core/plugin/registry/registry-client'
 import type { AppliedDownloadProxyPolicyReader } from '@core/proxy/applied-download-proxy-policy'
+import type { DownloadQueueManager } from '@core/queue/download-queue-manager'
 import type { MotrixDatabase } from '@core/session/motrix-database'
 import { createDirectoryPreferencesHandlers } from '@core/settings/directory-preferences'
 import { createGetDownloadsSettingsDraftHandler } from '@core/settings/downloads-settings'
@@ -66,6 +67,7 @@ export interface CoreQueryContext {
     snapshot(params: unknown): unknown
   }
   waitForTasksReady?: () => Promise<void>
+  downloadQueues?: DownloadQueueManager
   supervisor: EngineSupervisor
   settingsManager: SettingsManager
   trackerManager: TrackerManager
@@ -125,6 +127,11 @@ export function buildCoreQueryHandlers(ctx: CoreQueryContext): QueryHandlerMap {
     [Queries.GetTaskDetail]: async (taskId: string) => {
       await waitForTasksReady?.()
       return taskManager.getById(taskId) ?? null
+    },
+
+    [Queries.GetDownloadQueues]: async () => {
+      await ctx.downloadQueues?.load()
+      return ctx.downloadQueues?.snapshot() ?? { queues: [], globalLimit: 0 }
     },
 
     [Queries.GetStats]: async () => statsAggregator.getStats(),

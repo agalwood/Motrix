@@ -119,7 +119,8 @@
     "trackers": "Máy chủ theo dõi",
     "plugins": "Tiện ích",
     "notifications": "Thông báo",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "queues": "Hàng đợi"
   },
   "chrome": {
     "minimize": "Thu nhỏ",
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Hàng đợi tải xuống",
+    "newQueue": "Hàng đợi mới",
+    "intro": "Các mục trong hàng đợi bắt đầu theo thứ tự, trong giới hạn của hàng đợi. Giới hạn chung {{limit}} lượt tải đồng thời vẫn áp dụng.",
+    "loading": "Đang tải hàng đợi…",
+    "defaultName": "Hàng đợi chính",
+    "start": "Bắt đầu",
+    "pause": "Tạm dừng",
+    "startNamed": "Bắt đầu {{name}}",
+    "pauseNamed": "Tạm dừng {{name}}",
+    "enableQueue": "Bật {{name}}",
+    "edit": "Sửa",
+    "editNamed": "Sửa {{name}}",
+    "deleteNamed": "Xóa {{name}}",
+    "downloads": "Mục tải",
+    "active": "Đang chạy",
+    "limit": "Giới hạn",
+    "moveUp": "Chuyển {{name}} lên",
+    "moveDown": "Chuyển {{name}} xuống",
+    "moveTo": "Chuyển đến",
+    "moveNamed": "Chuyển {{name}} sang hàng đợi khác",
+    "remove": "Gỡ",
+    "removeNamed": "Gỡ {{name}} khỏi hàng đợi",
+    "empty": "Hàng đợi trống. Thêm mục tải từ “Tác vụ mới” hoặc danh sách tải xuống.",
+    "engineError": "Công cụ tải không nhận yêu cầu gần nhất. Sẽ thử lại.",
+    "rowBadge": "Hàng đợi: {{name}}",
+    "delete": {
+      "title": "Xóa “{{name}}”?",
+      "description": "Các mục tải được giữ nguyên trạng thái hiện tại.",
+      "confirm": "Xóa"
+    },
+    "status": {
+      "disabled": "Đã tắt",
+      "paused": "Đã tạm dừng",
+      "scheduled": "Đang chờ giờ bắt đầu",
+      "scheduleStopped": "Tạm dừng: đã hết khung giờ",
+      "scheduleFinished": "Lịch đã kết thúc",
+      "running": "Đang tải",
+      "idle": "Sẵn sàng"
+    },
+    "itemState": {
+      "active": "Đang tải",
+      "held": "Bạn đã tạm dừng",
+      "waiting": "Đang chờ",
+      "completed": "Hoàn tất",
+      "failed": "Thất bại",
+      "other": "Khác"
+    },
+    "editor": {
+      "newTitle": "Hàng đợi mới",
+      "editTitle": "Sửa hàng đợi",
+      "description": "Đặt số mục tải cùng lúc và thời gian nếu muốn.",
+      "name": "Tên",
+      "concurrency": "Số lượt tải đồng thời",
+      "customConcurrency": "Số lượt tải đồng thời tùy chỉnh",
+      "globalLimit": "Giới hạn chung {{limit}} cũng được áp dụng.",
+      "save": "Lưu"
+    },
+    "schedule": {
+      "label": "Lịch",
+      "off": "Tắt",
+      "enable": "Chạy theo lịch",
+      "repeat": "Lặp lại",
+      "weekly": "Hằng tuần",
+      "once": "Một lần",
+      "date": "Ngày",
+      "days": "Các ngày",
+      "everyDay": "Mỗi ngày",
+      "weekdays": "Ngày làm việc",
+      "startTime": "Giờ bắt đầu",
+      "stopTime": "Giờ dừng",
+      "overnight": "Giờ dừng thuộc ngày hôm sau.",
+      "localTime": "Giờ tính theo múi giờ cục bộ của máy này. Lịch tải chỉ chạy khi Motrix đang mở.",
+      "nextStart": "Lần bắt đầu tới",
+      "nextStop": "Lần dừng tới"
+    },
+    "validation": {
+      "name": "Nhập tên hàng đợi.",
+      "limit": "Nhập số nguyên từ 1 đến {{max}}.",
+      "sameTime": "Giờ bắt đầu và giờ dừng phải khác nhau.",
+      "noDays": "Chọn ít nhất một ngày.",
+      "schedule": "Điền ngày và cả hai mốc giờ."
+    },
+    "errors": {
+      "invalid": "Cài đặt hàng đợi không hợp lệ.",
+      "notFound": "Hàng đợi hoặc mục tải đó không còn nữa.",
+      "duplicateName": "Đã có hàng đợi trùng tên.",
+      "defaultQueue": "Không thể xóa hàng đợi mặc định.",
+      "unsupportedTask": "Không thể thêm mục tải này vào hàng đợi.",
+      "saveFailed": "Không lưu được cài đặt hàng đợi.",
+      "requestFailed": "Yêu cầu hàng đợi thất bại."
+    },
+    "addTask": {
+      "label": "Hàng đợi",
+      "none": "Không dùng (tải ngay)",
+      "create": "Tạo",
+      "unavailable": "Không thể xếp hàng video và liên kết magnet cần chọn tệp tại đây.",
+      "willWait": "Mục tải chưa bắt đầu ngay. Trạng thái hàng đợi: {{status}}"
+    },
+    "menu": {
+      "add": "Thêm vào hàng đợi",
+      "move": "Chuyển vào hàng đợi",
+      "remove": "Gỡ khỏi hàng đợi",
+      "start": "Bắt đầu {{name}}",
+      "pause": "Tạm dừng {{name}}"
+    }
   }
 }

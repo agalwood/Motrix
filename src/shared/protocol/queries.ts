@@ -20,6 +20,7 @@ export const Queries = {
   GetTaskSpeedHistory: 'query:getTaskSpeedHistory',
   GetTaskInspectorActivity: 'query:getTaskInspectorActivity',
   GetGeneralSettingsDraft: 'query:getGeneralSettingsDraft',
+  GetDownloadQueues: 'query:getDownloadQueues',
   GetDirectoryPreferences: 'query:getDirectoryPreferences',
   ListServerDirectoryLocations: 'query:listServerDirectoryLocations',
   GetSettings: 'query:getSettings',

@@ -9,6 +9,7 @@ import { NotificationsPage } from './routes/notifications/notifications-page'
 import { PluginDetailPage } from './routes/plugins/plugin-detail-page'
 import { PluginDiagnosticsPage } from './routes/plugins/plugin-diagnostics-page'
 import { PluginsPage } from './routes/plugins/plugins-page'
+import { QueuesPage } from './routes/queues/queues-page'
 import { SettingsPage } from './routes/settings/settings-page'
 import { TrackersPage } from './routes/trackers/trackers-page'
 
@@ -30,6 +31,7 @@ const routes = [
           { path: ':filter', element: <DownloadsPage /> },
         ],
       },
+      { path: 'queues', element: <QueuesPage /> },
       { path: 'trackers', element: <TrackersPage /> },
       { path: 'plugins', element: <PluginsPage /> },
       {

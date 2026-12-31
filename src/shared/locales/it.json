@@ -121,7 +121,8 @@
     "trackers": "Tracker",
     "plugins": "Plugin",
     "notifications": "Notifiche",
-    "settings": "Impostazioni"
+    "settings": "Impostazioni",
+    "queues": "Code"
   },
   "chrome": {
     "minimize": "Riduci a icona",
@@ -3385,5 +3386,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Code di download",
+    "newQueue": "Nuova coda",
+    "intro": "I download di una coda partono in ordine, entro il limite della coda. Vale comunque il limite globale di {{limit}} download simultanei.",
+    "loading": "Caricamento code…",
+    "defaultName": "Coda principale",
+    "start": "Avvia",
+    "pause": "Pausa",
+    "startNamed": "Avvia {{name}}",
+    "pauseNamed": "Metti in pausa {{name}}",
+    "enableQueue": "Attiva {{name}}",
+    "edit": "Modifica",
+    "editNamed": "Modifica {{name}}",
+    "deleteNamed": "Elimina {{name}}",
+    "downloads": "Download",
+    "active": "Attivi",
+    "limit": "Limite",
+    "moveUp": "Sposta su {{name}}",
+    "moveDown": "Sposta giù {{name}}",
+    "moveTo": "Sposta in",
+    "moveNamed": "Sposta {{name}} in un’altra coda",
+    "remove": "Rimuovi",
+    "removeNamed": "Rimuovi {{name}} dalla coda",
+    "empty": "Questa coda è vuota. Aggiungi download da «Nuova attività» o dall’elenco.",
+    "engineError": "Il motore non ha accettato l’ultima richiesta. Verrà ripetuta.",
+    "rowBadge": "Coda: {{name}}",
+    "delete": {
+      "title": "Eliminare «{{name}}»?",
+      "description": "I download restano nel loro stato attuale.",
+      "confirm": "Elimina"
+    },
+    "status": {
+      "disabled": "Disattivata",
+      "paused": "In pausa",
+      "scheduled": "In attesa dell’avvio programmato",
+      "scheduleStopped": "In pausa: periodo programmato terminato",
+      "scheduleFinished": "Pianificazione conclusa",
+      "running": "Download in corso",
+      "idle": "Pronta"
+    },
+    "itemState": {
+      "active": "Download in corso",
+      "held": "Messo in pausa da te",
+      "waiting": "In attesa",
+      "completed": "Completato",
+      "failed": "Non riuscito",
+      "other": "Altro"
+    },
+    "editor": {
+      "newTitle": "Nuova coda",
+      "editTitle": "Modifica coda",
+      "description": "Imposta quanti download eseguire insieme e, se vuoi, quando.",
+      "name": "Nome",
+      "concurrency": "Download simultanei",
+      "customConcurrency": "Numero personalizzato di download simultanei",
+      "globalLimit": "Si applica anche il limite globale di {{limit}}.",
+      "save": "Salva"
+    },
+    "schedule": {
+      "label": "Pianificazione",
+      "off": "Disattivata",
+      "enable": "Esegui secondo orario",
+      "repeat": "Ripetizione",
+      "weekly": "Settimanale",
+      "once": "Una volta",
+      "date": "Data",
+      "days": "Giorni",
+      "everyDay": "Ogni giorno",
+      "weekdays": "Giorni feriali",
+      "startTime": "Ora di inizio",
+      "stopTime": "Ora di fine",
+      "overnight": "L’ora di fine è del giorno successivo.",
+      "localTime": "Si usa il fuso orario locale di questo computer. I download pianificati funzionano solo con Motrix aperto.",
+      "nextStart": "Prossimo avvio",
+      "nextStop": "Prossimo arresto"
+    },
+    "validation": {
+      "name": "Inserisci un nome per la coda.",
+      "limit": "Inserisci un numero intero da 1 a {{max}}.",
+      "sameTime": "Le ore di inizio e fine devono essere diverse.",
+      "noDays": "Seleziona almeno un giorno.",
+      "schedule": "Completa la data e i due orari."
+    },
+    "errors": {
+      "invalid": "Le impostazioni della coda non sono valide.",
+      "notFound": "La coda o il download non esiste più.",
+      "duplicateName": "Esiste già una coda con questo nome.",
+      "defaultQueue": "La coda predefinita non può essere eliminata.",
+      "unsupportedTask": "Questo download non può essere aggiunto a una coda.",
+      "saveFailed": "Impossibile salvare le impostazioni della coda.",
+      "requestFailed": "Richiesta della coda non riuscita."
+    },
+    "addTask": {
+      "label": "Coda",
+      "none": "Nessuna coda (avvia ora)",
+      "create": "Crea",
+      "unavailable": "I video e i link magnet con scelta dei file non possono essere messi in coda qui.",
+      "willWait": "I download non partiranno ancora. Stato della coda: {{status}}"
+    },
+    "menu": {
+      "add": "Aggiungi alla coda",
+      "move": "Sposta nella coda",
+      "remove": "Rimuovi dalla coda",
+      "start": "Avvia {{name}}",
+      "pause": "Metti in pausa {{name}}"
+    }
   }
 }

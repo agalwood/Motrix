@@ -36,6 +36,7 @@ export const Commands = {
   ExportLegacyImportReport: 'command:exportLegacyImportReport',
   SetCompletionShutdown: 'command:setCompletionShutdown',
   SaveDownloadsSettings: 'command:saveDownloadsSettings',
+  DownloadQueue: 'command:downloadQueue',
   PauseTask: 'command:pauseTask',
   ResumeTask: 'command:resumeTask',
   RemoveTask: 'command:removeTask',

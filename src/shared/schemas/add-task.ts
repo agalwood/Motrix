@@ -65,6 +65,8 @@ const linksTabSchema = z.object({
   parseAsVideoUrl: z.string().optional(),
   parseAsVideoUrls: z.array(z.string()).optional(),
   downloadAllMagnetFiles: z.boolean().optional(),
+  /** Queue the new downloads join; absent starts them immediately. */
+  queueId: z.string().optional(),
   mediaSelectionId: z.uuid().optional(),
   saveDir: z.string().min(1, { message: 'task.add.errors.saveDirRequired' }),
   filename: z.string().optional(),
@@ -98,6 +100,7 @@ const torrentTabSchema = z
     dlLimit: z.number().int().nonnegative().optional(),
     ulLimit: z.number().int().nonnegative().optional(),
     seedRatio: z.number().nonnegative().optional(),
+    queueId: z.string().optional(),
     // Plan B Task 3: motrixId of an existing magnet_metadata_resolution
     // task whose instance should be swapped for a bt_download instance
     // in place (preserves the row's identity, created_at, and Downloads
@@ -131,6 +134,8 @@ const httpTaskRequestSchema = z.object({
   connections: z.number().int().min(1).max(128).optional(),
   headers: z.array(httpHeaderSchema).default([]),
   proxy: z.string().optional(),
+  /** Create paused and hand the download to this queue. */
+  queueId: z.string().min(1).optional(),
 })
 
 const btTaskRequestSchema = z
@@ -149,6 +154,8 @@ const btTaskRequestSchema = z
     ]),
     selectedFiles: z.array(z.number().int().nonnegative()).default([]),
     saveDir: z.string().min(1),
+    /** Create paused and hand the download to this queue. */
+    queueId: z.string().min(1).optional(),
     // Transfer limits are bytes per second, independent of display units.
     dlLimit: z.number().int().nonnegative().optional(),
     ulLimit: z.number().int().nonnegative().optional(),
@@ -243,6 +250,7 @@ export const torrentBatchCreateOptionsSchema = z.object({
   dlLimit: z.number().int().nonnegative().optional(),
   ulLimit: z.number().int().nonnegative().optional(),
   seedRatio: z.number().nonnegative().optional(),
+  queueId: z.string().min(1).optional(),
 })
 
 export type TorrentBatchCreateOptions = z.infer<
@@ -406,6 +414,7 @@ export function formValuesToTaskCreateRequest(
           uri: uris[0],
           ...(v.downloadAllMagnetFiles && { skipFileSelection: true }),
         },
+        ...(v.queueId && { queueId: v.queueId }),
         selectedFiles: [],
         saveDir: v.saveDir,
         dlLimit: undefined,
@@ -436,6 +445,7 @@ export function formValuesToTaskCreateRequest(
       ...(v.split === undefined ? {} : { connections: v.split }),
       headers,
       proxy: trimmed(v.allProxy),
+      ...(v.queueId && { queueId: v.queueId }),
     }
   }
 
@@ -461,6 +471,7 @@ export function formValuesToTaskCreateRequest(
     // handler can swap the magnet_metadata_resolution instance in
     // place instead of creating a new task.
     existingTaskId: v.existingTaskId,
+    ...(v.queueId && { queueId: v.queueId }),
   }
 }
 
