@@ -45,6 +45,8 @@ const EXT_TO_MUXER: Record<string, string> = {
   aac: 'adts',
   mp3: 'mp3',
   opus: 'opus',
+  avi: 'avi',
+  ogv: 'ogg',
 }
 
 export function muxerForOutputName(name: string): string {

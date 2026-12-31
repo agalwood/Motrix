@@ -1317,6 +1317,11 @@ export class SessionManager {
       // createDownload). Keep a pre-existing coordinator Error message; otherwise
       // mark a clear "interrupted by restart, re-add to retry" error.
       if (isMediaKind(pair.task.kind)) {
+        if (pair.instances.some((i) => i.payload?.ytdlpDirect === true)) {
+          const task = await this.pauseYtdlpDirectFromPair(pair)
+          this.taskManager.set(task.id, task)
+          continue
+        }
         const task = await this.markRecoverErrorFromPair(
           pair,
           'task.recovery.startup.mediaInterrupted'
@@ -2174,6 +2179,29 @@ export class SessionManager {
             'task.recovery.startup.reAddFailed'
           )
     }
+  }
+
+  /** A yt-dlp download stopped by a restart: Paused, so Resume can continue from its .part files. */
+  private async pauseYtdlpDirectFromPair(
+    pair: TaskWithInstances
+  ): Promise<DownloadTask> {
+    const now = Date.now()
+    const task = this.adoptByPair(pair, pair.instances[0]?.gid ?? '')
+    task.status = TaskStatus.Paused
+    task.updatedAt = now
+    task.downloadSpeed = 0
+    task.etaSeconds = 0
+    task.connections = 0
+    task.errorMessage = null
+    task.errorDetailKey = null
+    task.errorDetailParams = null
+    for (const instance of task.instances) {
+      instance.status = TaskStatus.Paused
+      instance.transitionPhase = TransitionPhase.Idle
+      instance.updatedAt = now
+    }
+    await this.persistTask(task)
+    return task
   }
 
   /**
