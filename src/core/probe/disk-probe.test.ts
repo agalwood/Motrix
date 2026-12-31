@@ -1,3 +1,4 @@
+import os from 'node:os'
 import type { DiskProbeResult } from '@shared/types/probe'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,11 +14,13 @@ vi.mock('./disk-probe-darwin', () => ({
 vi.mock('./disk-probe-linux', () => ({
   probeLinux: mockProbeLinux,
 }))
-vi.mock('./disk-probe-win32', () => ({
+vi.mock(import('./disk-probe-win32'), async (importOriginal) => ({
+  ...(await importOriginal()),
   probeWin32: mockProbeWin32,
 }))
 
 import { invalidateProbeCache, probePrecise, probeQuick } from './disk-probe'
+import * as probeTypes from './types'
 
 const MOCK_RESULT: DiskProbeResult = {
   platform: 'darwin',
@@ -31,6 +34,33 @@ const MOCK_RESULT: DiskProbeResult = {
 }
 
 describe('probeQuick', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('detects Windows shares without a synchronous filesystem call', () => {
+    vi.spyOn(os, 'platform').mockReturnValue('win32')
+    const free = vi.spyOn(probeTypes, 'getFreeBytes').mockReturnValue(null)
+
+    expect(probeQuick('\\\\nas\\share\\downloads')).toMatchObject({
+      mountPoint: '\\\\nas\\share\\',
+      diskType: 'network',
+      isNetworkFs: true,
+      freeBytes: null,
+    })
+    expect(free).not.toHaveBeenCalled()
+  })
+
+  it('keeps the platform defaults for double slashes on POSIX', () => {
+    vi.spyOn(os, 'platform').mockReturnValue('linux')
+    vi.spyOn(probeTypes, 'getFreeBytes').mockReturnValue(1024)
+
+    expect(probeQuick('//nas/share')).toMatchObject({
+      isNetworkFs: false,
+      freeBytes: 1024,
+    })
+  })
+
   it('returns a result with medium or low confidence', () => {
     const result = probeQuick('/Users/x/Downloads')
 
