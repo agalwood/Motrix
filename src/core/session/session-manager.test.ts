@@ -1351,11 +1351,15 @@ describe('SessionManager', () => {
       session.startAutoSave(60_000)
       session.setEngineActive(true)
 
-      await vi.advanceTimersByTimeAsync(60_000)
+      // One early save, 1 s after the engine turns active.
+      await vi.advanceTimersByTimeAsync(1000)
       expect(db.saveTasksBatch).toHaveBeenCalledTimes(1)
 
-      await vi.advanceTimersByTimeAsync(60_000)
+      await vi.advanceTimersByTimeAsync(59_000)
       expect(db.saveTasksBatch).toHaveBeenCalledTimes(2)
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(db.saveTasksBatch).toHaveBeenCalledTimes(3)
     })
 
     it('flushes once and stops auto-saving when the engine goes idle', async () => {
@@ -1364,17 +1368,20 @@ describe('SessionManager', () => {
 
       session.startAutoSave(60_000)
       session.setEngineActive(true)
-      await vi.advanceTimersByTimeAsync(60_000)
+      // One early save, 1 s after the engine turns active.
+      await vi.advanceTimersByTimeAsync(1000)
       expect(db.saveTasksBatch).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(db.saveTasksBatch).toHaveBeenCalledTimes(2)
 
       // active→idle: one final flush so the last mirror is durable, then stop.
       session.setEngineActive(false)
       await vi.advanceTimersByTimeAsync(0)
-      expect(db.saveTasksBatch).toHaveBeenCalledTimes(2)
+      expect(db.saveTasksBatch).toHaveBeenCalledTimes(3)
 
       // Timer is stopped — no further periodic saves while idle.
       await vi.advanceTimersByTimeAsync(120_000)
-      expect(db.saveTasksBatch).toHaveBeenCalledTimes(2)
+      expect(db.saveTasksBatch).toHaveBeenCalledTimes(3)
     })
 
     it('stopAutoSave clears the timer', async () => {

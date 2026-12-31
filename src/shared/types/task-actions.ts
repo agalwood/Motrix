@@ -56,8 +56,17 @@ export function isStoppedTaskStatus(status: TaskStatus): boolean {
   return isTerminalTaskStatus(status) || status === TaskStatus.Removed
 }
 
+/**
+ * A download that yt-dlp runs by itself. It has no engine handle: pause stops
+ * the process and keeps the partial files.
+ */
+export function isYtdlpDirectTask(t: DownloadTask): boolean {
+  return t.instances.some((i) => i.payload?.ytdlpDirect === true)
+}
+
 export function canPause(t: DownloadTask): boolean {
   if (mediaSelectionPhase(t)) return false
+  if (isYtdlpDirectTask(t)) return t.status === TaskStatus.Downloading
   // A media task keeps status=Downloading through the ffmpeg mux phase, but
   // there are no segment gids to pause once muxing has started — so gate on the
   // mux instance instead of status alone (status alone would leave the Pause
