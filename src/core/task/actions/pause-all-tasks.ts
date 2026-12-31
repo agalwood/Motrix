@@ -63,12 +63,16 @@ export function toBulkTaskCommandResult(
 export async function pauseAllTasks(
   deps: TaskActionDeps
 ): Promise<BulkTaskActionResult> {
+  // Queues stop first so that they cannot refill the slots being freed.
+  await deps.queueControl?.pauseAll()
+  // The queues are paused as a whole; their items are not individually held,
+  // so starting a queue again brings its downloads back.
   return runBulkTaskAction(
     deps.taskManager
       .getAll()
       .filter(canPause)
       .map((task) => task.id),
-    deps,
+    { ...deps, queueControl: undefined },
     pauseTask
   )
 }

@@ -162,6 +162,7 @@ const builtinStagingPayloadSchema = z.object({
 })
 
 export interface CommandContext {
+  downloadQueues?: import('@core/queue/download-queue-manager').DownloadQueueManager
   pageTransfers?: import('@core/media/page-transfers').PageTransfers
   mediaSelections?: import('@core/media/media-selection-queue').MediaSelectionQueue
   bindMediaCreate?: (
@@ -730,6 +731,7 @@ export function buildCommandHandlers(ctx: CommandContext): CommandHandlerMap {
             ulLimit: options.ulLimit,
             seedRatio: options.seedRatio,
             displayName: torrent.meta.name,
+            queueId: options.queueId,
           })
           if (
             result.outcome === 'conflict' ||

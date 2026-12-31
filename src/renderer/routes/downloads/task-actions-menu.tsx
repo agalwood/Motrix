@@ -71,6 +71,7 @@ import { copyTaskUrls } from './inspector/task-copy-url'
 import { taskErrorReport } from './inspector/task-error-report'
 import { useTaskActions } from './inspector/use-task-actions'
 import { InspectorMenuItem, ListViewSubmenu } from './list-view-menu'
+import { useQueueMenuItems } from './queue-menu-items'
 import {
   matchesTaskMenuShortcut,
   taskMenuShortcuts,
@@ -146,6 +147,7 @@ export function TaskActionsMenu({
   const pendingRef = useRef(false)
   const [pending, setPending] = useState(false)
   const actions = useTaskActions(selected)
+  const queueItems = useQueueMenuItems(selected)
   const checkingOutputs = useTaskOutputMissingStore((state) => state.checking)
   const checkableSelected = useMemo(
     () => selected.filter((task) => taskOutputPath(task) !== null),
@@ -469,6 +471,11 @@ export function TaskActionsMenu({
           )}
         </>
       ),
+    },
+    {
+      id: 'download-queues',
+      visible: queueItems !== null,
+      content: queueItems,
     },
     {
       id: 'all-transfers',

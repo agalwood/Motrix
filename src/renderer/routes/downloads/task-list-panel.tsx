@@ -1,5 +1,10 @@
 import { toast } from '@renderer/components/ui/toast'
 import { registerDownloadsMenuContext } from '@renderer/features/application-menu/task-context'
+import {
+  queueDisplayName,
+  queuesByTaskId,
+  useDownloadQueues,
+} from '@renderer/lib/download-queues'
 import { openTaskSelection } from '@renderer/lib/open-task-selection'
 import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import { TaskStatus } from '@shared/types/task'
@@ -55,6 +60,17 @@ export function TaskListPanel({
   const sort = useDownloadsSort((state) => state.sort)
   const toggleSort = useDownloadsSort((state) => state.toggleSort)
   const allColumns = useDownloadsView((state) => state.columns)
+  const downloadQueues = useDownloadQueues()
+  const queueNames = useMemo(
+    () =>
+      new Map(
+        [...queuesByTaskId(downloadQueues)].map(([taskId, queue]) => [
+          taskId,
+          queueDisplayName(queue, t),
+        ])
+      ),
+    [downloadQueues, t]
+  )
   const columns = useMemo(
     () => allColumns.filter((column) => column.visible),
     [allColumns]
@@ -351,6 +367,7 @@ export function TaskListPanel({
                   missingOutputs?.get(item.id) === outputPath
                 }
                 columns={columns}
+                queueName={queueNames.get(item.id)}
                 index={index}
                 rowProps={getRowProps(index)}
               />

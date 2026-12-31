@@ -255,7 +255,8 @@
     "notifications": "الإشعارات",
     "plugins": "الإضافات",
     "settings": "الإعدادات",
-    "trackers": "المتعقّبات"
+    "trackers": "المتعقّبات",
+    "queues": "قوائم الانتظار"
   },
   "notification": {
     "center": {
@@ -3451,5 +3452,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "قوائم انتظار التنزيل",
+    "newQueue": "قائمة انتظار جديدة",
+    "intro": "تبدأ تنزيلات القائمة بالترتيب ضمن حدّها. ويظل الحد العام البالغ {{limit}} للتنزيلات المتزامنة ساريًا.",
+    "loading": "جارٍ تحميل القوائم…",
+    "defaultName": "القائمة الرئيسية",
+    "start": "بدء",
+    "pause": "إيقاف مؤقت",
+    "startNamed": "بدء {{name}}",
+    "pauseNamed": "إيقاف {{name}} مؤقتًا",
+    "enableQueue": "تفعيل {{name}}",
+    "edit": "تحرير",
+    "editNamed": "تحرير {{name}}",
+    "deleteNamed": "حذف {{name}}",
+    "downloads": "التنزيلات",
+    "active": "النشطة",
+    "limit": "الحد",
+    "moveUp": "نقل {{name}} لأعلى",
+    "moveDown": "نقل {{name}} لأسفل",
+    "moveTo": "نقل إلى",
+    "moveNamed": "نقل {{name}} إلى قائمة أخرى",
+    "remove": "إزالة",
+    "removeNamed": "إزالة {{name}} من القائمة",
+    "empty": "هذه القائمة فارغة. أضف تنزيلات من «مهمة جديدة» أو من قائمة التنزيلات.",
+    "engineError": "لم يقبل محرك التنزيل الطلب الأخير. ستُعاد المحاولة.",
+    "rowBadge": "القائمة: {{name}}",
+    "delete": {
+      "title": "حذف «{{name}}»؟",
+      "description": "تبقى تنزيلاتها على حالتها الحالية.",
+      "confirm": "حذف"
+    },
+    "status": {
+      "disabled": "معطّلة",
+      "paused": "متوقفة مؤقتًا",
+      "scheduled": "بانتظار البدء المجدول",
+      "scheduleStopped": "متوقفة: انتهت الفترة المجدولة",
+      "scheduleFinished": "انتهت الجدولة",
+      "running": "جارٍ التنزيل",
+      "idle": "جاهزة"
+    },
+    "itemState": {
+      "active": "جارٍ التنزيل",
+      "held": "أوقفته أنت",
+      "waiting": "في الانتظار",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "other": "أخرى"
+    },
+    "editor": {
+      "newTitle": "قائمة انتظار جديدة",
+      "editTitle": "تحرير القائمة",
+      "description": "حدّد عدد التنزيلات المتزامنة، ووقتها إن شئت.",
+      "name": "الاسم",
+      "concurrency": "التنزيلات المتزامنة",
+      "customConcurrency": "عدد مخصص للتنزيلات المتزامنة",
+      "globalLimit": "يسري أيضًا الحد العام البالغ {{limit}}.",
+      "save": "حفظ"
+    },
+    "schedule": {
+      "label": "الجدولة",
+      "off": "متوقفة",
+      "enable": "التشغيل وفق جدول",
+      "repeat": "التكرار",
+      "weekly": "أسبوعيًا",
+      "once": "مرة واحدة",
+      "date": "التاريخ",
+      "days": "الأيام",
+      "everyDay": "كل يوم",
+      "weekdays": "أيام العمل",
+      "startTime": "وقت البدء",
+      "stopTime": "وقت الإيقاف",
+      "overnight": "وقت الإيقاف في اليوم التالي.",
+      "localTime": "تُستخدم المنطقة الزمنية المحلية لهذا الحاسوب. تعمل الجدولة فقط أثناء فتح Motrix.",
+      "nextStart": "البدء التالي",
+      "nextStop": "الإيقاف التالي"
+    },
+    "validation": {
+      "name": "أدخل اسم القائمة.",
+      "limit": "أدخل عددًا صحيحًا من 1 إلى {{max}}.",
+      "sameTime": "يجب أن يختلف وقتا البدء والإيقاف.",
+      "noDays": "اختر يومًا واحدًا على الأقل.",
+      "schedule": "أكمل التاريخ والوقتين."
+    },
+    "errors": {
+      "invalid": "إعدادات القائمة غير صالحة.",
+      "notFound": "لم تعد هذه القائمة أو التنزيل موجودًا.",
+      "duplicateName": "توجد قائمة بهذا الاسم.",
+      "defaultQueue": "لا يمكن حذف القائمة الافتراضية.",
+      "unsupportedTask": "لا يمكن إضافة هذا التنزيل إلى قائمة.",
+      "saveFailed": "تعذّر حفظ إعدادات القائمة.",
+      "requestFailed": "فشل طلب القائمة."
+    },
+    "addTask": {
+      "label": "قائمة الانتظار",
+      "none": "بلا قائمة (ابدأ الآن)",
+      "create": "إنشاء",
+      "unavailable": "لا يمكن هنا إدراج الفيديو أو روابط magnet التي تتطلب اختيار الملفات.",
+      "willWait": "لن تبدأ التنزيلات بعد. حالة القائمة: {{status}}"
+    },
+    "menu": {
+      "add": "إضافة إلى قائمة",
+      "move": "نقل إلى قائمة",
+      "remove": "إزالة من القائمة",
+      "start": "بدء {{name}}",
+      "pause": "إيقاف {{name}} مؤقتًا"
+    }
   }
 }

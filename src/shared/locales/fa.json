@@ -255,7 +255,8 @@
     "notifications": "اعلان‌ها",
     "plugins": "افزونه‌ها",
     "settings": "تنظیمات",
-    "trackers": "ردیاب‌ها"
+    "trackers": "ردیاب‌ها",
+    "queues": "صف‌ها"
   },
   "notification": {
     "center": {
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "صف‌های دانلود",
+    "newQueue": "صف جدید",
+    "intro": "دانلودهای هر صف به‌ترتیب و در محدوده سقف همان صف آغاز می‌شوند. سقف کلی {{limit}} دانلود هم‌زمان همچنان برقرار است.",
+    "loading": "در حال بارگذاری صف‌ها…",
+    "defaultName": "صف اصلی",
+    "start": "شروع",
+    "pause": "مکث",
+    "startNamed": "شروع {{name}}",
+    "pauseNamed": "مکث {{name}}",
+    "enableQueue": "فعال‌سازی {{name}}",
+    "edit": "ویرایش",
+    "editNamed": "ویرایش {{name}}",
+    "deleteNamed": "حذف {{name}}",
+    "downloads": "دانلودها",
+    "active": "فعال",
+    "limit": "سقف",
+    "moveUp": "بالا بردن {{name}}",
+    "moveDown": "پایین بردن {{name}}",
+    "moveTo": "انتقال به",
+    "moveNamed": "انتقال {{name}} به صف دیگر",
+    "remove": "برداشتن",
+    "removeNamed": "برداشتن {{name}} از صف",
+    "empty": "این صف خالی است. از «کار جدید» یا فهرست دانلودها چیزی اضافه کنید.",
+    "engineError": "موتور دانلود آخرین درخواست را نپذیرفت. دوباره تلاش می‌شود.",
+    "rowBadge": "صف: {{name}}",
+    "delete": {
+      "title": "«{{name}}» حذف شود؟",
+      "description": "دانلودهای آن در وضعیت فعلی باقی می‌مانند.",
+      "confirm": "حذف"
+    },
+    "status": {
+      "disabled": "غیرفعال",
+      "paused": "متوقف‌شده",
+      "scheduled": "در انتظار شروع زمان‌بندی‌شده",
+      "scheduleStopped": "مکث: بازه زمان‌بندی پایان یافت",
+      "scheduleFinished": "زمان‌بندی تمام شد",
+      "running": "در حال دانلود",
+      "idle": "آماده"
+    },
+    "itemState": {
+      "active": "در حال دانلود",
+      "held": "به‌دست شما متوقف شده",
+      "waiting": "در انتظار",
+      "completed": "کامل‌شده",
+      "failed": "ناموفق",
+      "other": "سایر"
+    },
+    "editor": {
+      "newTitle": "صف جدید",
+      "editTitle": "ویرایش صف",
+      "description": "تعیین کنید چند دانلود هم‌زمان اجرا شود و در صورت تمایل چه زمانی.",
+      "name": "نام",
+      "concurrency": "دانلودهای هم‌زمان",
+      "customConcurrency": "تعداد دلخواه دانلود هم‌زمان",
+      "globalLimit": "سقف کلی {{limit}} نیز اعمال می‌شود.",
+      "save": "ذخیره"
+    },
+    "schedule": {
+      "label": "زمان‌بندی",
+      "off": "خاموش",
+      "enable": "اجرا طبق زمان‌بندی",
+      "repeat": "تکرار",
+      "weekly": "هفتگی",
+      "once": "یک‌بار",
+      "date": "تاریخ",
+      "days": "روزها",
+      "everyDay": "هر روز",
+      "weekdays": "روزهای کاری",
+      "startTime": "ساعت شروع",
+      "stopTime": "ساعت توقف",
+      "overnight": "ساعت توقف مربوط به روز بعد است.",
+      "localTime": "ساعت‌ها بر اساس منطقه زمانی همین رایانه است. دانلود زمان‌بندی‌شده فقط هنگام باز بودن Motrix اجرا می‌شود.",
+      "nextStart": "شروع بعدی",
+      "nextStop": "توقف بعدی"
+    },
+    "validation": {
+      "name": "نام صف را وارد کنید.",
+      "limit": "عددی صحیح از ۱ تا {{max}} وارد کنید.",
+      "sameTime": "ساعت شروع و توقف باید متفاوت باشد.",
+      "noDays": "دست‌کم یک روز را انتخاب کنید.",
+      "schedule": "تاریخ و هر دو ساعت را کامل کنید."
+    },
+    "errors": {
+      "invalid": "تنظیمات صف معتبر نیست.",
+      "notFound": "این صف یا دانلود دیگر وجود ندارد.",
+      "duplicateName": "صفی با این نام وجود دارد.",
+      "defaultQueue": "صف پیش‌فرض حذف‌شدنی نیست.",
+      "unsupportedTask": "این دانلود را نمی‌توان به صف افزود.",
+      "saveFailed": "تنظیمات صف ذخیره نشد.",
+      "requestFailed": "درخواست صف ناموفق بود."
+    },
+    "addTask": {
+      "label": "صف",
+      "none": "بدون صف (شروع فوری)",
+      "create": "ایجاد",
+      "unavailable": "دانلود ویدئو و پیوندهای magnet که انتخاب فایل می‌خواهند از اینجا به صف نمی‌روند.",
+      "willWait": "دانلودها هنوز آغاز نمی‌شوند. وضعیت صف: {{status}}"
+    },
+    "menu": {
+      "add": "افزودن به صف",
+      "move": "انتقال به صف",
+      "remove": "برداشتن از صف",
+      "start": "شروع {{name}}",
+      "pause": "مکث {{name}}"
+    }
   }
 }

@@ -4,6 +4,7 @@ import {
   DownloadLibraryIcon,
   MigrationIcon,
   PluginIcon,
+  QueueIcon,
   SettingsIcon,
   TrackerIcon,
 } from '@renderer/components/icons'
@@ -38,6 +39,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { to: '/', icon: DashboardIcon, labelKey: 'nav.dashboard', end: true },
   { to: '/downloads', icon: DownloadLibraryIcon, labelKey: 'nav.downloads' },
+  { to: '/queues', icon: QueueIcon, labelKey: 'nav.queues' },
   { to: '/trackers', icon: TrackerIcon, labelKey: 'nav.trackers' },
   { to: '/plugins', icon: PluginIcon, labelKey: 'nav.plugins' },
 ] as const

@@ -121,7 +121,8 @@
     "trackers": "Rastreadores",
     "plugins": "Plugins",
     "notifications": "Notificações",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "queues": "Filas"
   },
   "chrome": {
     "minimize": "Minimizar",
@@ -3385,5 +3386,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Filas de download",
+    "newQueue": "Nova fila",
+    "intro": "Os downloads de uma fila começam em ordem, dentro do limite da fila. O limite global de {{limit}} downloads simultâneos continua valendo.",
+    "loading": "Carregando filas…",
+    "defaultName": "Fila principal",
+    "start": "Iniciar",
+    "pause": "Pausar",
+    "startNamed": "Iniciar {{name}}",
+    "pauseNamed": "Pausar {{name}}",
+    "enableQueue": "Ativar {{name}}",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "deleteNamed": "Excluir {{name}}",
+    "downloads": "Downloads",
+    "active": "Ativos",
+    "limit": "Limite",
+    "moveUp": "Mover {{name}} para cima",
+    "moveDown": "Mover {{name}} para baixo",
+    "moveTo": "Mover para",
+    "moveNamed": "Mover {{name}} para outra fila",
+    "remove": "Remover",
+    "removeNamed": "Remover {{name}} da fila",
+    "empty": "Esta fila está vazia. Adicione downloads em “Nova tarefa” ou pela lista.",
+    "engineError": "O mecanismo não aceitou a última solicitação. Ela será repetida.",
+    "rowBadge": "Fila: {{name}}",
+    "delete": {
+      "title": "Excluir “{{name}}”?",
+      "description": "Os downloads são mantidos no estado atual.",
+      "confirm": "Excluir"
+    },
+    "status": {
+      "disabled": "Desativada",
+      "paused": "Pausada",
+      "scheduled": "Aguardando o início agendado",
+      "scheduleStopped": "Pausada: período agendado encerrado",
+      "scheduleFinished": "Agendamento concluído",
+      "running": "Baixando",
+      "idle": "Pronta"
+    },
+    "itemState": {
+      "active": "Baixando",
+      "held": "Pausado por você",
+      "waiting": "Aguardando",
+      "completed": "Concluído",
+      "failed": "Falhou",
+      "other": "Outro"
+    },
+    "editor": {
+      "newTitle": "Nova fila",
+      "editTitle": "Editar fila",
+      "description": "Defina quantos downloads rodam ao mesmo tempo e, se quiser, quando.",
+      "name": "Nome",
+      "concurrency": "Downloads simultâneos",
+      "customConcurrency": "Número personalizado de downloads simultâneos",
+      "globalLimit": "O limite global de {{limit}} também se aplica.",
+      "save": "Salvar"
+    },
+    "schedule": {
+      "label": "Agendamento",
+      "off": "Desativado",
+      "enable": "Executar conforme agendamento",
+      "repeat": "Repetição",
+      "weekly": "Semanal",
+      "once": "Uma vez",
+      "date": "Data",
+      "days": "Dias",
+      "everyDay": "Todos os dias",
+      "weekdays": "Dias úteis",
+      "startTime": "Horário de início",
+      "stopTime": "Horário de parada",
+      "overnight": "O horário de parada é no dia seguinte.",
+      "localTime": "Usa o fuso horário local deste computador. Downloads agendados só funcionam com o Motrix aberto.",
+      "nextStart": "Próximo início",
+      "nextStop": "Próxima parada"
+    },
+    "validation": {
+      "name": "Digite um nome para a fila.",
+      "limit": "Digite um número inteiro de 1 a {{max}}.",
+      "sameTime": "Os horários de início e parada devem ser diferentes.",
+      "noDays": "Selecione pelo menos um dia.",
+      "schedule": "Preencha a data e os dois horários."
+    },
+    "errors": {
+      "invalid": "As configurações da fila são inválidas.",
+      "notFound": "Essa fila ou download não existe mais.",
+      "duplicateName": "Já existe uma fila com esse nome.",
+      "defaultQueue": "A fila padrão não pode ser excluída.",
+      "unsupportedTask": "Este download não pode ser adicionado a uma fila.",
+      "saveFailed": "Não foi possível salvar as configurações da fila.",
+      "requestFailed": "A solicitação da fila falhou."
+    },
+    "addTask": {
+      "label": "Fila",
+      "none": "Sem fila (iniciar agora)",
+      "create": "Criar",
+      "unavailable": "Vídeos e links magnet com escolha de arquivos não podem ser enfileirados aqui.",
+      "willWait": "Os downloads ainda não começarão. Status da fila: {{status}}"
+    },
+    "menu": {
+      "add": "Adicionar à fila",
+      "move": "Mover para a fila",
+      "remove": "Remover da fila",
+      "start": "Iniciar {{name}}",
+      "pause": "Pausar {{name}}"
+    }
   }
 }

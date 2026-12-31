@@ -255,7 +255,8 @@
     "notifications": "Meldingen",
     "plugins": "Plug-ins",
     "settings": "Instellingen",
-    "trackers": "Trackers"
+    "trackers": "Trackers",
+    "queues": "Wachtrijen"
   },
   "notification": {
     "center": {
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Downloadwachtrijen",
+    "newQueue": "Nieuwe wachtrij",
+    "intro": "Downloads in een wachtrij starten op volgorde, binnen de limiet van de wachtrij. De algemene limiet van {{limit}} gelijktijdige downloads blijft gelden.",
+    "loading": "Wachtrijen laden…",
+    "defaultName": "Hoofdwachtrij",
+    "start": "Starten",
+    "pause": "Pauzeren",
+    "startNamed": "{{name}} starten",
+    "pauseNamed": "{{name}} pauzeren",
+    "enableQueue": "{{name}} inschakelen",
+    "edit": "Bewerken",
+    "editNamed": "{{name}} bewerken",
+    "deleteNamed": "{{name}} verwijderen",
+    "downloads": "Downloads",
+    "active": "Actief",
+    "limit": "Limiet",
+    "moveUp": "{{name}} omhoog",
+    "moveDown": "{{name}} omlaag",
+    "moveTo": "Verplaatsen",
+    "moveNamed": "{{name}} naar een andere wachtrij verplaatsen",
+    "remove": "Weghalen",
+    "removeNamed": "{{name}} uit de wachtrij halen",
+    "empty": "Deze wachtrij is leeg. Voeg downloads toe via ‘Nieuwe taak’ of de downloadlijst.",
+    "engineError": "De downloadengine accepteerde het laatste verzoek niet. Er wordt opnieuw geprobeerd.",
+    "rowBadge": "Wachtrij: {{name}}",
+    "delete": {
+      "title": "‘{{name}}’ verwijderen?",
+      "description": "De downloads blijven in hun huidige staat behouden.",
+      "confirm": "Verwijderen"
+    },
+    "status": {
+      "disabled": "Uitgeschakeld",
+      "paused": "Gepauzeerd",
+      "scheduled": "Wacht op geplande start",
+      "scheduleStopped": "Gepauzeerd: geplande periode voorbij",
+      "scheduleFinished": "Planning voltooid",
+      "running": "Downloaden",
+      "idle": "Gereed"
+    },
+    "itemState": {
+      "active": "Downloaden",
+      "held": "Door u gepauzeerd",
+      "waiting": "Wachten",
+      "completed": "Voltooid",
+      "failed": "Mislukt",
+      "other": "Overig"
+    },
+    "editor": {
+      "newTitle": "Nieuwe wachtrij",
+      "editTitle": "Wachtrij bewerken",
+      "description": "Stel in hoeveel downloads tegelijk lopen en eventueel wanneer.",
+      "name": "Naam",
+      "concurrency": "Gelijktijdige downloads",
+      "customConcurrency": "Aangepast aantal gelijktijdige downloads",
+      "globalLimit": "De algemene limiet van {{limit}} geldt ook.",
+      "save": "Opslaan"
+    },
+    "schedule": {
+      "label": "Planning",
+      "off": "Uit",
+      "enable": "Volgens planning uitvoeren",
+      "repeat": "Herhaling",
+      "weekly": "Wekelijks",
+      "once": "Eenmalig",
+      "date": "Datum",
+      "days": "Dagen",
+      "everyDay": "Elke dag",
+      "weekdays": "Werkdagen",
+      "startTime": "Starttijd",
+      "stopTime": "Stoptijd",
+      "overnight": "De stoptijd valt op de volgende dag.",
+      "localTime": "Tijden gebruiken de lokale tijdzone van deze computer. Geplande downloads lopen alleen als Motrix open is.",
+      "nextStart": "Volgende start",
+      "nextStop": "Volgende stop"
+    },
+    "validation": {
+      "name": "Voer een naam in.",
+      "limit": "Voer een geheel getal van 1 tot {{max}} in.",
+      "sameTime": "Start- en stoptijd moeten verschillen.",
+      "noDays": "Kies minstens één dag.",
+      "schedule": "Vul de datum en beide tijden in."
+    },
+    "errors": {
+      "invalid": "De wachtrij-instellingen zijn ongeldig.",
+      "notFound": "Die wachtrij of download bestaat niet meer.",
+      "duplicateName": "Er bestaat al een wachtrij met deze naam.",
+      "defaultQueue": "De standaardwachtrij kan niet worden verwijderd.",
+      "unsupportedTask": "Deze download kan niet aan een wachtrij worden toegevoegd.",
+      "saveFailed": "De wachtrij-instellingen konden niet worden opgeslagen.",
+      "requestFailed": "Het wachtrijverzoek is mislukt."
+    },
+    "addTask": {
+      "label": "Wachtrij",
+      "none": "Geen (nu starten)",
+      "create": "Maken",
+      "unavailable": "Videodownloads en magnetlinks met bestandskeuze kunnen hier niet in de wachtrij.",
+      "willWait": "Downloads starten nog niet. Status van de wachtrij: {{status}}"
+    },
+    "menu": {
+      "add": "Aan wachtrij toevoegen",
+      "move": "Naar wachtrij verplaatsen",
+      "remove": "Uit wachtrij halen",
+      "start": "{{name}} starten",
+      "pause": "{{name}} pauzeren"
+    }
   }
 }

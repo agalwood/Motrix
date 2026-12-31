@@ -119,7 +119,8 @@
     "trackers": "Trackers",
     "plugins": "插件",
     "notifications": "通知",
-    "settings": "设置"
+    "settings": "设置",
+    "queues": "队列"
   },
   "chrome": {
     "minimize": "最小化",
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "请输入当前密码。",
     "requiredNew": "请输入新密码。",
     "tooLong": "密码过长，请缩短后重试。"
+  },
+  "queues": {
+    "title": "下载队列",
+    "newQueue": "新建队列",
+    "intro": "队列中的下载按顺序开始，并受队列自身上限限制。全局同时下载上限 {{limit}} 仍然生效。",
+    "loading": "正在加载队列…",
+    "defaultName": "主队列",
+    "start": "开始",
+    "pause": "暂停",
+    "startNamed": "开始 {{name}}",
+    "pauseNamed": "暂停 {{name}}",
+    "enableQueue": "启用 {{name}}",
+    "edit": "编辑",
+    "editNamed": "编辑 {{name}}",
+    "deleteNamed": "删除 {{name}}",
+    "downloads": "任务数",
+    "active": "进行中",
+    "limit": "上限",
+    "moveUp": "上移 {{name}}",
+    "moveDown": "下移 {{name}}",
+    "moveTo": "移至",
+    "moveNamed": "将 {{name}} 移至其他队列",
+    "remove": "移除",
+    "removeNamed": "从队列中移除 {{name}}",
+    "empty": "此队列为空。可在新建任务对话框或下载列表中添加任务。",
+    "engineError": "下载引擎未接受上一次请求，将自动重试。",
+    "rowBadge": "队列：{{name}}",
+    "delete": {
+      "title": "删除“{{name}}”？",
+      "description": "其中的任务会保留，并维持当前状态。",
+      "confirm": "删除"
+    },
+    "status": {
+      "disabled": "已停用",
+      "paused": "已暂停",
+      "scheduled": "等待计划开始",
+      "scheduleStopped": "已暂停：计划时段结束",
+      "scheduleFinished": "计划已结束",
+      "running": "下载中",
+      "idle": "就绪"
+    },
+    "itemState": {
+      "active": "下载中",
+      "held": "已手动暂停",
+      "waiting": "等待中",
+      "completed": "已完成",
+      "failed": "失败",
+      "other": "其他"
+    },
+    "editor": {
+      "newTitle": "新建队列",
+      "editTitle": "编辑队列",
+      "description": "设置同时下载的数量，并可选择下载时间。",
+      "name": "名称",
+      "concurrency": "同时下载数",
+      "customConcurrency": "自定义同时下载数",
+      "globalLimit": "同时受全局上限 {{limit}} 限制。",
+      "save": "保存"
+    },
+    "schedule": {
+      "label": "计划",
+      "off": "关闭",
+      "enable": "按计划运行",
+      "repeat": "重复",
+      "weekly": "每周",
+      "once": "仅一次",
+      "date": "日期",
+      "days": "星期",
+      "everyDay": "每天",
+      "weekdays": "工作日",
+      "startTime": "开始时间",
+      "stopTime": "停止时间",
+      "overnight": "停止时间为次日。",
+      "localTime": "时间以本机本地时区为准。仅当 Motrix 运行时执行计划下载。",
+      "nextStart": "下次开始",
+      "nextStop": "下次停止"
+    },
+    "validation": {
+      "name": "请输入队列名称。",
+      "limit": "请输入 1 到 {{max}} 之间的整数。",
+      "sameTime": "开始时间和停止时间不能相同。",
+      "noDays": "请至少选择一天。",
+      "schedule": "请填写日期和两个时间。"
+    },
+    "errors": {
+      "invalid": "队列设置无效。",
+      "notFound": "该队列或任务已不存在。",
+      "duplicateName": "已存在同名队列。",
+      "defaultQueue": "默认队列无法删除。",
+      "unsupportedTask": "此任务无法加入队列。",
+      "saveFailed": "无法保存队列设置。",
+      "requestFailed": "队列请求失败。"
+    },
+    "addTask": {
+      "label": "队列",
+      "none": "不加入队列（立即开始）",
+      "create": "创建",
+      "unavailable": "视频下载以及需要选择文件的磁力链接无法在此加入队列。",
+      "willWait": "任务暂不会开始。队列状态：{{status}}"
+    },
+    "menu": {
+      "add": "添加到队列",
+      "move": "移到队列",
+      "remove": "从队列移除",
+      "start": "开始 {{name}}",
+      "pause": "暂停 {{name}}"
+    }
   }
 }

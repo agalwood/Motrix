@@ -121,7 +121,8 @@
     "trackers": "Trackers",
     "plugins": "Plugins",
     "notifications": "Notificaciones",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "queues": "Colas"
   },
   "chrome": {
     "minimize": "Minimizar",
@@ -3385,5 +3386,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Colas de descarga",
+    "newQueue": "Nueva cola",
+    "intro": "Las descargas de una cola empiezan en orden, dentro del límite de la cola. El límite global de {{limit}} descargas simultáneas sigue aplicándose.",
+    "loading": "Cargando colas…",
+    "defaultName": "Cola principal",
+    "start": "Iniciar",
+    "pause": "Pausar",
+    "startNamed": "Iniciar {{name}}",
+    "pauseNamed": "Pausar {{name}}",
+    "enableQueue": "Activar {{name}}",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "deleteNamed": "Eliminar {{name}}",
+    "downloads": "Descargas",
+    "active": "Activas",
+    "limit": "Límite",
+    "moveUp": "Subir {{name}}",
+    "moveDown": "Bajar {{name}}",
+    "moveTo": "Mover a",
+    "moveNamed": "Mover {{name}} a otra cola",
+    "remove": "Quitar",
+    "removeNamed": "Quitar {{name}} de la cola",
+    "empty": "Esta cola está vacía. Añade descargas desde «Nueva tarea» o la lista de descargas.",
+    "engineError": "El motor no aceptó la última solicitud. Se volverá a intentar.",
+    "rowBadge": "Cola: {{name}}",
+    "delete": {
+      "title": "¿Eliminar «{{name}}»?",
+      "description": "Sus descargas se conservan en su estado actual.",
+      "confirm": "Eliminar"
+    },
+    "status": {
+      "disabled": "Desactivada",
+      "paused": "En pausa",
+      "scheduled": "Esperando el inicio programado",
+      "scheduleStopped": "En pausa: terminó el periodo programado",
+      "scheduleFinished": "Programación finalizada",
+      "running": "Descargando",
+      "idle": "Lista"
+    },
+    "itemState": {
+      "active": "Descargando",
+      "held": "Pausada por ti",
+      "waiting": "En espera",
+      "completed": "Completada",
+      "failed": "Fallida",
+      "other": "Otro"
+    },
+    "editor": {
+      "newTitle": "Nueva cola",
+      "editTitle": "Editar cola",
+      "description": "Define cuántas descargas se ejecutan a la vez y, si quieres, cuándo.",
+      "name": "Nombre",
+      "concurrency": "Descargas simultáneas",
+      "customConcurrency": "Número personalizado de descargas simultáneas",
+      "globalLimit": "También se aplica el límite global de {{limit}}.",
+      "save": "Guardar"
+    },
+    "schedule": {
+      "label": "Programación",
+      "off": "Desactivada",
+      "enable": "Ejecutar según horario",
+      "repeat": "Repetición",
+      "weekly": "Semanal",
+      "once": "Una vez",
+      "date": "Fecha",
+      "days": "Días",
+      "everyDay": "Todos los días",
+      "weekdays": "Días laborables",
+      "startTime": "Hora de inicio",
+      "stopTime": "Hora de parada",
+      "overnight": "La hora de parada es del día siguiente.",
+      "localTime": "Se usa la zona horaria local de este equipo. Las descargas programadas solo funcionan con Motrix abierto.",
+      "nextStart": "Próximo inicio",
+      "nextStop": "Próxima parada"
+    },
+    "validation": {
+      "name": "Escribe un nombre para la cola.",
+      "limit": "Escribe un número entero entre 1 y {{max}}.",
+      "sameTime": "Las horas de inicio y parada deben ser distintas.",
+      "noDays": "Selecciona al menos un día.",
+      "schedule": "Completa la fecha y las dos horas."
+    },
+    "errors": {
+      "invalid": "Los ajustes de la cola no son válidos.",
+      "notFound": "Esa cola o descarga ya no existe.",
+      "duplicateName": "Ya existe una cola con ese nombre.",
+      "defaultQueue": "La cola predeterminada no se puede eliminar.",
+      "unsupportedTask": "Esta descarga no se puede añadir a una cola.",
+      "saveFailed": "No se pudieron guardar los ajustes de la cola.",
+      "requestFailed": "Falló la solicitud de la cola."
+    },
+    "addTask": {
+      "label": "Cola",
+      "none": "Sin cola (iniciar ya)",
+      "create": "Crear",
+      "unavailable": "Las descargas de vídeo y los enlaces magnet con selección de archivos no se pueden poner en cola aquí.",
+      "willWait": "Las descargas aún no empezarán. Estado de la cola: {{status}}"
+    },
+    "menu": {
+      "add": "Añadir a la cola",
+      "move": "Mover a la cola",
+      "remove": "Quitar de la cola",
+      "start": "Iniciar {{name}}",
+      "pause": "Pausar {{name}}"
+    }
   }
 }

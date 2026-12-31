@@ -120,7 +120,8 @@
     "trackers": "Trackerek",
     "plugins": "Bővítmények",
     "notifications": "Értesítések",
-    "settings": "Beállítások"
+    "settings": "Beállítások",
+    "queues": "Várólisták"
   },
   "chrome": {
     "minimize": "Kis méretre",
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Letöltési várólisták",
+    "newQueue": "Új várólista",
+    "intro": "A várólista letöltései sorrendben indulnak a lista korlátján belül. Az egyidejű letöltések globális korlátja ({{limit}}) továbbra is érvényes.",
+    "loading": "Várólisták betöltése…",
+    "defaultName": "Fő várólista",
+    "start": "Indítás",
+    "pause": "Szüneteltetés",
+    "startNamed": "{{name}} indítása",
+    "pauseNamed": "{{name}} szüneteltetése",
+    "enableQueue": "{{name}} engedélyezése",
+    "edit": "Szerkesztés",
+    "editNamed": "{{name}} szerkesztése",
+    "deleteNamed": "{{name}} törlése",
+    "downloads": "Letöltések",
+    "active": "Aktív",
+    "limit": "Korlát",
+    "moveUp": "{{name}} feljebb",
+    "moveDown": "{{name}} lejjebb",
+    "moveTo": "Áthelyezés",
+    "moveNamed": "{{name}} áthelyezése másik várólistára",
+    "remove": "Kivétel",
+    "removeNamed": "{{name}} kivétele a várólistából",
+    "empty": "Ez a várólista üres. Adjon hozzá letöltést az „Új feladat” ablakból vagy a listából.",
+    "engineError": "A letöltőmotor nem fogadta el az utolsó kérést. Újra próbálkozik.",
+    "rowBadge": "Várólista: {{name}}",
+    "delete": {
+      "title": "Törli ezt: „{{name}}”?",
+      "description": "A letöltések a jelenlegi állapotukban megmaradnak.",
+      "confirm": "Törlés"
+    },
+    "status": {
+      "disabled": "Letiltva",
+      "paused": "Szüneteltetve",
+      "scheduled": "Ütemezett indításra vár",
+      "scheduleStopped": "Szünetel: az ütemezett időszak véget ért",
+      "scheduleFinished": "Az ütemezés befejeződött",
+      "running": "Letöltés",
+      "idle": "Kész"
+    },
+    "itemState": {
+      "active": "Letöltés alatt",
+      "held": "Ön szüneteltette",
+      "waiting": "Várakozik",
+      "completed": "Befejezve",
+      "failed": "Sikertelen",
+      "other": "Egyéb"
+    },
+    "editor": {
+      "newTitle": "Új várólista",
+      "editTitle": "Várólista szerkesztése",
+      "description": "Adja meg, hány letöltés fusson egyszerre, és igény szerint mikor.",
+      "name": "Név",
+      "concurrency": "Egyidejű letöltések",
+      "customConcurrency": "Egyedi egyidejű letöltésszám",
+      "globalLimit": "A globális korlát ({{limit}}) is érvényes.",
+      "save": "Mentés"
+    },
+    "schedule": {
+      "label": "Ütemezés",
+      "off": "Ki",
+      "enable": "Futtatás ütemezés szerint",
+      "repeat": "Ismétlődés",
+      "weekly": "Hetente",
+      "once": "Egyszer",
+      "date": "Dátum",
+      "days": "Napok",
+      "everyDay": "Minden nap",
+      "weekdays": "Hétköznap",
+      "startTime": "Kezdés ideje",
+      "stopTime": "Leállás ideje",
+      "overnight": "A leállás a következő napra esik.",
+      "localTime": "Az időpontok a számítógép helyi időzónájához igazodnak. Az ütemezés csak futó Motrix mellett működik.",
+      "nextStart": "Következő indulás",
+      "nextStop": "Következő leállás"
+    },
+    "validation": {
+      "name": "Adja meg a várólista nevét.",
+      "limit": "Adjon meg egy egész számot 1 és {{max}} között.",
+      "sameTime": "A kezdés és leállás nem lehet azonos.",
+      "noDays": "Válasszon legalább egy napot.",
+      "schedule": "Adja meg a dátumot és mindkét időpontot."
+    },
+    "errors": {
+      "invalid": "A várólista beállításai érvénytelenek.",
+      "notFound": "Ez a várólista vagy letöltés már nem létezik.",
+      "duplicateName": "Már van ilyen nevű várólista.",
+      "defaultQueue": "Az alapértelmezett várólista nem törölhető.",
+      "unsupportedTask": "Ez a letöltés nem adható várólistához.",
+      "saveFailed": "A várólista beállításai nem menthetők.",
+      "requestFailed": "A várólista-kérés sikertelen."
+    },
+    "addTask": {
+      "label": "Várólista",
+      "none": "Nincs (indítás most)",
+      "create": "Létrehozás",
+      "unavailable": "Videók és fájlválasztást kérő magnet linkek itt nem tehetők várólistára.",
+      "willWait": "A letöltések még nem indulnak. A várólista állapota: {{status}}"
+    },
+    "menu": {
+      "add": "Hozzáadás várólistához",
+      "move": "Áthelyezés várólistára",
+      "remove": "Eltávolítás a várólistából",
+      "start": "{{name}} indítása",
+      "pause": "{{name}} szüneteltetése"
+    }
   }
 }

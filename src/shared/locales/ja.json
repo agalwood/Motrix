@@ -119,7 +119,8 @@
     "trackers": "トラッカー",
     "plugins": "プラグイン",
     "notifications": "通知",
-    "settings": "設定"
+    "settings": "設定",
+    "queues": "キュー"
   },
   "chrome": {
     "minimize": "最小化",
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "ダウンロードキュー",
+    "newQueue": "新しいキュー",
+    "intro": "キュー内のダウンロードは、キューの上限内で順番に開始します。全体の同時ダウンロード上限 {{limit}} も適用されます。",
+    "loading": "キューを読み込み中…",
+    "defaultName": "メインキュー",
+    "start": "開始",
+    "pause": "一時停止",
+    "startNamed": "{{name}} を開始",
+    "pauseNamed": "{{name}} を一時停止",
+    "enableQueue": "{{name}} を有効にする",
+    "edit": "編集",
+    "editNamed": "{{name}} を編集",
+    "deleteNamed": "{{name}} を削除",
+    "downloads": "件数",
+    "active": "実行中",
+    "limit": "上限",
+    "moveUp": "{{name}} を上へ移動",
+    "moveDown": "{{name}} を下へ移動",
+    "moveTo": "移動先",
+    "moveNamed": "{{name}} を別のキューへ移動",
+    "remove": "外す",
+    "removeNamed": "{{name}} をキューから外す",
+    "empty": "このキューは空です。新規タスク画面またはダウンロード一覧から追加してください。",
+    "engineError": "ダウンロードエンジンが直前の要求を受け付けませんでした。再試行します。",
+    "rowBadge": "キュー：{{name}}",
+    "delete": {
+      "title": "「{{name}}」を削除しますか？",
+      "description": "中のダウンロードは現在の状態のまま残ります。",
+      "confirm": "削除"
+    },
+    "status": {
+      "disabled": "無効",
+      "paused": "一時停止中",
+      "scheduled": "予定の開始を待機中",
+      "scheduleStopped": "一時停止：予定時間が終了",
+      "scheduleFinished": "スケジュール終了",
+      "running": "ダウンロード中",
+      "idle": "準備完了"
+    },
+    "itemState": {
+      "active": "ダウンロード中",
+      "held": "手動で一時停止",
+      "waiting": "待機中",
+      "completed": "完了",
+      "failed": "失敗",
+      "other": "その他"
+    },
+    "editor": {
+      "newTitle": "新しいキュー",
+      "editTitle": "キューを編集",
+      "description": "同時に実行する数と、必要に応じて時間帯を設定します。",
+      "name": "名前",
+      "concurrency": "同時ダウンロード数",
+      "customConcurrency": "同時ダウンロード数を指定",
+      "globalLimit": "全体の上限 {{limit}} も適用されます。",
+      "save": "保存"
+    },
+    "schedule": {
+      "label": "スケジュール",
+      "off": "オフ",
+      "enable": "スケジュールで実行",
+      "repeat": "繰り返し",
+      "weekly": "毎週",
+      "once": "1回のみ",
+      "date": "日付",
+      "days": "曜日",
+      "everyDay": "毎日",
+      "weekdays": "平日",
+      "startTime": "開始時刻",
+      "stopTime": "停止時刻",
+      "overnight": "停止時刻は翌日です。",
+      "localTime": "時刻はこのコンピューターのローカルタイムゾーンです。予定されたダウンロードは Motrix の起動中のみ実行されます。",
+      "nextStart": "次回開始",
+      "nextStop": "次回停止"
+    },
+    "validation": {
+      "name": "キュー名を入力してください。",
+      "limit": "1～{{max}} の整数を入力してください。",
+      "sameTime": "開始と停止の時刻は別にしてください。",
+      "noDays": "曜日を1つ以上選択してください。",
+      "schedule": "日付と両方の時刻を入力してください。"
+    },
+    "errors": {
+      "invalid": "キューの設定が正しくありません。",
+      "notFound": "そのキューまたはダウンロードは存在しません。",
+      "duplicateName": "同じ名前のキューがあります。",
+      "defaultQueue": "既定のキューは削除できません。",
+      "unsupportedTask": "このダウンロードはキューに追加できません。",
+      "saveFailed": "キューの設定を保存できませんでした。",
+      "requestFailed": "キューの要求に失敗しました。"
+    },
+    "addTask": {
+      "label": "キュー",
+      "none": "キューなし（すぐ開始）",
+      "create": "作成",
+      "unavailable": "動画のダウンロードと、ファイル選択を行うマグネットリンクはここではキューに追加できません。",
+      "willWait": "ダウンロードはまだ開始しません。キューの状態：{{status}}"
+    },
+    "menu": {
+      "add": "キューに追加",
+      "move": "キューへ移動",
+      "remove": "キューから外す",
+      "start": "{{name}} を開始",
+      "pause": "{{name}} を一時停止"
+    }
   }
 }

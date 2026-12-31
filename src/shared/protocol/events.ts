@@ -43,6 +43,7 @@ export const Events = {
   AppCrash: 'event:appCrash',
   AppError: 'event:appError',
   DirectoryPreferencesChanged: 'event:directoryPreferencesChanged',
+  DownloadQueuesChanged: 'event:downloadQueuesChanged',
   SettingsChanged: 'event:settingsChanged',
   // Payload: { reduceMotion: boolean }. Full settings remain host-internal.
   ReducedMotionChanged: 'event:reducedMotionChanged',

@@ -492,6 +492,11 @@ export const StatusFailedIcon = /* @__PURE__ */ createIcon(
   'lucide'
 )
 export const StopIcon = /* @__PURE__ */ createIcon('stop', Square, 'lucide')
+export const QueueIcon = /* @__PURE__ */ createIcon(
+  'queue',
+  ListChecks,
+  'lucide'
+)
 export const SubtractIcon = /* @__PURE__ */ createIcon(
   'subtract',
   Minus,

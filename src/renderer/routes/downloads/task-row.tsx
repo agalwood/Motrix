@@ -32,6 +32,8 @@ export interface TaskRowProps {
   task: DownloadTask
   outputMissing?: boolean
   columns?: TaskColumn[]
+  /** Name of the download queue that holds this task. */
+  queueName?: string
   index?: number
   id?: string
   rowProps: {
@@ -47,6 +49,7 @@ function TaskRowBase({
   outputMissing = false,
   rowProps,
   columns = defaultTaskColumns(),
+  queueName,
   index = 0,
   id,
 }: TaskRowProps) {
@@ -94,6 +97,15 @@ function TaskRowBase({
           {extension ? task.name.slice(0, -extension.length) : task.name}
         </span>
         {extension && <span className="shrink-0">{extension}</span>}
+        {queueName && (
+          <span
+            dir="auto"
+            className="ms-2 max-w-28 shrink-0 truncate rounded border px-1 text-[10px] font-normal text-muted-foreground"
+            title={t('queues.rowBadge', { name: queueName })}
+          >
+            {queueName}
+          </span>
+        )}
         {outputMissing && !columns.some((column) => column.id === 'status') && (
           <StatusPill
             status={task.status}

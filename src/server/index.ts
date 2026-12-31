@@ -74,6 +74,7 @@ import { PluginStateStore } from '@core/plugin/state/plugin-state-store'
 import { AppliedDownloadProxyPolicy } from '@core/proxy/applied-download-proxy-policy'
 import { createProxyApplier } from '@core/proxy/applier'
 import { ProxyBridgeManager } from '@core/proxy/proxy-bridge-manager'
+import { createDownloadQueues } from '@core/queue/create-download-queues'
 import { MotrixDatabase } from '@core/session/motrix-database'
 import { SessionManager } from '@core/session/session-manager'
 import { SettingsManager } from '@core/settings/settings-manager'
@@ -1056,6 +1057,36 @@ async function main() {
     log,
   })
 
+  // ─── Download queues ──────────────────────────────────────────
+  const downloadQueues = createDownloadQueues({
+    userDataDir: platform.userDataDir,
+    supervisor,
+    settingsManager,
+    actions: {
+      authorizeTaskWrite: nasTaskAccess?.authorizeWrite,
+      taskManager,
+      adapter,
+      eventBus,
+      log,
+      persistTask,
+      persistTaskWithOccurrence,
+      occurrenceDispatcher,
+      recordTransition: (input) =>
+        taskInspectorActivityRuntime.recordTransition(input),
+      runTaskMutation: (taskIds, operation) =>
+        taskInspectorActivityRuntime.runTaskMutation(taskIds, operation),
+      publishTaskUpdate,
+      publishTaskUpdateNow,
+      // A queue stop or start supersedes a tracker edit's pause lease.
+      onPauseRequested: (taskId) =>
+        trackerManager.noteTaskControl(taskId, true),
+      onResumeRequested: (taskId) =>
+        trackerManager.noteTaskControl(taskId, false),
+    },
+  })
+  await downloadQueues.load()
+  shutdownActions.stopDownloadQueues = () => downloadQueues.stop()
+
   // ─── Polling ──────────────────────────────────────────────────
   const handlePolledTasks = createPolledTasksHandler({
     supervisor,
@@ -1375,6 +1406,7 @@ async function main() {
     changed: () => eventBus.emit(Events.MediaSelectionChanged),
   })
   const commandHandlers = buildServerCommandHandlers({
+    downloadQueues,
     bindMediaCreate: (fn) => {
       createSelectedTask = fn
     },
@@ -1484,6 +1516,7 @@ async function main() {
     ])
   }
   const queryHandlers = buildServerQueryHandlers({
+    downloadQueues,
     detectYtdlp: () => {
       pageResolver.invalidate()
       return pageResolver.location()
@@ -1671,6 +1704,7 @@ async function main() {
           await commandHandlers[Commands.ResumeAllTasks]?.()
         }
       : undefined,
+    queueControl: downloadQueues,
     taskManager,
     adapter,
     eventBus,
@@ -1895,6 +1929,7 @@ async function main() {
       // one forced flush, a restored-then-repaired task would stay stale
       // for every push consumer until some unrelated change came along.
       publishTaskUpdateNow()
+      await downloadQueues.start()
       if (report.warnings.length > 0 || report.errors.length > 0) {
         eventBus.emit(Events.ToastShow, {
           key: 'task.recovery.toast',
@@ -2118,6 +2153,7 @@ async function main() {
           }),
       }
       const taskActionDeps = {
+        queueControl: downloadQueues,
         authorizeTaskWrite: nasTaskAccess?.authorizeWrite,
         authorizeTaskRemoval: nasTaskAccess?.authorizeRemoval,
         getMediaSegmentGids: (taskId: string) =>

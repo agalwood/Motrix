@@ -1,5 +1,5 @@
 import { assertLegacyTaskNotActivated } from '@core/legacy-import/legacy-task-policy'
-import { TaskStatus } from '@shared/types/task'
+import { type DownloadTask, TaskStatus } from '@shared/types/task'
 import {
   commitTaskUpdate,
   getTaskOrWarn,
@@ -28,6 +28,21 @@ export async function resumeTask(
   assertLegacyTaskNotActivated(task)
   await deps.authorizeTaskWrite?.(task)
   deps.onResumeRequested?.(taskId)
+  const settle = deps.queueControl?.noteUserResume(taskId)
+  try {
+    await requestResume(taskId, task, deps)
+  } catch (err) {
+    settle?.(false)
+    throw err
+  }
+  settle?.(true)
+}
+
+async function requestResume(
+  taskId: string,
+  task: DownloadTask,
+  deps: TaskActionDeps
+): Promise<void> {
   const optimistic = {
     ...task,
     status: TaskStatus.Downloading,

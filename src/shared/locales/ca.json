@@ -255,7 +255,8 @@
     "notifications": "Notificacions",
     "plugins": "Connectors",
     "settings": "Configuració",
-    "trackers": "Rastrejadors"
+    "trackers": "Rastrejadors",
+    "queues": "Cues"
   },
   "notification": {
     "center": {
@@ -3385,5 +3386,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Cues de baixada",
+    "newQueue": "Cua nova",
+    "intro": "Les baixades d’una cua comencen per ordre, dins del límit de la cua. El límit global de {{limit}} baixades simultànies continua vigent.",
+    "loading": "S’estan carregant les cues…",
+    "defaultName": "Cua principal",
+    "start": "Inicia",
+    "pause": "Posa en pausa",
+    "startNamed": "Inicia {{name}}",
+    "pauseNamed": "Posa en pausa {{name}}",
+    "enableQueue": "Activa {{name}}",
+    "edit": "Edita",
+    "editNamed": "Edita {{name}}",
+    "deleteNamed": "Suprimeix {{name}}",
+    "downloads": "Baixades",
+    "active": "Actives",
+    "limit": "Límit",
+    "moveUp": "Puja {{name}}",
+    "moveDown": "Baixa {{name}}",
+    "moveTo": "Mou a",
+    "moveNamed": "Mou {{name}} a una altra cua",
+    "remove": "Treu",
+    "removeNamed": "Treu {{name}} de la cua",
+    "empty": "Aquesta cua és buida. Afegiu baixades des de «Tasca nova» o la llista.",
+    "engineError": "El motor no ha acceptat l’última petició. Es tornarà a provar.",
+    "rowBadge": "Cua: {{name}}",
+    "delete": {
+      "title": "Voleu suprimir «{{name}}»?",
+      "description": "Les baixades es conserven en l’estat actual.",
+      "confirm": "Suprimeix"
+    },
+    "status": {
+      "disabled": "Desactivada",
+      "paused": "En pausa",
+      "scheduled": "Esperant l’inici programat",
+      "scheduleStopped": "En pausa: el període programat ha acabat",
+      "scheduleFinished": "Programació finalitzada",
+      "running": "S’està baixant",
+      "idle": "A punt"
+    },
+    "itemState": {
+      "active": "S’està baixant",
+      "held": "Pausada per vós",
+      "waiting": "En espera",
+      "completed": "Completada",
+      "failed": "Ha fallat",
+      "other": "Altres"
+    },
+    "editor": {
+      "newTitle": "Cua nova",
+      "editTitle": "Edita la cua",
+      "description": "Definiu quantes baixades s’executen alhora i, si voleu, quan.",
+      "name": "Nom",
+      "concurrency": "Baixades simultànies",
+      "customConcurrency": "Nombre personalitzat de baixades simultànies",
+      "globalLimit": "També s’aplica el límit global de {{limit}}.",
+      "save": "Desa"
+    },
+    "schedule": {
+      "label": "Programació",
+      "off": "Desactivada",
+      "enable": "Executa segons l’horari",
+      "repeat": "Repetició",
+      "weekly": "Setmanal",
+      "once": "Una vegada",
+      "date": "Data",
+      "days": "Dies",
+      "everyDay": "Cada dia",
+      "weekdays": "Dies feiners",
+      "startTime": "Hora d’inici",
+      "stopTime": "Hora d’aturada",
+      "overnight": "L’hora d’aturada és l’endemà.",
+      "localTime": "S’usa la zona horària local d’aquest ordinador. Les baixades programades només funcionen amb Motrix obert.",
+      "nextStart": "Pròxim inici",
+      "nextStop": "Pròxima aturada"
+    },
+    "validation": {
+      "name": "Introduïu un nom per a la cua.",
+      "limit": "Introduïu un nombre enter de l’1 al {{max}}.",
+      "sameTime": "Les hores d’inici i aturada han de ser diferents.",
+      "noDays": "Seleccioneu almenys un dia.",
+      "schedule": "Completeu la data i les dues hores."
+    },
+    "errors": {
+      "invalid": "La configuració de la cua no és vàlida.",
+      "notFound": "Aquesta cua o baixada ja no existeix.",
+      "duplicateName": "Ja hi ha una cua amb aquest nom.",
+      "defaultQueue": "La cua predeterminada no es pot suprimir.",
+      "unsupportedTask": "Aquesta baixada no es pot afegir a una cua.",
+      "saveFailed": "No s’ha pogut desar la configuració de la cua.",
+      "requestFailed": "La petició de la cua ha fallat."
+    },
+    "addTask": {
+      "label": "Cua",
+      "none": "Sense cua (inicia ara)",
+      "create": "Crea",
+      "unavailable": "Els vídeos i els enllaços magnet amb tria de fitxers no es poden posar a la cua aquí.",
+      "willWait": "Les baixades encara no començaran. Estat de la cua: {{status}}"
+    },
+    "menu": {
+      "add": "Afegeix a la cua",
+      "move": "Mou a la cua",
+      "remove": "Treu de la cua",
+      "start": "Inicia {{name}}",
+      "pause": "Posa en pausa {{name}}"
+    }
   }
 }

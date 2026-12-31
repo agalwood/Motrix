@@ -119,7 +119,8 @@
     "trackers": "Tracker",
     "plugins": "外掛程式",
     "notifications": "通知",
-    "settings": "設定"
+    "settings": "設定",
+    "queues": "佇列"
   },
   "chrome": {
     "minimize": "最小化",
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "請輸入目前密碼。",
     "requiredNew": "請輸入新密碼。",
     "tooLong": "密碼過長，請縮短後再試。"
+  },
+  "queues": {
+    "title": "下載佇列",
+    "newQueue": "新增佇列",
+    "intro": "佇列中的下載依序開始，並受佇列本身的上限限制。全域同時下載上限 {{limit}} 仍然適用。",
+    "loading": "正在載入佇列…",
+    "defaultName": "主佇列",
+    "start": "開始",
+    "pause": "暫停",
+    "startNamed": "開始 {{name}}",
+    "pauseNamed": "暫停 {{name}}",
+    "enableQueue": "啟用 {{name}}",
+    "edit": "編輯",
+    "editNamed": "編輯 {{name}}",
+    "deleteNamed": "刪除 {{name}}",
+    "downloads": "任務數",
+    "active": "進行中",
+    "limit": "上限",
+    "moveUp": "上移 {{name}}",
+    "moveDown": "下移 {{name}}",
+    "moveTo": "移至",
+    "moveNamed": "將 {{name}} 移至其他佇列",
+    "remove": "移除",
+    "removeNamed": "從佇列移除 {{name}}",
+    "empty": "此佇列是空的。可在新增任務對話框或下載清單中加入任務。",
+    "engineError": "下載引擎未接受上一次要求，將自動重試。",
+    "rowBadge": "佇列：{{name}}",
+    "delete": {
+      "title": "刪除「{{name}}」？",
+      "description": "其中的任務會保留，並維持目前狀態。",
+      "confirm": "刪除"
+    },
+    "status": {
+      "disabled": "已停用",
+      "paused": "已暫停",
+      "scheduled": "等待排程開始",
+      "scheduleStopped": "已暫停：排程時段結束",
+      "scheduleFinished": "排程已結束",
+      "running": "下載中",
+      "idle": "就緒"
+    },
+    "itemState": {
+      "active": "下載中",
+      "held": "已手動暫停",
+      "waiting": "等待中",
+      "completed": "已完成",
+      "failed": "失敗",
+      "other": "其他"
+    },
+    "editor": {
+      "newTitle": "新增佇列",
+      "editTitle": "編輯佇列",
+      "description": "設定同時下載的數量，並可選擇下載時間。",
+      "name": "名稱",
+      "concurrency": "同時下載數",
+      "customConcurrency": "自訂同時下載數",
+      "globalLimit": "同時受全域上限 {{limit}} 限制。",
+      "save": "儲存"
+    },
+    "schedule": {
+      "label": "排程",
+      "off": "關閉",
+      "enable": "依排程執行",
+      "repeat": "重複",
+      "weekly": "每週",
+      "once": "僅一次",
+      "date": "日期",
+      "days": "星期",
+      "everyDay": "每天",
+      "weekdays": "平日",
+      "startTime": "開始時間",
+      "stopTime": "停止時間",
+      "overnight": "停止時間為隔天。",
+      "localTime": "時間以本機的當地時區為準。僅在 Motrix 執行時進行排程下載。",
+      "nextStart": "下次開始",
+      "nextStop": "下次停止"
+    },
+    "validation": {
+      "name": "請輸入佇列名稱。",
+      "limit": "請輸入 1 到 {{max}} 之間的整數。",
+      "sameTime": "開始與停止時間不可相同。",
+      "noDays": "請至少選擇一天。",
+      "schedule": "請填寫日期和兩個時間。"
+    },
+    "errors": {
+      "invalid": "佇列設定無效。",
+      "notFound": "該佇列或任務已不存在。",
+      "duplicateName": "已有同名佇列。",
+      "defaultQueue": "預設佇列無法刪除。",
+      "unsupportedTask": "此任務無法加入佇列。",
+      "saveFailed": "無法儲存佇列設定。",
+      "requestFailed": "佇列要求失敗。"
+    },
+    "addTask": {
+      "label": "佇列",
+      "none": "不加入佇列（立即開始）",
+      "create": "建立",
+      "unavailable": "影片下載以及需要選擇檔案的磁力連結無法在此加入佇列。",
+      "willWait": "任務暫時不會開始。佇列狀態：{{status}}"
+    },
+    "menu": {
+      "add": "加入佇列",
+      "move": "移至佇列",
+      "remove": "從佇列移除",
+      "start": "開始 {{name}}",
+      "pause": "暫停 {{name}}"
+    }
   }
 }

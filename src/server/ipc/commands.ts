@@ -65,6 +65,7 @@ const serverSaveDirPatchSchema = z
   .passthrough()
 
 export interface ServerCommandContext {
+  downloadQueues?: import('@core/queue/download-queue-manager').DownloadQueueManager
   bindMediaCreate?: (
     fn: (
       req: import('@shared/schemas/add-task').TaskCreateRequest

@@ -23,6 +23,8 @@ export interface ServerShutdownActions {
    */
   flushTaskUpdates?: ShutdownAction
   closePluginNetwork?: ShutdownAction
+  /** Stop scheduling before the engine and task persistence go away. */
+  stopDownloadQueues?: ShutdownAction
   stopPolling: ShutdownAction
   closeIngress: ShutdownAction
   closeBridge: ShutdownAction
@@ -82,10 +84,15 @@ export function createServerShutdown(
       // Startup/handlers may be blocked on the engine, plugin host, or session;
       // waiting for tracked work first would deadlock the only operations able
       // to release them.
+      // Stops new queue requests at once; a hung one ends with the engine.
+      const queueDrain = actions.stopDownloadQueues
+        ? safely('download-queues', actions.stopDownloadQueues)
+        : undefined
       const pollingDrain = safely('polling', actions.stopPolling)
       const ingressDrain = safely('http-ingress', actions.closeIngress)
       const bridgeDrain = safely('bridge-ingress', actions.closeBridge)
       const cancellationDrain = Promise.all([
+        queueDrain,
         pollingDrain,
         ingressDrain,
         bridgeDrain,

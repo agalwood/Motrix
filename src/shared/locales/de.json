@@ -120,7 +120,8 @@
     "trackers": "Tracker",
     "plugins": "Plugins",
     "notifications": "Benachrichtigungen",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "queues": "Warteschlangen"
   },
   "chrome": {
     "minimize": "Minimieren",
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Download-Warteschlangen",
+    "newQueue": "Neue Warteschlange",
+    "intro": "Downloads einer Warteschlange starten der Reihe nach bis zu deren Limit. Das globale Limit von {{limit}} gleichzeitigen Downloads gilt weiterhin.",
+    "loading": "Warteschlangen werden geladen …",
+    "defaultName": "Hauptwarteschlange",
+    "start": "Starten",
+    "pause": "Anhalten",
+    "startNamed": "{{name}} starten",
+    "pauseNamed": "{{name}} anhalten",
+    "enableQueue": "{{name}} aktivieren",
+    "edit": "Bearbeiten",
+    "editNamed": "{{name}} bearbeiten",
+    "deleteNamed": "{{name}} löschen",
+    "downloads": "Downloads",
+    "active": "Aktiv",
+    "limit": "Limit",
+    "moveUp": "{{name}} nach oben",
+    "moveDown": "{{name}} nach unten",
+    "moveTo": "Verschieben",
+    "moveNamed": "{{name}} in andere Warteschlange verschieben",
+    "remove": "Entfernen",
+    "removeNamed": "{{name}} aus der Warteschlange entfernen",
+    "empty": "Diese Warteschlange ist leer. Fügen Sie Downloads über „Neue Aufgabe“ oder die Downloadliste hinzu.",
+    "engineError": "Die Download-Engine hat die letzte Anfrage nicht angenommen. Sie wird wiederholt.",
+    "rowBadge": "Warteschlange: {{name}}",
+    "delete": {
+      "title": "„{{name}}“ löschen?",
+      "description": "Die Downloads bleiben in ihrem aktuellen Zustand erhalten.",
+      "confirm": "Löschen"
+    },
+    "status": {
+      "disabled": "Deaktiviert",
+      "paused": "Angehalten",
+      "scheduled": "Wartet auf geplanten Start",
+      "scheduleStopped": "Angehalten: Zeitfenster beendet",
+      "scheduleFinished": "Zeitplan abgeschlossen",
+      "running": "Lädt herunter",
+      "idle": "Bereit"
+    },
+    "itemState": {
+      "active": "Lädt herunter",
+      "held": "Von Ihnen angehalten",
+      "waiting": "Wartet",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "other": "Sonstiges"
+    },
+    "editor": {
+      "newTitle": "Neue Warteschlange",
+      "editTitle": "Warteschlange bearbeiten",
+      "description": "Legen Sie fest, wie viele Downloads gleichzeitig laufen und optional wann.",
+      "name": "Name",
+      "concurrency": "Gleichzeitige Downloads",
+      "customConcurrency": "Eigene Anzahl gleichzeitiger Downloads",
+      "globalLimit": "Zusätzlich gilt das globale Limit von {{limit}}.",
+      "save": "Speichern"
+    },
+    "schedule": {
+      "label": "Zeitplan",
+      "off": "Aus",
+      "enable": "Nach Zeitplan ausführen",
+      "repeat": "Wiederholung",
+      "weekly": "Wöchentlich",
+      "once": "Einmalig",
+      "date": "Datum",
+      "days": "Tage",
+      "everyDay": "Täglich",
+      "weekdays": "Werktags",
+      "startTime": "Startzeit",
+      "stopTime": "Stoppzeit",
+      "overnight": "Die Stoppzeit liegt am Folgetag.",
+      "localTime": "Es gilt die lokale Zeitzone dieses Computers. Geplante Downloads laufen nur, solange Motrix geöffnet ist.",
+      "nextStart": "Nächster Start",
+      "nextStop": "Nächster Stopp"
+    },
+    "validation": {
+      "name": "Geben Sie einen Namen ein.",
+      "limit": "Geben Sie eine ganze Zahl von 1 bis {{max}} ein.",
+      "sameTime": "Start- und Stoppzeit müssen verschieden sein.",
+      "noDays": "Wählen Sie mindestens einen Tag.",
+      "schedule": "Geben Sie das Datum und beide Zeiten an."
+    },
+    "errors": {
+      "invalid": "Die Einstellungen der Warteschlange sind ungültig.",
+      "notFound": "Diese Warteschlange oder dieser Download existiert nicht mehr.",
+      "duplicateName": "Eine Warteschlange mit diesem Namen existiert bereits.",
+      "defaultQueue": "Die Standardwarteschlange kann nicht gelöscht werden.",
+      "unsupportedTask": "Dieser Download kann keiner Warteschlange hinzugefügt werden.",
+      "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
+      "requestFailed": "Die Anfrage zur Warteschlange ist fehlgeschlagen."
+    },
+    "addTask": {
+      "label": "Warteschlange",
+      "none": "Keine (sofort starten)",
+      "create": "Erstellen",
+      "unavailable": "Video-Downloads und Magnet-Links mit Dateiauswahl können hier nicht eingereiht werden.",
+      "willWait": "Die Downloads starten noch nicht. Status: {{status}}"
+    },
+    "menu": {
+      "add": "Zur Warteschlange hinzufügen",
+      "move": "In Warteschlange verschieben",
+      "remove": "Aus Warteschlange entfernen",
+      "start": "{{name}} starten",
+      "pause": "{{name}} anhalten"
+    }
   }
 }

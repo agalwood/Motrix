@@ -255,7 +255,8 @@
     "notifications": "Notificări",
     "plugins": "Module",
     "settings": "Setări",
-    "trackers": "Trackere"
+    "trackers": "Trackere",
+    "queues": "Cozi"
   },
   "notification": {
     "center": {
@@ -3385,5 +3386,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Cozi de descărcare",
+    "newQueue": "Coadă nouă",
+    "intro": "Descărcările dintr-o coadă pornesc în ordine, în limita cozii. Limita globală de {{limit}} descărcări simultane se aplică în continuare.",
+    "loading": "Se încarcă cozile…",
+    "defaultName": "Coada principală",
+    "start": "Pornește",
+    "pause": "Suspendă",
+    "startNamed": "Pornește {{name}}",
+    "pauseNamed": "Suspendă {{name}}",
+    "enableQueue": "Activează {{name}}",
+    "edit": "Editează",
+    "editNamed": "Editează {{name}}",
+    "deleteNamed": "Șterge {{name}}",
+    "downloads": "Descărcări",
+    "active": "Active",
+    "limit": "Limită",
+    "moveUp": "Mută {{name}} în sus",
+    "moveDown": "Mută {{name}} în jos",
+    "moveTo": "Mută în",
+    "moveNamed": "Mută {{name}} în altă coadă",
+    "remove": "Scoate",
+    "removeNamed": "Scoate {{name}} din coadă",
+    "empty": "Coada este goală. Adăugați descărcări din „Sarcină nouă” sau din listă.",
+    "engineError": "Motorul nu a acceptat ultima cerere. Va fi reîncercată.",
+    "rowBadge": "Coadă: {{name}}",
+    "delete": {
+      "title": "Ștergeți „{{name}}”?",
+      "description": "Descărcările sunt păstrate în starea actuală.",
+      "confirm": "Șterge"
+    },
+    "status": {
+      "disabled": "Dezactivată",
+      "paused": "Suspendată",
+      "scheduled": "Așteaptă pornirea programată",
+      "scheduleStopped": "Suspendată: intervalul programat s-a încheiat",
+      "scheduleFinished": "Program încheiat",
+      "running": "Se descarcă",
+      "idle": "Pregătită"
+    },
+    "itemState": {
+      "active": "Se descarcă",
+      "held": "Suspendată de dvs.",
+      "waiting": "În așteptare",
+      "completed": "Finalizată",
+      "failed": "Eșuată",
+      "other": "Altele"
+    },
+    "editor": {
+      "newTitle": "Coadă nouă",
+      "editTitle": "Editează coada",
+      "description": "Stabiliți câte descărcări rulează simultan și, opțional, când.",
+      "name": "Nume",
+      "concurrency": "Descărcări simultane",
+      "customConcurrency": "Număr personalizat de descărcări simultane",
+      "globalLimit": "Se aplică și limita globală de {{limit}}.",
+      "save": "Salvează"
+    },
+    "schedule": {
+      "label": "Program",
+      "off": "Oprit",
+      "enable": "Rulează după program",
+      "repeat": "Repetare",
+      "weekly": "Săptămânal",
+      "once": "O singură dată",
+      "date": "Dată",
+      "days": "Zile",
+      "everyDay": "Zilnic",
+      "weekdays": "Zile lucrătoare",
+      "startTime": "Ora de pornire",
+      "stopTime": "Ora de oprire",
+      "overnight": "Ora de oprire este în ziua următoare.",
+      "localTime": "Se folosește fusul orar local al calculatorului. Descărcările programate rulează doar cât Motrix este deschis.",
+      "nextStart": "Următoarea pornire",
+      "nextStop": "Următoarea oprire"
+    },
+    "validation": {
+      "name": "Introduceți un nume pentru coadă.",
+      "limit": "Introduceți un număr întreg între 1 și {{max}}.",
+      "sameTime": "Orele de pornire și oprire trebuie să difere.",
+      "noDays": "Selectați cel puțin o zi.",
+      "schedule": "Completați data și ambele ore."
+    },
+    "errors": {
+      "invalid": "Setările cozii nu sunt valide.",
+      "notFound": "Coada sau descărcarea nu mai există.",
+      "duplicateName": "Există deja o coadă cu acest nume.",
+      "defaultQueue": "Coada implicită nu poate fi ștearsă.",
+      "unsupportedTask": "Această descărcare nu poate fi adăugată într-o coadă.",
+      "saveFailed": "Setările cozii nu au putut fi salvate.",
+      "requestFailed": "Cererea pentru coadă a eșuat."
+    },
+    "addTask": {
+      "label": "Coadă",
+      "none": "Fără coadă (pornește acum)",
+      "create": "Creează",
+      "unavailable": "Descărcările video și linkurile magnet cu alegere de fișiere nu pot fi puse în coadă aici.",
+      "willWait": "Descărcările nu vor porni încă. Starea cozii: {{status}}"
+    },
+    "menu": {
+      "add": "Adaugă în coadă",
+      "move": "Mută în coadă",
+      "remove": "Scoate din coadă",
+      "start": "Pornește {{name}}",
+      "pause": "Suspendă {{name}}"
+    }
   }
 }

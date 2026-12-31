@@ -3,6 +3,7 @@ import { Events } from './events'
 
 export const ForwardableEvents = [
   Events.TaskUpdated,
+  Events.DownloadQueuesChanged,
   Events.MediaSelectionChanged,
   Events.MediaToolsChanged,
   Events.TaskFilesUpdated,

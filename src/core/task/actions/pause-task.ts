@@ -1,6 +1,6 @@
 import { assertLegacyTaskNotActivated } from '@core/legacy-import/legacy-task-policy'
 import { mediaSelectionPhase } from '@shared/types/media-selection-task'
-import { TaskStatus } from '@shared/types/task'
+import { type DownloadTask, TaskStatus } from '@shared/types/task'
 import type { EngineAdapter } from '../../engine/engine-adapter'
 import {
   commitTaskUpdate,
@@ -64,6 +64,21 @@ export async function pauseTask(
   if (!task || mediaSelectionPhase(task)) return
   assertLegacyTaskNotActivated(task)
   deps.onPauseRequested?.(taskId)
+  const settle = deps.queueControl?.noteUserPause(taskId)
+  try {
+    await requestPause(taskId, task, deps)
+  } catch (err) {
+    settle?.(false)
+    throw err
+  }
+  settle?.(true)
+}
+
+async function requestPause(
+  taskId: string,
+  task: DownloadTask,
+  deps: TaskActionDeps
+): Promise<void> {
   if (task.status === TaskStatus.Paused) return
   const optimistic = {
     ...task,

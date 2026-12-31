@@ -119,7 +119,8 @@
     "trackers": "트래커",
     "plugins": "플러그인",
     "notifications": "알림",
-    "settings": "설정"
+    "settings": "설정",
+    "queues": "대기열"
   },
   "chrome": {
     "minimize": "최소화",
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "다운로드 대기열",
+    "newQueue": "새 대기열",
+    "intro": "대기열의 다운로드는 대기열 한도 안에서 순서대로 시작됩니다. 전체 동시 다운로드 한도 {{limit}}개도 적용됩니다.",
+    "loading": "대기열 불러오는 중…",
+    "defaultName": "기본 대기열",
+    "start": "시작",
+    "pause": "일시정지",
+    "startNamed": "{{name}} 시작",
+    "pauseNamed": "{{name}} 일시정지",
+    "enableQueue": "{{name}} 사용",
+    "edit": "편집",
+    "editNamed": "{{name}} 편집",
+    "deleteNamed": "{{name}} 삭제",
+    "downloads": "다운로드",
+    "active": "진행 중",
+    "limit": "한도",
+    "moveUp": "{{name}} 위로 이동",
+    "moveDown": "{{name}} 아래로 이동",
+    "moveTo": "이동",
+    "moveNamed": "{{name}}을(를) 다른 대기열로 이동",
+    "remove": "제거",
+    "removeNamed": "대기열에서 {{name}} 제거",
+    "empty": "대기열이 비어 있습니다. 새 작업 창이나 다운로드 목록에서 추가하세요.",
+    "engineError": "다운로드 엔진이 마지막 요청을 받지 않았습니다. 다시 시도합니다.",
+    "rowBadge": "대기열: {{name}}",
+    "delete": {
+      "title": "“{{name}}”을(를) 삭제할까요?",
+      "description": "다운로드는 현재 상태 그대로 유지됩니다.",
+      "confirm": "삭제"
+    },
+    "status": {
+      "disabled": "사용 안 함",
+      "paused": "일시정지됨",
+      "scheduled": "예약 시작 대기 중",
+      "scheduleStopped": "일시정지: 예약 시간 종료",
+      "scheduleFinished": "예약 완료",
+      "running": "다운로드 중",
+      "idle": "준비됨"
+    },
+    "itemState": {
+      "active": "다운로드 중",
+      "held": "직접 일시정지함",
+      "waiting": "대기 중",
+      "completed": "완료",
+      "failed": "실패",
+      "other": "기타"
+    },
+    "editor": {
+      "newTitle": "새 대기열",
+      "editTitle": "대기열 편집",
+      "description": "동시에 실행할 개수와 필요하면 시간을 설정합니다.",
+      "name": "이름",
+      "concurrency": "동시 다운로드 수",
+      "customConcurrency": "동시 다운로드 수 직접 입력",
+      "globalLimit": "전체 한도 {{limit}}개도 적용됩니다.",
+      "save": "저장"
+    },
+    "schedule": {
+      "label": "예약",
+      "off": "끔",
+      "enable": "예약에 따라 실행",
+      "repeat": "반복",
+      "weekly": "매주",
+      "once": "한 번",
+      "date": "날짜",
+      "days": "요일",
+      "everyDay": "매일",
+      "weekdays": "평일",
+      "startTime": "시작 시각",
+      "stopTime": "중지 시각",
+      "overnight": "중지 시각은 다음 날입니다.",
+      "localTime": "시각은 이 컴퓨터의 현지 시간대를 따릅니다. 예약 다운로드는 Motrix가 실행 중일 때만 동작합니다.",
+      "nextStart": "다음 시작",
+      "nextStop": "다음 중지"
+    },
+    "validation": {
+      "name": "대기열 이름을 입력하세요.",
+      "limit": "1부터 {{max}}까지의 정수를 입력하세요.",
+      "sameTime": "시작과 중지 시각은 달라야 합니다.",
+      "noDays": "요일을 하나 이상 선택하세요.",
+      "schedule": "날짜와 두 시각을 모두 입력하세요."
+    },
+    "errors": {
+      "invalid": "대기열 설정이 올바르지 않습니다.",
+      "notFound": "해당 대기열이나 다운로드가 더 이상 없습니다.",
+      "duplicateName": "같은 이름의 대기열이 있습니다.",
+      "defaultQueue": "기본 대기열은 삭제할 수 없습니다.",
+      "unsupportedTask": "이 다운로드는 대기열에 추가할 수 없습니다.",
+      "saveFailed": "대기열 설정을 저장하지 못했습니다.",
+      "requestFailed": "대기열 요청에 실패했습니다."
+    },
+    "addTask": {
+      "label": "대기열",
+      "none": "대기열 없음 (바로 시작)",
+      "create": "만들기",
+      "unavailable": "동영상 다운로드와 파일 선택이 필요한 마그넷 링크는 여기서 대기열에 추가할 수 없습니다.",
+      "willWait": "아직 다운로드가 시작되지 않습니다. 대기열 상태: {{status}}"
+    },
+    "menu": {
+      "add": "대기열에 추가",
+      "move": "대기열로 이동",
+      "remove": "대기열에서 제거",
+      "start": "{{name}} 시작",
+      "pause": "{{name}} 일시정지"
+    }
   }
 }

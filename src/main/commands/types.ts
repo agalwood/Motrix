@@ -21,6 +21,7 @@ import type { WhenExpr } from './when'
 
 export interface CommandDeps {
   recoverInterface?: () => void
+  queueControl?: TaskActionDeps['queueControl']
   taskManager: TaskManager
   settingsManager: SettingsManager
   adapter: EngineAdapter

@@ -129,6 +129,11 @@ type CreateDirectResourceValidator = Pick<
   Partial<Pick<DirectResourceValidatorService, 'probe'>>
 
 export interface CreateTaskDeps {
+  /** Queue membership for requests that carry a `queueId`. */
+  downloadQueues?: {
+    hasQueue(queueId: string): boolean
+    execute(command: unknown): Promise<{ ok: boolean }>
+  }
   adapter: EngineAdapter
   settingsManager: SettingsManager
   finalNamePicker: FinalNamePicker
@@ -297,6 +302,17 @@ export async function handleCreateTask(
         diagnostic: { reason, start: 0, end: 0 },
       })
   }
+  const queueId = request.queueId
+  if (
+    queueId &&
+    (!deps.downloadQueues?.hasQueue(queueId) ||
+      (request.type === 'http' && request.parseAsVideo))
+  ) {
+    throw new AppError(
+      ErrorCode.IpcInvalidPayload,
+      'Download cannot be added to the selected queue'
+    )
+  }
   const fingerprint = createRequestFingerprint({ request, opts })
   const receipt =
     request.type === 'http' && request.requestId
@@ -305,12 +321,26 @@ export async function handleCreateTask(
           createRequestFingerprint: fingerprint,
         }
       : undefined
-  return runCreateRequest(
+  const result = await runCreateRequest(
     deps.taskManager,
     request.type === 'http' ? request.requestId : undefined,
     fingerprint,
     () => createAdmittedTask(request, deps, { ...opts, receipt })
   )
+  // Only a new download joins the queue; a reused one keeps its state.
+  if (queueId && result.outcome === 'created' && result.taskId) {
+    const assigned = await deps.downloadQueues?.execute({
+      action: 'assign',
+      id: queueId,
+      taskIds: [result.taskId],
+    })
+    if (!assigned?.ok)
+      log.warn(
+        { taskId: result.taskId, queueId },
+        'created download could not be added to its queue; it stays paused'
+      )
+  }
+  return result
 }
 
 async function createAdmittedTask(
@@ -757,6 +787,8 @@ async function handleCreateTaskUnderAdmission(
     (params: CreateDownloadParams) =>
     async (reservedGid: string): Promise<string> => {
       params.gid = reservedGid
+      // A magnet has to run to fetch its metadata.
+      if (req.queueId && !isUnresolvedMagnet) params.pause = true
       log.info(
         {
           method: 'createDownload',
@@ -1254,6 +1286,7 @@ async function handleCreateTaskUnderAdmission(
     }
     dispatchEngine = async (reservedGid) => {
       params.gid = reservedGid
+      if (req.queueId) params.pause = true
       // Never log `params.metadata` itself: pino would expand the whole
       // torrent byte array into a multi-megabyte JSON line.
       const { metadata, selectedFiles, outputFilePaths } = params
@@ -1343,7 +1376,12 @@ async function handleCreateTaskUnderAdmission(
     motrixId: taskId,
     gid,
     phase,
-    status: TaskStatus.Queued,
+    // A magnet still needs its metadata fetch, so it starts in the engine and
+    // the queue pauses it when assigned to a closed queue.
+    status:
+      req.queueId && !isUnresolvedMagnet
+        ? TaskStatus.Paused
+        : TaskStatus.Queued,
     progress: 0,
     totalBytes: parsedBtLayout?.totalBytes ?? 0,
     downloadedBytes: 0,
@@ -1381,6 +1419,7 @@ async function handleCreateTaskUnderAdmission(
   const task: DownloadTask = makeDownloadTask({
     id: taskId,
     engineTaskId: gid,
+    status: primaryInstance.status,
     name: taskDisplayName,
     kind: taskKind,
     type: taskType,

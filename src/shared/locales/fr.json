@@ -255,7 +255,8 @@
     "notifications": "Notifications",
     "plugins": "Extensions",
     "settings": "Paramètres",
-    "trackers": "Trackers"
+    "trackers": "Trackers",
+    "queues": "Files"
   },
   "notification": {
     "center": {
@@ -3385,5 +3386,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Files de téléchargement",
+    "newQueue": "Nouvelle file",
+    "intro": "Les téléchargements d’une file démarrent dans l’ordre, dans la limite de la file. La limite globale de {{limit}} téléchargements simultanés reste appliquée.",
+    "loading": "Chargement des files…",
+    "defaultName": "File principale",
+    "start": "Démarrer",
+    "pause": "Suspendre",
+    "startNamed": "Démarrer {{name}}",
+    "pauseNamed": "Suspendre {{name}}",
+    "enableQueue": "Activer {{name}}",
+    "edit": "Modifier",
+    "editNamed": "Modifier {{name}}",
+    "deleteNamed": "Supprimer {{name}}",
+    "downloads": "Téléchargements",
+    "active": "Actifs",
+    "limit": "Limite",
+    "moveUp": "Monter {{name}}",
+    "moveDown": "Descendre {{name}}",
+    "moveTo": "Déplacer",
+    "moveNamed": "Déplacer {{name}} vers une autre file",
+    "remove": "Retirer",
+    "removeNamed": "Retirer {{name}} de la file",
+    "empty": "Cette file est vide. Ajoutez des téléchargements depuis « Nouvelle tâche » ou la liste.",
+    "engineError": "Le moteur n’a pas accepté la dernière demande. Elle sera relancée.",
+    "rowBadge": "File : {{name}}",
+    "delete": {
+      "title": "Supprimer « {{name}} » ?",
+      "description": "Ses téléchargements sont conservés dans leur état actuel.",
+      "confirm": "Supprimer"
+    },
+    "status": {
+      "disabled": "Désactivée",
+      "paused": "Suspendue",
+      "scheduled": "En attente du démarrage prévu",
+      "scheduleStopped": "Suspendue : plage horaire terminée",
+      "scheduleFinished": "Planification terminée",
+      "running": "Téléchargement",
+      "idle": "Prête"
+    },
+    "itemState": {
+      "active": "Téléchargement",
+      "held": "Suspendu par vous",
+      "waiting": "En attente",
+      "completed": "Terminé",
+      "failed": "Échec",
+      "other": "Autre"
+    },
+    "editor": {
+      "newTitle": "Nouvelle file",
+      "editTitle": "Modifier la file",
+      "description": "Définissez le nombre de téléchargements simultanés et, si besoin, l’horaire.",
+      "name": "Nom",
+      "concurrency": "Téléchargements simultanés",
+      "customConcurrency": "Nombre personnalisé de téléchargements simultanés",
+      "globalLimit": "La limite globale de {{limit}} s’applique aussi.",
+      "save": "Enregistrer"
+    },
+    "schedule": {
+      "label": "Planification",
+      "off": "Désactivée",
+      "enable": "Exécuter selon un horaire",
+      "repeat": "Répétition",
+      "weekly": "Chaque semaine",
+      "once": "Une fois",
+      "date": "Date",
+      "days": "Jours",
+      "everyDay": "Tous les jours",
+      "weekdays": "En semaine",
+      "startTime": "Heure de début",
+      "stopTime": "Heure de fin",
+      "overnight": "L’heure de fin est le lendemain.",
+      "localTime": "Les heures suivent le fuseau local de cet ordinateur. La planification ne fonctionne que lorsque Motrix est ouvert.",
+      "nextStart": "Prochain début",
+      "nextStop": "Prochain arrêt"
+    },
+    "validation": {
+      "name": "Saisissez un nom de file.",
+      "limit": "Saisissez un entier de 1 à {{max}}.",
+      "sameTime": "Les heures de début et de fin doivent différer.",
+      "noDays": "Choisissez au moins un jour.",
+      "schedule": "Indiquez la date et les deux heures."
+    },
+    "errors": {
+      "invalid": "Les réglages de la file sont invalides.",
+      "notFound": "Cette file ou ce téléchargement n’existe plus.",
+      "duplicateName": "Une file porte déjà ce nom.",
+      "defaultQueue": "La file par défaut ne peut pas être supprimée.",
+      "unsupportedTask": "Ce téléchargement ne peut pas être ajouté à une file.",
+      "saveFailed": "Impossible d’enregistrer les réglages de la file.",
+      "requestFailed": "La demande concernant la file a échoué."
+    },
+    "addTask": {
+      "label": "File",
+      "none": "Aucune (démarrer maintenant)",
+      "create": "Créer",
+      "unavailable": "Les vidéos et les liens magnet avec choix de fichiers ne peuvent pas être mis en file ici.",
+      "willWait": "Les téléchargements ne démarreront pas encore. État de la file : {{status}}"
+    },
+    "menu": {
+      "add": "Ajouter à une file",
+      "move": "Déplacer vers une file",
+      "remove": "Retirer de la file",
+      "start": "Démarrer {{name}}",
+      "pause": "Suspendre {{name}}"
+    }
   }
 }

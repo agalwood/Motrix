@@ -44,6 +44,7 @@ import {
   type PlatformServices,
   usePlatformServices,
 } from '@renderer/platform/services'
+import { classifyMediaUrl } from '@shared/lib/media-url'
 import { Commands } from '@shared/protocol/commands'
 import { Events } from '@shared/protocol/events'
 import { Queries } from '@shared/protocol/queries'
@@ -87,6 +88,7 @@ import {
   readPendingCreates,
   rememberPendingCreate,
 } from './pending-create-inputs'
+import { QueueField } from './queue-field'
 import {
   parsePathTooLong,
   parsePluginChainAbort,
@@ -277,6 +279,21 @@ export function AddTaskForm({
       (tool.status === 'ready' || tool.status === 'checking'),
     previewActive && tool.status === 'ready'
   )
+  const downloadAllMagnets = useWatch({
+    control: form.control,
+    name: 'downloadAllMagnetFiles' as never,
+  }) as unknown as boolean | undefined
+  // Media tasks and interactive magnet file selection cannot wait in a queue.
+  const queueBlocked =
+    tab === 'links' &&
+    ((mediaExtractionEnabled && rows.length > 0) ||
+      parseUrlLines(text ?? '').some(
+        (line) =>
+          line.valid &&
+          (line.url.startsWith('magnet:?')
+            ? askMagnetFiles && !downloadAllMagnets
+            : classifyMediaUrl(line.url) !== 'unknown')
+      ))
   const dirty = form.formState.isDirty
   const hasUnderlyingDraft = useCallback(() => {
     return Boolean(
@@ -552,6 +569,7 @@ export function AddTaskForm({
               ulLimit: values.ulLimit,
               seedRatio: values.seedRatio,
               displayName: torrent.meta.name,
+              ...(values.queueId && { queueId: values.queueId }),
             })),
         ]
         let succeeded = 0
@@ -591,6 +609,7 @@ export function AddTaskForm({
           dlLimit: currentRequest.dlLimit,
           ulLimit: currentRequest.ulLimit,
           seedRatio: currentRequest.seedRatio,
+          queueId: values.queueId,
         }
         result = (await transport.invoke(
           Commands.DownloadAllTorrents,
@@ -1012,6 +1031,9 @@ export function AddTaskForm({
                   allowMagnetDownloadOption={askMagnetFiles}
                   allowVideoPageOption={mediaExtractionEnabled}
                 />
+              )}
+              {purpose === 'create' && !showPending && (
+                <QueueField blocked={queueBlocked} />
               )}
             </ScrollAreaContent>
           </ScrollAreaViewport>

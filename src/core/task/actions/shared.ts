@@ -1,3 +1,4 @@
+import type { TaskQueueControl } from '@core/queue/download-queue-manager'
 import type { DownloadTask } from '@shared/types/task'
 import { TaskStatus } from '@shared/types/task'
 import { isTerminalTaskStatus } from '@shared/types/task-actions'
@@ -24,6 +25,8 @@ export interface TaskActionDeps {
    * before engine or output mutation. Background calls retain the host policy. */
   authorizeTaskWrite?: (task: DownloadTask) => Promise<void>
   authorizeTaskRemoval?: (task: DownloadTask) => Promise<void>
+  /** Present only for explicit user controls, never for internal pauses. */
+  queueControl?: TaskQueueControl
   /** Explicit controls supersede a temporary Tracker pause/recovery lease. */
   onPauseRequested?: (taskId: string) => void
   onResumeRequested?: (taskId: string) => void

@@ -120,7 +120,8 @@
     "trackers": "Trackers",
     "plugins": "Plugins",
     "notifications": "Notifications",
-    "settings": "Settings"
+    "settings": "Settings",
+    "queues": "Queues"
   },
   "chrome": {
     "minimize": "Minimize",
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "Download queues",
+    "newQueue": "New queue",
+    "intro": "Downloads in a queue start in order, within the queue’s own limit. The global limit of {{limit}} simultaneous downloads still applies.",
+    "loading": "Loading queues…",
+    "defaultName": "Main queue",
+    "start": "Start",
+    "pause": "Pause",
+    "startNamed": "Start {{name}}",
+    "pauseNamed": "Pause {{name}}",
+    "enableQueue": "Enable {{name}}",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "downloads": "Downloads",
+    "active": "Active",
+    "limit": "Limit",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "moveTo": "Move to",
+    "moveNamed": "Move {{name}} to another queue",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}} from the queue",
+    "empty": "This queue is empty. Add downloads from the New Task dialog or the download list.",
+    "engineError": "The download engine did not accept the last request. It will be retried.",
+    "rowBadge": "Queue: {{name}}",
+    "delete": {
+      "title": "Delete “{{name}}”?",
+      "description": "Its downloads are kept and left in their current state.",
+      "confirm": "Delete"
+    },
+    "status": {
+      "disabled": "Disabled",
+      "paused": "Paused",
+      "scheduled": "Waiting for scheduled start",
+      "scheduleStopped": "Paused: scheduled period ended",
+      "scheduleFinished": "Schedule finished",
+      "running": "Downloading",
+      "idle": "Ready"
+    },
+    "itemState": {
+      "active": "Downloading",
+      "held": "Paused by you",
+      "waiting": "Waiting",
+      "completed": "Completed",
+      "failed": "Failed",
+      "other": "Other"
+    },
+    "editor": {
+      "newTitle": "New queue",
+      "editTitle": "Edit queue",
+      "description": "Set how many downloads run at once and, optionally, when.",
+      "name": "Name",
+      "concurrency": "Simultaneous downloads",
+      "customConcurrency": "Custom number of simultaneous downloads",
+      "globalLimit": "The global limit of {{limit}} also applies.",
+      "save": "Save"
+    },
+    "schedule": {
+      "label": "Schedule",
+      "off": "Off",
+      "enable": "Run on a schedule",
+      "repeat": "Repeat",
+      "weekly": "Weekly",
+      "once": "One time",
+      "date": "Date",
+      "days": "Days",
+      "everyDay": "Every day",
+      "weekdays": "Weekdays",
+      "startTime": "Start time",
+      "stopTime": "Stop time",
+      "overnight": "The stop time is on the following day.",
+      "localTime": "Times use this computer’s local time zone. Scheduled downloads run only while Motrix is open.",
+      "nextStart": "Next start",
+      "nextStop": "Next stop"
+    },
+    "validation": {
+      "name": "Enter a queue name.",
+      "limit": "Enter a whole number from 1 to {{max}}.",
+      "sameTime": "Start and stop times must differ.",
+      "noDays": "Select at least one day.",
+      "schedule": "Complete the date and both times."
+    },
+    "errors": {
+      "invalid": "The queue settings are not valid.",
+      "notFound": "That queue or download no longer exists.",
+      "duplicateName": "A queue with this name already exists.",
+      "defaultQueue": "The default queue can’t be deleted.",
+      "unsupportedTask": "This download can’t be added to a queue.",
+      "saveFailed": "The queue settings could not be saved.",
+      "requestFailed": "The queue request failed."
+    },
+    "addTask": {
+      "label": "Queue",
+      "none": "No queue (start now)",
+      "create": "Create",
+      "unavailable": "Video downloads and magnet links that ask you to choose files can’t be queued here.",
+      "willWait": "Downloads will not start yet. Queue status: {{status}}"
+    },
+    "menu": {
+      "add": "Add to queue",
+      "move": "Move to queue",
+      "remove": "Remove from queue",
+      "start": "Start {{name}}",
+      "pause": "Pause {{name}}"
+    }
   }
 }

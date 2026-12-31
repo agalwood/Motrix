@@ -120,7 +120,8 @@
     "trackers": "İzleyiciler",
     "plugins": "Eklentiler",
     "notifications": "Bildirimler",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "queues": "Kuyruklar"
   },
   "chrome": {
     "minimize": "Simge durumuna küçült",
@@ -3363,5 +3364,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "İndirme kuyrukları",
+    "newQueue": "Yeni kuyruk",
+    "intro": "Kuyruktaki indirmeler kuyruğun sınırı içinde sırayla başlar. {{limit}} eşzamanlı indirmelik genel sınır da geçerlidir.",
+    "loading": "Kuyruklar yükleniyor…",
+    "defaultName": "Ana kuyruk",
+    "start": "Başlat",
+    "pause": "Duraklat",
+    "startNamed": "{{name}} kuyruğunu başlat",
+    "pauseNamed": "{{name}} kuyruğunu duraklat",
+    "enableQueue": "{{name}} kuyruğunu etkinleştir",
+    "edit": "Düzenle",
+    "editNamed": "{{name}} kuyruğunu düzenle",
+    "deleteNamed": "{{name}} kuyruğunu sil",
+    "downloads": "İndirmeler",
+    "active": "Etkin",
+    "limit": "Sınır",
+    "moveUp": "{{name}} öğesini yukarı taşı",
+    "moveDown": "{{name}} öğesini aşağı taşı",
+    "moveTo": "Taşı",
+    "moveNamed": "{{name}} öğesini başka kuyruğa taşı",
+    "remove": "Çıkar",
+    "removeNamed": "{{name}} öğesini kuyruktan çıkar",
+    "empty": "Bu kuyruk boş. “Yeni görev” penceresinden veya listeden indirme ekleyin.",
+    "engineError": "İndirme motoru son isteği kabul etmedi. Yeniden denenecek.",
+    "rowBadge": "Kuyruk: {{name}}",
+    "delete": {
+      "title": "“{{name}}” silinsin mi?",
+      "description": "İndirmeler mevcut durumlarıyla korunur.",
+      "confirm": "Sil"
+    },
+    "status": {
+      "disabled": "Devre dışı",
+      "paused": "Duraklatıldı",
+      "scheduled": "Zamanlanan başlangıç bekleniyor",
+      "scheduleStopped": "Duraklatıldı: zamanlanan süre bitti",
+      "scheduleFinished": "Zamanlama tamamlandı",
+      "running": "İndiriliyor",
+      "idle": "Hazır"
+    },
+    "itemState": {
+      "active": "İndiriliyor",
+      "held": "Sizin duraklattığınız",
+      "waiting": "Bekliyor",
+      "completed": "Tamamlandı",
+      "failed": "Başarısız",
+      "other": "Diğer"
+    },
+    "editor": {
+      "newTitle": "Yeni kuyruk",
+      "editTitle": "Kuyruğu düzenle",
+      "description": "Aynı anda kaç indirmenin ve isteğe bağlı olarak ne zaman çalışacağını belirleyin.",
+      "name": "Ad",
+      "concurrency": "Eşzamanlı indirme",
+      "customConcurrency": "Özel eşzamanlı indirme sayısı",
+      "globalLimit": "{{limit}} genel sınırı da geçerlidir.",
+      "save": "Kaydet"
+    },
+    "schedule": {
+      "label": "Zamanlama",
+      "off": "Kapalı",
+      "enable": "Zamanlamaya göre çalıştır",
+      "repeat": "Yineleme",
+      "weekly": "Haftalık",
+      "once": "Bir kez",
+      "date": "Tarih",
+      "days": "Günler",
+      "everyDay": "Her gün",
+      "weekdays": "Hafta içi",
+      "startTime": "Başlangıç saati",
+      "stopTime": "Bitiş saati",
+      "overnight": "Bitiş saati ertesi güne denk gelir.",
+      "localTime": "Saatler bu bilgisayarın yerel saat dilimine göredir. Zamanlanan indirmeler yalnızca Motrix açıkken çalışır.",
+      "nextStart": "Sonraki başlangıç",
+      "nextStop": "Sonraki duruş"
+    },
+    "validation": {
+      "name": "Bir kuyruk adı girin.",
+      "limit": "1 ile {{max}} arasında bir tam sayı girin.",
+      "sameTime": "Başlangıç ve bitiş saati farklı olmalı.",
+      "noDays": "En az bir gün seçin.",
+      "schedule": "Tarihi ve iki saati de doldurun."
+    },
+    "errors": {
+      "invalid": "Kuyruk ayarları geçersiz.",
+      "notFound": "Bu kuyruk veya indirme artık yok.",
+      "duplicateName": "Bu adda bir kuyruk zaten var.",
+      "defaultQueue": "Varsayılan kuyruk silinemez.",
+      "unsupportedTask": "Bu indirme bir kuyruğa eklenemez.",
+      "saveFailed": "Kuyruk ayarları kaydedilemedi.",
+      "requestFailed": "Kuyruk isteği başarısız oldu."
+    },
+    "addTask": {
+      "label": "Kuyruk",
+      "none": "Kuyruk yok (hemen başlat)",
+      "create": "Oluştur",
+      "unavailable": "Video indirmeleri ve dosya seçimi isteyen magnet bağlantıları burada kuyruğa eklenemez.",
+      "willWait": "İndirmeler henüz başlamayacak. Kuyruk durumu: {{status}}"
+    },
+    "menu": {
+      "add": "Kuyruğa ekle",
+      "move": "Kuyruğa taşı",
+      "remove": "Kuyruktan çıkar",
+      "start": "{{name}} kuyruğunu başlat",
+      "pause": "{{name}} kuyruğunu duraklat"
+    }
   }
 }

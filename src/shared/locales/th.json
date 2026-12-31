@@ -255,7 +255,8 @@
     "notifications": "การแจ้งเตือน",
     "plugins": "ปลั๊กอิน",
     "settings": "การตั้งค่า",
-    "trackers": "แทร็กเกอร์"
+    "trackers": "แทร็กเกอร์",
+    "queues": "คิว"
   },
   "notification": {
     "center": {
@@ -3341,5 +3342,112 @@
     "requiredCurrent": "Enter your current password.",
     "requiredNew": "Enter a new password.",
     "tooLong": "This password is too long. Shorten it and try again."
+  },
+  "queues": {
+    "title": "คิวดาวน์โหลด",
+    "newQueue": "คิวใหม่",
+    "intro": "รายการในคิวจะเริ่มตามลำดับภายในขีดจำกัดของคิว โดยขีดจำกัดรวม {{limit}} รายการพร้อมกันยังมีผลอยู่",
+    "loading": "กำลังโหลดคิว…",
+    "defaultName": "คิวหลัก",
+    "start": "เริ่ม",
+    "pause": "พัก",
+    "startNamed": "เริ่ม {{name}}",
+    "pauseNamed": "พัก {{name}}",
+    "enableQueue": "เปิดใช้ {{name}}",
+    "edit": "แก้ไข",
+    "editNamed": "แก้ไข {{name}}",
+    "deleteNamed": "ลบ {{name}}",
+    "downloads": "รายการ",
+    "active": "กำลังทำงาน",
+    "limit": "ขีดจำกัด",
+    "moveUp": "เลื่อน {{name}} ขึ้น",
+    "moveDown": "เลื่อน {{name}} ลง",
+    "moveTo": "ย้ายไป",
+    "moveNamed": "ย้าย {{name}} ไปคิวอื่น",
+    "remove": "นำออก",
+    "removeNamed": "นำ {{name}} ออกจากคิว",
+    "empty": "คิวนี้ว่าง เพิ่มรายการจาก “งานใหม่” หรือรายการดาวน์โหลด",
+    "engineError": "เครื่องมือดาวน์โหลดไม่รับคำขอล่าสุด ระบบจะลองใหม่",
+    "rowBadge": "คิว: {{name}}",
+    "delete": {
+      "title": "ลบ “{{name}}” หรือไม่",
+      "description": "รายการดาวน์โหลดจะคงสถานะปัจจุบันไว้",
+      "confirm": "ลบ"
+    },
+    "status": {
+      "disabled": "ปิดใช้งาน",
+      "paused": "พักอยู่",
+      "scheduled": "รอเวลาเริ่มตามกำหนด",
+      "scheduleStopped": "พัก: หมดช่วงเวลาที่กำหนด",
+      "scheduleFinished": "กำหนดการเสร็จสิ้น",
+      "running": "กำลังดาวน์โหลด",
+      "idle": "พร้อม"
+    },
+    "itemState": {
+      "active": "กำลังดาวน์โหลด",
+      "held": "คุณพักไว้",
+      "waiting": "รออยู่",
+      "completed": "เสร็จแล้ว",
+      "failed": "ล้มเหลว",
+      "other": "อื่น ๆ"
+    },
+    "editor": {
+      "newTitle": "คิวใหม่",
+      "editTitle": "แก้ไขคิว",
+      "description": "กำหนดจำนวนที่ดาวน์โหลดพร้อมกัน และเวลา (ถ้าต้องการ)",
+      "name": "ชื่อ",
+      "concurrency": "ดาวน์โหลดพร้อมกัน",
+      "customConcurrency": "กำหนดจำนวนดาวน์โหลดพร้อมกันเอง",
+      "globalLimit": "ขีดจำกัดรวม {{limit}} มีผลด้วย",
+      "save": "บันทึก"
+    },
+    "schedule": {
+      "label": "กำหนดการ",
+      "off": "ปิด",
+      "enable": "ทำงานตามกำหนดการ",
+      "repeat": "การทำซ้ำ",
+      "weekly": "รายสัปดาห์",
+      "once": "ครั้งเดียว",
+      "date": "วันที่",
+      "days": "วัน",
+      "everyDay": "ทุกวัน",
+      "weekdays": "วันจันทร์–ศุกร์",
+      "startTime": "เวลาเริ่ม",
+      "stopTime": "เวลาหยุด",
+      "overnight": "เวลาหยุดอยู่ในวันถัดไป",
+      "localTime": "ใช้เขตเวลาท้องถิ่นของเครื่องนี้ กำหนดการจะทำงานเมื่อ Motrix เปิดอยู่เท่านั้น",
+      "nextStart": "เริ่มครั้งถัดไป",
+      "nextStop": "หยุดครั้งถัดไป"
+    },
+    "validation": {
+      "name": "ป้อนชื่อคิว",
+      "limit": "ป้อนจำนวนเต็มตั้งแต่ 1 ถึง {{max}}",
+      "sameTime": "เวลาเริ่มและเวลาหยุดต้องต่างกัน",
+      "noDays": "เลือกอย่างน้อยหนึ่งวัน",
+      "schedule": "กรอกวันที่และเวลาทั้งสอง"
+    },
+    "errors": {
+      "invalid": "การตั้งค่าคิวไม่ถูกต้อง",
+      "notFound": "ไม่มีคิวหรือรายการนั้นแล้ว",
+      "duplicateName": "มีคิวชื่อนี้อยู่แล้ว",
+      "defaultQueue": "ลบคิวเริ่มต้นไม่ได้",
+      "unsupportedTask": "เพิ่มรายการนี้ลงคิวไม่ได้",
+      "saveFailed": "บันทึกการตั้งค่าคิวไม่ได้",
+      "requestFailed": "คำขอเกี่ยวกับคิวล้มเหลว"
+    },
+    "addTask": {
+      "label": "คิว",
+      "none": "ไม่ใช้คิว (เริ่มทันที)",
+      "create": "สร้าง",
+      "unavailable": "เพิ่มวิดีโอและลิงก์ magnet ที่ต้องเลือกไฟล์ลงคิวจากที่นี่ไม่ได้",
+      "willWait": "รายการจะยังไม่เริ่ม สถานะคิว: {{status}}"
+    },
+    "menu": {
+      "add": "เพิ่มลงคิว",
+      "move": "ย้ายไปคิว",
+      "remove": "นำออกจากคิว",
+      "start": "เริ่ม {{name}}",
+      "pause": "พัก {{name}}"
+    }
   }
 }
