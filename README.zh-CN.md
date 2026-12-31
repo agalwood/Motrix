@@ -130,6 +130,8 @@ Motrix Extension 已上架官方浏览器扩展商店，配合 Motrix 2 使用�
 
 配套浏览器扩展（[motrixapp/motrix-extension](https://github.com/motrixapp/motrix-extension)）提供媒体嗅探、格式查询和页内抓取浮层，可将页面中播放的视频发送到 Motrix。粘贴的媒体页面链接和扩展提交的链接都可使用 yt-dlp 提取；配置步骤请参阅 [yt-dlp 媒体下载](docs/ytdlp-media-downloads.zh-CN.md)。
 
+如需按顺序下载、限制同时下载数或在指定时段下载，请参阅[下载队列与计划任务](docs/download-queues.zh-CN.md)。
+
 ## 📦 安装
 
 ### 桌面应用

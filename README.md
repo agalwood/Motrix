@@ -132,6 +132,8 @@ For installation and pairing, see the [browser extension guide](https://motrix.a
 
 The companion browser extension ([motrixapp/motrix-extension](https://github.com/motrixapp/motrix-extension)) includes media sniffing, format listing, and an in-page grab overlay that detects videos playing on a page and sends them to Motrix in one click. Videos resolved from a pasted link or from the extension can be extracted with yt-dlp; see [yt-dlp media downloads](docs/ytdlp-media-downloads.md) for setup.
 
+To run downloads in order, limit them, or schedule them for certain hours, see [download queues and scheduling](docs/download-queues.md).
+
 ##  📦  Installation
 
 ### Desktop app
