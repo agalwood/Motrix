@@ -1,6 +1,28 @@
 import type { DiskProbeResult } from '@shared/types/probe'
 import { defaultExec, type ExecFn } from './types'
 
+// A UNC share has no drive letter. Avoid both Get-Volume and synchronous
+// free-space checks, which can block the host if the share is offline.
+export function probeUncPath(downloadPath: string): DiskProbeResult | null {
+  const normalized = downloadPath
+    .replaceAll('\\', '/')
+    .replace(/^\/\/[?.]\/UNC\//i, '//')
+  // Exclude local device paths such as \\?\C:\ and \\.\PhysicalDrive0.
+  const match = /^\/\/(?![?.]\/)([^/]+)\/+([^/]+)/.exec(normalized)
+  if (!match) return null
+
+  return {
+    platform: 'win32',
+    mountPoint: `\\\\${match[1]}\\${match[2]}\\`,
+    fsType: null,
+    diskType: 'network',
+    isInternal: false,
+    isNetworkFs: true,
+    freeBytes: null,
+    confidence: 'high',
+  }
+}
+
 function extractDriveLetter(downloadPath: string): string {
   return downloadPath.charAt(0).toUpperCase()
 }
@@ -23,6 +45,9 @@ export async function probeWin32(
   downloadPath: string,
   exec: ExecFn = defaultExec
 ): Promise<DiskProbeResult> {
+  const unc = probeUncPath(downloadPath)
+  if (unc) return unc
+
   const letter = extractDriveLetter(downloadPath)
   const mountPoint = `${letter}:\\`
 

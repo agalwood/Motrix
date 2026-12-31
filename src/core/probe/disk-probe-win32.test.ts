@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { probeWin32 } from './disk-probe-win32'
 
 // Simulated PowerShell output: FileSystemType DriveType SizeRemaining
@@ -23,6 +23,33 @@ function mockExecMulti(entries: MockEntry[]) {
 }
 
 describe('probeWin32', () => {
+  it.each([
+    '\\\\nas\\share\\downloads',
+    '//nas/share',
+    '\\\\?\\UNC\\nas\\share\\downloads',
+  ])(
+    'recognizes the share root without querying a drive letter for %s',
+    async (dir) => {
+      const exec = vi.fn()
+      expect(await probeWin32(dir, exec)).toMatchObject({
+        mountPoint: '\\\\nas\\share\\',
+        diskType: 'network',
+        isInternal: false,
+        isNetworkFs: true,
+        fsType: null,
+        freeBytes: null,
+      })
+      expect(exec).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(['\\\\?\\C:\\downloads', '\\\\.\\PhysicalDrive0', '\\\\nas'])(
+    'does not treat %s as a network share',
+    async (dir) => {
+      expect((await probeWin32(dir, mockExecMulti([]))).isNetworkFs).toBe(false)
+    }
+  )
+
   it('detects NTFS + SSD + fixed', async () => {
     const result = await probeWin32(
       'C:\\Users\\Downloads',

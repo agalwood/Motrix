@@ -7,7 +7,7 @@ import type {
 } from '@shared/types/probe'
 import { probeDarwin } from './disk-probe-darwin'
 import { probeLinux } from './disk-probe-linux'
-import { probeWin32 } from './disk-probe-win32'
+import { probeUncPath, probeWin32 } from './disk-probe-win32'
 import { type CacheEntry, getFreeBytes } from './types'
 
 const CACHE_TTL_MS = 10 * 60 * 1000
@@ -50,6 +50,10 @@ const QUICK_DEFAULTS: Record<
 
 export function probeQuick(downloadPath: string): DiskProbeResult {
   const platform = os.platform() as 'darwin' | 'linux' | 'win32'
+  if (platform === 'win32') {
+    const unc = probeUncPath(downloadPath)
+    if (unc) return unc
+  }
   const defaults = QUICK_DEFAULTS[platform] ?? QUICK_DEFAULTS.linux
 
   return {
