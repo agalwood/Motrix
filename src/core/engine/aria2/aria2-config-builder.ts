@@ -308,6 +308,9 @@ export class Aria2ConfigBuilder {
       args.push(`--stop-with-process=${this.supervisorPid}`)
     }
     args.push(
+      // A slow transfer can make aria2's adaptive scheduler admit only one
+      // task, even after Motrix raises max-concurrent-downloads over RPC.
+      '--optimize-concurrent-downloads=false',
       '--bt-save-metadata=true',
       '--bt-metadata-only=false',
       '--auto-file-renaming=false',
