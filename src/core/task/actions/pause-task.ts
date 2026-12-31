@@ -1,6 +1,8 @@
 import { assertLegacyTaskNotActivated } from '@core/legacy-import/legacy-task-policy'
+import { pauseYtdlpDirect } from '@core/ytdlp/ytdlp-direct-registry'
 import { mediaSelectionPhase } from '@shared/types/media-selection-task'
 import { TaskStatus } from '@shared/types/task'
+import { isYtdlpDirectTask } from '@shared/types/task-actions'
 import type { EngineAdapter } from '../../engine/engine-adapter'
 import {
   commitTaskUpdate,
@@ -77,6 +79,14 @@ export async function pauseTask(
   // Coordinator-managed media task (kind Mux/Hls) has engineTaskId '' — it has
   // no single aria2 handle, so pause the real, in-flight segment gids instead.
   // Calling the engine with '' is exactly the "Invalid GID" crash we're fixing.
+  if (isYtdlpDirectTask(task)) {
+    if (!(await pauseYtdlpDirect(taskId))) {
+      deps.log.debug({ taskId }, 'pauseTask: yt-dlp download not running')
+      return
+    }
+    await commitTaskUpdate(task, { ...optimistic, connections: 0 }, deps)
+    return
+  }
   if (!task.engineTaskId) {
     const gids = deps.getMediaSegmentGids?.(taskId) ?? []
     if (gids.length === 0) {

@@ -714,5 +714,21 @@ describe('canAttemptRetry', () => {
       expect(canRedownload(muxTask)).toBe(false)
       expect(canRedownload(hlsTask)).toBe(false)
     })
+
+    it('returns true for a completed yt-dlp media task', () => {
+      const task = makeTask({
+        kind: TaskKind.Mux,
+        status: TaskStatus.Completed,
+      })
+      const info = {
+        pageUrl: 'https://example.com/v',
+        mode: 'mp4',
+        rowId: 'v-720',
+      }
+      task.instances = [
+        { payload: { ytdlpRestart: info } },
+      ] as unknown as typeof task.instances
+      expect(canRedownload(task)).toBe(true)
+    })
   })
 })
