@@ -41,6 +41,7 @@ import {
 } from '@shared/types/task-actions'
 import type { TaskOccurrence } from '@shared/types/task-occurrence'
 import type { Aria2RpcClient } from '../engine/aria2/aria2-rpc-client'
+import { TASK_STATUS_FIELDS } from '../engine/aria2/task-status-fields'
 import {
   classifyTerminalError,
   computeEta,
@@ -50,7 +51,7 @@ import {
   translateRawToTask,
   translateStatus,
 } from '../engine/aria2/translate'
-import type { Aria2RawStatus } from '../engine/aria2/types'
+import type { Aria2RawFile, Aria2RawStatus } from '../engine/aria2/types'
 import type {
   DirectResourceMetadataProfile,
   EngineAdapter,
@@ -129,6 +130,67 @@ async function fetchAll(
     offset += pageSize
   }
   return all
+}
+
+// Leaves out `files`, like polling does: torrents with tens of thousands of
+// files make the whole list too large for one RPC response.
+const ENGINE_LIST_KEYS = [...TASK_STATUS_FIELDS]
+
+async function listEngineRows(
+  rpc: Pick<Aria2RpcClient, 'tellActive' | 'tellWaiting' | 'tellStopped'>
+): Promise<{
+  activeTasks: Aria2RawStatus[]
+  waitingTasks: Aria2RawStatus[]
+  stoppedTasks: Aria2RawStatus[]
+}> {
+  const [activeTasks, waitingTasks, stoppedTasks] = await Promise.all([
+    rpc.tellActive(ENGINE_LIST_KEYS),
+    fetchAll((offset, num) => rpc.tellWaiting(offset, num, ENGINE_LIST_KEYS)),
+    fetchAll((offset, num) => rpc.tellStopped(offset, num, ENGINE_LIST_KEYS)),
+  ])
+  return { activeTasks, waitingTasks, stoppedTasks }
+}
+
+async function readFileList(
+  rpc: Pick<Aria2RpcClient, 'getFiles' | 'tellStopped'>,
+  gid: string,
+  stoppedIndex: number | undefined
+): Promise<Aria2RawFile[]> {
+  try {
+    return await rpc.getFiles(gid)
+  } catch (err) {
+    // tellStopped also lists history that aria2 keeps only in its database and
+    // cannot find by GID, such as failed torrents after a restart. Read that by
+    // list position.
+    if (stoppedIndex !== undefined) {
+      const [row] = await rpc
+        .tellStopped(stoppedIndex, 1, ['gid', 'files'])
+        .catch(() => [])
+      if (row?.gid === gid) return row.files
+    }
+    log.warn({ err, gid }, 'restore: failed to read file list')
+    return []
+  }
+}
+
+async function attachMissingFileLists(
+  rpc: Pick<Aria2RpcClient, 'getFiles' | 'tellStopped'>,
+  rows: readonly Aria2RawStatus[],
+  stoppedTasks: readonly Aria2RawStatus[]
+): Promise<Aria2RawStatus[]> {
+  const stoppedIndexes = new Map(
+    stoppedTasks.map((task, index) => [task.gid, index])
+  )
+  const hydrated: Aria2RawStatus[] = []
+  for (const row of rows) {
+    // One list at a time: a big one keeps the engine busy, and requests sent
+    // together would all wait for it on the same timeout.
+    const files =
+      row.files ??
+      (await readFileList(rpc, row.gid, stoppedIndexes.get(row.gid)))
+    hydrated.push({ ...row, files })
+  }
+  return hydrated
 }
 
 /**
@@ -374,11 +436,9 @@ export class SessionManager {
     if (!this.mediaTmpRoot) return
 
     try {
-      const [activeTasks, waitingTasks, stoppedTasks] = await Promise.all([
-        this.rpc.tellActive(),
-        fetchAll((offset, num) => this.rpc.tellWaiting(offset, num)),
-        fetchAll((offset, num) => this.rpc.tellStopped(offset, num)),
-      ])
+      const { activeTasks, waitingTasks, stoppedTasks } = await listEngineRows(
+        this.rpc
+      )
       const { tasks } = await resolveCurrentAria2Rows(
         this.rpc,
         activeTasks,
@@ -917,13 +977,11 @@ export class SessionManager {
       }
     }
 
-    const [activeTasks, waitingTasks, stoppedTasks] = await Promise.all([
-      this.rpc.tellActive(),
-      fetchAll((offset, num) => this.rpc.tellWaiting(offset, num)),
-      fetchAll((offset, num) => this.rpc.tellStopped(offset, num)),
-    ])
+    const { activeTasks, waitingTasks, stoppedTasks } = await listEngineRows(
+      this.rpc
+    )
     const {
-      tasks: aria2Tasks,
+      tasks: listedTasks,
       ignoredDuplicateCount,
       duplicateGidCount,
       arbitrationFailureCount,
@@ -932,6 +990,11 @@ export class SessionManager {
       this.rpc,
       activeTasks,
       waitingTasks,
+      stoppedTasks
+    )
+    const aria2Tasks = await attachMissingFileLists(
+      this.rpc,
+      listedTasks,
       stoppedTasks
     )
     if (ignoredDuplicateCount > 0) {
