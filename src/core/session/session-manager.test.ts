@@ -21,6 +21,7 @@ import { makeDownloadTask } from '@test-utils/task'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Aria2RpcClient } from '../engine/aria2/aria2-rpc-client'
 import { PollingScheduler } from '../engine/aria2/polling-scheduler'
+import { TASK_STATUS_FIELDS } from '../engine/aria2/task-status-fields'
 import type { Aria2RawStatus } from '../engine/aria2/types'
 import type { EngineAdapter } from '../engine/engine-adapter'
 import { DIRECT_RESOURCE_METADATA_PROFILE } from '../engine/engine-adapter'
@@ -1327,6 +1328,99 @@ describe('SessionManager', () => {
       const tasks = taskManager.getAll()
       expect(tasks).toHaveLength(1)
       expect(tasks[0].engineTaskId).toBe('normal-gid')
+    })
+
+    it('omits file lists from startup and restore engine queries', async () => {
+      const mediaRoot = '/var/tmp/motrix-media'
+      const mediaSession = new SessionManager(
+        taskManager,
+        rpc,
+        db,
+        adapter,
+        mediaRoot
+      )
+
+      await mediaSession.purgeEphemeralMediaRows()
+      await mediaSession.restore()
+
+      const listCalls = [
+        ...vi.mocked(rpc.tellActive).mock.calls,
+        ...vi.mocked(rpc.tellWaiting).mock.calls,
+        ...vi.mocked(rpc.tellStopped).mock.calls,
+      ]
+      expect(listCalls.length).toBeGreaterThan(0)
+      for (const call of vi.mocked(rpc.tellActive).mock.calls) {
+        expect(call[0]).toEqual([...TASK_STATUS_FIELDS])
+        expect(call[0]).not.toContain('files')
+      }
+      for (const call of [
+        ...vi.mocked(rpc.tellWaiting).mock.calls,
+        ...vi.mocked(rpc.tellStopped).mock.calls,
+      ]) {
+        expect(call[2]).toEqual([...TASK_STATUS_FIELDS])
+        expect(call[2]).not.toContain('files')
+      }
+    })
+
+    it('loads file lists after a compact restore query so URI matching still works', async () => {
+      const uris = ['http://example.com/file.zip']
+      seedAsPair(db, {
+        motrixId: 'm-uri-match',
+        gid: 'old-gid',
+        name: 'file.zip',
+        status: TaskStatus.Paused,
+        uris,
+        uriHash: computeUriHash(uris),
+        diskPath: '/tmp/test-file.zip',
+        finalPath: '/tmp/test-file.zip',
+        finalName: 'test-file.zip',
+      })
+      const compact = createRawStatus({
+        gid: 'gid-uri',
+        status: 'paused',
+      })
+      delete (compact as { files?: unknown }).files
+      vi.mocked(rpc.tellActive).mockResolvedValue([compact])
+      vi.mocked(rpc.getFiles).mockResolvedValue(createRawStatus().files)
+
+      await session.restore()
+
+      expect(rpc.getFiles).toHaveBeenCalledWith('gid-uri')
+      expect(taskManager.getById('m-uri-match')).toMatchObject({
+        engineTaskId: 'gid-uri',
+        status: TaskStatus.Paused,
+      })
+      expect(taskManager.getAll()).toHaveLength(1)
+    })
+
+    it('reads failed torrents by list position when the engine no longer finds their GID', async () => {
+      const [file] = createRawStatus().files
+      const history = ['one.mkv', 'two.mkv'].map((name) =>
+        createRawStatus({
+          gid: `gid-${name}`,
+          status: 'error',
+          infoHash: name,
+          files: [{ ...file, path: `/tmp/${name}`, uris: [] }],
+        })
+      )
+      vi.mocked(rpc.tellStopped).mockImplementation(
+        async (offset, num, keys) =>
+          history
+            .slice(offset, offset + num)
+            .map(({ files, ...row }) =>
+              keys?.includes('files') ? { ...row, files } : row
+            ) as Aria2RawStatus[]
+      )
+      vi.mocked(rpc.getFiles).mockRejectedValue(new Error('GID is not found'))
+
+      await session.restore()
+
+      expect(
+        taskManager.getAll().map(({ name, fileCount }) => [name, fileCount])
+      ).toEqual([
+        ['one.mkv', 1],
+        ['two.mkv', 1],
+      ])
     })
   })
 
