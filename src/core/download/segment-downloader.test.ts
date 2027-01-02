@@ -62,7 +62,7 @@ function makeFakeAria2(opts?: {
   const removeDownloadResultCalls: string[] = []
   const bytes = new Map<
     string,
-    { completedLength: number; totalLength: number }
+    { status?: string; completedLength: number; totalLength: number }
   >()
   let completeCb: ((gid: string) => void) | null = null
   let errorCb: ((gid: string) => void) | null = null
@@ -106,8 +106,17 @@ function makeFakeAria2(opts?: {
       return removeDownloadResultCalls
     },
     /** Set the byte counts aria2 would report for a gid on the next poll. */
-    setBytes(gid: string, completedLength: number, totalLength: number) {
-      bytes.set(gid, { completedLength, totalLength })
+    setBytes(
+      gid: string,
+      completedLength: number,
+      totalLength: number,
+      status?: string
+    ) {
+      bytes.set(gid, {
+        ...(status !== undefined ? { status } : {}),
+        completedLength,
+        totalLength,
+      })
     },
     fireComplete(gid: string) {
       if (!completeCb) throw new Error('onComplete callback not registered')
@@ -1060,6 +1069,118 @@ describe('SegmentDownloader', () => {
       await second.dl.cancel()
       await second.run
       expect(second.dl.getActiveConnectionCount()).toBe(0)
+    })
+  })
+
+  describe('poll reconciliation for missed aria2 events', () => {
+    it('reconciles a completed segment when onDownloadComplete is missed', async () => {
+      const fake = makeFakeAria2()
+      const { scheduler, tick } = makeManualScheduler()
+      const dl = new SegmentDownloader({
+        aria2: fake.aria2,
+        tmpDir: '/tmp/seg-reconcile',
+        concurrency: 2,
+        pollScheduler: scheduler,
+      })
+      const progress: SegmentProgress[] = []
+      const fileProgress: SegmentFileProgress[] = []
+      const plan: SegmentPlan = {
+        container: 'mpegts',
+        isComplete: true,
+        segments: [
+          { url: 'https://cdn.example/seg0.ts', index: 0 },
+          { url: 'https://cdn.example/seg1.ts', index: 1 },
+        ],
+      }
+
+      const runPromise = dl.run(
+        plan,
+        {},
+        (p) => progress.push(p),
+        (fp) => fileProgress.push(fp)
+      )
+      await Promise.resolve()
+      await Promise.resolve()
+
+      // gid1 completes via normal event; gid2 finishes in aria2 but its
+      // onDownloadComplete notification is never delivered.
+      fake.setBytes('gid1', 1000, 1000, 'active')
+      fake.setBytes('gid2', 2000, 2000, 'complete')
+      fake.fireComplete('gid1')
+      await tick()
+
+      const result = await Promise.race([
+        runPromise,
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () =>
+              reject(new Error('timed out waiting for reconciled completion')),
+            200
+          )
+        ),
+      ])
+
+      expect(result.partPaths).toEqual([
+        '/tmp/seg-reconcile/000000.seg',
+        '/tmp/seg-reconcile/000001.seg',
+      ])
+      expect(progress.at(-1)).toMatchObject({
+        fraction: 1,
+        completedParts: 2,
+        totalParts: 2,
+        downloadedBytes: 3000,
+        totalBytes: 3000,
+      })
+      expect(fileProgress).toContainEqual({
+        index: 1,
+        downloadedBytes: 2000,
+        totalBytes: 2000,
+        completed: true,
+      })
+      expect(fake.removeDownloadResultCalls).toContain('gid2')
+
+      // A late duplicate completion event after reconciliation is a no-op.
+      fake.fireComplete('gid2')
+    })
+
+    it('reconciles a failed segment when onDownloadError is missed and retries it', async () => {
+      const fake = makeFakeAria2()
+      const { scheduler, tick } = makeManualScheduler()
+      const dl = new SegmentDownloader({
+        aria2: fake.aria2,
+        tmpDir: '/tmp/seg-reconcile-err',
+        concurrency: 1,
+        pollScheduler: scheduler,
+      })
+      const plan: SegmentPlan = {
+        container: 'mpegts',
+        isComplete: true,
+        segments: [{ url: 'https://cdn.example/seg0.ts', index: 0 }],
+      }
+
+      const runPromise = dl.run(plan, {}, () => {})
+      await Promise.resolve()
+      await Promise.resolve()
+
+      // gid1 fails in aria2 without firing onDownloadError.
+      fake.setBytes('gid1', 500, 1000, 'error')
+      await tick()
+      // Allow retry submission to settle, then complete the retried gid2.
+      await new Promise((r) => setTimeout(r, 10))
+      expect(fake.addUriCalls).toHaveLength(2)
+      fake.setBytes('gid2', 1000, 1000, 'complete')
+      await tick()
+
+      const result = await Promise.race([
+        runPromise,
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error('timed out waiting for reconciled retry')),
+            200
+          )
+        ),
+      ])
+      expect(result.partPaths).toEqual(['/tmp/seg-reconcile-err/000000.seg'])
     })
   })
 })
