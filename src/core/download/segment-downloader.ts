@@ -46,6 +46,7 @@ export interface SegmentAria2 {
    * progress from aria2's own view of each segment.
    */
   tellStatus(gid: string): Promise<{
+    status?: string
     completedLength: number
     totalLength: number
     connections?: number
@@ -382,8 +383,9 @@ export class SegmentDownloader {
           resolve(buildResult())
         }
 
-        // Register callbacks once
-        this.aria2.onComplete((gid) => {
+        // Shared completion/error handlers invoked by both aria2 push events
+        // and the polling fallback when a push notification is missed.
+        const handleComplete = (gid: string) => {
           const job = this.activeJobs.get(gid)
           if (!job) return
           this.activeJobs.delete(gid)
@@ -424,9 +426,9 @@ export class SegmentDownloader {
             resolveWhenDone()
           })().catch((err: Error) => fail(err))
           this.trackOperation(operation)
-        })
+        }
 
-        this.aria2.onError((gid) => {
+        const handleError = (gid: string) => {
           const job = this.activeJobs.get(gid)
           if (!job) return
           this.activeJobs.delete(gid)
@@ -460,7 +462,11 @@ export class SegmentDownloader {
             }
           })().catch((err: Error) => fail(err))
           this.trackOperation(operation)
-        })
+        }
+
+        // Register callbacks once
+        this.aria2.onComplete(handleComplete)
+        this.aria2.onError(handleError)
 
         // ── Byte poll ────────────────────────────────────────────────────
         // Refresh the live-byte cache for every in-flight gid, then report.
@@ -499,6 +505,18 @@ export class SegmentDownloader {
                     totalBytes > 0
                       ? Math.min(totalBytes, safeBytes(s.completedLength))
                       : safeBytes(s.completedLength)
+                  if (s.status === 'complete') {
+                    lastSeen.set(gid, {
+                      completed: downloadedBytes,
+                      total: totalBytes,
+                    })
+                    handleComplete(gid)
+                    continue
+                  }
+                  if (s.status === 'error' || s.status === 'removed') {
+                    handleError(gid)
+                    continue
+                  }
                   lastSeen.set(gid, {
                     completed: downloadedBytes,
                     total: totalBytes,

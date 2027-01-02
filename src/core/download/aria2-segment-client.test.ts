@@ -22,6 +22,7 @@ function makeFakeRpc() {
     gid: string,
     keys?: string[]
   ) => Promise<{
+    status?: string
     completedLength?: string
     totalLength?: string
     connections?: string
@@ -232,11 +233,12 @@ describe('Aria2SegmentClient', () => {
       totalLength: 4096,
       downloadSpeed: 2048,
     })
-    // Request only transfer counters.
+    // Request status and transfer counters.
     expect(tellStatusCalls).toEqual([
       {
         gid: 'gid-7',
         keys: [
+          'status',
           'completedLength',
           'totalLength',
           'connections',
@@ -244,6 +246,24 @@ describe('Aria2SegmentClient', () => {
         ],
       },
     ])
+  })
+
+  it('tellStatus forwards aria2 terminal status for poll reconciliation', async () => {
+    const { rpc, setTellStatus } = makeFakeRpc()
+    setTellStatus(async () => ({
+      status: 'complete',
+      completedLength: '4096',
+      totalLength: '4096',
+    }))
+    const client = new Aria2SegmentClient(rpc, rpc)
+
+    const result = await client.tellStatus('gid-8')
+
+    expect(result).toEqual({
+      status: 'complete',
+      completedLength: 4096,
+      totalLength: 4096,
+    })
   })
 
   it.each([

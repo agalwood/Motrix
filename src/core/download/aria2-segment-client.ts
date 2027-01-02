@@ -27,6 +27,7 @@ interface Aria2Rpc {
     gid: string,
     keys?: string[]
   ): Promise<{
+    status?: string
     completedLength?: string
     totalLength?: string
     connections?: string
@@ -217,6 +218,7 @@ export class Aria2SegmentClient implements SegmentAria2 {
   // RPC and length failures invalidate the sample. Speed and connection
   // count are independent optional metrics.
   async tellStatus(gid: string): Promise<{
+    status?: string
     completedLength: number
     totalLength: number
     connections?: number
@@ -224,6 +226,7 @@ export class Aria2SegmentClient implements SegmentAria2 {
   } | null> {
     try {
       const raw = await this.rpc.tellStatus(gid, [
+        'status',
         'completedLength',
         'totalLength',
         'connections',
@@ -234,12 +237,17 @@ export class Aria2SegmentClient implements SegmentAria2 {
       if (!Number.isFinite(completedLength) || !Number.isFinite(totalLength)) {
         return null
       }
+      const status =
+        typeof raw.status === 'string' && raw.status.length > 0
+          ? raw.status
+          : undefined
       const connections =
         typeof raw.connections === 'string' && /^\d+$/.test(raw.connections)
           ? Number(raw.connections)
           : Number.NaN
       const speed = Number(raw.downloadSpeed)
       return {
+        ...(status !== undefined ? { status } : {}),
         completedLength,
         totalLength,
         ...(Number.isSafeInteger(connections) ? { connections } : {}),
